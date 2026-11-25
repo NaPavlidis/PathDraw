@@ -1,0 +1,2 @@
+# Ponte COM com o CorelDRAW (só no Windows). O núcleo de encaixe não precisa de nada.
+pywin32>=306; sys_platform == "win32"

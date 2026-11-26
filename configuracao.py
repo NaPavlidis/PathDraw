@@ -4,8 +4,9 @@
 - Tamanhos personalizados: o usuário digita largura x altura, dá um nome e
   salva na lista; eles ficam no config.local.json (no .gitignore, só no PC).
 - Opções lembradas entre as execuções: tamanho escolhido, espaçamento,
-  margem, rotação, seleção/página inteira, páginas novas/mesma página e
-  ajustar o tamanho da página.
+  margem, rotação, seleção/página inteira, páginas novas/mesma página,
+  ajustar o tamanho da página, o tipo de encaixe (contorno ou retângulo), a
+  precisão, o limite de tempo e se as partes de um grupo se separam.
 - Validação do que é digitado (vírgula ou ponto decimal, faixas de valores),
   com mensagens prontas para mostrar.
 
@@ -52,7 +53,24 @@ PADROES: Dict[str, Any] = {
     "pagina_inteira": False,
     "mesma_pagina": False,
     "ajustar_pagina": True,
+    "modo": "contorno",         # "contorno" (v2, economiza mais) ou "retangulo" (v1, rápido)
+    "precisao": "equilibrado",  # do encaixe pelo contorno: rapido / equilibrado / maximo
+    "limite_tempo": 60.0,       # segundos para o encaixe pelo contorno procurar algo melhor
+    "separar_grupos": False,    # False = um grupo é uma peça só
 }
+MODOS = ("contorno", "retangulo")
+PRECISOES = ("rapido", "equilibrado", "maximo")
+LIMITE_TEMPO_MIN, LIMITE_TEMPO_MAX = 1.0, 3600.0
+CHAVES_SIM_NAO = ("rotacao", "pagina_inteira", "mesma_pagina", "ajustar_pagina", "separar_grupos")
+
+
+def ler_escolha(valor: Any, opcoes: Tuple[str, ...], nome: str) -> str:
+    """Uma das opções (sem diferença de maiúsculas/acentos simples); ErroValor se não for."""
+    t = str(valor if valor is not None else "").strip().lower().replace("á", "a").replace("â", "a").replace("ã", "a")
+    t = t.replace("ê", "e").replace("é", "e")
+    if t not in opcoes:
+        raise ErroValor("%s: use %s." % (nome, " ou ".join(opcoes)))
+    return t
 
 
 class ErroValor(ValueError):
@@ -93,6 +111,23 @@ def ler_numero(texto: Any, nome: str, minimo: float = 0.0, maximo: float = MAXIM
     if valor > maximo:
         raise ErroValor("%s: no máximo %s mm." % (nome, formatar_mm(maximo)))
     return valor
+
+
+def ler_limite_tempo(valor: Any) -> float:
+    """Limite de tempo do encaixe pelo contorno, em segundos (1 a 3600)."""
+    if isinstance(valor, bool):
+        raise ErroValor("Limite de tempo: valor inválido.")
+    if isinstance(valor, (int, float)):
+        v = float(valor)
+    else:
+        t = re.sub(r"\s*(s|seg|segundos?)$", "", str(valor if valor is not None else "").strip().lower())
+        try:
+            v = float(t.replace(",", "."))
+        except ValueError:
+            raise ErroValor("Limite de tempo: digite os segundos (ex.: 60).")
+    if v != v or v < LIMITE_TEMPO_MIN or v > LIMITE_TEMPO_MAX:
+        raise ErroValor("Limite de tempo: de %d a %d segundos." % (LIMITE_TEMPO_MIN, LIMITE_TEMPO_MAX))
+    return round(v, 1)
 
 
 def validar_tamanho(largura: Any, altura: Any) -> Tuple[float, float]:
@@ -166,9 +201,18 @@ def normalizar(dados: Any) -> Dict[str, Any]:
     """Configuração completa e válida: o que estiver errado volta para o padrão."""
     dados = dados if isinstance(dados, dict) else {}
     cfg = copy.deepcopy(PADROES)
-    for chave in ("rotacao", "pagina_inteira", "mesma_pagina", "ajustar_pagina"):
+    for chave in CHAVES_SIM_NAO:
         if isinstance(dados.get(chave), bool):
             cfg[chave] = dados[chave]
+    for chave, opcoes in (("modo", MODOS), ("precisao", PRECISOES)):
+        try:
+            cfg[chave] = ler_escolha(dados.get(chave), opcoes, chave)
+        except ErroValor:
+            pass
+    try:
+        cfg["limite_tempo"] = ler_limite_tempo(dados.get("limite_tempo"))
+    except ErroValor:
+        pass
     for chave, maximo in (("espaco", MAXIMO_ESPACO), ("margem", MAXIMO_ESPACO),
                           ("largura", MAXIMO_MM), ("altura", MAXIMO_MM)):
         try:
@@ -310,8 +354,11 @@ def ler_opcoes(dados: Any, cfg: Optional[Dict[str, Any]] = None,
     op: Dict[str, Any] = {}
     op["espaco"] = ler_numero(dados.get("espaco", PADROES["espaco"]), "Espaçamento", maximo=MAXIMO_ESPACO)
     op["margem"] = ler_numero(dados.get("margem", PADROES["margem"]), "Margem", maximo=MAXIMO_ESPACO)
-    for chave in ("rotacao", "pagina_inteira", "mesma_pagina", "ajustar_pagina"):
+    for chave in CHAVES_SIM_NAO:
         op[chave] = bool(dados.get(chave, PADROES[chave]))
+    op["modo"] = ler_escolha(dados.get("modo", PADROES["modo"]), MODOS, "Encaixe")
+    op["precisao"] = ler_escolha(dados.get("precisao", PADROES["precisao"]), PRECISOES, "Precisão")
+    op["limite_tempo"] = ler_limite_tempo(dados.get("limite_tempo", PADROES["limite_tempo"]))
     id_tamanho = str(dados.get("tamanho") or ID_DIGITADO)
     if id_tamanho == ID_PAGINA:
         op["chapa"] = None
@@ -345,10 +392,21 @@ def guardar_campos(cfg: Dict[str, Any], dados: Any) -> List[str]:
     mudados: List[str] = []
     if not isinstance(dados, dict):
         return mudados
-    for chave in ("rotacao", "pagina_inteira", "mesma_pagina", "ajustar_pagina"):
+    for chave in CHAVES_SIM_NAO:
         if chave in dados and isinstance(dados[chave], bool) and cfg.get(chave) != dados[chave]:
             cfg[chave] = dados[chave]
             mudados.append(chave)
+    for chave, ler in (("modo", lambda v: ler_escolha(v, MODOS, "modo")),
+                       ("precisao", lambda v: ler_escolha(v, PRECISOES, "precisao")),
+                       ("limite_tempo", ler_limite_tempo)):
+        if chave in dados:
+            try:
+                valor = ler(dados[chave])
+            except ErroValor:
+                continue
+            if cfg.get(chave) != valor:
+                cfg[chave] = valor
+                mudados.append(chave)
     for chave, maximo, zero in (("espaco", MAXIMO_ESPACO, True), ("margem", MAXIMO_ESPACO, True),
                                 ("largura", MAXIMO_MM, False), ("altura", MAXIMO_MM, False)):
         if chave in dados:
@@ -379,13 +437,18 @@ def opcoes_da_tela(cfg: Dict[str, Any]) -> Dict[str, Any]:
         "pagina_inteira": bool(cfg.get("pagina_inteira", False)),
         "mesma_pagina": bool(cfg.get("mesma_pagina", False)),
         "ajustar_pagina": bool(cfg.get("ajustar_pagina", True)),
+        "modo": cfg.get("modo", PADROES["modo"]),
+        "precisao": cfg.get("precisao", PADROES["precisao"]),
+        "limite_tempo": formatar_mm(cfg.get("limite_tempo", PADROES["limite_tempo"])),
+        "separar_grupos": bool(cfg.get("separar_grupos", False)),
     }
 
 
 def lembrar(cfg: Dict[str, Any], op: Dict[str, Any]) -> Dict[str, Any]:
     """Copia as opções de um encaixe para a configuração (para a próxima vez)."""
     for chave in ("espaco", "margem", "rotacao", "pagina_inteira", "mesma_pagina",
-                  "ajustar_pagina", "largura", "altura"):
+                  "ajustar_pagina", "largura", "altura", "modo", "precisao", "limite_tempo",
+                  "separar_grupos"):
         if chave in op:
             cfg[chave] = op[chave]
     tamanho = op.get("tamanho")

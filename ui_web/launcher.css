@@ -160,6 +160,10 @@
 .folha .margem { fill: none; stroke: var(--outline-variant); stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
 .folha .peca { animation: peca-entra 320ms var(--curva) both; transform-box: fill-box; transform-origin: center; }
 .folha .peca:hover { filter: brightness(1.15); }
+/* encaixe pelo contorno: o desenho real (os furos ficam vazados pela regra par-ímpar) */
+.folha path.peca { fill-rule: evenodd; stroke: rgba(0, 0, 0, 0.35); stroke-width: 0.6; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
+#bloco-precisao[hidden] { display: none; }
+#btn-cancelar { margin-left: auto; }
 @keyframes peca-entra { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }
 
 /* ---------------------------------------------------------------- sistema (cartões compactos) */

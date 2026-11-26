@@ -40,7 +40,7 @@ except ImportError:     # permite importar a lógica sem Tkinter (testes)
     messagebox = None
 
 PASTA = reg.PASTA_PROJETO
-VERSAO_APP = "1.0"
+VERSAO_APP = "2.0"
 FLAG_SINAL = "--sinal"
 VAR_AVISOS = "TRACE_DRAW_AVISOS"
 ARGV = []                       # argumentos com que o programa foi aberto
@@ -157,6 +157,7 @@ class Controlador:
         self.fechando = False
         self._ultimo_progresso = (-1.0, "")
         self._diagnostico_gravado = False
+        self._cancelar = threading.Event()
 
     # ------------------------------------------------------------ eventos e threads
     def emitir(self, dados):
@@ -306,7 +307,19 @@ class Controlador:
         if fracao < 1.0 and etapa == etapa_antes and abs(fracao - ultima) < 0.01:
             return
         self._ultimo_progresso = (fracao, etapa)
-        self.emitir({"tipo": "progresso", "fracao": round(fracao, 3), "texto": texto})
+        # movendo as peças no Corel não dá mais para cancelar (o Ctrl+Z desfaz)
+        cancelavel = fracao < 1.0 and not texto.startswith(servico.TEXTO_MOVENDO)
+        self.emitir({"tipo": "progresso", "fracao": round(fracao, 3), "texto": texto,
+                     "cancelavel": cancelavel})
+
+    def cancelar(self):
+        """Botão Cancelar: interrompe a leitura dos contornos ou o cálculo (nada é movido)."""
+        if not self.ocupado("corel"):
+            return {"ok": False, "mensagem": "Não há cálculo em andamento."}
+        self._cancelar.set()
+        self.emitir({"tipo": "progresso", "fracao": max(0.0, self._ultimo_progresso[0]),
+                     "texto": "Cancelando...", "cancelavel": False})
+        return {"ok": True}
 
     def _rodar(self, dados, simular):
         try:
@@ -320,10 +333,12 @@ class Controlador:
 
         def tarefa():
             self._ultimo_progresso = (-1.0, "")
-            saida = self._f["rodar"](op, simular, progresso=self._progresso)
+            self._cancelar.clear()
+            saida = self._f["rodar"](op, simular, progresso=self._progresso, cancelar=self._cancelar.is_set)
             saida["tipo"] = "resultado"
             self.emitir(saida)
-            if not saida["ok"] and saida["mensagem"] and saida.get("n_pecas_lidas", 0) and not simular:
+            if (not saida["ok"] and saida["mensagem"] and saida.get("n_pecas_lidas", 0) and not simular
+                    and not saida.get("cancelado")):
                 self._log("encaixe não aplicado", saida["mensagem"])
             if not simular:
                 self._ler_corel()        # o número de peças e o tamanho da página podem ter mudado
@@ -393,6 +408,18 @@ class Controlador:
     def registrar_erro(self, resumo, detalhes=""):
         caminho = self._log("(tela) " + str(resumo)[:500], str(detalhes)[:20000])
         return {"ok": bool(caminho)}
+
+
+def _eh_furo(anel):
+    """Na prévia, cada externo vem com área positiva (fórmula do laço) e cada furo com
+    área negativa (o núcleo orienta os anéis)."""
+    s = 0.0
+    n = len(anel)
+    for i in range(n):
+        x1, y1 = anel[i]
+        x2, y2 = anel[(i + 1) % n]
+        s += x1 * y2 - x2 * y1
+    return s < 0
 
 
 def texto_corel(e):
@@ -548,6 +575,23 @@ class JanelaTk(tk.Tk if tk else object):
 
         # Opções
         c = self._cartao(esquerda, "Opções")
+        self.var_modo = tk.StringVar(value="contorno")
+        lin = tk.Frame(c, bg=COR_CARTAO)
+        lin.pack(fill="x", pady=(4, 0))
+        self._rotulo(lin, "Encaixe:").pack(side="left")
+        self._marcar(lin, "Pelo contorno (economiza mais)", self.var_modo, "contorno").pack(side="left", padx=(6, 0))
+        self._marcar(lin, "Por retângulo (rápido)", self.var_modo, "retangulo").pack(side="left", padx=(8, 0))
+        self.var_precisao = tk.StringVar(value="equilibrado")
+        self.var_limite = tk.StringVar()
+        lin = tk.Frame(c, bg=COR_CARTAO)
+        lin.pack(fill="x")
+        self._rotulo(lin, "Precisão:").pack(side="left")
+        for valor, texto in (("rapido", "Rápido"), ("equilibrado", "Equilibrado"), ("maximo", "Máximo")):
+            self._marcar(lin, texto, self.var_precisao, valor).pack(side="left", padx=(6, 0))
+        self._rotulo(lin, "   Limite").pack(side="left")
+        self._entrada(lin, self.var_limite, 4).pack(side="left", padx=(4, 4))
+        self._rotulo(lin, "s").pack(side="left")
+        self.var_limite.trace_add("write", lambda *_: self._guardar())
         lin = tk.Frame(c, bg=COR_CARTAO)
         lin.pack(fill="x", pady=(4, 2))
         self.var_espaco, self.var_margem = tk.StringVar(), tk.StringVar()
@@ -559,7 +603,9 @@ class JanelaTk(tk.Tk if tk else object):
         for v in (self.var_espaco, self.var_margem):
             v.trace_add("write", lambda *_: self._guardar())
         self.var_rotacao = tk.BooleanVar()
-        self._marcar(c, "Pode girar as peças 90°", self.var_rotacao).pack(anchor="w")
+        self._marcar(c, "Pode girar as peças", self.var_rotacao).pack(anchor="w")
+        self.var_separar = tk.BooleanVar()
+        self._marcar(c, "Separar as partes dos grupos", self.var_separar).pack(anchor="w")
         self.var_pagina_inteira = tk.BooleanVar()
         lin = tk.Frame(c, bg=COR_CARTAO)
         lin.pack(fill="x")
@@ -586,8 +632,12 @@ class JanelaTk(tk.Tk if tk else object):
         self._rotulo(c, "Resultado", COR_DESTAQUE, "cartao").pack(anchor="w")
         self.barra_prog = tk.Canvas(c, height=6, bg=COR_CAMPO, bd=0, highlightthickness=0)
         self.barra_prog.pack(fill="x", pady=(6, 2))
-        self.lbl_prog = self._rotulo(c, "Escolha as opções e clique em Simular ou ENCAIXAR.")
-        self.lbl_prog.pack(fill="x")
+        lin = tk.Frame(c, bg=COR_CARTAO)
+        lin.pack(fill="x")
+        self.lbl_prog = self._rotulo(lin, "Escolha as opções e clique em Simular ou ENCAIXAR.")
+        self.lbl_prog.pack(side="left", fill="x", expand=True)
+        self.btn_cancelar = self._botao(lin, "Cancelar", self._cancelar)
+        self._cancelar_visivel = False
         self.lbl_resultado = self._rotulo(c, "", COR_TEXTO, "texto", wraplength=520)
         self.lbl_resultado.pack(fill="x", pady=(6, 4))
         self.canvas = tk.Canvas(c, bg=COR_CAMPO, bd=0, highlightthickness=0)
@@ -606,6 +656,10 @@ class JanelaTk(tk.Tk if tk else object):
         self.var_pagina_inteira.set(op["pagina_inteira"])
         self.var_mesma_pagina.set(op["mesma_pagina"])
         self.var_ajustar.set(op["ajustar_pagina"])
+        self.var_modo.set(op.get("modo", "contorno"))
+        self.var_precisao.set(op.get("precisao", "equilibrado"))
+        self.var_limite.set(op.get("limite_tempo", "60"))
+        self.var_separar.set(bool(op.get("separar_grupos", False)))
         self._selecionado = op["tamanho"]
         self._carregando = False
         self._mostrar_tamanhos(inicio["tamanhos"], inicio["selecionado"])
@@ -673,7 +727,9 @@ class JanelaTk(tk.Tk if tk else object):
         return {"tamanho": self._selecionado, "largura": self.var_largura.get(), "altura": self.var_altura.get(),
                 "espaco": self.var_espaco.get(), "margem": self.var_margem.get(),
                 "rotacao": bool(self.var_rotacao.get()), "pagina_inteira": bool(self.var_pagina_inteira.get()),
-                "mesma_pagina": bool(self.var_mesma_pagina.get()), "ajustar_pagina": bool(self.var_ajustar.get())}
+                "mesma_pagina": bool(self.var_mesma_pagina.get()), "ajustar_pagina": bool(self.var_ajustar.get()),
+                "modo": self.var_modo.get(), "precisao": self.var_precisao.get(),
+                "limite_tempo": self.var_limite.get(), "separar_grupos": bool(self.var_separar.get())}
 
     def _guardar(self, *_):
         if not getattr(self, "_carregando", False):
@@ -683,6 +739,17 @@ class JanelaTk(tk.Tk if tk else object):
         r = self.c.simular(self.opcoes()) if simular else self.c.encaixar(self.opcoes())
         if not r.get("ok") and r.get("mensagem"):
             self.lbl_prog.configure(text="⚠ " + r["mensagem"], fg=COR_AVISO)
+
+    def _cancelar(self):
+        self._mostrar_cancelar(False)
+        self.c.cancelar()
+
+    def _mostrar_cancelar(self, visivel):
+        if visivel and not self._cancelar_visivel:
+            self.btn_cancelar.pack(side="right")
+        elif not visivel and self._cancelar_visivel:
+            self.btn_cancelar.pack_forget()
+        self._cancelar_visivel = visivel
 
     def _copiar_diagnostico(self):
         texto = self.c.diagnostico()["texto"]
@@ -720,6 +787,8 @@ class JanelaTk(tk.Tk if tk else object):
             estado = "disabled" if d["ativo"] else "normal"
             for b in (self.btn_simular, self.btn_encaixar, self.btn_corel):
                 b.configure(state=estado)
+            if not d["ativo"]:
+                self._mostrar_cancelar(False)
             if d["ativo"] and d.get("texto") != "Conferindo o CorelDRAW...":
                 self._barra(0.0)
                 self.lbl_prog.configure(text=d.get("texto", ""), fg=COR_SUAVE)
@@ -731,6 +800,7 @@ class JanelaTk(tk.Tk if tk else object):
         elif tipo == "progresso":
             self._barra(d["fracao"])
             self.lbl_prog.configure(text=d["texto"], fg=COR_SUAVE)
+            self._mostrar_cancelar(bool(d.get("cancelavel")))
         elif tipo == "resultado":
             self._mostrar_resultado(d)
         elif tipo == "erro":
@@ -765,13 +835,19 @@ class JanelaTk(tk.Tk if tk else object):
         c.create_rectangle(0, 0, largura * max(0.0, min(1.0, fracao)), 6, fill=COR_DESTAQUE, width=0)
 
     def _mostrar_resultado(self, d):
+        self._mostrar_cancelar(False)
         self._barra(1.0 if d.get("ok") else 0.0)
         cor = COR_OK if d.get("ok") else COR_AVISO
         self.lbl_prog.configure(text=("✅ " if d.get("ok") else "⚠ ") + d.get("mensagem", ""), fg=cor)
+        if d.get("cancelado"):
+            return
         linhas = []
         r = d.get("resumo")
         if r:
             linhas.append(f"{r['n_pecas']} peça(s) em {r['n_chapas']} chapa(s) · aproveitamento médio {r['aproveitamento']}%")
+            linhas.append("Encaixe pelo contorno real (aproveitamento pela área real das peças)"
+                          if r.get("modo") == "contorno"
+                          else "Encaixe por retângulo (aproveitamento pela área das caixas)")
             for ch in r["chapas"]:
                 linhas.append(f"  Chapa {ch['numero']}: {ch['pecas']} peça(s), {ch['aproveitamento']}%")
             if r["nao_couberam"]:
@@ -800,8 +876,20 @@ class JanelaTk(tk.Tk if tk else object):
             m = self._previa["margem"] * cx["escala"]
             if m >= 2:
                 c.create_rectangle(x0 + m, y0 + m, x0 + cx["w"] - m, y0 + cx["h"] - m, outline=COR_LINHA, dash=(3, 3))
+            contornos = cx.get("contornos") or [None] * len(cx["pecas"])
             for i, (a, b, e, f) in enumerate(cx["pecas"]):
-                c.create_rectangle(12 + a, 22 + b, 12 + e, 22 + f, fill=cores[i % len(cores)], width=0)
+                cor = cores[i % len(cores)]
+                aneis = contornos[i] if i < len(contornos) else None
+                if not aneis:
+                    c.create_rectangle(12 + a, 22 + b, 12 + e, 22 + f, fill=cor, width=0)
+                    continue
+                # contorno real: o Tk não faz furos; desenha os externos e por cima os furos na cor da chapa
+                for k, anel in enumerate(aneis):
+                    pts = [v for x, y in anel for v in (12 + x, 22 + y)]
+                    if len(pts) < 6:
+                        continue
+                    furo = _eh_furo(anel)
+                    c.create_polygon(*pts, fill="#0F2233" if furo else cor, outline="", width=0)
 
     # ------------------------------------------------------------ mensagens
     def _mostrar(self, texto):

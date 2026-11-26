@@ -8,9 +8,12 @@ O Trace-Draw é um programa em Python com **janela própria** que controla o
 CorelDRAW já aberto (via COM). Nenhum plugin é instalado no Corel e você não
 precisa usar o terminal.
 
-> **Versão 1:** o encaixe usa o **retângulo envolvente** de cada peça (a
-> "caixa" em volta dela). O encaixe pelo contorno real, com peças entrando
-> nas reentrâncias de outras, fica para a versão 2.
+> **Versão 2:** o encaixe usa o **contorno real** de cada peça. Peças
+> pequenas entram nos **furos** e nos **vãos** das grandes (um disco dentro
+> de um anel, peças dentro de uma moldura, um L encaixado no outro), e
+> triângulos e formas tortas ficam mais juntos. Sobra menos material do que
+> na versão 1, que encaixava pela "caixa" (o retângulo envolvente) de cada
+> peça. O encaixe por retângulo continua disponível como opção rápida.
 
 ## Instalação (Windows)
 
@@ -45,9 +48,10 @@ O que o instalador faz sozinho:
   salvos e opções (`config.local.json`) nunca são apagados;
 - instala as dependências em duas etapas: primeiro as essenciais
   (`requirements-base.txt`: o **pywin32**, que conversa com o CorelDRAW) e
-  depois o `requirements.txt` (o **pywebview**, da janela nova). Se só o
-  pywebview falhar, ele avisa e segue: o Trace-Draw abre na janela clássica,
-  com as mesmas funções;
+  depois o `requirements.txt` (os extras: o **pywebview**, da janela nova, e
+  o **shapely**, do encaixe pelo contorno). Se só um extra falhar, ele avisa
+  e segue: sem o pywebview, o Trace-Draw abre na janela clássica, com as
+  mesmas funções; sem o shapely, encaixa por retângulo (com um aviso);
 - cria o atalho **Trace-Draw** (com o ícone do programa) na **Área de
   Trabalho** e no **Menu Iniciar**. O atalho abre a janela sem a tela preta do
   console;
@@ -92,22 +96,56 @@ baixou ou o que está dentro da pasta do programa).
 
 | Opção | O que faz | Padrão |
 |---|---|---|
-| Espaço entre peças | Distância mínima entre as peças (mm). | 3 |
+| Encaixe | **Pelo contorno (economiza mais):** usa o desenho real de cada peça; peças entram nos furos e vãos das outras. **Por retângulo (rápido):** usa a caixa de cada peça (a versão 1). | pelo contorno |
+| Precisão (só pelo contorno) | **Rápido:** curvas mais simplificadas, giros de 90° e uma tentativa. **Equilibrado:** bom resultado em pouco tempo (giros de 90°, algumas tentativas). **Máximo:** curvas mais fiéis, giros de 45° em 45° e várias tentativas até o limite de tempo. | equilibrado |
+| Limite de tempo (só pelo contorno) | Quanto tempo (segundos) o Trace-Draw pode gastar procurando um encaixe melhor. A primeira tentativa sempre termina; se o tempo acabar no meio dela, as últimas peças vão no modo rápido (aparece um aviso). | 60 |
+| Espaço entre peças | Distância mínima entre as peças (mm), medida entre os contornos (pelo contorno) ou entre as caixas (por retângulo). | 3 |
 | Margem da chapa | Faixa livre na borda da chapa (mm). | 5 |
-| Pode girar as peças 90° | Gira peças quando isso encaixa melhor. | ligado |
+| Pode girar as peças | Pelo contorno: gira 0°, 90°, 180° e 270° (no Máximo, de 45° em 45°). Por retângulo: 0° ou 90°. Desligado: nenhuma peça gira (útil para veio da madeira ou estampa). | ligado |
+| Separar as partes dos grupos | Desligado: um grupo é uma peça só (as partes ficam juntas). Ligado: cada parte de um grupo vira uma peça. | desligado |
 | Só a seleção / Página inteira | Encaixa só as peças selecionadas ou todas as formas da página. | só a seleção |
 | Criar páginas novas / Lado a lado na mesma página | O que fazer quando as peças não cabem numa chapa: páginas novas do mesmo tamanho, ou chapas lado a lado na mesma página (separadas por 20 mm). | páginas novas |
 | Mudar a página para o tamanho da chapa | A página atual passa a ter o tamanho da chapa (não vale para "Página atual"). | ligado |
 
 O Trace-Draw **lembra** o tamanho e as opções da última vez.
 
+### Como funciona o encaixe pelo contorno
+
+1. O Trace-Draw **lê o contorno** de cada peça no CorelDRAW (só lê, nada no
+   desenho muda): as curvas viram polilinhas com erro máximo de 0,5 mm
+   (Rápido), 0,2 mm (Equilibrado) ou 0,1 mm (Máximo). Os furos (o miolo de
+   um "O", de um anel, de uma moldura) são achados sozinhos. Um grupo vira a
+   união das partes. A **espessura do contorno** (outline) conta como parte
+   da peça.
+2. As peças são encaixadas da **maior para a menor**. Cada uma vai para a
+   posição mais "puxada" para um canto da chapa (ao longo do lado comprido),
+   testando os giros permitidos, e só onde não encosta em nenhuma outra
+   (respeitando o espaço). Os furos e vãos das peças já postas contam como
+   espaço livre: é assim que uma peça pequena vai parar dentro de um anel.
+3. Dentro do limite de tempo, o Trace-Draw tenta outras ordens de peças e
+   outras direções e fica com o melhor resultado (menos chapas e, empatando,
+   a última chapa mais compacta).
+4. Antes de mexer no Corel, o resultado é **conferido com o desenho real**
+   (sem simplificar): se houver qualquer sobreposição ou peça fora da chapa,
+   nada é movido.
+5. Cada peça é **girada em torno do mesmo ponto** usado no cálculo (o centro
+   do contorno dela) e movida para o lugar. Tudo vira um único Ctrl+Z.
+
 ### O resultado
 
 - **Simular:** calcula e mostra, sem mexer no Corel, o número de chapas, o
-  **aproveitamento** de cada chapa (área das peças ÷ área da chapa) e uma
-  **pré-visualização** de cada chapa com as peças desenhadas.
+  **aproveitamento** de cada chapa e uma **pré-visualização** de cada chapa
+  com as peças desenhadas (pelo contorno, a prévia mostra o **desenho real**
+  das peças, com os furos vazados).
+- **Aproveitamento:** pelo contorno, é a **área real** das peças (contorno
+  menos furos) ÷ área da chapa. Por retângulo, é a área das **caixas** ÷ área
+  da chapa, que parece maior do que o material realmente usado. Para
+  comparar os dois, olhe o **número de chapas** (ou o espaço que sobra).
 - **ENCAIXAR:** faz o mesmo e move as peças no Corel, com uma barra de
   progresso. Tudo vira **um único passo de desfazer** (Ctrl+Z).
+- **Cancelar:** enquanto o Trace-Draw lê os contornos ou calcula, aparece o
+  botão **Cancelar**: nada é movido. Depois que as peças começam a ser
+  movidas no Corel, não dá mais para cancelar (use o Ctrl+Z no fim).
 - Peças maiores que a chapa ficam onde estavam e aparecem num aviso.
 - Enquanto o Trace-Draw mexe no Corel, a janela não fecha (para o passo de
   desfazer não ficar pela metade).
@@ -179,24 +217,49 @@ cliques no `trace_draw.bat`, que pergunta as opções):
 ```
 py trace_draw.py --chapa 600x400 --espaco 3 --margem 5
 py trace_draw.py --chapa 1220x2440 --rotacao 0 --pagina-inteira
-py trace_draw.py --simular
+py trace_draw.py --precisao maximo --limite-tempo 120
+py trace_draw.py --modo retangulo --simular
 ```
 
 Opções: `--chapa LxA`, `--espaco MM`, `--margem MM`, `--rotacao 0|90`,
-`--pagina-inteira`, `--mesma-pagina`, `--manter-pagina`, `--simular` e
-`--perguntar` (veja `py trace_draw.py --help`).
+`--modo contorno|retangulo`, `--precisao rapido|equilibrado|maximo`,
+`--limite-tempo S`, `--separar-grupos`, `--pagina-inteira`, `--mesma-pagina`,
+`--manter-pagina`, `--simular` e `--perguntar` (veja `py trace_draw.py --help`).
 
-## Limitações da v1
+## Limitações
 
-- O encaixe é pelo **retângulo envolvente**: peças redondas, em L ou com
-  recortes ocupam a caixa inteira, e nenhuma peça entra no vão de outra.
-- Giro só de **0° ou 90°** (para o retângulo envolvente, 180°/270° não mudam
-  nada). Peças já inclinadas são tratadas pela caixa delas como estão.
-- O tamanho de cada peça é o do Corel **sem a espessura do contorno**
-  (outline). Com contornos grossos, aumente o espaço entre peças.
+Do encaixe pelo contorno (v2):
+
+- É uma **heurística** (encosta cada peça o mais perto possível de um canto,
+  da maior para a menor), não a solução perfeita. Em geral economiza bem
+  mais que o retângulo, mas um encaixe feito à mão com muito cuidado ainda
+  pode ganhar em casos especiais.
+- As curvas viram polilinhas (erro de até 0,1 a 0,5 mm, conforme a
+  precisão). Para não haver risco de encostar, o cálculo arredonda **para
+  fora**: o espaço real entre as peças sai igual ou um pouco maior (até uns
+  0,5 mm) que o pedido.
+- Uma peça grande **não "abraça"** uma pequena já posta: as peças vão da
+  maior para a menor, então são as pequenas que entram nos furos das
+  grandes.
+- Ler o contorno custa uma chamada ao Corel por nó: desenhos com milhares de
+  nós (textos longos, traçados de imagem) demoram mais para ler. Com muitas
+  peças, prefira **Rápido** ou aumente o limite de tempo.
+- Giros de 45° (Máximo) deixam peças inclinadas; desligue "Pode girar" se a
+  peça tem sentido (veio, estampa, texto).
+- Imagens (bitmaps) e objetos sem curva legível entram pelo retângulo (com
+  um aviso).
+- Precisa do **shapely** (instalado junto). Sem ele, o encaixe é por
+  retângulo.
+
+Gerais:
+
 - Formas **travadas** e as das camadas mestra/guias são ignoradas.
-- Um grupo é uma peça só; para encaixar as peças de um grupo separadamente,
-  desagrupe antes.
+- Por retângulo, o tamanho de cada peça é o do Corel **sem a espessura do
+  contorno** (outline). Com contornos grossos, aumente o espaço entre peças.
+- Separar as partes dos grupos mexe nas partes **dentro** do grupo (o grupo
+  continua existindo). Se precisar de mais de uma chapa, prefira **Lado a
+  lado na mesma página** ou desagrupe antes: levar uma parte de grupo para
+  uma página nova depende do CorelDRAW aceitar tirá-la do grupo.
 - Só funciona no **Windows**, com o CorelDRAW (X7 ou mais novo, inclusive o
   2025) aberto.
 
@@ -221,13 +284,18 @@ tema_janela.py     cores do tema, ícone e barra de título do Windows nas cores
 assets/icones/     ícone do Trace-Draw (.svg, .png e .ico; provisório)
 trace_draw.py      linha de comando (opcional)
 corel.py           ponte com o CorelDRAW (COM): acha o Corel (registro + diagnóstico), lê a
-                   seleção, move, gira, cria páginas
-nesting/           núcleo de encaixe em Python puro (MaxRects próprio), sem COM
+                   seleção e os contornos (DisplayCurve, Béziers, furos, grupos), move, gira
+                   (RotateEx em torno do ponto de referência), cria páginas
+nesting/           núcleo de encaixe, sem COM
   modelos.py       Peca, Colocacao, Resultado (relatório e aproveitamento)
-  maxrects.py      algoritmo MaxRects para uma chapa
-  encaixe.py       várias chapas, espaçamento, margem, rotação, escolha do melhor
+  maxrects.py      v1: algoritmo MaxRects para uma chapa (Python puro)
+  encaixe.py       v1: várias chapas, espaçamento, margem, rotação, escolha do melhor
+  geometria.py     v2: achatamento de Bézier e montagem de contornos com furos (Python puro)
+  contorno.py      v2: encaixe pelo contorno (shapely): posições candidatas, teste de colisão,
+                   peça dentro de peça, giros, várias chapas, precisão, tempo e cancelar
 ```
 
-O núcleo tenta várias ordens de peças e várias regras de escolha do MaxRects
-e fica com o melhor resultado: menos chapas e, empatando, a última chapa mais
-compacta.
+Por retângulo, o núcleo tenta várias ordens de peças e várias regras de
+escolha do MaxRects e fica com o melhor resultado: menos chapas e, empatando,
+a última chapa mais compacta. Pelo contorno, faz o mesmo com ordens de peças
+e direções de "gravidade", dentro do limite de tempo.

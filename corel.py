@@ -15,6 +15,7 @@ esquerdo (LeftX/TopY) e deslocamos com Move(dx, dy), que é relativo.
 from __future__ import annotations
 
 import datetime
+import math
 import os
 import platform
 import re
@@ -24,8 +25,14 @@ from contextlib import contextmanager
 from typing import Any, Callable, Dict, Iterator, List, Optional, Sequence, Tuple
 
 from nesting import Peca, Resultado
+from nesting.contorno import Cancelado
+from nesting.geometria import (TOLERANCIA_PADRAO, achatar_bezier, area_assinada, caixa, limpar_anel,
+                               montar_poligonos, retangulo)
 
 CDR_MILIMETRO = 3  # cdrUnit.cdrMillimeter
+CDR_GRUPO = 7      # cdrShapeType.cdrGroupShape
+CDR_SEGMENTO_CURVA = 1  # cdrSegmentType.cdrCurveSegment (0 = reta)
+TOLERANCIA_CURVAS = TOLERANCIA_PADRAO  # mm: erro máximo ao transformar curvas em polilinhas
 NOME_DESFAZER = "Trace-Draw: encaixar peças"
 
 # Identificador COM genérico (aponta para a versão instalada mais nova, pelo CurVer do registro).
@@ -500,6 +507,8 @@ class PonteCorel:
             raise ErroCorel("Não há documento aberto no CorelDRAW.")
         self.doc = doc
         self.avisos: List[str] = []
+        # v2: id da peça -> (ref_x - LeftX, ref_y - TopY) no Corel (veja pecas_contorno)
+        self.referencias: Dict[Any, Tuple[float, float]] = {}
 
     # ------------------------------------------------------------ unidades
     @contextmanager
@@ -566,12 +575,72 @@ class PonteCorel:
             self.avisos.append("%d forma(s) travada(s) foram ignoradas." % travadas)
         return formas
 
+    def separar_grupos(self, formas: Sequence[Any]) -> List[Any]:
+        """Troca cada grupo pelas formas de dentro dele (um nível), para cada parte
+        virar uma peça. As formas que não são grupo ficam como estão."""
+        saida: List[Any] = []
+        for s in formas:
+            filhos = _filhos_do_grupo(s)
+            if filhos:
+                saida.extend(f for f in filhos if not _tentar(lambda f=f: bool(f.Locked), False))
+            else:
+                saida.append(s)
+        return saida
+
     def pecas(self, formas: Sequence[Any], pode_girar: bool = True) -> List[Peca]:
         """Uma Peca por forma; o id é a posição da forma na lista."""
         return [
             Peca(id=i, largura=float(s.SizeWidth), altura=float(s.SizeHeight), pode_girar=pode_girar)
             for i, s in enumerate(formas)
         ]
+
+    # ------------------------------------------------- contorno real (v2)
+    def pecas_contorno(
+        self,
+        formas: Sequence[Any],
+        pode_girar: bool = True,
+        tolerancia: float = TOLERANCIA_CURVAS,
+        contar_espessura: bool = True,
+        progresso: Optional[Callable[[int, int], None]] = None,
+        cancelar: Optional[Callable[[], bool]] = None,
+    ) -> List[Any]:
+        """Uma PecaContorno por forma (o id é a posição na lista), com o contorno
+        em mm (y para baixo, como o núcleo usa) e os furos.
+
+        Só LÊ: usa shape.DisplayCurve (ou shape.Curve) e, num grupo, junta as
+        partes. Sem curva legível (imagem, OLE...), usa o retângulo da forma e
+        deixa um aviso. Guarda, para cada peça, onde fica o ponto de referência
+        (o centro da caixa do contorno) em relação ao canto da forma: é em
+        torno dele que a peça gira em aplicar(). Deve ser chamado dentro de
+        em_milimetros().
+        """
+        from nesting.contorno import PecaContorno
+
+        self.referencias = {}
+        saida: List[Any] = []
+        sem_curva = 0
+        total = len(formas)
+        for i, s in enumerate(formas):
+            if cancelar is not None and cancelar():
+                raise Cancelado()
+            poligonos, linhas, espessura, achou = ler_contorno_forma(s, tolerancia)
+            if not achou or (not poligonos and not linhas):
+                sem_curva += 1
+                poligonos = [(_retangulo_forma(s), [])]
+                linhas = []
+            pontos = [p for e, _f in poligonos for p in e] + [p for l in linhas for p in l]
+            x0, y0, x1, y1 = caixa([pontos])
+            ref = ((x0 + x1) / 2.0, (y0 + y1) / 2.0)
+            # ponto de referência no Corel (y para cima) menos o canto superior esquerdo da forma
+            self.referencias[i] = (ref[0] - float(s.LeftX), -ref[1] - float(s.TopY))
+            saida.append(PecaContorno(id=i, poligonos=poligonos, linhas=linhas, pode_girar=pode_girar,
+                                      folga=espessura / 2.0 if contar_espessura else 0.0, referencia=ref))
+            if progresso is not None:
+                _tentar(lambda: progresso(i + 1, total))
+        if sem_curva:
+            self.avisos.append("%d peça(s) sem contorno legível (imagem, objeto especial) foram "
+                               "encaixadas pelo retângulo." % sem_curva)
+        return saida
 
     # ---------------------------------------------------------- aplicação
     def aplicar(
@@ -621,11 +690,14 @@ class PonteCorel:
                     if c.chapa > 0:
                         forma.MoveToLayer(self._camada_de(pagina))
                 esq, topo = self.canto_superior_esquerdo(pagina)
-                if c.girada:
-                    forma.Rotate(90)
-                alvo_x = esq + deslocamento + c.x
-                alvo_y = topo - c.y
-                forma.Move(alvo_x - float(forma.LeftX), alvo_y - float(forma.TopY))
+                if c.ref_x is not None and c.peca_id in self.referencias:
+                    self._mover_pelo_contorno(forma, c, esq + deslocamento, topo)
+                else:
+                    if c.girada:
+                        forma.Rotate(90)
+                    alvo_x = esq + deslocamento + c.x
+                    alvo_y = topo - c.y
+                    forma.Move(alvo_x - float(forma.LeftX), alvo_y - float(forma.TopY))
                 if progresso is not None:
                     _tentar(lambda: progresso(n, total))
             return paginas
@@ -635,6 +707,17 @@ class PonteCorel:
             doc.EndCommandGroup()
             _tentar(lambda: app.Refresh())
             _tentar(lambda: app.ActiveWindow.Refresh())
+
+    def _mover_pelo_contorno(self, forma: Any, c: Any, base_x: float, topo: float) -> None:
+        """v2: gira a forma c.angulo graus em torno do ponto de referência (o
+        mesmo do cálculo) e leva esse ponto para (c.ref_x, c.ref_y) da chapa."""
+        dx0, dy0 = self.referencias[c.peca_id]
+        ref = (float(forma.LeftX) + dx0, float(forma.TopY) + dy0)   # onde o ponto está agora
+        angulo = float(c.angulo or 0.0) % 360.0
+        if abs(angulo) > 1e-9 and abs(angulo - 360.0) > 1e-9:
+            ref = girar_forma(forma, angulo, ref)
+        alvo = (base_x + float(c.ref_x), topo - float(c.ref_y))
+        forma.Move(alvo[0] - ref[0], alvo[1] - ref[1])
 
     def _novas_paginas(self, quantidade: int, largura: float, altura: float) -> List[Any]:
         doc = self.doc
@@ -659,6 +742,140 @@ class PonteCorel:
             ):
                 return c
         raise ErroCorel("A página nova não tem camada para receber as peças.")
+
+
+# ---------------------------------------------------------------- giro (v2)
+
+def girar_ponto(ponto: Tuple[float, float], angulo: float, centro: Tuple[float, float]) -> Tuple[float, float]:
+    """Gira um ponto no sentido anti-horário (o do Corel, com y para cima)."""
+    a = math.radians(angulo)
+    cs, sn = math.cos(a), math.sin(a)
+    x, y = ponto[0] - centro[0], ponto[1] - centro[1]
+    return (centro[0] + x * cs - y * sn, centro[1] + x * sn + y * cs)
+
+
+def girar_forma(forma: Any, angulo: float, ref: Tuple[float, float]) -> Tuple[float, float]:
+    """Gira a forma `angulo` graus (anti-horário) em torno de `ref` e devolve
+    onde `ref` ficou (o próprio ref, quando o RotateEx funciona).
+
+    RotateEx(ângulo, x, y) gira em torno de um ponto dado. Se ele faltar, usa
+    Rotate (em torno do centro de rotação da forma, que por padrão é o centro
+    da caixa) e calcula para onde o ponto de referência foi."""
+    try:
+        forma.RotateEx(angulo, ref[0], ref[1])
+        return ref
+    except AttributeError:
+        pass
+    except Exception as erro:  # noqa: BLE001 - versão do Corel sem RotateEx (erro COM)
+        if hresult_de(erro) is None:
+            raise
+    cx = _tentar(lambda: float(forma.RotationCenterX))
+    cy = _tentar(lambda: float(forma.RotationCenterY))
+    if cx is None or cy is None:
+        cx = float(forma.LeftX) + float(forma.SizeWidth) / 2.0
+        cy = float(forma.TopY) - float(forma.SizeHeight) / 2.0
+    forma.Rotate(angulo)
+    return girar_ponto(ref, angulo, (cx, cy))
+
+
+# ---------------------------------------------------------------- leitura dos contornos (v2)
+
+def _filhos_do_grupo(forma: Any) -> List[Any]:
+    """As formas de dentro de um grupo ([] se não for grupo)."""
+    if _tentar(lambda: int(forma.Type)) != CDR_GRUPO:
+        return []
+    return _tentar(lambda: _itens(forma.Shapes), []) or []
+
+
+def _xy(no: Any) -> Tuple[float, float]:
+    return float(no.PositionX), float(no.PositionY)
+
+
+def ler_curva(curva: Any, tolerancia: float = TOLERANCIA_CURVAS) -> Tuple[List[List[Tuple[float, float]]],
+                                                                          List[List[Tuple[float, float]]]]:
+    """Lê uma Curve do Corel: (anéis fechados, linhas abertas), já em mm com y
+    para BAIXO (o y do Corel com o sinal trocado). As Béziers viram polilinha
+    com erro máximo `tolerancia` (mm)."""
+    aneis: List[List[Tuple[float, float]]] = []
+    linhas: List[List[Tuple[float, float]]] = []
+    for sp in _itens(curva.SubPaths):
+        segmentos = _itens(sp.Segments)
+        pontos: List[Tuple[float, float]] = []
+        for k, seg in enumerate(segmentos):
+            if k == 0:
+                pontos.append(_xy(seg.StartNode))
+            fim = _xy(seg.EndNode)
+            if _tentar(lambda: int(seg.Type), 0) == CDR_SEGMENTO_CURVA:
+                c1 = (float(seg.StartingControlPointX), float(seg.StartingControlPointY))
+                c2 = (float(seg.EndingControlPointX), float(seg.EndingControlPointY))
+                pontos.extend(achatar_bezier(pontos[-1], c1, c2, fim, tolerancia))
+            else:
+                pontos.append(fim)
+        if not segmentos:
+            no = _tentar(lambda: sp.StartNode)
+            if no is not None:
+                pontos.append(_xy(no))
+        if not pontos:
+            continue
+        pontos = [(x, -y) for x, y in pontos]
+        fechado = bool(_tentar(lambda: sp.Closed, False))
+        if not fechado and len(pontos) > 2:
+            fechado = abs(pontos[0][0] - pontos[-1][0]) < 1e-6 and abs(pontos[0][1] - pontos[-1][1]) < 1e-6
+        anel = limpar_anel(pontos)
+        if fechado and len(anel) >= 3 and abs(area_assinada(anel)) > 1e-9:
+            aneis.append(anel)
+        else:
+            linhas.append(pontos)
+    return aneis, linhas
+
+
+def _espessura(forma: Any) -> float:
+    """Espessura do contorno (outline) da forma, em mm (0 sem contorno)."""
+    contorno = _tentar(lambda: forma.Outline)
+    if contorno is None:
+        return 0.0
+    if _tentar(lambda: int(contorno.Type)) == 0:   # cdrNoOutline
+        return 0.0
+    return max(0.0, _tentar(lambda: float(contorno.Width), 0.0) or 0.0)
+
+
+def _retangulo_forma(forma: Any) -> List[Tuple[float, float]]:
+    """O retângulo da forma em mm, y para baixo."""
+    esq, topo = float(forma.LeftX), float(forma.TopY)
+    w, h = float(forma.SizeWidth), float(forma.SizeHeight)
+    return retangulo(esq, -topo, esq + max(w, 0.01), -topo + max(h, 0.01))
+
+
+def ler_contorno_forma(forma: Any, tolerancia: float = TOLERANCIA_CURVAS,
+                       profundidade: int = 0) -> Tuple[List[Any], List[Any], float, bool]:
+    """(polígonos com furos, linhas abertas, espessura do contorno, achou_curva).
+
+    Grupo: junta as partes (cada parte é montada sozinha, para um objeto por
+    cima de outro não virar furo). Outras formas: DisplayCurve (a curva do
+    que aparece na tela; serve para retângulos, elipses, textos...) ou Curve.
+    Uma parte de grupo sem curva entra pelo retângulo dela. Não muda nada no
+    documento.
+    """
+    filhos = _filhos_do_grupo(forma) if profundidade < 20 else []
+    if filhos:
+        poligonos: List[Any] = []
+        linhas: List[Any] = []
+        espessura = 0.0
+        for f in filhos:
+            p, l, e, achou = ler_contorno_forma(f, tolerancia, profundidade + 1)
+            if not achou or (not p and not l):
+                p, l = [(_retangulo_forma(f), [])], []
+            poligonos += p
+            linhas += l
+            espessura = max(espessura, e)
+        return poligonos, linhas, espessura, True
+    curva = _tentar(lambda: forma.DisplayCurve)
+    if curva is None:
+        curva = _tentar(lambda: forma.Curve)
+    if curva is None:
+        return [], [], _espessura(forma), False
+    aneis, linhas = ler_curva(curva, tolerancia)
+    return montar_poligonos(aneis), linhas, _espessura(forma), True
 
 
 def tamanho_chapa(ponte: PonteCorel, chapa: Optional[Tuple[float, float]]) -> Tuple[float, float]:

@@ -13,9 +13,9 @@ import re
 import sys
 from typing import Callable, List, Optional, Tuple
 
-from nesting import ErroEncaixe, encaixar, verificar
+from nesting import ErroEncaixe
 
-VERSAO = "1.0"
+VERSAO = "2.0"
 
 
 # ------------------------------------------------------------- conversões
@@ -60,7 +60,7 @@ def criar_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="trace_draw",
         description="Encaixa as peças selecionadas no CorelDRAW no menor espaço possível "
-        "(v1: pelo retângulo envolvente de cada peça). Medidas em mm.",
+        "(pelo contorno real de cada peça ou pelo retângulo envolvente). Medidas em mm.",
     )
     p.add_argument("--chapa", type=chapa, metavar="LxA",
                    help="tamanho da chapa em mm, ex.: 600x400 (padrão: tamanho da página atual)")
@@ -69,7 +69,17 @@ def criar_parser() -> argparse.ArgumentParser:
     p.add_argument("--margem", type=medida, default=5.0, metavar="MM",
                    help="margem livre na borda da chapa, em mm (padrão: 5)")
     p.add_argument("--rotacao", type=rotacao, default=True, metavar="0|90",
-                   help="90 = pode girar as peças 90 graus (padrão); 0 = nunca girar")
+                   help="90 = pode girar as peças (padrão; pelo contorno: 0/90/180/270, ou de 45 em "
+                   "45 na precisão máxima); 0 = nunca girar")
+    p.add_argument("--modo", choices=("contorno", "retangulo"), default="contorno",
+                   help="contorno = pelo desenho real, peças entram nos furos e vãos (padrão; "
+                   "precisa do shapely); retangulo = pela caixa de cada peça (v1, rápido)")
+    p.add_argument("--precisao", choices=("rapido", "equilibrado", "maximo"), default="equilibrado",
+                   help="precisão do encaixe pelo contorno (padrão: equilibrado)")
+    p.add_argument("--limite-tempo", type=numero, default=60.0, metavar="S",
+                   help="segundos para o encaixe pelo contorno procurar algo melhor (padrão: 60)")
+    p.add_argument("--separar-grupos", action="store_true",
+                   help="cada parte de um grupo vira uma peça (padrão: o grupo é uma peça só)")
     p.add_argument("--pagina-inteira", action="store_true",
                    help="usa todas as formas da página atual, não só a seleção")
     p.add_argument("--mesma-pagina", action="store_true",
@@ -123,12 +133,15 @@ def perguntar(args: argparse.Namespace, entrada: Callable[[str], str] = input) -
 # -------------------------------------------------------------- programa
 def executar(args: argparse.Namespace, conectar: Optional[Callable] = None) -> int:
     import corel
+    import servico
 
     conectar = conectar or corel.conectar
     try:
         ponte = corel.PonteCorel(conectar())
         with ponte.em_milimetros():
             formas = ponte.ler_formas(pagina_inteira=args.pagina_inteira)
+            if getattr(args, "separar_grupos", False):
+                formas = ponte.separar_grupos(formas)
             for aviso in ponte.avisos:
                 print("Aviso: " + aviso)
             if not formas:
@@ -136,13 +149,16 @@ def executar(args: argparse.Namespace, conectar: Optional[Callable] = None) -> i
                       "(ou use --pagina-inteira) e rode de novo.")
                 return 1
             largura, altura = corel.tamanho_chapa(ponte, args.chapa)
-            pecas = ponte.pecas(formas, pode_girar=args.rotacao)
-            print("Encaixando %d peça(s)..." % len(pecas))
-            resultado = encaixar(
-                pecas, largura, altura,
-                espaco=args.espaco, margem=args.margem, rotacao=args.rotacao,
-            )
-            problemas = verificar(resultado)
+            op = {"espaco": args.espaco, "margem": args.margem, "rotacao": args.rotacao,
+                  "modo": getattr(args, "modo", "contorno"), "precisao": getattr(args, "precisao", "equilibrado"),
+                  "limite_tempo": getattr(args, "limite_tempo", 60.0)}
+            print("Encaixando %d peça(s) %s..." % (len(formas), "pelo contorno" if servico.modo_efetivo(op) ==
+                                                    "contorno" else "por retângulo"))
+            avisos_antes = len(ponte.avisos)
+            resultado, problemas, avisos = servico.calcular(ponte, formas, op, largura, altura,
+                                                            lambda fracao, texto: None, 0.0, 1.0)
+            for aviso in ponte.avisos[avisos_antes:] + avisos:
+                print("Aviso: " + aviso)
             if problemas:  # não deveria acontecer; protege o desenho
                 print("Erro interno no encaixe, nada foi movido:")
                 for linha in problemas[:10]:

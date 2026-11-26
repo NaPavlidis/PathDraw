@@ -10,7 +10,8 @@
 #      config.local.json, com os seus tamanhos e opções, nunca é apagado);
 #   3. instala as dependências em duas partes: primeiro as essenciais (requirements-base.txt: o
 #      pywin32, que conversa com o CorelDRAW), depois o requirements.txt (acrescenta o pywebview, a
-#      janela nova). Se só o pywebview falhar, avisa e segue: a janela abre na versão clássica;
+#      janela nova, e o shapely, o encaixe pelo contorno). Se só um extra falhar, avisa e segue: a
+#      janela abre na versão clássica e/ou o encaixe é por retângulo;
 #   4. cria o atalho "Trace-Draw" na Área de Trabalho e no Menu Iniciar (com o ícone do programa);
 #   5. mostra um resumo e oferece abrir o programa.
 #
@@ -255,7 +256,7 @@ try {
     if (-not (Parece-OPrograma $destino)) { Parar "Não achei os arquivos do Trace-Draw em '$destino'." }
     $Resumo.Insert(0, "Pasta: $destino")
 
-    # 4. Dependências: primeiro as essenciais (pywin32), depois o pywebview (janela nova)
+    # 4. Dependências: primeiro as essenciais (pywin32), depois os extras (pywebview e shapely)
     Titulo '4/5  Dependências (pip)'
     $requisitosBase = Join-Path $destino 'requirements-base.txt'
     $requisitos = Join-Path $destino 'requirements.txt'
@@ -273,10 +274,10 @@ try {
     if ($baseOk -and (Test-Path -LiteralPath $requisitos)) {
         & $py.Exe @pyArgs -m pip install --disable-pip-version-check -r $requisitos
         if ($LASTEXITCODE -ne 0) {
-            Avisar 'A janela nova (pywebview) não pôde ser instalada; o Trace-Draw abre na versão clássica, com as mesmas funções. Ele tenta de novo quando abrir.'
-            $Resumo.Add('Dependências: essenciais instaladas; janela nova não (abre na versão clássica)')
+            Avisar 'Um extra não pôde ser instalado: a janela nova (pywebview) ou o encaixe pelo contorno (shapely). O Trace-Draw abre mesmo assim (na versão clássica e/ou encaixando por retângulo) e tenta de novo quando abrir.'
+            $Resumo.Add('Dependências: essenciais instaladas; algum extra não (pywebview/shapely)')
         } else {
-            Certo 'Janela nova instalada (pywebview).'
+            Certo 'Extras instalados (pywebview: janela nova; shapely: encaixe pelo contorno).'
             $Resumo.Add('Dependências: instaladas')
         }
     }

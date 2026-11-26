@@ -92,6 +92,26 @@
             <div class="cartao-cab">
               <h2 class="label-lg destaque com-icone"><svg class="ic"><use href="#i-ajustes"/></svg><span>Opções</span></h2>
             </div>
+            <div class="grupo-opcao">
+              <span class="label-md suave">Encaixe</span>
+              <div class="segmentos" role="radiogroup" aria-label="Tipo de encaixe">
+                <button type="button" class="segmento" data-grupo="modo" data-texto="1" data-valor="contorno" title="Usa o desenho real de cada peça: peças entram nos furos e nos vãos das outras">Pelo contorno (economiza mais)</button>
+                <button type="button" class="segmento" data-grupo="modo" data-texto="1" data-valor="retangulo" title="Usa a caixa em volta de cada peça (a versão 1)">Por retângulo (rápido)</button>
+              </div>
+            </div>
+            <div id="bloco-precisao" class="grupo-opcao">
+              <span class="label-md suave">Precisão do encaixe pelo contorno</span>
+              <div class="segmentos" role="radiogroup" aria-label="Precisão">
+                <button type="button" class="segmento" data-grupo="precisao" data-texto="1" data-valor="rapido" title="Curvas mais simplificadas, giros de 90°, uma tentativa">Rápido</button>
+                <button type="button" class="segmento" data-grupo="precisao" data-texto="1" data-valor="equilibrado" title="Bom resultado em pouco tempo (giros de 90°, algumas ordens de peças)">Equilibrado</button>
+                <button type="button" class="segmento" data-grupo="precisao" data-texto="1" data-valor="maximo" title="Curvas mais fiéis, giros de 45° e várias tentativas até o limite de tempo">Máximo</button>
+              </div>
+              <div class="linha-medidas">
+                <label class="campo-rotulado"><span class="label-md suave">Limite de tempo</span>
+                  <input id="in-limite-tempo" class="campo campo-num" inputmode="decimal" autocomplete="off"></label>
+                <span class="unidade suave">segundos</span>
+              </div>
+            </div>
             <div class="linha-medidas">
               <label class="campo-rotulado"><span class="label-md suave">Espaço entre peças</span>
                 <input id="in-espaco" class="campo campo-num" inputmode="decimal" autocomplete="off"></label>
@@ -99,7 +119,8 @@
                 <input id="in-margem" class="campo campo-num" inputmode="decimal" autocomplete="off"></label>
               <span class="unidade suave">mm</span>
             </div>
-            <label class="marcador"><input id="ck-rotacao" type="checkbox"><span>Pode girar as peças 90°</span></label>
+            <label class="marcador"><input id="ck-rotacao" type="checkbox"><span>Pode girar as peças</span></label>
+            <label class="marcador"><input id="ck-separar-grupos" type="checkbox"><span>Separar as partes dos grupos (cada parte vira uma peça)</span></label>
             <div class="grupo-opcao">
               <span class="label-md suave">Peças</span>
               <div class="segmentos" role="radiogroup">
@@ -131,7 +152,10 @@
             <p id="st-acao" class="body-sm suave st-acao">Simular calcula e mostra as chapas sem mexer no CorelDRAW. ENCAIXAR move as peças (Ctrl+Z desfaz tudo de uma vez).</p>
             <div id="bloco-progresso" class="progresso" hidden>
               <div class="trilho"><div id="barra-progresso" class="barra"></div></div>
-              <p id="txt-progresso" class="mono-sm suave"></p>
+              <div class="linha-botoes linha-esquerda">
+                <p id="txt-progresso" class="mono-sm suave"></p>
+                <button id="btn-cancelar" type="button" class="botao botao-secundario botao-mini com-icone" hidden><svg class="ic"><use href="#i-x"/></svg><span>Cancelar</span></button>
+              </div>
             </div>
             <div id="resumo" class="resumo" hidden></div>
             <div id="previa" class="previa" aria-label="Pré-visualização das chapas"></div>

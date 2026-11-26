@@ -269,7 +269,9 @@ def reiniciar_launcher(sha, argv=None, popen=None, pasta=PASTA):
 
 # ---------------------------------------------------------------- dependências
 
-AVISO_INTERFACE = "A janela nova não pôde ser instalada; o Trace-Draw abre na versão clássica."
+AVISO_INTERFACE = ("Um extra não pôde ser instalado (pywebview: a janela nova; shapely: o encaixe pelo "
+                   "contorno). O Trace-Draw abre mesmo assim: sem o pywebview, na versão clássica; sem o "
+                   "shapely, encaixando por retângulo.")
 
 
 def _pip(requisitos, pasta, executar):
@@ -287,8 +289,9 @@ def _pip(requisitos, pasta, executar):
 
 def instalar_dependencias(pasta=PASTA, executar=subprocess.run):
     """Primeiro as essenciais (requirements-base.txt: o pywin32), depois o requirements.txt (o
-    pywebview, da janela nova). Se só o pywebview falhar, avisa e segue (a janela Tkinter faz o
-    mesmo). Devolve (ok, mensagem)."""
+    pywebview, da janela nova, e o shapely, do encaixe pelo contorno). Se só os extras falharem,
+    avisa e segue (a janela Tkinter faz o mesmo; sem o shapely, o encaixe é por retângulo).
+    Devolve (ok, mensagem)."""
     base = os.path.join(pasta, "requirements-base.txt")
     completo = os.path.join(pasta, "requirements.txt")
     if os.path.isfile(base):
@@ -301,7 +304,7 @@ def instalar_dependencias(pasta=PASTA, executar=subprocess.run):
     if erro is not None:
         if os.path.isfile(base):
             return False, (AVISO_INTERFACE + "\nAs dependências essenciais foram instaladas. "
-                           "Erro do pip na janela nova (pywebview):\n" + erro)
+                           "Erro do pip nos extras (pywebview/shapely):\n" + erro)
         return False, "O pip falhou:\n" + erro
     return True, "Dependências instaladas."
 

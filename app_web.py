@@ -114,6 +114,9 @@ class Api:
     def encaixar(self, opcoes):
         return self._c.encaixar(opcoes)
 
+    def cancelar(self):
+        return self._c.cancelar()
+
     def registrar_erro(self, resumo, detalhes=""):
         return self._c.registrar_erro(resumo, detalhes)
 

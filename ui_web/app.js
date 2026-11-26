@@ -273,6 +273,19 @@
       b.setAttribute('aria-checked', ativo ? 'true' : 'false');
     });
   }
+  // segmentos com valor em texto (data-texto="1"): modo e precisão
+  function escolha(grupo, padrao) {
+    var b = document.querySelector('.segmento.ativo[data-grupo="' + grupo + '"]');
+    return b ? b.dataset.valor : padrao;
+  }
+  function definirEscolha(grupo, valor) {
+    Array.prototype.forEach.call(document.querySelectorAll('.segmento[data-grupo="' + grupo + '"]'), function (b) {
+      var ativo = b.dataset.valor === valor;
+      b.classList.toggle('ativo', ativo);
+      b.setAttribute('aria-checked', ativo ? 'true' : 'false');
+    });
+    if (grupo === 'modo') $('bloco-precisao').hidden = valor !== 'contorno';
+  }
 
   function opcoes() {
     return {
@@ -282,7 +295,11 @@
       rotacao: $('ck-rotacao').checked,
       pagina_inteira: segmento('pagina_inteira'),
       mesma_pagina: segmento('mesma_pagina'),
-      ajustar_pagina: $('ck-ajustar').checked
+      ajustar_pagina: $('ck-ajustar').checked,
+      modo: escolha('modo', 'contorno'),
+      precisao: escolha('precisao', 'equilibrado'),
+      limite_tempo: $('in-limite-tempo').value,
+      separar_grupos: $('ck-separar-grupos').checked
     };
   }
 
@@ -293,8 +310,12 @@
     $('in-margem').value = op.margem;
     $('ck-rotacao').checked = !!op.rotacao;
     $('ck-ajustar').checked = !!op.ajustar_pagina;
+    $('ck-separar-grupos').checked = !!op.separar_grupos;
+    $('in-limite-tempo').value = op.limite_tempo || '60';
     definirSegmento('pagina_inteira', op.pagina_inteira);
     definirSegmento('mesma_pagina', op.mesma_pagina);
+    definirEscolha('modo', op.modo || 'contorno');
+    definirEscolha('precisao', op.precisao || 'equilibrado');
   }
 
   var guardar = adiar(function () { chamar('guardar_opcoes', opcoes()); }, 400);
@@ -312,7 +333,7 @@
   function ocupadoCorel(ativo, texto) {
     estado.ocupadoCorel = !!ativo;
     ['btn-simular', 'btn-encaixar', 'btn-corel'].forEach(function (id) { $(id).disabled = !!ativo; });
-    if (!ativo) return;
+    if (!ativo) { $('btn-cancelar').hidden = true; return; }
     if (texto === TEXTO_CONFERINDO) {
       $('luz-corel').className = 'luz procurando';
       return;
@@ -325,10 +346,11 @@
     aviso('st-acao', '', '');
   }
 
-  function progresso(fracao, texto) {
+  function progresso(fracao, texto, cancelavel) {
     $('bloco-progresso').hidden = false;
     $('barra-progresso').style.width = Math.round(Math.max(0, Math.min(1, fracao)) * 1000) / 10 + '%';
     $('txt-progresso').textContent = texto || '';
+    $('btn-cancelar').hidden = !(cancelavel && estado.ocupadoCorel);
   }
 
   function nota(tipo, nomeIcone, texto) {
@@ -340,16 +362,18 @@
 
   function mostrarResultado(d) {
     var bloco = $('bloco-progresso');
+    $('btn-cancelar').hidden = true;
     if (d.ok) { bloco.classList.add('pronto'); $('barra-progresso').style.width = '100%'; }
     else bloco.hidden = true;
     aviso('st-acao', d.mensagem, d.ok ? 'ok' : 'aviso');
+    if (d.cancelado) return;          // cancelado: a prévia anterior continua na tela
     var resumo = $('resumo');
     resumo.textContent = '';
     var r = d.resumo;
     if (r) {
       var numeros = el('div', 'numeros');
       [[r.n_chapas, r.n_chapas === 1 ? 'chapa' : 'chapas', false],
-       [pct(r.aproveitamento), 'aproveitamento médio', true],
+       [pct(r.aproveitamento), r.base_aproveitamento === 'caixas' ? 'aproveitamento (pelas caixas)' : 'aproveitamento real', true],
        [r.n_pecas, 'peça(s) encaixada(s)', false]].forEach(function (n) {
         var c = el('div', 'numero' + (n[2] ? ' destaque' : ''));
         c.appendChild(el('b', '', String(n[0])));
@@ -357,6 +381,9 @@
         numeros.appendChild(c);
       });
       resumo.appendChild(numeros);
+      resumo.appendChild(el('p', 'mono-sm suave', (r.modo === 'contorno'
+        ? 'Encaixe pelo contorno real' : 'Encaixe por retângulo') +
+        (r.segundos ? ' · calculado em ' + String(r.segundos).replace('.', ',') + ' s' : '')));
       var lista = el('div', 'chapas-lista');
       r.chapas.forEach(function (ch, i) {
         var linha = el('div', 'chapa-linha');
@@ -402,13 +429,17 @@
         s.appendChild(svgEl('rect', { 'class': 'margem', x: p.margem, y: p.margem, width: Math.max(0, W - 2 * p.margem), height: Math.max(0, H - 2 * p.margem) }));
       }
       ch.pecas.forEach(function (pc, i) {
-        var r = svgEl('rect', {
-          'class': 'peca', x: pc.x, y: pc.y, width: Math.max(pc.w, 0.01), height: Math.max(pc.h, 0.01),
-          rx: Math.min(pc.w, pc.h) * 0.06, fill: estado.cores[i % estado.cores.length]
-        });
+        var cor = estado.cores[i % estado.cores.length];
+        var r = pc.d
+          ? svgEl('path', { 'class': 'peca', d: pc.d, fill: cor })        // contorno real (com furos)
+          : svgEl('rect', {
+            'class': 'peca', x: pc.x, y: pc.y, width: Math.max(pc.w, 0.01), height: Math.max(pc.h, 0.01),
+            rx: Math.min(pc.w, pc.h) * 0.06, fill: cor
+          });
         r.style.animationDelay = Math.min(i * 12, 700) + 'ms';
         var titulo = svgEl('title');
-        titulo.textContent = 'Peça ' + (Number(pc.id) + 1) + ': ' + fmt(pc.w) + ' × ' + fmt(pc.h) + ' mm' + (pc.girada ? ' (girada 90°)' : '');
+        var giro = pc.angulo ? ' (girada ' + fmt(pc.angulo) + '°)' : (pc.girada ? ' (girada 90°)' : '');
+        titulo.textContent = 'Peça ' + (Number(pc.id) + 1) + ': ' + fmt(pc.w) + ' × ' + fmt(pc.h) + ' mm' + giro;
         r.appendChild(titulo);
         s.appendChild(r);
       });
@@ -434,7 +465,7 @@
           estado.tamanhos = d.tamanhos;
           if (estado.selecionado !== 'digitado' && !itemTamanho(estado.selecionado)) estado.selecionado = d.selecionado;
           desenharTamanhos();
-        } else if (d.tipo === 'progresso') progresso(d.fracao, d.texto);
+        } else if (d.tipo === 'progresso') progresso(d.fracao, d.texto, d.cancelavel);
         else if (d.tipo === 'resultado') mostrarResultado(d);
         else if (d.tipo === 'erro') modal(d.titulo, d.mensagem, 'erro');
         else if (d.tipo === 'aviso') modal(d.titulo, d.mensagem, 'aviso');
@@ -476,6 +507,7 @@
     ligar('btn-salvar-tamanho', salvarTamanho);
     ligar('btn-simular', function () { rodar('simular'); });
     ligar('btn-encaixar', function () { rodar('encaixar'); });
+    ligar('btn-cancelar', function () { $('btn-cancelar').hidden = true; chamar('cancelar'); });
     ligar('btn-copiar-diagnostico', copiarDiagnostico);
     ligar('btn-ver-diagnostico', verDiagnostico);
     ligar('btn-pasta-logs', function () { chamar('abrir_pasta_logs'); });
@@ -483,11 +515,15 @@
     ligar('btn-aviso-ok', function () { fecharModal(true); });
     ligar('btn-aviso-nao', function () { fecharModal(false); });
     ['in-largura', 'in-altura'].forEach(function (id) { $(id).addEventListener('input', digitouTamanho); });
-    ['in-espaco', 'in-margem'].forEach(function (id) { $(id).addEventListener('input', guardar); });
-    ['ck-rotacao', 'ck-ajustar'].forEach(function (id) { $(id).addEventListener('change', guardar); });
+    ['in-espaco', 'in-margem', 'in-limite-tempo'].forEach(function (id) { $(id).addEventListener('input', guardar); });
+    ['ck-rotacao', 'ck-ajustar', 'ck-separar-grupos'].forEach(function (id) { $(id).addEventListener('change', guardar); });
     $('in-nome').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); salvarTamanho(); } });
     Array.prototype.forEach.call(document.querySelectorAll('.segmento'), function (b) {
-      b.addEventListener('click', function () { definirSegmento(b.dataset.grupo, b.dataset.valor === '1'); guardar(); });
+      b.addEventListener('click', function () {
+        if (b.dataset.texto) definirEscolha(b.dataset.grupo, b.dataset.valor);
+        else definirSegmento(b.dataset.grupo, b.dataset.valor === '1');
+        guardar();
+      });
     });
     document.addEventListener('keydown', function (ev) {
       if ($('janela-aviso').hidden) return;

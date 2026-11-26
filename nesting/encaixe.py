@@ -219,7 +219,7 @@ def _registrar(res: Resultado, chapa: ChapaMaxRects, indice: int, p: Peca, pos, 
 def verificar(res: Resultado, tolerancia: float = 1e-6) -> List[str]:
     """Confere o resultado e devolve a lista de problemas (vazia = tudo certo).
 
-    Usado nos testes e também pelo trace_draw.py antes de mexer no Corel.
+    Usado nos testes e também pelo pathdraw.py antes de mexer no Corel.
     """
     problemas: List[str] = []
     m, e = res.margem, res.espaco

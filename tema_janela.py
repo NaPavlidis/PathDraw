@@ -1,8 +1,8 @@
-"""Visual do Trace-Draw (janela web e janela Tkinter de reserva).
+"""Visual do PathDraw (janela web e janela Tkinter de reserva).
 
 - TEMA: a paleta (tema escuro); as mesmas cores do ui_web/tema.css.
 - familias_fontes(): as fontes do Windows (Segoe UI Variable / Segoe UI / Cascadia Mono).
-- aplicar_icone() / aplicar_icone_hwnd(): o ícone do Trace-Draw na janela (Tk ou pywebview).
+- aplicar_icone() / aplicar_icone_hwnd(): o ícone do PathDraw na janela (Tk ou pywebview).
 - pintar_barra_titulo(): a barra de título nativa do Windows (DWM) nas cores do TEMA, para o
   cabeçalho continuar a barra de título, sem corte.
 - icone_data_uri(): o ícone para o <img> do cabeçalho da tela web.
@@ -13,9 +13,9 @@ sistema fica dentro de try/except: se não der, a janela só fica com o visual p
 import os
 import sys
 
-NOME_APP = "Trace-Draw"
+NOME_APP = "PathDraw"
 PASTA_ICONES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "icones")
-ICONE = "trace-draw"            # assets/icones/trace-draw.ico, .png (256 px) e .svg
+ICONE = "pathdraw"              # assets/icones/pathdraw.ico, .png (256 px) e .svg
 
 # ------------------------------------------------------------------------------ paleta
 TEMA = {
@@ -160,7 +160,7 @@ def pintar_barra_titulo(janela):
 
 # ------------------------------------------------------------------------------ ícone
 def caminhos_icone():
-    """(caminho do .ico, caminho do .png) do ícone do Trace-Draw."""
+    """(caminho do .ico, caminho do .png) do ícone do PathDraw."""
     base = os.path.join(PASTA_ICONES, ICONE)
     return base + ".ico", base + ".png"
 
@@ -183,7 +183,7 @@ def aplicar_icone(janela, padrao=True):
             if fator > 1:
                 imagem = imagem.subsample(fator, fator)
             janela.iconphoto(padrao, imagem)
-            janela._icone_trace_draw = imagem       # guarda a referência (senão o Tk apaga a imagem)
+            janela._icone_pathdraw = imagem       # guarda a referência (senão o Tk apaga a imagem)
             return "png"
         except Exception:
             pass

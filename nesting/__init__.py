@@ -1,4 +1,4 @@
-"""Núcleo de encaixe (nesting) do Trace-Draw, em Python puro.
+"""Núcleo de encaixe (nesting) do PathDraw, em Python puro.
 
 Não depende do CorelDRAW nem do Windows: dá para testar em qualquer máquina.
 - encaixe.py / maxrects.py: v1, pelo retângulo envolvente (sem dependências).

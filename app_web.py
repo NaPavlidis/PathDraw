@@ -1,12 +1,12 @@
-"""Janela do programa Trace-Draw no visual novo (pywebview + WebView2).
+"""Janela do programa PathDraw no visual novo (pywebview + WebView2).
 
-Faz o mesmo que a janela Tkinter do trace_draw_app.py: as duas usam o mesmo
-trace_draw_app.Controlador (estado do CorelDRAW, tamanhos, simular e encaixar). Aqui fica só a
+Faz o mesmo que a janela Tkinter do pathdraw_app.py: as duas usam o mesmo
+pathdraw_app.Controlador (estado do CorelDRAW, tamanhos, simular e encaixar). Aqui fica só a
 ponte com a tela: a classe Api (js_api) e o envio dos eventos para o app.js.
 
 A tela fica em ui_web/app.html (+ app.js, launcher.css e tema.css, os mesmos estilos do
 launcher). O pywebview só é importado dentro de iniciar(): a Api pode ser usada (e testada) sem
-janela. Se o pywebview faltar ou a janela falhar, o trace_draw_app.py abre a janela Tkinter.
+janela. Se o pywebview faltar ou a janela falhar, o pathdraw_app.py abre a janela Tkinter.
 """
 import json
 import os
@@ -16,7 +16,7 @@ import traceback
 
 import registro_erros as reg
 import tema_janela
-import trace_draw_app as programa
+import pathdraw_app as programa
 
 PASTA_WEB = os.path.join(reg.PASTA_PROJETO, "ui_web")
 PAGINA = os.path.join(PASTA_WEB, "app.html")
@@ -26,7 +26,7 @@ TAMANHO_MINIMO = (720, 560)
 
 class Api:
     """Métodos chamados pelo app.js (window.pywebview.api.<método>). As tarefas demoradas rodam
-    em threads (no Controlador); o resultado chega à tela por window.traceDraw.evento({...}).
+    em threads (no Controlador); o resultado chega à tela por window.pathDraw.evento({...}).
     Só os métodos públicos daqui ficam visíveis para o JavaScript."""
 
     def __init__(self, funcoes=None, pasta=None):
@@ -61,7 +61,7 @@ class Api:
                     pass
                 continue
             try:
-                janela.evaluate_js("window.traceDraw && window.traceDraw.evento(%s)"
+                janela.evaluate_js("window.pathDraw && window.pathDraw.evento(%s)"
                                    % json.dumps(dados, ensure_ascii=False))
             except Exception as e:
                 reg.gravar_log("janela web", f"Não deu para atualizar a tela: {e}", traceback.format_exc())
@@ -125,12 +125,12 @@ class Api:
 
 
 class InterfaceIndisponivel(RuntimeError):
-    """A janela web não pode ser usada: o trace_draw_app.py abre a janela Tkinter."""
+    """A janela web não pode ser usada: o pathdraw_app.py abre a janela Tkinter."""
 
 
 def iniciar(api=None, webview=None):
     """Abre a janela (bloqueia até ela fechar). Levanta exceção se o pywebview ou o WebView2 não
-    funcionarem, para o trace_draw_app.py abrir a janela Tkinter."""
+    funcionarem, para o pathdraw_app.py abrir a janela Tkinter."""
     if webview is None:
         import webview
     if not os.path.isfile(PAGINA):

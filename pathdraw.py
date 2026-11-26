@@ -1,9 +1,9 @@
-"""Trace-Draw: encaixa (nesting) as peças selecionadas no CorelDRAW.
+"""PathDraw: encaixa (nesting) as peças selecionadas no CorelDRAW.
 
 Uso rápido (com o CorelDRAW aberto e as peças selecionadas):
-    py trace_draw.py --chapa 600x400 --espaco 3 --margem 5
+    py pathdraw.py --chapa 600x400 --espaco 3 --margem 5
 Sem argumentos, o programa pergunta as opções uma a uma.
-Veja todas as opções com:  py trace_draw.py --help
+Veja todas as opções com:  py pathdraw.py --help
 """
 
 from __future__ import annotations
@@ -100,7 +100,7 @@ def rotacao(texto: str) -> bool:
 # -------------------------------------------------------------- argumentos
 def criar_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
-        prog="trace_draw",
+        prog="pathdraw",
         description="Encaixa as peças selecionadas no CorelDRAW no menor espaço possível "
         "(pelo contorno real de cada peça ou pelo retângulo envolvente). Medidas em mm.",
     )
@@ -144,13 +144,13 @@ def criar_parser() -> argparse.ArgumentParser:
                    help="só calcula e mostra o relatório, sem mexer no desenho")
     p.add_argument("--perguntar", action="store_true",
                    help="pergunta as opções uma a uma (é o que acontece sem argumentos)")
-    p.add_argument("--version", action="version", version="Trace-Draw " + VERSAO)
+    p.add_argument("--version", action="version", version="PathDraw " + VERSAO)
     return p
 
 
 def perguntar(args: argparse.Namespace, entrada: Callable[[str], str] = input) -> argparse.Namespace:
     """Modo simples: pergunta cada opção; Enter aceita o valor entre colchetes."""
-    print("Trace-Draw %s - encaixe de peças no CorelDRAW" % VERSAO)
+    print("PathDraw %s - encaixe de peças no CorelDRAW" % VERSAO)
     print("Aperte Enter para aceitar o valor entre [colchetes].\n")
 
     def pedir(texto, conversor, padrao, padrao_txt):

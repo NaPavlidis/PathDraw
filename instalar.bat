@@ -1,14 +1,14 @@
 @echo off
-rem Instalador do Trace-Draw: de dois cliques neste arquivo.
+rem Instalador do PathDraw (antes chamado Trace-Draw): de dois cliques neste arquivo.
 rem - Dentro da pasta do programa ja instalada (clone git): roda o instalar.ps1 dela.
 rem - Sozinho (baixado do GitHub): roda o "inicio" que esta no fim deste arquivo. Ele instala o
 rem   Git (se faltar), pergunta a pasta, baixa o programa com git clone (o repositorio e privado:
 rem   na primeira vez o GitHub pede o login) e entao roda o instalar.ps1 da pasta baixada.
 setlocal
-title Instalador do Trace-Draw
+title Instalador do PathDraw
 set "TD_BAT=%~f0"
 if exist "%~dp0.git" if exist "%~dp0instalar.ps1" if exist "%~dp0launcher.py" goto local
-set "TD_INICIO=%TEMP%\trace-draw-inicio.ps1"
+set "TD_INICIO=%TEMP%\pathdraw-inicio.ps1"
 powershell -NoProfile -ExecutionPolicy Bypass -Command "$t = [IO.File]::ReadAllText($env:TD_BAT); $m = '#' + '#INICIO-POWERSHELL#' + '#'; $i = $t.LastIndexOf($m); if ($i -lt 0) { exit 3 }; [IO.File]::WriteAllText($env:TD_INICIO, $t.Substring($i + $m.Length), (New-Object Text.UTF8Encoding $true))"
 if errorlevel 1 goto falhou
 powershell -NoProfile -ExecutionPolicy Bypass -File "%TD_INICIO%"
@@ -28,12 +28,13 @@ if errorlevel 2 pause
 endlocal
 exit /b
 ##INICIO-POWERSHELL##
-# Inicio do instalador do Trace-Draw (fica no fim do instalar.bat; o .bat copia este trecho
+# Inicio do instalador do PathDraw (fica no fim do instalar.bat; o .bat copia este trecho
 # para a pasta TEMP e roda com o PowerShell). So ASCII, de proposito.
 # Instala o Git (se faltar), baixa o programa com git clone e roda o instalar.ps1 dele.
 $ErrorActionPreference = 'Continue'
-$RepoUrl = 'https://github.com/NaPavlidis/Trace-Draw.git'
-$NomeApp = 'Trace-Draw'
+$RepoUrl = 'https://github.com/NaPavlidis/PathDraw.git'
+$NomeApp = 'PathDraw'
+$NomeAntigo = 'Trace-Draw'     # o nome de antes: uma instalacao na pasta antiga continua valendo
 
 function Fechar($codigo) {
     Write-Host ''
@@ -71,7 +72,7 @@ function Pasta-Vazia($p) {
 
 try {
     Write-Host '=============================================' -ForegroundColor Cyan
-    Write-Host '   Instalador do Trace-Draw' -ForegroundColor Cyan
+    Write-Host '   Instalador do PathDraw' -ForegroundColor Cyan
     Write-Host '=============================================' -ForegroundColor Cyan
     Write-Host ''
     Write-Host '== Git (para baixar o programa do GitHub) ==' -ForegroundColor Cyan
@@ -91,6 +92,10 @@ try {
     Write-Host ''
     Write-Host '== Pasta de instalacao ==' -ForegroundColor Cyan
     $padrao = Join-Path $env:LOCALAPPDATA $NomeApp
+    $pastaAntiga = Join-Path $env:LOCALAPPDATA $NomeAntigo
+    if (-not (Test-Path -LiteralPath $padrao) -and (Test-Path -LiteralPath (Join-Path $pastaAntiga '.git'))) {
+        $padrao = $pastaAntiga     # instalacao de antes da troca de nome: continua nela
+    }
     Write-Host '   Onde instalar o programa?'
     Write-Host "   Aperte Enter para usar a pasta padrao: $padrao"
     $resposta = Read-Host '   Pasta'
@@ -107,7 +112,7 @@ try {
         Write-Host ''
         Write-Host "   Baixando o programa do GitHub para $pasta ..."
         Write-Host '   O repositorio e privado: se abrir a janela de login do GitHub, entre com a conta' -ForegroundColor Yellow
-        Write-Host '   que tem acesso ao Trace-Draw (so na primeira vez; depois o Windows lembra).' -ForegroundColor Yellow
+        Write-Host '   que tem acesso ao PathDraw (so na primeira vez; depois o Windows lembra).' -ForegroundColor Yellow
         & git clone $RepoUrl $pasta
         if ($LASTEXITCODE -ne 0) { Parar 'Nao deu para baixar o programa. Confira a internet e se o login do GitHub foi feito com a conta que tem acesso ao repositorio.' }
         $jaBaixado = $true

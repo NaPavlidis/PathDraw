@@ -1,4 +1,4 @@
-"""Tamanhos de chapa e opções lembradas do Trace-Draw (sem janela, sem COM).
+"""Tamanhos de chapa e opções lembradas do PathDraw (sem janela, sem COM).
 
 - O tamanho tem 3 opções: A4 (210×297), a página atual do Corel (a página
   inteira, lida na hora de simular/encaixar) e Personalizado (largura x altura).
@@ -14,7 +14,7 @@
 - Validação do que é digitado (vírgula ou ponto decimal, faixas de valores),
   com mensagens prontas para mostrar.
 
-Usado pela janela web (app_web.py) e pela janela Tkinter (trace_draw_app.py) do programa.
+Usado pela janela web (app_web.py) e pela janela Tkinter (pathdraw_app.py) do programa.
 """
 
 from __future__ import annotations

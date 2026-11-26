@@ -1,10 +1,11 @@
-﻿# Instalador do Trace-Draw para Windows (PowerShell 5.1 ou mais novo).
+﻿# Instalador do PathDraw (antes chamado Trace-Draw) para Windows (PowerShell 5.1 ou mais novo).
 # Normalmente é aberto pelo instalar.bat (dois cliques). Este arquivo fica em UTF-8 com BOM, para o
 # PowerShell 5.1 ler os acentos certo.
 #
 # O que faz:
 #   1. confere o Python 3 (py ou python) e o Git; se faltar, instala com o winget;
-#   2. pergunta a pasta (padrão %LOCALAPPDATA%\Trace-Draw) e baixa o programa com git clone. O
+#   2. pergunta a pasta (padrão %LOCALAPPDATA%\PathDraw; se já existe uma instalação na pasta antiga,
+#      %LOCALAPPDATA%\Trace-Draw, o padrão é ela, que continua funcionando) e baixa o programa com git clone. O
 #      repositório é PRIVADO: na primeira vez, o Git Credential Manager abre a janela de login do
 #      GitHub (entre com a conta que tem acesso). Se a pasta já tem o programa, só atualiza (o
 #      config.local.json, com os seus tamanhos e opções, nunca é apagado);
@@ -12,7 +13,8 @@
 #      pywin32, que conversa com o CorelDRAW), depois o requirements.txt (acrescenta o pywebview, a
 #      janela nova, e o shapely, o encaixe pelo contorno). Se só um extra falhar, avisa e segue: a
 #      janela abre na versão clássica e/ou o encaixe é por retângulo;
-#   4. cria o atalho "Trace-Draw" na Área de Trabalho e no Menu Iniciar (com o ícone do programa);
+#   4. cria o atalho "PathDraw" na Área de Trabalho e no Menu Iniciar (com o ícone do programa) e
+#      apaga o atalho antigo "Trace-Draw" que apontava para a mesma pasta;
 #   5. mostra um resumo e oferece abrir o programa.
 #
 # Parâmetros (usados pelo instalar.bat): -Pasta <pasta> (não pergunta a pasta) e -JaBaixado (a
@@ -24,9 +26,10 @@ param(
 )
 
 $ErrorActionPreference = 'Continue'     # os erros dos programas (git, pip) são vistos pelo código de saída
-$RepoUrl = 'https://github.com/NaPavlidis/Trace-Draw.git'
-$NomeApp = 'Trace-Draw'
-$IconeAtalho = 'assets\icones\trace-draw.ico'
+$RepoUrl = 'https://github.com/NaPavlidis/PathDraw.git'
+$NomeApp = 'PathDraw'
+$NomeAntigo = 'Trace-Draw'              # o nome de antes: a pasta antiga continua valendo
+$IconeAtalho = 'assets\icones\pathdraw.ico'
 $PythonWinget = 'Python.Python.3.13'
 
 try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch { }
@@ -164,7 +167,7 @@ function Clonar-OuAtualizar($p) {
     }
     Write-Host "   Baixando o programa do GitHub para $p ..."
     Write-Host '   O repositório é privado: se o GitHub pedir, faça o login na janela que abrir' -ForegroundColor Yellow
-    Write-Host '   (com a conta que tem acesso ao Trace-Draw). Isso só acontece na primeira vez.' -ForegroundColor Yellow
+    Write-Host '   (com a conta que tem acesso ao PathDraw). Isso só acontece na primeira vez.' -ForegroundColor Yellow
     & git clone $RepoUrl $p
     if ($LASTEXITCODE -ne 0) {
         Parar 'Não deu para baixar o programa do GitHub. Confira a internet e se o login do GitHub foi feito com a conta que tem acesso ao repositório.'
@@ -181,17 +184,31 @@ function Criar-Atalho($arquivo, $alvo, $argumentos, $p) {
     $atalho.TargetPath = $alvo
     $atalho.Arguments = $argumentos
     $atalho.WorkingDirectory = $p
-    $atalho.Description = 'Trace-Draw: encaixa as peças no CorelDRAW'
+    $atalho.Description = 'PathDraw: encaixa as peças no CorelDRAW'
     $icone = Join-Path $p $IconeAtalho
     if (Test-Path -LiteralPath $icone) { $atalho.IconLocation = "$icone,0" }
     $atalho.Save()
+}
+
+function Apagar-AtalhoAntigo($arquivo, $p) {
+    # Só apaga o atalho antigo (Trace-Draw.lnk) se ele é do programa nesta mesma pasta
+    if (-not (Test-Path -LiteralPath $arquivo)) { return $false }
+    try {
+        $shell = New-Object -ComObject WScript.Shell
+        $antigo = $shell.CreateShortcut($arquivo)
+        if (("$($antigo.WorkingDirectory)").TrimEnd('\') -ieq $p.TrimEnd('\')) {
+            Remove-Item -LiteralPath $arquivo -Force
+            return $true
+        }
+    } catch { }
+    return $false
 }
 
 # ================================================================ início
 
 try {
     Write-Host '=============================================' -ForegroundColor Cyan
-    Write-Host '   Instalador do Trace-Draw' -ForegroundColor Cyan
+    Write-Host '   Instalador do PathDraw' -ForegroundColor Cyan
     Write-Host '=============================================' -ForegroundColor Cyan
 
     # 1. Python
@@ -225,6 +242,10 @@ try {
         $destino = $Pasta
     } else {
         $padrao = Join-Path $env:LOCALAPPDATA $NomeApp
+        $pastaAntiga = Join-Path $env:LOCALAPPDATA $NomeAntigo
+        if (-not (Test-Path -LiteralPath $padrao) -and (Parece-OPrograma $pastaAntiga) -and (Test-Path -LiteralPath (Join-Path $pastaAntiga '.git'))) {
+            $padrao = $pastaAntiga           # instalação de antes da troca de nome: continua nela
+        }
         if ($PSScriptRoot -and (Parece-OPrograma $PSScriptRoot) -and (Test-Path -LiteralPath (Join-Path $PSScriptRoot '.git'))) {
             $padrao = $PSScriptRoot          # rodando de dentro de uma pasta já instalada
         }
@@ -253,7 +274,7 @@ try {
     } else {
         Clonar-OuAtualizar $destino
     }
-    if (-not (Parece-OPrograma $destino)) { Parar "Não achei os arquivos do Trace-Draw em '$destino'." }
+    if (-not (Parece-OPrograma $destino)) { Parar "Não achei os arquivos do PathDraw em '$destino'." }
     $Resumo.Insert(0, "Pasta: $destino")
 
     # 4. Dependências: primeiro as essenciais (pywin32), depois os extras (pywebview e shapely)
@@ -265,7 +286,7 @@ try {
         & $py.Exe @pyArgs -m pip install --disable-pip-version-check -r $requisitosBase
         if ($LASTEXITCODE -ne 0) {
             $baseOk = $false
-            Avisar 'O pip não conseguiu instalar o pywin32 (veja a mensagem acima). Sem ele, o Trace-Draw não fala com o CorelDRAW. O programa tenta de novo quando abrir.'
+            Avisar 'O pip não conseguiu instalar o pywin32 (veja a mensagem acima). Sem ele, o PathDraw não fala com o CorelDRAW. O programa tenta de novo quando abrir.'
             $Resumo.Add('Dependências: com problema (o programa tenta de novo ao abrir)')
         } else {
             Certo 'Essenciais instaladas (pywin32).'
@@ -274,7 +295,7 @@ try {
     if ($baseOk -and (Test-Path -LiteralPath $requisitos)) {
         & $py.Exe @pyArgs -m pip install --disable-pip-version-check -r $requisitos
         if ($LASTEXITCODE -ne 0) {
-            Avisar 'Um extra não pôde ser instalado: a janela nova (pywebview) ou o encaixe pelo contorno (shapely). O Trace-Draw abre mesmo assim (na versão clássica e/ou encaixando por retângulo) e tenta de novo quando abrir.'
+            Avisar 'Um extra não pôde ser instalado: a janela nova (pywebview) ou o encaixe pelo contorno (shapely). O PathDraw abre mesmo assim (na versão clássica e/ou encaixando por retângulo) e tenta de novo quando abrir.'
             $Resumo.Add('Dependências: essenciais instaladas; algum extra não (pywebview/shapely)')
         } else {
             Certo 'Extras instalados (pywebview: janela nova; shapely: encaixe pelo contorno).'
@@ -287,7 +308,7 @@ try {
     if ($json) {
         $info = $json | ConvertFrom-Json
         $pythonw = $info.pythonw
-        if (-not $info.pywin32) { Avisar 'O pywin32 não carregou. Abra o Trace-Draw: ele tenta instalar de novo (cartão Dependências).' }
+        if (-not $info.pywin32) { Avisar 'O pywin32 não carregou. Abra o PathDraw: ele tenta instalar de novo (cartão Dependências).' }
     }
 
     # 5. Atalhos
@@ -306,6 +327,9 @@ try {
         try {
             Criar-Atalho (Join-Path $lugar "$NomeApp.lnk") $alvo $argumentos $destino
             $feitos++
+            if (Apagar-AtalhoAntigo (Join-Path $lugar "$NomeAntigo.lnk") $destino) {
+                Write-Host "   O atalho antigo '$NomeAntigo' em $lugar foi trocado pelo '$NomeApp'."
+            }
         } catch {
             Avisar "Não deu para criar o atalho em $lugar."
         }
@@ -319,7 +343,7 @@ try {
     Write-Host ''
     Write-Host '=============================================' -ForegroundColor Cyan
     if ($Avisos.Count -eq 0) {
-        Write-Host '   Pronto! O Trace-Draw foi instalado.' -ForegroundColor Green
+        Write-Host '   Pronto! O PathDraw foi instalado.' -ForegroundColor Green
     } else {
         Write-Host '   Instalação terminada, com avisos.' -ForegroundColor Yellow
     }
@@ -334,7 +358,7 @@ try {
     Write-Host "   Para usar: abra o CorelDRAW, selecione as peças e dê dois cliques no atalho '$NomeApp'."
     Write-Host '   Para atualizar no futuro, use o botão "Atualizar agora" da janela (ou rode este instalador de novo).'
     Write-Host ''
-    $abrir = Read-Host '   Abrir o Trace-Draw agora? (S/n)'
+    $abrir = Read-Host '   Abrir o PathDraw agora? (S/n)'
     if ([string]::IsNullOrWhiteSpace($abrir) -or $abrir.Trim().ToLower().StartsWith('s')) {
         try {
             if ($argumentos) {

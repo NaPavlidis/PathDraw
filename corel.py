@@ -1,4 +1,4 @@
-"""Ponte entre o Trace-Draw e o CorelDRAW, via COM (pywin32).
+"""Ponte entre o PathDraw e o CorelDRAW, via COM (pywin32).
 
 Tudo o que fala com o Corel fica aqui, para o resto do programa (o núcleo
 `nesting/`) continuar em Python puro e testável sem o Corel.
@@ -33,7 +33,7 @@ CDR_MILIMETRO = 3  # cdrUnit.cdrMillimeter
 CDR_GRUPO = 7      # cdrShapeType.cdrGroupShape
 CDR_SEGMENTO_CURVA = 1  # cdrSegmentType.cdrCurveSegment (0 = reta)
 TOLERANCIA_CURVAS = TOLERANCIA_PADRAO  # mm: erro máximo ao transformar curvas em polilinhas
-NOME_DESFAZER = "Trace-Draw: encaixar peças"
+NOME_DESFAZER = "PathDraw: encaixar peças"
 
 # Identificador COM genérico (aponta para a versão instalada mais nova, pelo CurVer do registro).
 # Os específicos (CorelDRAW.Application.27 = CorelDRAW 2025, .26 = 2024, .25 = 2023, ...) são
@@ -86,7 +86,7 @@ def _importar_win32com() -> Any:
 
 
 MSG_NAO_ABERTO = "O CorelDRAW não está aberto. Abra o CorelDRAW com o desenho e clique em Atualizar."
-MSG_SEM_RESPOSTA = ("O CorelDRAW está aberto, mas não respondeu ao Trace-Draw. Veja o diagnóstico "
+MSG_SEM_RESPOSTA = ("O CorelDRAW está aberto, mas não respondeu ao PathDraw. Veja o diagnóstico "
                     "(botão \"Copiar diagnóstico\") e as dicas.")
 MSG_SEM_CONEXAO = ("Não consegui conectar ao CorelDRAW. Abra o CorelDRAW com o desenho e clique em "
                    "Atualizar; se continuar, veja o diagnóstico (botão \"Copiar diagnóstico\").")
@@ -97,7 +97,7 @@ DICAS = (
     "O componente \"Visual Basic for Applications\" (VBA) pode precisar estar instalado no CorelDRAW: "
     "Painel de Controle > Programas > CorelDRAW > Modificar > Utilitários > marque "
     "\"Visual Basic for Applications\" e conclua.",
-    "Não rode o CorelDRAW e o Trace-Draw com privilégios diferentes (um como administrador e o outro "
+    "Não rode o CorelDRAW e o PathDraw com privilégios diferentes (um como administrador e o outro "
     "não): o Windows bloqueia a conversa entre os dois. Abra os dois do jeito normal.",
     "Depois de instalar o VBA ou de mudar a forma de abrir, feche e abra o CorelDRAW de novo.",
 )
@@ -222,7 +222,7 @@ def corel_rodando(executar: Callable[..., Any] = subprocess.run, sistema: Option
 
 
 def como_administrador() -> Optional[bool]:
-    """True se o Trace-Draw está rodando como administrador (Windows); None se não der para saber."""
+    """True se o PathDraw está rodando como administrador (Windows); None se não der para saber."""
     if os.name != "nt":
         return None
     try:
@@ -349,7 +349,7 @@ def conectar_detalhado(progids: Optional[Sequence[str]] = None, abrir: bool = Tr
     """Conecta ao CorelDRAW e devolve (app, info). info: {'progid', 'metodo', 'versao', 'maior',
     'nome', 'tentativas'}.
 
-    abrir=False (a janela do Trace-Draw): o Dispatch só é tentado se há um CorelDRW.exe rodando
+    abrir=False (a janela do PathDraw): o Dispatch só é tentado se há um CorelDRW.exe rodando
     (ou se não deu para saber), para nunca abrir um Corel novo sem querer.
     progids: lista própria de ProgIDs (só GetActiveObject, sem registro); para testes e casos
     especiais. Falhando tudo, levanta ErroCorel com o diagnóstico.
@@ -407,13 +407,13 @@ def texto_diagnostico(diag: Optional[Dict[str, Any]]) -> str:
     """O diagnóstico em texto, para copiar e mandar a quem ajuda."""
     if not diag:
         return ""
-    linhas = ["Trace-Draw - diagnóstico da conexão com o CorelDRAW",
+    linhas = ["PathDraw - diagnóstico da conexão com o CorelDRAW",
               "Data: %s" % diag.get("data", ""),
               "Python: %s (%s bits)%s" % (diag.get("python", "?"), diag.get("python_bits", "?"),
                                           "  <- 32 bits: prefira o Python 64 bits" if diag.get("python_bits") == 32 else ""),
               "Windows: %s" % diag.get("windows", ""),
               "pywin32: %s" % (diag.get("pywin32") or "versão desconhecida"),
-              "Trace-Draw como administrador: %s" % _sim_nao(diag.get("administrador")),
+              "PathDraw como administrador: %s" % _sim_nao(diag.get("administrador")),
               "CorelDRAW aberto (CorelDRW.exe rodando): %s" % _sim_nao(diag.get("corel_rodando")),
               ""]
     registro = diag.get("registro") or {}
@@ -1046,7 +1046,7 @@ def tamanho_chapa(ponte: PonteCorel, chapa: Optional[Tuple[float, float]]) -> Tu
 
 
 def estado(conectar_corel: Optional[Callable[[], Any]] = None) -> Dict[str, Any]:
-    """Situação do CorelDRAW para a janela do Trace-Draw (nunca levanta erro).
+    """Situação do CorelDRAW para a janela do PathDraw (nunca levanta erro).
 
     Devolve {'aberto', 'documento', 'nome_documento', 'versao' (principal, ex. '27'),
     'versao_nome' (ex. 'CorelDRAW 2025 (27.1.0.128)'), 'progid' e 'conexao' (como conectou),

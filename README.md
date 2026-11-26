@@ -1,12 +1,18 @@
-# Trace-Draw
+# PathDraw
 
 Automação para o **CorelDRAW**: pega as peças selecionadas e as **encaixa no
 menor espaço possível** (nesting), na página ou numa chapa do tamanho que você
 escolher. Serve para economizar material em impressão, corte a laser e CNC.
 
-O Trace-Draw é um programa em Python com **janela própria** que controla o
+O PathDraw é um programa em Python com **janela própria** que controla o
 CorelDRAW já aberto (via COM). Nenhum plugin é instalado no Corel e você não
 precisa usar o terminal.
+
+> **Novo nome:** o programa se chamava *Trace-Draw* e agora se chama
+> **PathDraw** (o repositório também: `NaPavlidis/PathDraw`; o endereço antigo
+> continua levando para o novo). Quem já instalou não precisa fazer nada: a
+> pasta antiga (`%LOCALAPPDATA%\Trace-Draw`) e o atalho antigo continuam
+> funcionando. Rodar o `instalar.bat` de novo troca o atalho pelo **PathDraw**.
 
 > **Versão 2:** o encaixe usa o **contorno real** de cada peça. Peças
 > pequenas entram nos **furos** e nos **vãos** das grandes (um disco dentro
@@ -18,10 +24,10 @@ precisa usar o terminal.
 ## Instalação (Windows)
 
 O repositório é **privado**: para baixar, você precisa estar logado no GitHub
-com a conta que tem acesso ao Trace-Draw.
+com a conta que tem acesso ao PathDraw.
 
 1. **Baixe o instalador.** Logado no GitHub, abra a página do arquivo
-   [`instalar.bat`](https://github.com/NaPavlidis/Trace-Draw/blob/main/instalar.bat)
+   [`instalar.bat`](https://github.com/NaPavlidis/PathDraw/blob/main/instalar.bat)
    e clique no botão **Download raw file** (o ícone de seta para baixo, no
    canto direito, em cima do código). Salve onde quiser (por exemplo, em
    *Downloads*).
@@ -31,12 +37,13 @@ com a conta que tem acesso ao Trace-Draw.
    protegeu o computador", clique em **Mais informações** e depois em
    **Executar assim mesmo**.
 3. **Responda o que ele perguntar:** a pasta de instalação (aperte **Enter**
-   para usar a padrão, `%LOCALAPPDATA%\Trace-Draw`).
+   para usar a padrão, `%LOCALAPPDATA%\PathDraw`; se o programa já estava
+   instalado na pasta antiga, `%LOCALAPPDATA%\Trace-Draw`, a padrão é ela).
 4. **Faça o login do GitHub quando a janela aparecer.** Na primeira vez, o
    Git abre a janela de login do GitHub (*Git Credential Manager*): escolha
    **Sign in with your browser** e entre com a sua conta. O Windows guarda o
    login; depois disso as atualizações acontecem sozinhas.
-5. Espere o resumo no fim. Ele pergunta se você quer abrir o Trace-Draw agora.
+5. Espere o resumo no fim. Ele pergunta se você quer abrir o PathDraw agora.
 
 O que o instalador faz sozinho:
 
@@ -50,11 +57,11 @@ O que o instalador faz sozinho:
   (`requirements-base.txt`: o **pywin32**, que conversa com o CorelDRAW) e
   depois o `requirements.txt` (os extras: o **pywebview**, da janela nova, e
   o **shapely**, do encaixe pelo contorno). Se só um extra falhar, ele avisa
-  e segue: sem o pywebview, o Trace-Draw abre na janela clássica, com as
+  e segue: sem o pywebview, o PathDraw abre na janela clássica, com as
   mesmas funções; sem o shapely, encaixa por retângulo (com um aviso);
-- cria o atalho **Trace-Draw** (com o ícone do programa) na **Área de
-  Trabalho** e no **Menu Iniciar**. O atalho abre a janela sem a tela preta do
-  console;
+- cria o atalho **PathDraw** (com o ícone do programa) na **Área de
+  Trabalho** e no **Menu Iniciar** (e apaga o atalho antigo *Trace-Draw* da
+  mesma pasta, se houver). O atalho abre a janela sem a tela preta do console;
 - mostra um resumo do que fez e dos avisos.
 
 Para reinstalar ou consertar, rode o `instalar.bat` de novo (o que você
@@ -65,7 +72,7 @@ baixou ou o que está dentro da pasta do programa).
 1. Abra o CorelDRAW com o seu desenho e **selecione as peças** que quer
    encaixar (um grupo conta como uma peça só: agrupe o que tiver que ficar
    junto).
-2. Abra o **Trace-Draw** pelo atalho da Área de Trabalho.
+2. Abra o **PathDraw** pelo atalho da Área de Trabalho.
 3. Confira o cartão **CorelDRAW**: ele mostra se o Corel está aberto, o
    documento, o tamanho da página e **quantas peças estão selecionadas**. Se
    mudar a seleção no Corel, clique em **Atualizar**.
@@ -101,7 +108,7 @@ baixou ou o que está dentro da pasta do programa).
   quantidade começando pelas que já existem (ex.: 4). Aumentando, as que
   faltam são criadas; diminuindo, as que sobram ficam onde estão (com um
   aviso). **Separar de novo** volta para uma linha por forma.
-- O Trace-Draw **lê o contorno de cada peça uma vez só** (e guarda enquanto a
+- O PathDraw **lê o contorno de cada peça uma vez só** (e guarda enquanto a
   janela estiver aberta): Simular, Encaixar e mudar as quantidades não leem o
   Corel de novo, e 100 cópias não custam 100 leituras. Se você mudar o
   tamanho ou girar uma peça no Corel, ela é lida de novo sozinha; se mexeu
@@ -116,10 +123,10 @@ São só 3 opções:
 - **Página atual do Corel:** a chapa é a **página inteira** do documento
   ativo (a largura e a altura reais da página). O tamanho é lido **na hora de
   simular e de encaixar**, então vale mesmo se você mudou a página depois de
-  abrir o Trace-Draw; o tamanho lido aparece ao lado da opção. A **margem da
+  abrir o PathDraw; o tamanho lido aparece ao lado da opção. A **margem da
   chapa** (em *Opções de encaixe*) também vale aqui.
 - **Personalizado:** digite a **largura** e a **altura** em mm (aceita
-  vírgula: `1220,5`). O Trace-Draw avisa na hora se o valor não servir.
+  vírgula: `1220,5`). O PathDraw avisa na hora se o valor não servir.
   Dentro de Personalizado ficam os **seus tamanhos salvos**: dê um nome
   (opcional, ex.: *Chapa MDF*) e clique em **Salvar**; clique num salvo para
   usar as medidas dele e no **×** para tirá-lo da lista.
@@ -128,7 +135,7 @@ São só 3 opções:
   atualizações).
 - Os tamanhos fixos das versões antigas (A3 a A0, 600 × 400, 1000 × 600,
   1200 × 900 e 1300 × 900) saíram da tela. Se um deles era o seu padrão, o
-  Trace-Draw abre em **Personalizado** com as mesmas medidas (salve-o, se
+  PathDraw abre em **Personalizado** com as mesmas medidas (salve-o, se
   quiser tê-lo na lista).
 
 ### A janela
@@ -140,7 +147,7 @@ São só 3 opções:
   clique fora fecha).
 - A barra tem as seções **CorelDRAW**, **Peças e quantidades**, **Tamanho da
   chapa**, **Opções de encaixe** e **Páginas**; clique no título para
-  recolher ou abrir cada uma. O Trace-Draw lembra quais estavam abertas e se
+  recolher ou abrir cada uma. O PathDraw lembra quais estavam abertas e se
   a barra estava recolhida.
 
 ### Opções
@@ -149,22 +156,22 @@ São só 3 opções:
 |---|---|---|
 | Encaixe | **Pelo contorno (economiza mais):** usa o desenho real de cada peça; peças entram nos furos e vãos das outras. **Por retângulo (rápido):** usa a caixa de cada peça (a versão 1). | pelo contorno |
 | Precisão (só pelo contorno) | **Rápido:** curvas mais simplificadas, giros de 90° e uma tentativa. **Equilibrado:** bom resultado em pouco tempo (giros de 90°, algumas tentativas). **Máximo:** curvas mais fiéis, giros de 45° em 45° e várias tentativas até o limite de tempo. | equilibrado |
-| Limite de tempo (só pelo contorno) | Quanto tempo (segundos) o Trace-Draw pode gastar procurando um encaixe melhor. A primeira tentativa sempre termina; se o tempo acabar no meio dela, as últimas peças vão no modo rápido (aparece um aviso). | 60 |
+| Limite de tempo (só pelo contorno) | Quanto tempo (segundos) o PathDraw pode gastar procurando um encaixe melhor. A primeira tentativa sempre termina; se o tempo acabar no meio dela, as últimas peças vão no modo rápido (aparece um aviso). | 60 |
 | Espaço entre peças | Distância mínima entre as peças (mm), medida entre os contornos (pelo contorno) ou entre as caixas (por retângulo). | 3 |
 | Margem da chapa | Faixa livre na borda da chapa (mm). | 5 |
 | Pode girar as peças | Pelo contorno: gira 0°, 90°, 180° e 270° (no Máximo, de 45° em 45°). Por retângulo: 0° ou 90°. Desligado: nenhuma peça gira (útil para veio da madeira ou estampa). | ligado |
 | Separar as partes dos grupos | Desligado: um grupo é uma peça só (as partes ficam juntas). Ligado: cada parte de um grupo vira uma peça. | desligado |
 | Separar cada peça em páginas próprias | Cada peça distinta, com as cópias dela, vai para as **suas próprias páginas novas**, com o nome da peça (*Suporte*; se precisar de mais de uma, *Suporte (1/2)*, *Suporte (2/2)*). A página atual não muda. Desligado: as peças se misturam nas chapas, o que economiza mais. | desligado |
-| Máximo de chapas | Quantas chapas o Trace-Draw pode usar (vazio = sem limite). O que não couber é avisado. Com "Separar cada peça", vale para cada peça. | sem limite |
+| Máximo de chapas | Quantas chapas o PathDraw pode usar (vazio = sem limite). O que não couber é avisado. Com "Separar cada peça", vale para cada peça. | sem limite |
 | Só a seleção / Página inteira | Encaixa só as peças selecionadas ou todas as formas da página. | só a seleção |
 | Criar páginas novas / Lado a lado na mesma página | O que fazer quando as peças não cabem numa chapa: páginas novas do mesmo tamanho, ou chapas lado a lado na mesma página (separadas por 20 mm). | páginas novas |
 | Mudar a página para o tamanho da chapa | A página atual passa a ter o tamanho da chapa (não vale para "Página atual do Corel"). | ligado |
 
-O Trace-Draw **lembra** o tamanho e as opções da última vez.
+O PathDraw **lembra** o tamanho e as opções da última vez.
 
 ### Como funciona o encaixe pelo contorno
 
-1. O Trace-Draw **lê o contorno** de cada peça no CorelDRAW (só lê, nada no
+1. O PathDraw **lê o contorno** de cada peça no CorelDRAW (só lê, nada no
    desenho muda): as curvas viram polilinhas com erro máximo de 0,5 mm
    (Rápido), 0,2 mm (Equilibrado) ou 0,1 mm (Máximo). Os furos (o miolo de
    um "O", de um anel, de uma moldura) são achados sozinhos. Um grupo vira a
@@ -175,7 +182,7 @@ O Trace-Draw **lembra** o tamanho e as opções da última vez.
    testando os giros permitidos, e só onde não encosta em nenhuma outra
    (respeitando o espaço). Os furos e vãos das peças já postas contam como
    espaço livre: é assim que uma peça pequena vai parar dentro de um anel.
-3. Dentro do limite de tempo, o Trace-Draw tenta outras ordens de peças e
+3. Dentro do limite de tempo, o PathDraw tenta outras ordens de peças e
    outras direções e fica com o melhor resultado (menos chapas e, empatando,
    a última chapa mais compacta).
 4. Antes de mexer no Corel, o resultado é **conferido com o desenho real**
@@ -196,7 +203,7 @@ O Trace-Draw **lembra** o tamanho e as opções da última vez.
   comparar os dois, olhe o **número de chapas** (ou o espaço que sobra).
 - **ENCAIXAR:** faz o mesmo e move as peças no Corel, com uma barra de
   progresso. Tudo vira **um único passo de desfazer** (Ctrl+Z).
-- **Cancelar:** enquanto o Trace-Draw lê os contornos ou calcula, aparece o
+- **Cancelar:** enquanto o PathDraw lê os contornos ou calcula, aparece o
   botão **Cancelar**: nada é movido. Depois que as peças começam a ser
   movidas no Corel, não dá mais para cancelar (use o Ctrl+Z no fim).
 - Peças maiores que a chapa ficam onde estavam e aparecem num aviso. Com
@@ -204,12 +211,12 @@ O Trace-Draw **lembra** o tamanho e as opções da última vez.
   (*Suporte: 10 de 10*) e quantas faltaram.
 - Na prévia, as cópias têm a mesma cor da original; com "Separar cada peça",
   cada chapa mostra o nome da página que vai ser criada.
-- Enquanto o Trace-Draw mexe no Corel, a janela não fecha (para o passo de
+- Enquanto o PathDraw mexe no Corel, a janela não fecha (para o passo de
   desfazer não ficar pela metade).
 
 ## Quando o CorelDRAW não conecta
 
-O Trace-Draw procura o CorelDRAW de qualquer versão (do X7 ao **CorelDRAW 2025**,
+O PathDraw procura o CorelDRAW de qualquer versão (do X7 ao **CorelDRAW 2025**,
 versão 27, e as que vierem depois): primeiro o nome genérico
 `CorelDRAW.Application`, depois todos os `CorelDRAW.Application.<versão>` que
 estão no registro do Windows, do mais novo para o mais velho. Quando conecta, o
@@ -217,7 +224,7 @@ cartão **CorelDRAW** mostra a versão (por exemplo, *CorelDRAW 2025 (27.1.0.128
 
 Se não conectar, o cartão mostra o botão **Copiar diagnóstico** (e **Ver
 detalhes**): o texto diz o que existe no registro, o erro de cada tentativa
-(com o código HRESULT), se o Python é 64 bits e se o Trace-Draw está como
+(com o código HRESULT), se o Python é 64 bits e se o PathDraw está como
 administrador. Cole esse texto para quem está ajudando. As causas mais comuns:
 
 - o CorelDRAW não está aberto (abra-o, de preferência com o desenho, e clique
@@ -225,7 +232,7 @@ administrador. Cole esse texto para quem está ajudando. As causas mais comuns:
 - falta o componente **Visual Basic for Applications** (VBA) no CorelDRAW:
   Painel de Controle > Programas > CorelDRAW > **Modificar** > **Utilitários**
   > marque *Visual Basic for Applications*; depois abra o Corel de novo;
-- o CorelDRAW e o Trace-Draw abertos com privilégios diferentes (um "como
+- o CorelDRAW e o PathDraw abertos com privilégios diferentes (um "como
   administrador" e o outro não): abra os dois do jeito normal.
 
 ## Launcher e atualização
@@ -239,7 +246,7 @@ tudo sozinho, sem janelas de console:
    **Atualizado, reiniciando…** e se abre de novo (no máximo 1 vez por
    atualização);
 2. confere as dependências (`pip`);
-3. abre o **programa** (`trace_draw_app.py`, a janela de encaixe) como um
+3. abre o **programa** (`pathdraw_app.py`, a janela de encaixe) como um
    processo separado e se fecha assim que a janela do programa aparece.
 
 Se o programa não abrir, o launcher fica aberto e mostra o erro, com **Tentar
@@ -253,7 +260,7 @@ atualização que falhou) aparecem nos detalhes do programa.
 
 ## Erros
 
-Se algo der errado, o Trace-Draw grava um arquivo `logs/erro-*.log` na pasta
+Se algo der errado, o PathDraw grava um arquivo `logs/erro-*.log` na pasta
 do programa (botão **Logs** abre a pasta). Os logs são **higienizados**: não
 têm caminhos do seu PC, nome de usuário, e-mail, senhas nem os nomes dos seus
 tamanhos salvos. Eles ficam só no seu PC.
@@ -268,16 +275,17 @@ direto a clássica: `launcher.bat --tk` (o programa também abre na clássica).
 
 ## Linha de comando (opcional)
 
-Quem preferir o terminal ainda pode usar o `trace_draw.py` (ou dar dois
-cliques no `trace_draw.bat`, que pergunta as opções):
+Quem preferir o terminal ainda pode usar o `pathdraw.py` (ou dar dois
+cliques no `pathdraw.bat`, que pergunta as opções). Os nomes antigos
+(`trace_draw.py` e `trace_draw.bat`) continuam funcionando: só chamam os novos.
 
 ```
-py trace_draw.py --chapa 600x400 --espaco 3 --margem 5
-py trace_draw.py --chapa 1220x2440 --rotacao 0 --pagina-inteira
-py trace_draw.py --precisao maximo --limite-tempo 120
-py trace_draw.py --modo retangulo --simular
-py trace_draw.py --quantidade 1=50 --quantidade 2=10 --encher 3
-py trace_draw.py --quantidade 20 --separar-paginas
+py pathdraw.py --chapa 600x400 --espaco 3 --margem 5
+py pathdraw.py --chapa 1220x2440 --rotacao 0 --pagina-inteira
+py pathdraw.py --precisao maximo --limite-tempo 120
+py pathdraw.py --modo retangulo --simular
+py pathdraw.py --quantidade 1=50 --quantidade 2=10 --encher 3
+py pathdraw.py --quantidade 20 --separar-paginas
 ```
 
 Opções: `--chapa LxA`, `--espaco MM`, `--margem MM`, `--rotacao 0|90`,
@@ -286,7 +294,7 @@ Opções: `--chapa LxA`, `--espaco MM`, `--margem MM`, `--rotacao 0|90`,
 `--manter-pagina`, `--simular`, `--perguntar` e, para as quantidades,
 `--quantidade N` (todas as peças) ou `--quantidade P=N` (a peça P, na ordem da
 seleção, a partir de 1), `--encher P`, `--agrupar-iguais`, `--separar-paginas`
-e `--max-chapas N` (veja `py trace_draw.py --help`). Com `--agrupar-iguais`, o
+e `--max-chapas N` (veja `py pathdraw.py --help`). Com `--agrupar-iguais`, o
 número P é o da primeira forma de cada grupo.
 
 ## Limitações
@@ -349,7 +357,7 @@ launcher.bat       abre o launcher com console (para ver erros); aceita --tk
 launcher.py        o launcher: atualização (git), dependências (pip), reinício depois de atualizar
                    e abrir o programa (processo separado); ControladorLauncher e a janela Tkinter
 launcher_web.py    a janela nova do launcher (pywebview): a Api que a tela chama
-trace_draw_app.py  o programa: Controlador (Corel, tamanhos, simular, encaixar) e a janela Tkinter
+pathdraw_app.py    o programa: Controlador (Corel, tamanhos, simular, encaixar) e a janela Tkinter
 app_web.py         a janela nova do programa (pywebview): a Api que a tela chama
 ui_web/            as telas: launcher.html/.js (launcher), app.html/.js (programa); o mesmo
                    visual (launcher.css e tema.css)
@@ -358,8 +366,9 @@ servico.py         ler a lista de peças, simular e encaixar a partir da janela:
                    peças iguais, resumo e dados da pré-visualização
 registro_erros.py  logs/erro-*.log higienizados; git e subprocessos sem janela de cmd
 tema_janela.py     cores do tema, ícone e barra de título do Windows nas cores da janela
-assets/icones/     ícone do Trace-Draw (.svg, .png e .ico; provisório)
-trace_draw.py      linha de comando (opcional)
+assets/icones/     ícone do PathDraw (.svg, .png e .ico; provisório)
+pathdraw.py        linha de comando (opcional); pathdraw.bat pergunta as opções
+trace_draw*.py/.bat os nomes antigos (Trace-Draw): só chamam os novos, para atalhos antigos
 corel.py           ponte com o CorelDRAW (COM): acha o Corel (registro + diagnóstico), lê a
                    seleção e os contornos (DisplayCurve, Béziers, furos, grupos) com cache por
                    forma (StaticID), move, gira (RotateEx em torno do ponto de referência),

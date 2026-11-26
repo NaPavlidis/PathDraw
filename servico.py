@@ -1,4 +1,4 @@
-"""Encaixar e simular a partir da janela do Trace-Draw (sem janela aqui).
+"""Encaixar e simular a partir da janela do PathDraw (sem janela aqui).
 
 Liga as opções da tela (já validadas por configuracao.ler_opcoes) ao núcleo
 (nesting/) e à ponte com o CorelDRAW (corel.py), e devolve tudo em dicts
@@ -8,7 +8,7 @@ das chapas (as caixas e, no encaixe pelo contorno, os contornos reais).
 Encaixe pelo contorno (v2) é o padrão; sem o shapely, cai para o encaixe por
 retângulo (v1) com um aviso. O cálculo pode ser cancelado (cancelar()).
 
-Usado pela janela web (app_web.py) e pela Tkinter (trace_draw_app.py), sempre
+Usado pela janela web (app_web.py) e pela Tkinter (pathdraw_app.py), sempre
 numa thread separada (por isso o corel.com_na_thread()).
 """
 

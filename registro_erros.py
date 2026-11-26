@@ -1,4 +1,4 @@
-"""Registro de erros do Trace-Draw (usado pela janela e pelo launcher).
+"""Registro de erros do PathDraw (usado pela janela e pelo launcher).
 
 - Grava cada erro em logs/erro-AAAAMMDD-HHMMSS.log, com a versão (commit), o
   sistema e o traceback. A pasta logs/ está no .gitignore (fica só no PC).
@@ -219,7 +219,7 @@ def gravar_log(origem, resumo, detalhes="", pasta=PASTA_PROJETO, pasta_logs=None
     except Exception:
         versao = "desconhecida"
     texto = (
-        "Trace-Draw - registro de erro\n"
+        "PathDraw - registro de erro\n"
         f"Data: {agora.strftime('%Y-%m-%d %H:%M:%S')}\n"
         f"Origem: {origem}\n"
         f"Versão: {versao}\n"

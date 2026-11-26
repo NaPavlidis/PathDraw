@@ -1,7 +1,7 @@
-/* Trace-Draw — a janela do programa (aberta pelo launcher).
+/* PathDraw — a janela do programa (aberta pelo launcher).
    Os botões chamam a Api do app_web.py (window.pywebview.api.<método>) pela função
    chamar('<método>', ...argumentos). As tarefas demoradas rodam no Python em threads; o que
-   acontece chega por window.traceDraw.evento({...}) (evaluate_js).
+   acontece chega por window.pathDraw.evento({...}) (evaluate_js).
    A pré-visualização é desenhada aqui, em SVG, com os dados de servico.previa (mm, origem no
    canto superior esquerdo da chapa, y para baixo). */
 (function () {
@@ -454,7 +454,7 @@
     op.reler = reler !== false;     // o botão relê tudo do Corel; "Agrupar" usa o que já foi lido
     chamar('ler_pecas', op).then(function (r) {
       if (r.ok) return;
-      if (r.ocupado) aviso('st-pecas', 'Aguarde: o Trace-Draw ainda está terminando a tarefa anterior.', 'aviso');
+      if (r.ocupado) aviso('st-pecas', 'Aguarde: o PathDraw ainda está terminando a tarefa anterior.', 'aviso');
       else if (r.mensagem) aviso('st-pecas', r.mensagem, 'aviso');
     });
   }
@@ -612,7 +612,7 @@
     aviso('st-acao', '', '');
     chamar(metodo, opcoes()).then(function (r) {
       if (r.ok) return;
-      if (r.ocupado) aviso('st-acao', 'Aguarde: o Trace-Draw ainda está terminando a tarefa anterior.', 'aviso');
+      if (r.ocupado) aviso('st-acao', 'Aguarde: o PathDraw ainda está terminando a tarefa anterior.', 'aviso');
       else if (r.mensagem) aviso('st-acao', r.mensagem, 'aviso');
     });
   }
@@ -760,7 +760,7 @@
   }
 
   // ------------------------------------------------------------------ eventos do Python
-  window.traceDraw = {
+  window.pathDraw = {
     evento: function (d) {
       try {
         if (d.tipo === 'versao') $('txt-versao').textContent = d.texto;

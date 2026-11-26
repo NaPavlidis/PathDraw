@@ -1,8 +1,8 @@
-"""Trace-Draw: o programa (a janela de encaixe no CorelDRAW, Windows).
+"""PathDraw: o programa (a janela de encaixe no CorelDRAW, Windows).
 
 É aberto pelo launcher (launcher.pyw / launcher.py), num processo separado e sem janela de cmd,
 depois que o launcher conferiu a atualização e as dependências. Também pode ser aberto direto
-(py trace_draw_app.py), sem procurar atualização.
+(py pathdraw_app.py), sem procurar atualização.
 
 A janela confere o CorelDRAW (aberto? qual versão? documento? quantas peças selecionadas?; se não
 conectar, mostra o diagnóstico e o botão "Copiar diagnóstico"), escolhe o tamanho da chapa
@@ -17,7 +17,8 @@ Controlador (sem janela), usado pelas duas, e pode ser testada sem janela.
 
 Com --sinal=<arquivo> (o launcher passa), grava o arquivo quando a janela aparece: é assim que o
 launcher sabe que o programa abriu e pode se fechar. Avisos do launcher (ex.: a atualização
-falhou) chegam pela variável de ambiente TRACE_DRAW_AVISOS e aparecem nos detalhes da janela.
+falhou) chegam pela variável de ambiente PATHDRAW_AVISOS (ou a antiga TRACE_DRAW_AVISOS, de um
+launcher de antes da troca de nome) e aparecem nos detalhes da janela.
 """
 import os
 import queue
@@ -42,7 +43,8 @@ except ImportError:     # permite importar a lógica sem Tkinter (testes)
 PASTA = reg.PASTA_PROJETO
 VERSAO_APP = "2.1"
 FLAG_SINAL = "--sinal"
-VAR_AVISOS = "TRACE_DRAW_AVISOS"
+VAR_AVISOS = "PATHDRAW_AVISOS"
+VAR_AVISOS_ANTIGA = "TRACE_DRAW_AVISOS"    # a de um launcher de antes da troca de nome
 ARGV = []                       # argumentos com que o programa foi aberto
 
 COR_FUNDO = TEMA['fundo']
@@ -128,7 +130,7 @@ def copiar_texto(texto, janela_tk=None):
 
 # ---------------------------------------------------------------- controlador (sem janela)
 
-MSG_ESPERE_FECHAR = "Espere o Trace-Draw terminar de mexer no CorelDRAW antes de fechar a janela."
+MSG_ESPERE_FECHAR = "Espere o PathDraw terminar de mexer no CorelDRAW antes de fechar a janela."
 
 
 class Controlador:
@@ -263,7 +265,7 @@ class Controlador:
         self.emitir(dados)
 
     def avisos_launcher(self):
-        return (os.environ.get(VAR_AVISOS) or "").strip()
+        return (os.environ.get(VAR_AVISOS) or os.environ.get(VAR_AVISOS_ANTIGA) or "").strip()
 
     def estado_inicial(self):
         dados = {"nome_app": tema_janela.NOME_APP, "versao_app": VERSAO_APP,
@@ -1183,7 +1185,7 @@ def main(argv=None, abrir_web=abrir_web, abrir_tk=abrir_tk, sem_web=None):
         # Sem o pywebview (ainda não instalado) é um caminho normal: sem log de erro
         if not problema[0].startswith("o pywebview não está instalado"):
             reg.gravar_log("janela", "Janela web indisponível: " + problema[0],
-                           "O Trace-Draw abriu a janela Tkinter (reserva).\n\n" + problema[1])
+                           "O PathDraw abriu a janela Tkinter (reserva).\n\n" + problema[1])
     abrir_tk()
     return "tk"
 

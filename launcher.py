@@ -1,4 +1,4 @@
-"""Trace-Draw: o launcher (Windows). Os atalhos do instalador abrem este launcher.
+"""PathDraw: o launcher (Windows). Os atalhos do instalador abrem este launcher.
 
 Ele só prepara e abre o programa, em ordem, sozinho:
   1. procura atualização no GitHub pelo git (o repositório é privado: só o git, com o login
@@ -9,7 +9,7 @@ Ele só prepara e abre o programa, em ordem, sozinho:
      e fecha esta;
   2. instala as dependências (pip: primeiro o requirements-base.txt, com o pywin32; depois o
      requirements.txt, que acrescenta o pywebview);
-  3. abre o programa (trace_draw_app.py) num processo separado, sem janela de cmd, e espera o
+  3. abre o programa (pathdraw_app.py) num processo separado, sem janela de cmd, e espera o
      sinal de que a janela dele apareceu; aí o launcher se fecha.
 Se o programa não abrir (fechou logo ao abrir, por exemplo), o launcher fica aberto e mostra o
 erro, com "Tentar de novo". Se o pip não instalar o pywin32 (e ele não estiver instalado), o
@@ -40,13 +40,13 @@ except ImportError:     # permite importar a lógica sem Tkinter (testes)
     tk = None
 
 PASTA = reg.PASTA_PROJETO
-REPO = "NaPavlidis/Trace-Draw"
+REPO = "NaPavlidis/PathDraw"            # era NaPavlidis/Trace-Draw (o GitHub redireciona o nome antigo)
 RAMO = "main"
 URL_REPO = f"https://github.com/{REPO}.git"
 VERSAO_APP = "1.0"
-ARQUIVO_PROGRAMA = "trace_draw_app.py"
-FLAG_SINAL = "--sinal"                  # o mesmo do trace_draw_app.FLAG_SINAL
-VAR_AVISOS = "TRACE_DRAW_AVISOS"        # o mesmo do trace_draw_app.VAR_AVISOS
+ARQUIVO_PROGRAMA = "pathdraw_app.py"
+FLAG_SINAL = "--sinal"                  # o mesmo do pathdraw_app.FLAG_SINAL
+VAR_AVISOS = "PATHDRAW_AVISOS"          # o mesmo do pathdraw_app.VAR_AVISOS
 ESPERA_PROGRAMA = 60.0                  # segundos esperando a janela do programa aparecer
 ESPERA_FECHAR = 0.8                     # o launcher mostra "Aberto" um instante antes de fechar
 
@@ -154,7 +154,7 @@ FLAG_REINICIADO = "--reiniciado"
 TEXTO_REINICIANDO = "Atualizado, reiniciando…"
 ESPERA_REINICIAR = 1.0
 ARGV = []                       # argumentos com que o launcher foi aberto (o reinício repete)
-MSG_REABRIR = "O launcher foi atualizado: feche e abra o Trace-Draw de novo para usar a versão nova dele."
+MSG_REABRIR = "O launcher foi atualizado: feche e abra o PathDraw de novo para usar a versão nova dele."
 
 
 def _ler_bytes(caminho):
@@ -248,7 +248,7 @@ def comando_reinicio(sha, argv=None, executavel=None, script=None, pasta=PASTA):
     """Mesmo interpretador (sem console) e mesmos argumentos, com --reiniciado=<sha>."""
     argv = list(ARGV if argv is None else argv)
     script = script or (sys.argv[0] if sys.argv and sys.argv[0] else "")
-    if not script or not os.path.isfile(script) or "trace_draw_app" in os.path.basename(script):
+    if not script or not os.path.isfile(script) or os.path.basename(script).startswith(("pathdraw", "trace_draw")):
         script = os.path.join(pasta, "launcher.py")
     resto = [a for a in argv if a != FLAG_REINICIADO and not a.startswith(FLAG_REINICIADO + "=")]
     flag = f"{FLAG_REINICIADO}={sha[:12]}" if sha else FLAG_REINICIADO
@@ -270,7 +270,7 @@ def reiniciar_launcher(sha, argv=None, popen=None, pasta=PASTA):
 # ---------------------------------------------------------------- dependências
 
 AVISO_INTERFACE = ("Um extra não pôde ser instalado (pywebview: a janela nova; shapely: o encaixe pelo "
-                   "contorno). O Trace-Draw abre mesmo assim: sem o pywebview, na versão clássica; sem o "
+                   "contorno). O PathDraw abre mesmo assim: sem o pywebview, na versão clássica; sem o "
                    "shapely, encaixando por retângulo.")
 
 
@@ -330,7 +330,7 @@ def abrir_pasta(caminho):
 # ---------------------------------------------------------------- abrir o programa
 
 def comando_programa(sinal, argv=None, executavel=None, pasta=PASTA):
-    """[pythonw, trace_draw_app.py, --sinal=<arquivo>] (+ --tk se o launcher abriu com --tk)."""
+    """[pythonw, pathdraw_app.py, --sinal=<arquivo>] (+ --tk se o launcher abriu com --tk)."""
     argv = list(ARGV if argv is None else argv)
     extras = [a for a in argv if a == "--tk"]
     return [executavel or python_janela(), os.path.join(pasta, ARQUIVO_PROGRAMA), f"{FLAG_SINAL}={sinal}"] + extras
@@ -367,6 +367,7 @@ def abrir_programa(avisos="", pasta=PASTA, popen=None, argv=None, timeout=ESPERA
         pass
     env = os.environ.copy()
     env.pop(VAR_AVISOS, None)
+    env.pop("TRACE_DRAW_AVISOS", None)     # o nome antigo, para não chegar um aviso velho
     if avisos:
         env[VAR_AVISOS] = avisos
     env.setdefault("PYTHONIOENCODING", "utf-8")
@@ -376,27 +377,27 @@ def abrir_programa(avisos="", pasta=PASTA, popen=None, argv=None, timeout=ESPERA
             processo = popen(comando, cwd=pasta, stdin=subprocess.DEVNULL, stdout=arquivo_saida,
                              stderr=arquivo_saida, close_fds=True, env=env, **opcoes_independente())
     except (OSError, ValueError, subprocess.SubprocessError) as e:
-        return False, f"Não deu para abrir o Trace-Draw: {e}"
+        return False, f"Não deu para abrir o PathDraw: {e}"
     inicio = relogio()
     while True:
         if os.path.exists(sinal):
-            return True, "O Trace-Draw abriu."
+            return True, "O PathDraw abriu."
         codigo = processo.poll()
         if codigo is not None:
             if os.path.exists(sinal):
-                return True, "O Trace-Draw abriu."
+                return True, "O PathDraw abriu."
             detalhe = _final_do_arquivo(saida)
-            return False, (f"O Trace-Draw fechou logo ao abrir (código {codigo})."
+            return False, (f"O PathDraw fechou logo ao abrir (código {codigo})."
                            + (f"\n\nO que ele mostrou:\n{detalhe}" if detalhe else
                               "\nEle não mostrou nenhuma mensagem. Veja a pasta de logs."))
         if relogio() - inicio >= timeout:
-            return True, "O Trace-Draw está abrindo (a janela demorou para aparecer)."
+            return True, "O PathDraw está abrindo (a janela demorou para aparecer)."
         dormir(intervalo)
 
 
 # ---------------------------------------------------------------- controlador do launcher (sem janela)
 
-ETAPAS = (("atualizacao", "Atualização"), ("dependencias", "Dependências"), ("programa", "Trace-Draw"))
+ETAPAS = (("atualizacao", "Atualização"), ("dependencias", "Dependências"), ("programa", "PathDraw"))
 
 
 class ControladorLauncher:
@@ -542,7 +543,7 @@ class ControladorLauncher:
             caminho = self._log("atualização falhou", msg)
             self._etapa("atualizacao", "A atualização falhou; vou abrir a versão que já está instalada.", "aviso")
             self._mostrar(msg + (f"\nDetalhes em {caminho}" if caminho else ""))
-            self._avisar("A atualização falhou (o Trace-Draw abriu na versão que já estava instalada).")
+            self._avisar("A atualização falhou (o PathDraw abriu na versão que já estava instalada).")
             return "seguir"
         sha = info.get("remoto_sha", "")
         decisao, mudados = decidir_reinicio(antes, self._f["assinatura"](), sha, self.argv)
@@ -586,7 +587,7 @@ class ControladorLauncher:
         return False
 
     def _abrir(self):
-        self._etapa("programa", "Abrindo o Trace-Draw...")
+        self._etapa("programa", "Abrindo o PathDraw...")
         ok, msg = self._f["abrir_programa"]("\n".join(self.avisos))
         if ok:
             self._etapa("programa", msg, "ok")
@@ -594,7 +595,7 @@ class ControladorLauncher:
             self.emitir({"tipo": "fechar"})
             return True
         caminho = self._log("o programa não abriu", msg)
-        self._etapa("programa", "O Trace-Draw não abriu. Veja o erro abaixo.", "erro")
+        self._etapa("programa", "O PathDraw não abriu. Veja o erro abaixo.", "erro")
         self._mostrar(msg + (f"\nDetalhes em {caminho}" if caminho else ""))
         self._botoes(True, abrir=False)
         return False

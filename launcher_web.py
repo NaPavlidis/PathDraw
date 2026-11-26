@@ -1,4 +1,4 @@
-"""Janela do launcher do Trace-Draw no visual novo (pywebview + WebView2), o mesmo do programa.
+"""Janela do launcher do PathDraw no visual novo (pywebview + WebView2), o mesmo do programa.
 
 Faz o mesmo que a janela Tkinter do launcher.py: as duas usam o mesmo
 launcher.ControladorLauncher (atualização, dependências e abrir o programa). Aqui fica só a ponte
@@ -25,7 +25,7 @@ TAMANHO_MINIMO = (480, 380)
 
 class Api:
     """Métodos chamados pelo launcher.js (window.pywebview.api.<método>). Os eventos chegam à
-    tela por window.traceDraw.evento({...}). Só os métodos públicos ficam visíveis para o JS."""
+    tela por window.pathDraw.evento({...}). Só os métodos públicos ficam visíveis para o JS."""
 
     def __init__(self, funcoes=None, pasta=None, argv=None):
         self._janela = None
@@ -58,7 +58,7 @@ class Api:
                     pass
                 continue
             try:
-                janela.evaluate_js("window.traceDraw && window.traceDraw.evento(%s)"
+                janela.evaluate_js("window.pathDraw && window.pathDraw.evento(%s)"
                                    % json.dumps(dados, ensure_ascii=False))
             except Exception as e:
                 reg.gravar_log("launcher web", f"Não deu para atualizar a tela: {e}", traceback.format_exc())

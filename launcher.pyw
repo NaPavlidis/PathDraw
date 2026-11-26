@@ -1,4 +1,4 @@
-# Abre o Trace-Draw sem a janela preta do console (duplo clique no Windows usa o pythonw).
+# Abre o PathDraw sem a janela preta do console (duplo clique no Windows usa o pythonw).
 import os
 import sys
 

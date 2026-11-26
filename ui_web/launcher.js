@@ -1,6 +1,6 @@
-/* Trace-Draw — o launcher: mostra as etapas (atualização, dependências, abrir o programa) que o
+/* PathDraw — o launcher: mostra as etapas (atualização, dependências, abrir o programa) que o
    launcher.py faz sozinho. Os botões chamam a Api do launcher_web.py (window.pywebview.api) pela
-   função chamar('<método>'); o andamento chega por window.traceDraw.evento({...}). */
+   função chamar('<método>'); o andamento chega por window.pathDraw.evento({...}). */
 (function () {
   'use strict';
 
@@ -89,7 +89,7 @@
   }
 
   // ------------------------------------------------------------------ eventos do Python
-  window.traceDraw = {
+  window.pathDraw = {
     evento: function (d) {
       try {
         if (d.tipo === 'etapa') etapa(d.etapa, d.texto, d.estado);

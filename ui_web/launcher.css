@@ -1,4 +1,4 @@
-/* Trace-Draw — layout das duas janelas: o launcher (ui_web/launcher.html) e o programa
+/* PathDraw — layout das duas janelas: o launcher (ui_web/launcher.html) e o programa
    (ui_web/app.html), com o mesmo visual. Cores, fontes, botões e cabeçalho vêm do tema.css.
    Cartões sem contorno (só a diferença de fundo), animações leves (só opacity e transform) e
    respeito ao "movimento reduzido" do Windows. */

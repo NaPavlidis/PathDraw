@@ -1,4 +1,4 @@
-# Tudo: as essenciais (pywin32) e os extras. Se um extra não instalar, o Trace-Draw abre mesmo assim:
+# Tudo: as essenciais (pywin32) e os extras. Se um extra não instalar, o PathDraw abre mesmo assim:
 # - pywebview: a janela nova (sem ele, a janela clássica, Tkinter, que já vem com o Python);
 # - shapely: o encaixe pelo contorno real, v2 (sem ele, o encaixe é por retângulo, v1). O shapely
 #   traz o numpy junto; os dois têm pacote pronto (wheel) para o Windows.

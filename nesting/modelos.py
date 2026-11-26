@@ -8,7 +8,7 @@ A ponte com o CorelDRAW (corel.py) converte para as coordenadas do Corel.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Hashable, List, Optional
+from typing import Hashable, List, Optional, Tuple
 
 
 @dataclass(frozen=True)
@@ -40,10 +40,18 @@ class Colocacao:
     y: float
     largura: float
     altura: float
-    girada: bool  # True = girada 90 graus
+    girada: bool  # True = girada 90 graus (ou 270, no encaixe pelo contorno)
+    # --- só no encaixe pelo contorno (v2) ---
+    angulo: float = 0.0          # giro em graus, no sentido do CorelDRAW (anti-horário)
+    ref_x: Optional[float] = None  # onde o ponto de referência da peça vai parar (mm, na chapa)
+    ref_y: Optional[float] = None
+    area_peca: Optional[float] = None  # área real (contorno menos furos); None = o retângulo
+    contorno: Optional[Tuple[Tuple[Tuple[float, float], ...], ...]] = None  # anéis já no lugar
 
     @property
     def area(self) -> float:
+        if self.area_peca is not None:
+            return self.area_peca
         return self.largura * self.altura
 
 
@@ -57,6 +65,9 @@ class Resultado:
     nao_couberam: List[Hashable] = field(default_factory=list)
     n_chapas: int = 0
     heuristica: str = ""
+    modo: str = "retangulo"      # "retangulo" (v1) ou "contorno" (v2)
+    avisos: List[str] = field(default_factory=list)
+    segundos: float = 0.0        # tempo do cálculo
 
     @property
     def area_chapa(self) -> float:
@@ -91,6 +102,9 @@ class Resultado:
         linhas = [
             "Chapa: %s x %s mm | margem %s mm | espaço %s mm"
             % (_n(self.chapa_largura), _n(self.chapa_altura), _n(self.margem), _n(self.espaco)),
+            "Encaixe: " + ("pelo contorno real das peças (aproveitamento = área real das peças)"
+                           if self.modo == "contorno"
+                           else "pelo retângulo envolvente das peças (aproveitamento = área das caixas)"),
         ]
         for i in range(self.n_chapas):
             lw, lh = self.envolvente(i)

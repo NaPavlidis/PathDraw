@@ -15,7 +15,7 @@ esquerdo (LeftX/TopY) e deslocamos com Move(dx, dy), que é relativo.
 from __future__ import annotations
 
 from contextlib import contextmanager
-from typing import Any, Iterator, List, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, Iterator, List, Optional, Sequence, Tuple
 
 from nesting import Peca, Resultado
 
@@ -33,10 +33,44 @@ class ErroCorel(RuntimeError):
     """Erro com mensagem pronta para mostrar ao usuário."""
 
 
-def conectar(progids: Sequence[str] = PROGIDS) -> Any:
-    """Conecta ao CorelDRAW que já está aberto e devolve o objeto Application."""
+def _importar_win32com() -> Any:
+    """Importa o win32com.client. Se o pywin32 acabou de ser instalado (pelo pip da janela, com
+    o programa já aberto), as pastas dele só entram no sys.path pelo arquivo .pth: processa as
+    pastas site-packages de novo e tenta outra vez. ImportError se não houver pywin32."""
     try:
         import win32com.client  # type: ignore
+        return win32com
+    except ImportError:
+        pass
+    import importlib
+    import site
+    pastas = []
+    try:
+        pastas += list(site.getsitepackages())
+    except Exception:
+        pass
+    try:
+        pastas.append(site.getusersitepackages())
+    except Exception:
+        pass
+    for pasta in pastas:
+        _tentar(lambda: site.addsitedir(pasta))
+    importlib.invalidate_caches()
+    import win32com.client  # type: ignore  # noqa: F811
+    return win32com
+
+
+MSG_NAO_ABERTO ="O CorelDRAW não está aberto. Abra o CorelDRAW com o desenho e clique em Atualizar."
+
+
+def conectar(progids: Sequence[str] = PROGIDS, abrir: bool = True) -> Any:
+    """Conecta ao CorelDRAW que já está aberto e devolve o objeto Application.
+
+    abrir=False (usado pela janela do Trace-Draw): só conecta a um Corel já
+    aberto; nunca abre um Corel novo pelo Dispatch.
+    """
+    try:
+        win32com = _importar_win32com()
     except ImportError:
         raise ErroCorel(
             "Não achei o pywin32. Instale com:  py -m pip install -r requirements.txt"
@@ -46,6 +80,8 @@ def conectar(progids: Sequence[str] = PROGIDS) -> Any:
             return win32com.client.GetActiveObject(progid)
         except Exception:
             continue
+    if not abrir:
+        raise ErroCorel(MSG_NAO_ABERTO)
     # Nenhum Corel aberto respondeu: tenta pelo Dispatch (que conecta ao
     # aberto ou abre um novo, conforme a instalação).
     try:
@@ -55,6 +91,28 @@ def conectar(progids: Sequence[str] = PROGIDS) -> Any:
             "Não consegui conectar ao CorelDRAW. Abra o CorelDRAW com o desenho "
             "antes de rodar o Trace-Draw. (detalhe: %s)" % erro
         )
+
+
+@contextmanager
+def com_na_thread() -> Iterator[None]:
+    """Inicia o COM na thread atual (as tarefas da janela rodam fora da thread
+    principal, e cada thread precisa do CoInitialize). Sem pywin32, não faz nada."""
+    try:
+        import pythoncom  # type: ignore
+    except ImportError:
+        pythoncom = None
+    iniciou = False
+    if pythoncom is not None:
+        try:
+            pythoncom.CoInitialize()
+            iniciou = True
+        except Exception:
+            iniciou = False
+    try:
+        yield
+    finally:
+        if iniciou:
+            _tentar(pythoncom.CoUninitialize)
 
 
 def _itens(colecao: Any) -> List[Any]:
@@ -161,12 +219,14 @@ class PonteCorel:
         ajustar_pagina: bool = False,
         mesma_pagina: bool = False,
         distancia_chapas: float = 20.0,
+        progresso: Optional[Callable[[int, int], None]] = None,
     ) -> List[Any]:
         """Move e gira as formas conforme o resultado, num único passo de desfazer.
 
         ajustar_pagina: muda o tamanho da página atual para o da chapa.
         mesma_pagina: chapas extras ficam lado a lado na mesma página (à
         direita, separadas por `distancia_chapas` mm) em vez de páginas novas.
+        progresso: chamado como progresso(movidas, total) a cada peça.
         Devolve a lista de páginas usadas (uma por chapa).
         Deve ser chamado dentro de `em_milimetros()`.
         """
@@ -187,7 +247,8 @@ class PonteCorel:
                     resultado.n_chapas - 1, resultado.chapa_largura, resultado.chapa_altura
                 )
 
-            for c in resultado.colocacoes:
+            total = len(resultado.colocacoes)
+            for n, c in enumerate(resultado.colocacoes, 1):
                 forma = formas[c.peca_id]
                 if mesma_pagina:
                     pagina = principal
@@ -203,6 +264,8 @@ class PonteCorel:
                 alvo_x = esq + deslocamento + c.x
                 alvo_y = topo - c.y
                 forma.Move(alvo_x - float(forma.LeftX), alvo_y - float(forma.TopY))
+                if progresso is not None:
+                    _tentar(lambda: progresso(n, total))
             return paginas
         finally:
             _tentar(lambda: setattr(app, "EventsEnabled", eventos if eventos is not None else True))
@@ -239,3 +302,54 @@ class PonteCorel:
 def tamanho_chapa(ponte: PonteCorel, chapa: Optional[Tuple[float, float]]) -> Tuple[float, float]:
     """Tamanho pedido ou, sem pedido, o da página atual."""
     return chapa if chapa else ponte.tamanho_pagina()
+
+
+def estado(conectar_corel: Optional[Callable[[], Any]] = None) -> Dict[str, Any]:
+    """Situação do CorelDRAW para a janela do Trace-Draw (nunca levanta erro).
+
+    Devolve {'aberto', 'documento', 'nome_documento', 'versao', 'selecionadas',
+    'na_pagina', 'pagina' ([largura, altura] em mm ou None), 'mensagem', 'ok'}.
+    Só lê: não abre o Corel nem mexe no desenho (a unidade do documento é
+    trocada para mm durante a leitura e devolvida no fim).
+    """
+    info: Dict[str, Any] = {
+        "aberto": False, "documento": False, "nome_documento": "", "versao": "",
+        "selecionadas": 0, "na_pagina": 0, "pagina": None, "mensagem": "", "ok": False,
+    }
+    conectar_corel = conectar_corel or (lambda: conectar(abrir=False))
+    try:
+        app = conectar_corel()
+    except ErroCorel as erro:
+        info["mensagem"] = str(erro)
+        return info
+    except Exception as erro:  # COM com erro inesperado
+        info["mensagem"] = "Não consegui falar com o CorelDRAW (%s)." % erro
+        return info
+    if app is None:
+        info["mensagem"] = MSG_NAO_ABERTO
+        return info
+    info["aberto"] = True
+    versao = _tentar(lambda: app.VersionMajor)
+    if versao:
+        info["versao"] = str(versao)
+    try:
+        ponte = PonteCorel(app)
+    except ErroCorel:
+        info["mensagem"] = "CorelDRAW aberto, mas sem documento. Abra o desenho e clique em Atualizar."
+        return info
+    info["documento"] = True
+    info["nome_documento"] = str(_tentar(lambda: ponte.doc.Title) or _tentar(lambda: ponte.doc.Name) or "")
+    try:
+        with ponte.em_milimetros():
+            info["pagina"] = [round(v, 2) for v in ponte.tamanho_pagina()]
+            info["selecionadas"] = len(ponte.ler_formas(pagina_inteira=False))
+            info["na_pagina"] = len(ponte.ler_formas(pagina_inteira=True))
+    except Exception as erro:
+        info["mensagem"] = "Não consegui ler o documento do CorelDRAW (%s)." % erro
+        return info
+    info["ok"] = True
+    if info["selecionadas"]:
+        info["mensagem"] = "%d peça(s) selecionada(s)." % info["selecionadas"]
+    else:
+        info["mensagem"] = "Nenhuma peça selecionada (a página tem %d)." % info["na_pagina"]
+    return info

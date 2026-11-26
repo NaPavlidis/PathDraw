@@ -42,6 +42,7 @@ def encaixar(
     max_chapas: Optional[int] = None,
     heuristicas: Sequence[str] = HEURISTICAS,
     ordens: Optional[Sequence[str]] = None,
+    progresso: Optional[Callable[[int, int], None]] = None,
 ) -> Resultado:
     """Encaixa as peças e devolve um Resultado.
 
@@ -49,6 +50,8 @@ def encaixar(
     respeita o próprio `pode_girar`.
     max_chapas: limite de chapas (None = quantas forem precisas). Peças que
     não couberem ficam em `nao_couberam`.
+    progresso: chamado como progresso(feitas, total) depois de cada
+    tentativa (ordem x heurística), para a barra de progresso da janela.
     """
     pecas = list(pecas)
     if chapa_largura <= 0 or chapa_altura <= 0:
@@ -68,7 +71,10 @@ def encaixar(
 
     melhor: Optional[Resultado] = None
     melhor_nota = None
-    for nome_ordem in ordens or list(ORDENS):
+    lista_ordens = list(ordens or ORDENS)
+    total = len(lista_ordens) * len(heuristicas)
+    feitas = 0
+    for nome_ordem in lista_ordens:
         chave = ORDENS[nome_ordem]
         ordenadas = sorted(pecas, key=chave, reverse=True)
         for heur in heuristicas:
@@ -80,6 +86,9 @@ def encaixar(
             nota = _nota_resultado(res)
             if melhor_nota is None or nota < melhor_nota:
                 melhor, melhor_nota = res, nota
+            feitas += 1
+            if progresso is not None:
+                progresso(feitas, total)
     assert melhor is not None
     return melhor
 

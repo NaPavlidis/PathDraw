@@ -1,0 +1,157 @@
+/* Trace-Draw — tema das telas web (tema escuro). As cores são as mesmas do tema_janela.TEMA
+   (janela Tkinter de reserva e barra de título do Windows), para o visual não divergir.
+
+   Contornos: cartões, campos, botões e divisórias não têm borda colorida. A separação vem do
+   espaçamento e da leve diferença de fundo (surface < surface-opaca < container < high).
+   O anel de foco aparece só no :focus-visible (teclado), para acessibilidade.
+   Fontes: as do Windows (Segoe UI Variable / Segoe UI e Cascadia Mono / Consolas); funciona
+   offline, sem CDN. */
+
+:root {
+  --success: #34D399;
+  --on-success: #00291B;
+  --success-container: #064E3B;
+  --on-success-container: #A7F3D0;
+  --warning: #FBBF24;
+  --on-warning: #291800;
+  --warning-container: #452700;
+  --on-warning-container: #FDE68A;
+  --primary: #93CCFF;
+  --on-primary: #003351;
+  --primary-container: #3198DC;
+  --on-primary-container: #001524;
+  --secondary-container: #2D4C66;
+  --on-secondary-container: #9DBCDA;
+  --error: #FFB4AB;
+  --on-error: #690005;
+  --error-container: #93000A;
+  --on-error-container: #FFDAD6;
+  --surface: #101418;
+  --surface-container-lowest: #0A0F13;
+  --surface-container-low: #181C20;
+  --surface-container: #1C2024;
+  --surface-container-high: #262A2F;
+  --surface-container-highest: #31353A;
+  --on-surface: #DFE3E8;
+  --on-surface-variant: #BFC7D2;
+  --outline: #89929B;
+  --outline-variant: #3F4850;
+  /* cartões: meio-termo entre o --surface-container-low e o fundo (TEMA['superficie_opaca']) */
+  --surface-opaca: #14181C;
+  /* fundo da chapa na pré-visualização (o mesmo do ícone) */
+  --chapa: #0F2233;
+
+  /* espaços: xs 4, sm 8, md 12, lg 16, xl 24, 2xl 32 */
+  --xs: 4px; --sm: 8px; --md: 12px; --lg: 16px; --xl: 24px; --x2: 32px;
+  --r-sm: 6px; --r: 8px; --r-md: 12px; --r-lg: 16px;
+
+  --f-titulo: "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --f-corpo: "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --f-mono: "Cascadia Mono", Consolas, "DejaVu Sans Mono", monospace;
+
+  --anel-foco: 0 0 0 2px var(--primary);
+  --t-estado: 120ms ease-out;
+  --curva: cubic-bezier(0.2, 0, 0, 1);
+  color-scheme: dark;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--surface);
+  color: var(--on-surface);
+  font-family: var(--f-corpo);
+  font-size: 14px; line-height: 21px;
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+  user-select: none;
+}
+::selection { background: var(--primary-container); color: var(--on-primary-container); }
+[hidden] { display: none !important; }
+h1, h2, h3, p { margin: 0; }
+.sprite { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+/* ---------------------------------------------------------------- tipografia */
+.headline-md { font-family: var(--f-titulo); font-size: 20px; line-height: 28px; letter-spacing: -0.2px; font-weight: 600; }
+.title-md    { font-family: var(--f-titulo); font-size: 16px; line-height: 24px; font-weight: 600; }
+.body-md     { font-family: var(--f-corpo); font-size: 14px; line-height: 21px; font-weight: 400; }
+.body-sm     { font-family: var(--f-corpo); font-size: 13px; line-height: 19px; font-weight: 400; }
+.label-lg    { font-family: var(--f-corpo); font-size: 14px; line-height: 20px; letter-spacing: 0.1px; font-weight: 600; }
+.label-md    { font-family: var(--f-corpo); font-size: 12px; line-height: 16px; letter-spacing: 0.4px; font-weight: 600; }
+.mono-sm     { font-family: var(--f-mono); font-size: 12px; line-height: 18px; font-weight: 400; }
+
+.suave { color: var(--on-surface-variant); }
+.apagado { color: var(--outline); }
+.destaque { color: var(--primary); }
+.sucesso { color: var(--success); }
+.aviso { color: var(--warning); }
+.erro { color: var(--error); }
+
+/* ---------------------------------------------------------------- ícones (SVG da própria página) */
+.ic {
+  width: 16px; height: 16px; flex: none;
+  fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+  vertical-align: middle;
+}
+.ic-titulo { width: 20px; height: 20px; }
+.com-icone { display: flex; align-items: center; gap: var(--sm); }
+
+/* ---------------------------------------------------------------- cabeçalho contínuo
+   Mesma cor do fundo da página e da barra de título (pintada pelo tema_janela): sem barra
+   separada. Embaixo, só um degradê de 1 px que some no meio. */
+.barra-topo {
+  position: relative; height: 56px; flex: none; padding: 0 var(--xl);
+  background: var(--surface);
+  display: flex; align-items: center; justify-content: space-between; gap: var(--lg);
+}
+.barra-topo::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; pointer-events: none;
+  background: linear-gradient(90deg, var(--surface-container-high), var(--surface) 50%, var(--surface-container-high));
+}
+.marca { display: flex; align-items: center; gap: var(--md); }
+.logo { display: block; width: 30px; height: 30px; }
+.nome-app { font-family: var(--f-titulo); font-size: 17px; line-height: 24px; font-weight: 600; color: var(--primary); }
+.selo {
+  font-family: var(--f-mono); font-size: 11px; line-height: 16px; letter-spacing: 0.6px;
+  color: var(--on-surface-variant); background: var(--surface-container-high);
+  padding: 2px var(--sm); border-radius: var(--r-sm);
+}
+
+/* ---------------------------------------------------------------- botões */
+.botao {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--sm);
+  padding: var(--sm) var(--lg); border-radius: var(--r); border: 0; cursor: pointer;
+  font-family: var(--f-corpo); font-size: 14px; line-height: 20px; letter-spacing: 0.1px; font-weight: 600;
+  transition: background-color var(--t-estado), color var(--t-estado), transform 90ms ease-out;
+  white-space: nowrap;
+}
+.botao:active:not(:disabled) { transform: scale(0.98); }
+.botao:focus { outline: none; }
+.botao:focus-visible { outline: none; box-shadow: var(--anel-foco); }
+.botao:disabled { cursor: default; opacity: .55; }
+.botao-secundario { background: var(--surface-container-high); color: var(--on-surface); }
+.botao-secundario:hover:not(:disabled) { background: var(--surface-container-highest); }
+.botao-principal { background: var(--primary); color: var(--on-primary); }
+.botao-principal:hover:not(:disabled) { background: var(--primary-container); color: var(--on-primary-container); }
+.botao-mini { padding: 2px 10px; font-size: 12px; line-height: 16px; }
+
+/* ---------------------------------------------------------------- campos */
+.campo {
+  width: 100%; border-radius: var(--r); background: var(--surface-container-lowest); color: var(--on-surface);
+  border: 0; font-family: var(--f-corpo); font-size: 14px; line-height: 21px;
+  padding: 6px var(--md); transition: box-shadow var(--t-estado);
+  user-select: text;
+}
+.campo:focus { outline: none; box-shadow: var(--anel-foco); }
+.campo.invalido { box-shadow: 0 0 0 2px var(--warning); }
+.campo::placeholder { color: var(--outline); }
+
+/* barras de rolagem no tom do tema */
+::-webkit-scrollbar { width: 12px; height: 12px; }
+::-webkit-scrollbar-track { background: var(--surface); }
+::-webkit-scrollbar-thumb { background: var(--surface-container-highest); border-radius: 9999px; border: 3px solid var(--surface); }
+::-webkit-scrollbar-thumb:hover { background: var(--outline-variant); }
+
+@keyframes entrar { from { opacity: 0; } to { opacity: 1; } }
+@keyframes subir { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@keyframes girar { to { transform: rotate(360deg); } }

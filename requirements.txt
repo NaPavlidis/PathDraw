@@ -1,2 +1,4 @@
-# Ponte COM com o CorelDRAW (só no Windows). O núcleo de encaixe não precisa de nada.
-pywin32>=306; sys_platform == "win32"
+# Tudo: as essenciais (pywin32) e o pywebview, da janela do Trace-Draw. Se o pywebview não
+# instalar, a janela abre na versão clássica (Tkinter, que já vem com o Python).
+-r requirements-base.txt
+pywebview>=5.0

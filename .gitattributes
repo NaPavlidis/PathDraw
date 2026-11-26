@@ -1,2 +1,7 @@
 * text=auto
 *.bat text eol=crlf
+# o instalar.bat é baixado direto do GitHub (sem clone): fica guardado já com CRLF
+instalar.bat -text
+*.ps1 text eol=crlf
+*.png binary
+*.ico binary

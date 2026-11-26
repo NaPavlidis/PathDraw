@@ -7,6 +7,11 @@ env/
 .vscode/
 .idea/
 *.log
+# configuração e logs do usuário (ficam só no PC)
+config.local.json
+config.local.json.bak
+config.local.json.novo
+logs/
 Thumbs.db
 desktop.ini
 .DS_Store

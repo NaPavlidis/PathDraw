@@ -1,0 +1,292 @@
+"""Visual do Trace-Draw (janela web e janela Tkinter de reserva).
+
+- TEMA: a paleta (tema escuro); as mesmas cores do ui_web/tema.css.
+- familias_fontes(): as fontes do Windows (Segoe UI Variable / Segoe UI / Cascadia Mono).
+- aplicar_icone() / aplicar_icone_hwnd(): o ícone do Trace-Draw na janela (Tk ou pywebview).
+- pintar_barra_titulo(): a barra de título nativa do Windows (DWM) nas cores do TEMA, para o
+  cabeçalho continuar a barra de título, sem corte.
+- icone_data_uri(): o ícone para o <img> do cabeçalho da tela web.
+
+Nada aqui importa o tkinter no topo do arquivo (os testes rodam sem ele), e tudo o que mexe no
+sistema fica dentro de try/except: se não der, a janela só fica com o visual padrão.
+"""
+import os
+import sys
+
+NOME_APP = "Trace-Draw"
+PASTA_ICONES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "icones")
+ICONE = "trace-draw"            # assets/icones/trace-draw.ico, .png (256 px) e .svg
+
+# ------------------------------------------------------------------------------ paleta
+TEMA = {
+    'fundo':          '#101418',  # surface: fundo da janela
+    'barra':          '#101418',  # = fundo: cabeçalho e barra de título, sem barra separada
+    'superficie':     '#181C20',  # surface-container-low
+    'campo':          '#0A0F13',  # surface-container-lowest: campos e áreas de texto
+    'container':      '#1C2024',  # surface-container
+    'elevado':        '#262A2F',  # surface-container-high: botões secundários
+    'elevado_hover':  '#31353A',  # surface-container-highest: hover dos botões secundários
+    'divisor':        '#3F4850',  # outline-variant
+    'destaque':       '#93CCFF',  # primary: ação principal e títulos
+    'sobre_destaque': '#003351',  # on-primary
+    'marca':          '#3198DC',  # primary-container: hover da ação principal
+    'sobre_marca':    '#001524',  # on-primary-container
+    'sucesso':        '#34D399',
+    'aviso':          '#FBBF24',
+    'erro':           '#FFB4AB',
+    'texto':          '#DFE3E8',  # on-surface
+    'texto_suave':    '#BFC7D2',  # on-surface-variant
+    'texto_apagado':  '#89929B',  # outline
+}
+
+
+def cor_media(cor_a, cor_b):
+    """Meio-termo de duas cores '#RRGGBB' (média de cada canal, arredondada para baixo)."""
+    canais = []
+    for cor in (cor_a, cor_b):
+        texto = cor.strip().lstrip("#")
+        canais.append([int(texto[i:i + 2], 16) for i in (0, 2, 4)])
+    return "#" + "".join(f"{(a + b) // 2:02X}" for a, b in zip(*canais))
+
+
+def misturar(cor_a, cor_b, t):
+    """Cor entre cor_a (t=0) e cor_b (t=1), em '#RRGGBB'."""
+    t = max(0.0, min(1.0, float(t)))
+    a = [int(cor_a.lstrip("#")[i:i + 2], 16) for i in (0, 2, 4)]
+    b = [int(cor_b.lstrip("#")[i:i + 2], 16) for i in (0, 2, 4)]
+    return "#" + "".join(f"{round(x + (y - x) * t):02X}" for x, y in zip(a, b))
+
+
+# cartões: o meio-termo entre a 'superficie' e o fundo (é o --surface-opaca do tema.css, #14181C)
+TEMA['superficie_opaca'] = cor_media(TEMA['superficie'], TEMA['barra'])
+
+# Cores das peças na pré-visualização (as mesmas do launcher.js)
+CORES_PECAS = ("#93CCFF", "#34D399", "#FFB875", "#ABCAE9", "#C9B6FF", "#FDE68A")
+
+_TITULOS = ("Segoe UI Variable Display", "Segoe UI Semibold", "Segoe UI", "Helvetica")
+_CORPO = ("Segoe UI Variable Text", "Segoe UI", "Helvetica")
+_MONO = ("Cascadia Mono", "Consolas", "DejaVu Sans Mono", "Courier")
+
+
+def eh_windows():
+    return sys.platform == "win32"
+
+
+def familias_fontes(janela=None):
+    """(títulos, corpo, mono): as primeiras instaladas de cada lista."""
+    padrao = ("Segoe UI", "Segoe UI", "Consolas") if eh_windows() else ("Helvetica", "Helvetica", "Courier")
+    if janela is None:
+        return padrao
+    try:
+        from tkinter import font as tkfont
+        instaladas = {f.lower() for f in tkfont.families(janela)}
+    except Exception:
+        return padrao
+    return tuple(next((f for f in lista if f.lower() in instaladas), reserva)
+                 for lista, reserva in zip((_TITULOS, _CORPO, _MONO), padrao))
+
+
+# ------------------------------------------------------------------------------ barra de título
+def hex_para_colorref(cor):
+    """'#RRGGBB' (ou '#RGB') para o COLORREF do Windows, 0x00BBGGRR. ValueError se não for uma cor."""
+    if not isinstance(cor, str):
+        raise ValueError(f"cor inválida: {cor!r}")
+    texto = cor.strip().lstrip("#")
+    if len(texto) == 3:
+        texto = "".join(c * 2 for c in texto)
+    if len(texto) != 6 or any(c not in "0123456789abcdefABCDEF" for c in texto):
+        raise ValueError(f"cor inválida: {cor!r}")
+    r, g, b = int(texto[0:2], 16), int(texto[2:4], 16), int(texto[4:6], 16)
+    return (b << 16) | (g << 8) | r
+
+
+DWMWA_USE_IMMERSIVE_DARK_MODE = 20          # Windows 10 20H1 em diante e Windows 11
+DWMWA_USE_IMMERSIVE_DARK_MODE_ANTIGO = 19   # Windows 10 antes do 20H1
+DWMWA_BORDER_COLOR = 34                     # 34, 35 e 36: Windows 11
+DWMWA_CAPTION_COLOR = 35
+DWMWA_TEXT_COLOR = 36
+
+
+def _hwnd_tk(janela):
+    import ctypes
+    janela.update_idletasks()
+    interno = janela.winfo_id()
+    return ctypes.windll.user32.GetParent(interno) or interno
+
+
+def pintar_barra_titulo_hwnd(hwnd, fundo=None, texto=None, borda=None, escuro=True):
+    """Barra de título no modo escuro e com as cores do TEMA (cores só no Windows 11).
+    Fora do Windows, sem HWND ou com erro, não faz nada. Devolve os atributos aplicados."""
+    if not eh_windows() or not hwnd:
+        return []
+    fundo = TEMA['barra'] if fundo is None else fundo
+    texto = TEMA['texto'] if texto is None else texto
+    borda = TEMA['fundo'] if borda is None else borda
+    aplicados = []
+    try:
+        import ctypes
+        from ctypes import wintypes
+        dwm = ctypes.windll.dwmapi
+
+        def definir(atributo, valor):
+            dado = ctypes.c_uint32(valor)
+            try:
+                return dwm.DwmSetWindowAttribute(wintypes.HWND(hwnd), ctypes.c_uint32(atributo),
+                                                 ctypes.byref(dado), ctypes.sizeof(dado)) == 0
+            except Exception:
+                return False
+
+        if escuro:
+            if definir(DWMWA_USE_IMMERSIVE_DARK_MODE, 1):
+                aplicados.append(DWMWA_USE_IMMERSIVE_DARK_MODE)
+            elif definir(DWMWA_USE_IMMERSIVE_DARK_MODE_ANTIGO, 1):
+                aplicados.append(DWMWA_USE_IMMERSIVE_DARK_MODE_ANTIGO)
+        for atributo, cor in ((DWMWA_CAPTION_COLOR, fundo), (DWMWA_TEXT_COLOR, texto), (DWMWA_BORDER_COLOR, borda)):
+            if cor and definir(atributo, hex_para_colorref(cor)):
+                aplicados.append(atributo)
+    except Exception:
+        return aplicados
+    return aplicados
+
+
+def pintar_barra_titulo(janela):
+    if not eh_windows():
+        return []
+    try:
+        return pintar_barra_titulo_hwnd(_hwnd_tk(janela))
+    except Exception:
+        return []
+
+
+# ------------------------------------------------------------------------------ ícone
+def caminhos_icone():
+    """(caminho do .ico, caminho do .png) do ícone do Trace-Draw."""
+    base = os.path.join(PASTA_ICONES, ICONE)
+    return base + ".ico", base + ".png"
+
+
+def aplicar_icone(janela, padrao=True):
+    """Ícone na janela Tk: o .ico (iconbitmap) ou, se não der, o .png (iconphoto).
+    Devolve 'ico', 'png' ou ''."""
+    ico, png = caminhos_icone()
+    if eh_windows() and os.path.isfile(ico):
+        try:
+            janela.iconbitmap(default=ico) if padrao else janela.iconbitmap(ico)
+            return "ico"
+        except Exception:
+            pass
+    if os.path.isfile(png):
+        try:
+            import tkinter
+            imagem = tkinter.PhotoImage(master=janela, file=png)
+            fator = -(-imagem.width() // 64)
+            if fator > 1:
+                imagem = imagem.subsample(fator, fator)
+            janela.iconphoto(padrao, imagem)
+            janela._icone_trace_draw = imagem       # guarda a referência (senão o Tk apaga a imagem)
+            return "png"
+        except Exception:
+            pass
+    return ""
+
+
+def imagem_cabecalho(janela, altura=28):
+    """PhotoImage do ícone reduzido para o cabeçalho da janela Tk, ou None."""
+    _, png = caminhos_icone()
+    try:
+        import tkinter
+        imagem = tkinter.PhotoImage(master=janela, file=png)
+        fator = -(-imagem.height() // altura)
+        return imagem.subsample(fator, fator) if fator > 1 else imagem
+    except Exception:
+        return None
+
+
+WM_SETICON = 0x0080
+ICON_SMALL, ICON_BIG = 0, 1
+IMAGE_ICON = 1
+LR_LOADFROMFILE = 0x0010
+
+
+def aplicar_icone_hwnd(hwnd):
+    """Põe o .ico na janela pelo HWND (janela do pywebview). Só no Windows; nunca levanta erro."""
+    if not eh_windows() or not hwnd:
+        return False
+    ico, _ = caminhos_icone()
+    if not os.path.isfile(ico):
+        return False
+    try:
+        import ctypes
+        user32 = ctypes.windll.user32
+        user32.LoadImageW.restype = ctypes.c_void_p
+        user32.SendMessageW.argtypes = [ctypes.c_void_p, ctypes.c_uint, ctypes.c_void_p, ctypes.c_void_p]
+        aplicou = False
+        for tipo, tamanho in ((ICON_SMALL, 16), (ICON_BIG, 32)):
+            icone = user32.LoadImageW(None, ico, IMAGE_ICON, tamanho, tamanho, LR_LOADFROMFILE)
+            if icone:
+                user32.SendMessageW(ctypes.c_void_p(hwnd), WM_SETICON, ctypes.c_void_p(tipo), ctypes.c_void_p(icone))
+                aplicou = True
+        return aplicou
+    except Exception:
+        return False
+
+
+def hwnd_pywebview(janela):
+    """HWND da janela do pywebview no Windows (Form do WinForms), ou 0."""
+    try:
+        return int(janela.native.Handle.ToInt64())
+    except Exception:
+        pass
+    try:
+        import ctypes
+        return ctypes.windll.user32.FindWindowW(None, janela.title) or 0
+    except Exception:
+        return 0
+
+
+def preparar_hwnd(hwnd):
+    """Ícone + barra de título pelo HWND (janela do pywebview). Nunca levanta erro."""
+    resultado = {"icone": False, "barra": []}
+    try:
+        resultado["icone"] = aplicar_icone_hwnd(hwnd)
+    except Exception:
+        pass
+    try:
+        resultado["barra"] = pintar_barra_titulo_hwnd(hwnd)
+    except Exception:
+        pass
+    return resultado
+
+
+def preparar_janela(janela):
+    """Ícone + barra de título da janela Tk. Nunca levanta erro."""
+    resultado = {"icone": "", "barra": []}
+    try:
+        resultado["icone"] = aplicar_icone(janela)
+    except Exception:
+        pass
+    try:
+        resultado["barra"] = pintar_barra_titulo(janela)
+    except Exception:
+        pass
+    return resultado
+
+
+_CACHE_ICONE = {}
+
+
+def icone_data_uri():
+    """O ícone (SVG; se faltar, o PNG) como data URI para o cabeçalho da tela web. '' se não houver."""
+    if "uri" in _CACHE_ICONE:
+        return _CACHE_ICONE["uri"]
+    import base64
+    uri = ""
+    for nome, tipo in ((ICONE + ".svg", "image/svg+xml"), (ICONE + ".png", "image/png")):
+        try:
+            with open(os.path.join(PASTA_ICONES, nome), "rb") as f:
+                uri = "data:%s;base64,%s" % (tipo, base64.b64encode(f.read()).decode("ascii"))
+            break
+        except OSError:
+            continue
+    _CACHE_ICONE["uri"] = uri
+    return uri

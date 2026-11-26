@@ -1,0 +1,354 @@
+﻿# Instalador do Trace-Draw para Windows (PowerShell 5.1 ou mais novo).
+# Normalmente é aberto pelo instalar.bat (dois cliques). Este arquivo fica em UTF-8 com BOM, para o
+# PowerShell 5.1 ler os acentos certo.
+#
+# O que faz:
+#   1. confere o Python 3 (py ou python) e o Git; se faltar, instala com o winget;
+#   2. pergunta a pasta (padrão %LOCALAPPDATA%\Trace-Draw) e baixa o programa com git clone. O
+#      repositório é PRIVADO: na primeira vez, o Git Credential Manager abre a janela de login do
+#      GitHub (entre com a conta que tem acesso). Se a pasta já tem o programa, só atualiza (o
+#      config.local.json, com os seus tamanhos e opções, nunca é apagado);
+#   3. instala as dependências em duas partes: primeiro as essenciais (requirements-base.txt: o
+#      pywin32, que conversa com o CorelDRAW), depois o requirements.txt (acrescenta o pywebview, a
+#      janela nova). Se só o pywebview falhar, avisa e segue: a janela abre na versão clássica;
+#   4. cria o atalho "Trace-Draw" na Área de Trabalho e no Menu Iniciar (com o ícone do programa);
+#   5. mostra um resumo e oferece abrir o programa.
+#
+# Parâmetros (usados pelo instalar.bat): -Pasta <pasta> (não pergunta a pasta) e -JaBaixado (a
+# pasta acabou de ser clonada: não precisa atualizar).
+
+param(
+    [string]$Pasta = '',
+    [switch]$JaBaixado
+)
+
+$ErrorActionPreference = 'Continue'     # os erros dos programas (git, pip) são vistos pelo código de saída
+$RepoUrl = 'https://github.com/NaPavlidis/Trace-Draw.git'
+$NomeApp = 'Trace-Draw'
+$IconeAtalho = 'assets\icones\trace-draw.ico'
+$PythonWinget = 'Python.Python.3.13'
+
+try { [Console]::OutputEncoding = [System.Text.Encoding]::UTF8 } catch { }
+$env:PYTHONIOENCODING = 'utf-8'
+$env:PYTHONUTF8 = '1'
+
+$Resumo = New-Object System.Collections.Generic.List[string]
+$Avisos = New-Object System.Collections.Generic.List[string]
+
+function Titulo($texto) {
+    Write-Host ''
+    Write-Host "== $texto ==" -ForegroundColor Cyan
+}
+
+function Certo($texto) {
+    Write-Host "   [OK] $texto" -ForegroundColor Green
+}
+
+function Avisar($texto) {
+    Write-Host "   [!] $texto" -ForegroundColor Yellow
+    $script:Avisos.Add($texto)
+}
+
+function Fechar($codigo) {
+    Write-Host ''
+    Read-Host 'Aperte Enter para fechar esta janela' | Out-Null
+    exit $codigo
+}
+
+function Parar($texto) {
+    Write-Host ''
+    Write-Host "ERRO: $texto" -ForegroundColor Red
+    Write-Host 'A instalação não terminou. Corrija o problema acima e rode o instalador de novo.' -ForegroundColor Red
+    Fechar 1
+}
+
+function Atualizar-Path {
+    # Depois do winget, o PATH novo só vale para janelas novas: lê de novo do registro
+    $maquina = [Environment]::GetEnvironmentVariable('Path', 'Machine')
+    $usuario = [Environment]::GetEnvironmentVariable('Path', 'User')
+    $env:Path = (@($maquina, $usuario) | Where-Object { $_ }) -join ';'
+}
+
+function Instalar-ComWinget($id, $nome, $site) {
+    if (-not (Get-Command winget -ErrorAction SilentlyContinue)) {
+        Parar "O $nome não está instalado e este Windows não tem o winget para instalar sozinho. Instale o $nome pelo site $site e rode o instalador de novo."
+    }
+    Write-Host "   O $nome não foi encontrado. Vou instalar agora com o winget." -ForegroundColor Yellow
+    Write-Host '   Isso pode demorar alguns minutos, e o Windows pode pedir permissão (clique em Sim).' -ForegroundColor Yellow
+    & winget install --id $id -e --source winget --accept-package-agreements --accept-source-agreements
+    $codigo = $LASTEXITCODE
+    Atualizar-Path
+    if ($codigo -ne 0) {
+        Write-Host "   O winget terminou com o código $codigo. Vou conferir se o $nome ficou instalado mesmo assim..." -ForegroundColor Yellow
+    }
+}
+
+# ---------------------------------------------------------------- Python
+
+function Testar-Python($exe, $extras) {
+    try {
+        $saida = & $exe @extras -c 'import sys; print(sys.version_info[0])' 2>$null
+        return ($LASTEXITCODE -eq 0 -and ("$saida").Trim() -eq '3')
+    } catch {
+        return $false
+    }
+}
+
+function Achar-Python {
+    # Devolve @{Exe=...; Extras=@(...)} ou $null. O "python" da Microsoft Store (atalho vazio) não conta.
+    $candidatos = @()
+    if (Get-Command py -ErrorAction SilentlyContinue) { $candidatos += , @('py', @('-3')) }
+    if (Get-Command python -ErrorAction SilentlyContinue) { $candidatos += , @('python', @()) }
+    $locais = @(
+        (Join-Path $env:LOCALAPPDATA 'Programs\Python\Launcher\py.exe'),
+        (Join-Path $env:SystemRoot 'py.exe')
+    )
+    foreach ($l in $locais) { if (Test-Path -LiteralPath $l) { $candidatos += , @($l, @('-3')) } }
+    $pastas = @(Get-ChildItem -Path (Join-Path $env:LOCALAPPDATA 'Programs\Python') -Directory -Filter 'Python3*' -ErrorAction SilentlyContinue) +
+              @(Get-ChildItem -Path $env:ProgramFiles -Directory -Filter 'Python3*' -ErrorAction SilentlyContinue)
+    foreach ($p in ($pastas | Where-Object { $_ } | Sort-Object Name -Descending)) {
+        $exe = Join-Path $p.FullName 'python.exe'
+        if (Test-Path -LiteralPath $exe) { $candidatos += , @($exe, @()) }
+    }
+    foreach ($c in $candidatos) {
+        if (Testar-Python $c[0] $c[1]) { return @{ Exe = $c[0]; Extras = $c[1] } }
+    }
+    return $null
+}
+
+# ---------------------------------------------------------------- Git
+
+function Achar-Git {
+    if (Get-Command git -ErrorAction SilentlyContinue) { return 'git' }
+    foreach ($l in @((Join-Path $env:ProgramFiles 'Git\cmd\git.exe'), (Join-Path $env:LOCALAPPDATA 'Programs\Git\cmd\git.exe'))) {
+        if (Test-Path -LiteralPath $l) {
+            $env:Path = (Split-Path $l -Parent) + ';' + $env:Path
+            return $l
+        }
+    }
+    return $null
+}
+
+# ---------------------------------------------------------------- programa
+
+function Parece-OPrograma($p) {
+    return ((Test-Path -LiteralPath (Join-Path $p 'launcher.py')) -and (Test-Path -LiteralPath (Join-Path $p 'corel.py')))
+}
+
+function Pasta-Vazia($p) {
+    return (-not (Get-ChildItem -LiteralPath $p -Force -ErrorAction SilentlyContinue | Select-Object -First 1))
+}
+
+function Clonar-OuAtualizar($p) {
+    if (Test-Path -LiteralPath (Join-Path $p '.git')) {
+        Write-Host '   A pasta já tem o programa. Vou só atualizar (os seus tamanhos e opções não são apagados).'
+        $ramo = (& git -C $p rev-parse --abbrev-ref HEAD 2>$null | Out-String).Trim()
+        if ($ramo -ne 'main') {
+            Avisar "A pasta está na branch '$ramo', não na main. Não atualizei o programa."
+            $script:Resumo.Add("Programa: não atualizado (branch '$ramo')")
+            return
+        }
+        & git -C $p pull --ff-only origin main
+        if ($LASTEXITCODE -ne 0) {
+            Avisar 'O git não conseguiu atualizar o programa (veja a mensagem acima). Continuei com a versão que já estava na pasta.'
+            $script:Resumo.Add('Programa: já estava instalado (não deu para atualizar)')
+        } else {
+            Certo 'Programa atualizado.'
+            $script:Resumo.Add('Programa: atualizado')
+        }
+        return
+    }
+    if ((Test-Path -LiteralPath $p) -and -not (Pasta-Vazia $p)) {
+        Parar "A pasta '$p' já existe e tem outros arquivos. Rode o instalador de novo e escolha outra pasta."
+    }
+    Write-Host "   Baixando o programa do GitHub para $p ..."
+    Write-Host '   O repositório é privado: se o GitHub pedir, faça o login na janela que abrir' -ForegroundColor Yellow
+    Write-Host '   (com a conta que tem acesso ao Trace-Draw). Isso só acontece na primeira vez.' -ForegroundColor Yellow
+    & git clone $RepoUrl $p
+    if ($LASTEXITCODE -ne 0) {
+        Parar 'Não deu para baixar o programa do GitHub. Confira a internet e se o login do GitHub foi feito com a conta que tem acesso ao repositório.'
+    }
+    Certo 'Programa baixado.'
+    $script:Resumo.Add('Programa: instalado agora')
+}
+
+# ---------------------------------------------------------------- atalhos
+
+function Criar-Atalho($arquivo, $alvo, $argumentos, $p) {
+    $shell = New-Object -ComObject WScript.Shell
+    $atalho = $shell.CreateShortcut($arquivo)
+    $atalho.TargetPath = $alvo
+    $atalho.Arguments = $argumentos
+    $atalho.WorkingDirectory = $p
+    $atalho.Description = 'Trace-Draw: encaixa as peças no CorelDRAW'
+    $icone = Join-Path $p $IconeAtalho
+    if (Test-Path -LiteralPath $icone) { $atalho.IconLocation = "$icone,0" }
+    $atalho.Save()
+}
+
+# ================================================================ início
+
+try {
+    Write-Host '=============================================' -ForegroundColor Cyan
+    Write-Host '   Instalador do Trace-Draw' -ForegroundColor Cyan
+    Write-Host '=============================================' -ForegroundColor Cyan
+
+    # 1. Python
+    Titulo '1/5  Python 3'
+    $py = Achar-Python
+    if (-not $py) {
+        Instalar-ComWinget $PythonWinget 'Python 3' 'https://www.python.org/downloads/'
+        $py = Achar-Python
+        if (-not $py) { Parar 'O Python 3 ainda não foi encontrado. Feche esta janela, abra o instalador de novo e, se continuar, instale o Python pelo site https://www.python.org/downloads/.' }
+    }
+    $pyArgs = @($py.Extras)              # ex.: -3 para o py; nada para o python
+    $versaoPy = (& $py.Exe @pyArgs -c 'import platform; print(platform.python_version())' 2>$null | Out-String).Trim()
+    Certo "Python $versaoPy ($($py.Exe))"
+    $Resumo.Add("Python: $versaoPy")
+
+    # 2. Git
+    Titulo '2/5  Git'
+    $git = Achar-Git
+    if (-not $git) {
+        Instalar-ComWinget 'Git.Git' 'Git' 'https://git-scm.com/download/win'
+        $git = Achar-Git
+        if (-not $git) { Parar 'O Git ainda não foi encontrado. Feche esta janela, abra o instalador de novo e, se continuar, instale o Git pelo site https://git-scm.com/download/win.' }
+    }
+    $versaoGit = (& git --version 2>$null | Out-String).Trim()
+    Certo $versaoGit
+    $Resumo.Add("Git: $versaoGit")
+
+    # 3. Pasta e programa
+    Titulo '3/5  Pasta e programa'
+    if ($Pasta) {
+        $destino = $Pasta
+    } else {
+        $padrao = Join-Path $env:LOCALAPPDATA $NomeApp
+        if ($PSScriptRoot -and (Parece-OPrograma $PSScriptRoot) -and (Test-Path -LiteralPath (Join-Path $PSScriptRoot '.git'))) {
+            $padrao = $PSScriptRoot          # rodando de dentro de uma pasta já instalada
+        }
+        Write-Host '   Onde instalar o programa?'
+        Write-Host "   Aperte Enter para usar a pasta padrão: $padrao"
+        $resposta = Read-Host '   Pasta'
+        if ([string]::IsNullOrWhiteSpace($resposta)) {
+            $destino = $padrao
+        } else {
+            $destino = [Environment]::ExpandEnvironmentVariables($resposta.Trim().Trim('"'))
+        }
+    }
+    try {
+        $destino = [System.IO.Path]::GetFullPath($destino).TrimEnd('\')
+    } catch {
+        Parar "A pasta '$destino' não é válida."
+    }
+    if ((Test-Path -LiteralPath $destino) -and -not (Test-Path -LiteralPath (Join-Path $destino '.git')) -and -not (Pasta-Vazia $destino)) {
+        # Pasta com outras coisas (ex.: Documentos): instala numa subpasta, sem mexer no resto
+        $destino = Join-Path $destino $NomeApp
+        Write-Host "   Essa pasta já tem outros arquivos. Vou usar: $destino"
+    }
+    if ($JaBaixado -and (Parece-OPrograma $destino)) {
+        Certo 'Programa baixado.'
+        $Resumo.Add('Programa: instalado agora')
+    } else {
+        Clonar-OuAtualizar $destino
+    }
+    if (-not (Parece-OPrograma $destino)) { Parar "Não achei os arquivos do Trace-Draw em '$destino'." }
+    $Resumo.Insert(0, "Pasta: $destino")
+
+    # 4. Dependências: primeiro as essenciais (pywin32), depois o pywebview (janela nova)
+    Titulo '4/5  Dependências (pip)'
+    $requisitosBase = Join-Path $destino 'requirements-base.txt'
+    $requisitos = Join-Path $destino 'requirements.txt'
+    $baseOk = $true
+    if (Test-Path -LiteralPath $requisitosBase) {
+        & $py.Exe @pyArgs -m pip install --disable-pip-version-check -r $requisitosBase
+        if ($LASTEXITCODE -ne 0) {
+            $baseOk = $false
+            Avisar 'O pip não conseguiu instalar o pywin32 (veja a mensagem acima). Sem ele, o Trace-Draw não fala com o CorelDRAW. O programa tenta de novo quando abrir.'
+            $Resumo.Add('Dependências: com problema (o programa tenta de novo ao abrir)')
+        } else {
+            Certo 'Essenciais instaladas (pywin32).'
+        }
+    }
+    if ($baseOk -and (Test-Path -LiteralPath $requisitos)) {
+        & $py.Exe @pyArgs -m pip install --disable-pip-version-check -r $requisitos
+        if ($LASTEXITCODE -ne 0) {
+            Avisar 'A janela nova (pywebview) não pôde ser instalada; o Trace-Draw abre na versão clássica, com as mesmas funções. Ele tenta de novo quando abrir.'
+            $Resumo.Add('Dependências: essenciais instaladas; janela nova não (abre na versão clássica)')
+        } else {
+            Certo 'Janela nova instalada (pywebview).'
+            $Resumo.Add('Dependências: instaladas')
+        }
+    }
+    $pythonw = ''
+    $linhas = & $py.Exe @pyArgs (Join-Path $destino 'launcher.py') --info-instalador 2>$null
+    $json = @($linhas) | Where-Object { "$_".Trim().StartsWith('{') } | Select-Object -Last 1
+    if ($json) {
+        $info = $json | ConvertFrom-Json
+        $pythonw = $info.pythonw
+        if (-not $info.pywin32) { Avisar 'O pywin32 não carregou. Abra o Trace-Draw: ele tenta instalar de novo (cartão Dependências).' }
+    }
+
+    # 5. Atalhos
+    Titulo '5/5  Atalhos'
+    $pyw = Join-Path $destino 'launcher.pyw'
+    if ($pythonw -and (Test-Path -LiteralPath $pythonw)) {
+        $alvo = $pythonw
+        $argumentos = '"' + $pyw + '"'
+    } else {
+        $alvo = $pyw                     # o Windows abre o .pyw com o Python, sem console
+        $argumentos = ''
+    }
+    $feitos = 0
+    foreach ($lugar in @([Environment]::GetFolderPath('Desktop'), [Environment]::GetFolderPath('Programs'))) {
+        if (-not $lugar) { continue }
+        try {
+            Criar-Atalho (Join-Path $lugar "$NomeApp.lnk") $alvo $argumentos $destino
+            $feitos++
+        } catch {
+            Avisar "Não deu para criar o atalho em $lugar."
+        }
+    }
+    if ($feitos -gt 0) {
+        Certo 'Atalhos criados na Área de Trabalho e no Menu Iniciar.'
+        $Resumo.Add("Atalhos: Área de Trabalho e Menu Iniciar ($NomeApp)")
+    }
+
+    # Resumo
+    Write-Host ''
+    Write-Host '=============================================' -ForegroundColor Cyan
+    if ($Avisos.Count -eq 0) {
+        Write-Host '   Pronto! O Trace-Draw foi instalado.' -ForegroundColor Green
+    } else {
+        Write-Host '   Instalação terminada, com avisos.' -ForegroundColor Yellow
+    }
+    Write-Host '=============================================' -ForegroundColor Cyan
+    foreach ($linha in $Resumo) { Write-Host "   - $linha" }
+    if ($Avisos.Count -gt 0) {
+        Write-Host ''
+        Write-Host '   Avisos:' -ForegroundColor Yellow
+        foreach ($a in $Avisos) { Write-Host "   - $a" -ForegroundColor Yellow }
+    }
+    Write-Host ''
+    Write-Host "   Para usar: abra o CorelDRAW, selecione as peças e dê dois cliques no atalho '$NomeApp'."
+    Write-Host '   Para atualizar no futuro, use o botão "Atualizar agora" da janela (ou rode este instalador de novo).'
+    Write-Host ''
+    $abrir = Read-Host '   Abrir o Trace-Draw agora? (S/n)'
+    if ([string]::IsNullOrWhiteSpace($abrir) -or $abrir.Trim().ToLower().StartsWith('s')) {
+        try {
+            if ($argumentos) {
+                Start-Process -FilePath $alvo -ArgumentList $argumentos -WorkingDirectory $destino
+            } else {
+                Start-Process -FilePath $alvo -WorkingDirectory $destino
+            }
+        } catch {
+            Avisar 'Não deu para abrir agora. Use o atalho na Área de Trabalho.'
+        }
+    }
+    exit 0
+} catch {
+    Write-Host ''
+    Write-Host "ERRO inesperado: $($_.Exception.Message)" -ForegroundColor Red
+    Write-Host 'A instalação não terminou. Rode o instalador de novo; se o erro continuar, avise.' -ForegroundColor Red
+    Fechar 1
+}

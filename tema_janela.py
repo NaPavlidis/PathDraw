@@ -60,7 +60,7 @@ def misturar(cor_a, cor_b, t):
 # cartões: o meio-termo entre a 'superficie' e o fundo (é o --surface-opaca do tema.css, #14181C)
 TEMA['superficie_opaca'] = cor_media(TEMA['superficie'], TEMA['barra'])
 
-# Cores das peças na pré-visualização (as mesmas do launcher.js)
+# Cores das peças na pré-visualização (as mesmas do app.js)
 CORES_PECAS = ("#93CCFF", "#34D399", "#FFB875", "#ABCAE9", "#C9B6FF", "#FDE68A")
 
 _TITULOS = ("Segoe UI Variable Display", "Segoe UI Semibold", "Segoe UI", "Helvetica")
@@ -270,6 +270,59 @@ def preparar_janela(janela):
     except Exception:
         pass
     return resultado
+
+
+def degrade_tk(canvas, largura, fundo=None, meio=None):
+    """A linha de 1 px sob o cabeçalho da janela Tk (some nas pontas)."""
+    fundo = fundo or TEMA['fundo']
+    meio = meio or TEMA['elevado']
+    canvas.delete("all")
+    passos = 48
+    for i in range(passos):
+        t = abs((i + 0.5) / passos - 0.5) * 2
+        canvas.create_rectangle(largura * i / passos, 0, largura * (i + 1) / passos + 1, 1,
+                                fill=misturar(fundo, meio, t), width=0)
+
+
+# ------------------------------------------------------------------------------ janela web disponível?
+_CHAVE_WEBVIEW2 = r"SOFTWARE\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
+_CHAVE_WEBVIEW2_32 = r"SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
+
+
+def webview2_instalado(winreg=None):
+    """True se o runtime do WebView2 está instalado (Windows). Fora do Windows (ou sem o winreg),
+    True: quem decide é o pywebview."""
+    if winreg is None:
+        if sys.platform != "win32":
+            return True
+        try:
+            import winreg
+        except ImportError:
+            return True
+    for raiz, chave in ((winreg.HKEY_LOCAL_MACHINE, _CHAVE_WEBVIEW2_32), (winreg.HKEY_LOCAL_MACHINE, _CHAVE_WEBVIEW2),
+                        (winreg.HKEY_CURRENT_USER, _CHAVE_WEBVIEW2)):
+        try:
+            with winreg.OpenKey(raiz, chave) as k:
+                versao, _ = winreg.QueryValueEx(k, "pv")
+            if versao and str(versao) != "0.0.0.0":
+                return True
+        except OSError:
+            continue
+    return False
+
+
+def motivo_sem_web(importar=None, webview2=None):
+    """None se a janela web pode ser tentada; senão, (motivo, detalhes) para o log."""
+    import traceback
+    importar = importar or __import__
+    try:
+        importar("webview")
+    except Exception as e:
+        return (f"o pywebview não está instalado ou não carregou ({type(e).__name__}: {e})", traceback.format_exc())
+    if not (webview2 or webview2_instalado)():
+        return ("o WebView2 (motor do Edge usado pela janela) não está instalado neste Windows",
+                "Instale o 'Microsoft Edge WebView2 Runtime' (gratuito, da Microsoft).")
+    return None
 
 
 _CACHE_ICONE = {}

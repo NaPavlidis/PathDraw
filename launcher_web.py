@@ -1,12 +1,11 @@
-"""Janela do Trace-Draw no visual novo (pywebview + WebView2).
+"""Janela do launcher do Trace-Draw no visual novo (pywebview + WebView2), o mesmo do programa.
 
-Faz o mesmo que a janela Tkinter do launcher.py: as duas usam o mesmo launcher.Controlador
-(atualização, dependências, estado do CorelDRAW, tamanhos, simular e encaixar). Aqui fica só a
-ponte com a tela: a classe Api (js_api) e o envio dos eventos para o launcher.js.
+Faz o mesmo que a janela Tkinter do launcher.py: as duas usam o mesmo
+launcher.ControladorLauncher (atualização, dependências e abrir o programa). Aqui fica só a ponte
+com a tela: a classe Api (js_api) e o envio dos eventos para o ui_web/launcher.js.
 
-A tela fica em ui_web/launcher.html (+ launcher.js, launcher.css e tema.css). O pywebview só é
-importado dentro de iniciar(): a Api pode ser usada (e testada) sem janela. Se o pywebview faltar
-ou a janela falhar, o launcher.py abre a janela Tkinter.
+O pywebview só é importado dentro de iniciar(): a Api pode ser usada (e testada) sem janela. Se o
+pywebview faltar ou a janela falhar, o launcher.py abre a janela Tkinter.
 """
 import json
 import os
@@ -20,25 +19,23 @@ import tema_janela
 
 PASTA_WEB = os.path.join(reg.PASTA_PROJETO, "ui_web")
 PAGINA = os.path.join(PASTA_WEB, "launcher.html")
-TAMANHO_JANELA = (1120, 800)
-TAMANHO_MINIMO = (720, 560)
+TAMANHO_JANELA = (640, 500)
+TAMANHO_MINIMO = (480, 380)
 
 
 class Api:
-    """Métodos chamados pelo launcher.js (window.pywebview.api.<método>). As tarefas demoradas
-    rodam em threads (no Controlador); o resultado chega à tela por window.traceDraw.evento({...}).
-    Só os métodos públicos daqui ficam visíveis para o JavaScript."""
+    """Métodos chamados pelo launcher.js (window.pywebview.api.<método>). Os eventos chegam à
+    tela por window.traceDraw.evento({...}). Só os métodos públicos ficam visíveis para o JS."""
 
-    def __init__(self, funcoes=None, pasta=None):
+    def __init__(self, funcoes=None, pasta=None, argv=None):
         self._janela = None
         self._fila = queue.Queue()
         self._eventos = []                 # sem janela (testes), os eventos ficam aqui
         self._fechada = False
         kw = {"pasta": pasta} if pasta else {}
-        self._c = launcher.Controlador(self._fila.put, funcoes, **kw)
-        threading.Thread(target=self._enviar_fila, name="eventos-janela", daemon=True).start()
+        self._c = launcher.ControladorLauncher(self._fila.put, funcoes, argv=launcher.ARGV if argv is None else argv, **kw)
+        threading.Thread(target=self._enviar_fila, name="eventos-launcher", daemon=True).start()
 
-    # ------------------------------------------------------------ eventos
     def _ligar_janela(self, janela):
         self._janela = janela
 
@@ -64,10 +61,10 @@ class Api:
                 janela.evaluate_js("window.traceDraw && window.traceDraw.evento(%s)"
                                    % json.dumps(dados, ensure_ascii=False))
             except Exception as e:
-                reg.gravar_log("janela web", f"Não deu para atualizar a tela: {e}", traceback.format_exc())
+                reg.gravar_log("launcher web", f"Não deu para atualizar a tela: {e}", traceback.format_exc())
 
     def _esperar(self, timeout=20):
-        """Testes: espera as tarefas e a fila terminarem e devolve os eventos."""
+        """Testes: espera a sequência e a fila terminarem e devolve os eventos."""
         self._c.esperar(timeout)
         self._fila.put({"tipo": "_fim"})
         for _ in range(int(timeout * 100)):
@@ -81,47 +78,20 @@ class Api:
     def estado_inicial(self):
         return self._c.estado_inicial()
 
-    def verificar_tudo(self):
-        return self._c.verificar_tudo()
+    def iniciar(self):
+        return self._c.iniciar()
 
-    def procurar_atualizacao(self):
-        return self._c.procurar_atualizacao()
+    def tentar_de_novo(self):
+        return self._c.tentar_de_novo()
 
-    def instalar_dependencias(self):
-        return self._c.instalar_dependencias()
-
-    def pode_atualizar(self):
-        return self._c.pode_atualizar()
-
-    def atualizar(self):
-        return self._c.atualizar()
+    def abrir_mesmo_assim(self):
+        return self._c.abrir_mesmo_assim()
 
     def abrir_pasta_logs(self):
         return self._c.abrir_pasta_logs()
 
-    def atualizar_corel(self):
-        return self._c.atualizar_corel()
-
-    def tamanhos(self):
-        return self._c.tamanhos()
-
-    def validar_tamanho(self, largura, altura):
-        return self._c.validar_tamanho(largura, altura)
-
-    def salvar_tamanho(self, nome, largura, altura):
-        return self._c.salvar_tamanho(nome, largura, altura)
-
-    def remover_tamanho(self, id_tamanho):
-        return self._c.remover_tamanho(id_tamanho)
-
-    def guardar_opcoes(self, opcoes):
-        return self._c.guardar_opcoes(opcoes)
-
-    def simular(self, opcoes):
-        return self._c.simular(opcoes)
-
-    def encaixar(self, opcoes):
-        return self._c.encaixar(opcoes)
+    def fechar(self):
+        return self._c.fechar()
 
     def registrar_erro(self, resumo, detalhes=""):
         return self._c.registrar_erro(resumo, detalhes)
@@ -140,9 +110,8 @@ def iniciar(api=None, webview=None):
         raise InterfaceIndisponivel(f"não achei a tela ({os.path.relpath(PAGINA, reg.PASTA_PROJETO)})")
     api = api or Api()
     largura, altura = TAMANHO_JANELA
-    janela = webview.create_window(f"{tema_janela.NOME_APP} - encaixe de peças no CorelDRAW", url=PAGINA,
-                                   js_api=api, width=largura, height=altura, min_size=TAMANHO_MINIMO,
-                                   background_color=tema_janela.TEMA["fundo"])
+    janela = webview.create_window(tema_janela.NOME_APP, url=PAGINA, js_api=api, width=largura, height=altura,
+                                   min_size=TAMANHO_MINIMO, background_color=tema_janela.TEMA["fundo"])
     api._ligar_janela(janela)
     problema = []
 
@@ -154,15 +123,7 @@ def iniciar(api=None, webview=None):
             return
         tema_janela.preparar_hwnd(tema_janela.hwnd_pywebview(janela))
 
-    def ao_fechar():
-        # no meio de um encaixe, não fecha (o passo de desfazer do Corel ficaria aberto)
-        return api._c.pode_fechar()
-
     janela.events.shown += ao_mostrar
-    try:
-        janela.events.closing += ao_fechar
-    except Exception:
-        pass
     opcoes = {"gui": "edgechromium"} if tema_janela.eh_windows() else {}
     webview.start(**opcoes)
     if problema:

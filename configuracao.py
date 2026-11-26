@@ -9,7 +9,7 @@
 - Validação do que é digitado (vírgula ou ponto decimal, faixas de valores),
   com mensagens prontas para mostrar.
 
-Usado pela janela web (launcher_web.py) e pela janela Tkinter (launcher.py).
+Usado pela janela web (app_web.py) e pela janela Tkinter (trace_draw_app.py) do programa.
 """
 
 from __future__ import annotations

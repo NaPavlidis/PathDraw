@@ -3,8 +3,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <!-- Trace-Draw: janela única (launcher + ferramenta). Cores e botões no tema.css, layout no
-       launcher.css, lógica no launcher.js (fala com a Api do launcher_web.py). Funciona offline. -->
+  <!-- Trace-Draw: o launcher (confere a atualização e as dependências e abre o programa). O mesmo
+       visual do programa: tema.css e launcher.css; lógica no launcher.js (fala com a Api do
+       launcher_web.py). Funciona offline. -->
   <title>Trace-Draw</title>
   <link rel="stylesheet" href="tema.css">
   <link rel="stylesheet" href="launcher.css">
@@ -12,21 +13,9 @@
 <body>
   <svg xmlns="http://www.w3.org/2000/svg" class="sprite" aria-hidden="true">
     <defs>
-      <symbol id="i-corel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></symbol>
-      <symbol id="i-chapa" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 10h11M14 3v18M14 15h7"/></symbol>
-      <symbol id="i-ajustes" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
-      <symbol id="i-resultado" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></symbol>
       <symbol id="i-atualizar" viewBox="0 0 24 24"><path d="M21 12a9 9 0 0 1-15.4 6.4L3 16"/><path d="M3 21v-5h5"/><path d="M3 12a9 9 0 0 1 15.4-6.4L21 8"/><path d="M21 3v5h-5"/></symbol>
-      <symbol id="i-pacote" viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7l7 4a2 2 0 0 0 2 0l7-4a2 2 0 0 0 1-1.7z"/><path d="m3.3 7 8.7 5 8.7-5M12 22V12"/></symbol>
       <symbol id="i-nota" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/><path d="M8 13h8M8 17h5"/></symbol>
       <symbol id="i-encaixar" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="5" rx="1"/><rect x="13" y="10" width="8" height="11" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/></symbol>
-      <symbol id="i-olho" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
-      <symbol id="i-salvar" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
-      <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></symbol>
-      <symbol id="i-aviso" viewBox="0 0 24 24"><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></symbol>
-      <symbol id="i-erro" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/></symbol>
-      <symbol id="i-ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/></symbol>
-      <symbol id="i-desfazer" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></symbol>
     </defs>
   </svg>
 
@@ -35,148 +24,33 @@
       <div class="marca">
         <img id="logo" class="logo" alt="" hidden>
         <span class="nome-app">Trace-Draw</span>
-        <span class="selo">ENCAIXE</span>
+        <span class="selo">LAUNCHER</span>
       </div>
       <p id="txt-versao" class="mono-sm suave versao-topo"></p>
     </header>
 
-    <main class="area">
-      <div class="grade-principal">
-        <!-- coluna das opções -->
-        <section class="coluna coluna-opcoes">
-          <article class="cartao entra" id="cartao-corel">
-            <div class="cartao-cab">
-              <h2 class="label-lg destaque com-icone"><svg class="ic"><use href="#i-corel"/></svg><span>CorelDRAW</span></h2>
-              <button id="btn-corel" type="button" class="botao botao-secundario botao-mini com-icone"><svg class="ic"><use href="#i-atualizar"/></svg><span>Atualizar</span></button>
-            </div>
-            <div class="estado-corel">
-              <span id="luz-corel" class="luz" aria-hidden="true"></span>
-              <div class="pilha-xs">
-                <p id="st-corel" class="body-sm suave">Conferindo o CorelDRAW...</p>
-                <p id="st-corel-doc" class="mono-sm apagado"></p>
-              </div>
-            </div>
-          </article>
+    <main class="area area-launcher">
+      <article class="cartao entra">
+        <div class="cartao-cab">
+          <h2 class="label-lg destaque com-icone"><svg class="ic"><use href="#i-encaixar"/></svg><span>Abrindo o Trace-Draw</span></h2>
+        </div>
+        <div id="etapas" class="etapas"></div>
+      </article>
 
-          <article class="cartao entra" id="cartao-chapa">
-            <div class="cartao-cab">
-              <h2 class="label-lg destaque com-icone"><svg class="ic"><use href="#i-chapa"/></svg><span>Tamanho da chapa</span></h2>
-            </div>
-            <div id="lista-tamanhos" class="lista-tamanhos" role="listbox" aria-label="Tamanhos"></div>
-            <div class="linha-medidas">
-              <label class="campo-rotulado"><span class="label-md suave">Largura</span>
-                <input id="in-largura" class="campo campo-num" inputmode="decimal" autocomplete="off"></label>
-              <span class="vezes" aria-hidden="true">×</span>
-              <label class="campo-rotulado"><span class="label-md suave">Altura</span>
-                <input id="in-altura" class="campo campo-num" inputmode="decimal" autocomplete="off"></label>
-              <span class="unidade suave">mm</span>
-            </div>
-            <div class="linha-salvar">
-              <input id="in-nome" class="campo" maxlength="40" placeholder="Nome (opcional), ex.: Chapa MDF" autocomplete="off">
-              <button id="btn-salvar-tamanho" type="button" class="botao botao-secundario com-icone"><svg class="ic"><use href="#i-salvar"/></svg><span>Salvar na lista</span></button>
-            </div>
-            <p id="st-tamanho" class="body-sm suave st-tamanho"></p>
-          </article>
-
-          <article class="cartao entra" id="cartao-opcoes">
-            <div class="cartao-cab">
-              <h2 class="label-lg destaque com-icone"><svg class="ic"><use href="#i-ajustes"/></svg><span>Opções</span></h2>
-            </div>
-            <div class="linha-medidas">
-              <label class="campo-rotulado"><span class="label-md suave">Espaço entre peças</span>
-                <input id="in-espaco" class="campo campo-num" inputmode="decimal" autocomplete="off"></label>
-              <label class="campo-rotulado"><span class="label-md suave">Margem da chapa</span>
-                <input id="in-margem" class="campo campo-num" inputmode="decimal" autocomplete="off"></label>
-              <span class="unidade suave">mm</span>
-            </div>
-            <label class="marcador"><input id="ck-rotacao" type="checkbox"><span>Pode girar as peças 90°</span></label>
-            <div class="grupo-opcao">
-              <span class="label-md suave">Peças</span>
-              <div class="segmentos" role="radiogroup">
-                <button type="button" class="segmento" data-grupo="pagina_inteira" data-valor="0">Só a seleção</button>
-                <button type="button" class="segmento" data-grupo="pagina_inteira" data-valor="1">Página inteira</button>
-              </div>
-            </div>
-            <div class="grupo-opcao">
-              <span class="label-md suave">Quando precisar de mais de uma chapa</span>
-              <div class="segmentos" role="radiogroup">
-                <button type="button" class="segmento" data-grupo="mesma_pagina" data-valor="0">Criar páginas novas</button>
-                <button type="button" class="segmento" data-grupo="mesma_pagina" data-valor="1">Lado a lado na mesma página</button>
-              </div>
-            </div>
-            <label class="marcador"><input id="ck-ajustar" type="checkbox"><span>Mudar a página para o tamanho da chapa</span></label>
-          </article>
-        </section>
-
-        <!-- coluna do resultado -->
-        <section class="coluna coluna-resultado">
-          <article class="cartao cartao-resultado entra">
-            <div class="cartao-cab">
-              <h2 class="label-lg destaque com-icone"><svg class="ic"><use href="#i-resultado"/></svg><span>Resultado</span></h2>
-            </div>
-            <div class="acoes">
-              <button id="btn-simular" type="button" class="botao botao-secundario botao-acao com-icone"><svg class="ic"><use href="#i-olho"/></svg><span>Simular</span></button>
-              <button id="btn-encaixar" type="button" class="botao botao-principal botao-acao botao-encaixar com-icone"><svg class="ic ic-titulo"><use href="#i-encaixar"/></svg><span>ENCAIXAR</span></button>
-            </div>
-            <p id="st-acao" class="body-sm suave st-acao">Simular calcula e mostra as chapas sem mexer no CorelDRAW. ENCAIXAR move as peças (Ctrl+Z desfaz tudo de uma vez).</p>
-            <div id="bloco-progresso" class="progresso" hidden>
-              <div class="trilho"><div id="barra-progresso" class="barra"></div></div>
-              <p id="txt-progresso" class="mono-sm suave"></p>
-            </div>
-            <div id="resumo" class="resumo" hidden></div>
-            <div id="previa" class="previa" aria-label="Pré-visualização das chapas"></div>
-          </article>
-        </section>
+      <div id="bloco-botoes" class="linha-botoes" hidden>
+        <button id="btn-tentar" type="button" class="botao botao-principal com-icone"><svg class="ic"><use href="#i-atualizar"/></svg><span>Tentar de novo</span></button>
+        <button id="btn-abrir" type="button" class="botao botao-secundario">Abrir mesmo assim</button>
+        <button id="btn-pasta-logs" type="button" class="botao botao-secundario com-icone"><svg class="ic"><use href="#i-nota"/></svg><span>Logs</span></button>
+        <button id="btn-fechar" type="button" class="botao botao-secundario">Fechar</button>
       </div>
 
-      <!-- sistema: versão, dependências e logs (cartões compactos, como no launcher) -->
-      <div class="faixa-sistema">
-        <article class="cartao cartao-mini">
-          <div class="texto-mini">
-            <h2 class="label-md destaque com-icone"><svg class="ic"><use href="#i-atualizar"/></svg><span>Versão</span></h2>
-            <p id="st-atualizacao" class="body-sm suave estado-mini">Aguarde...</p>
-          </div>
-          <div class="linha-botoes">
-            <button id="btn-atualizar" type="button" class="botao botao-principal botao-mini" disabled>Atualizar agora</button>
-            <button id="btn-procurar" type="button" class="botao botao-secundario botao-mini">Procurar de novo</button>
-          </div>
-        </article>
-        <article class="cartao cartao-mini">
-          <div class="texto-mini">
-            <h2 class="label-md destaque com-icone"><svg class="ic"><use href="#i-pacote"/></svg><span>Dependências</span></h2>
-            <p id="st-dependencias" class="body-sm suave estado-mini">Aguarde...</p>
-          </div>
-          <div class="linha-botoes">
-            <button id="btn-instalar" type="button" class="botao botao-secundario botao-mini">Instalar de novo</button>
-            <button id="btn-pasta-logs" type="button" class="botao botao-secundario botao-mini com-icone"><svg class="ic"><use href="#i-nota"/></svg><span>Logs</span></button>
-          </div>
-        </article>
-      </div>
-
-      <!-- Detalhes (atualização/pip): aparece enquanto trabalha; com mensagem, fica até "Ocultar" -->
       <section id="bloco-detalhes" class="detalhes" hidden>
         <div class="detalhes-cab">
-          <p class="label-md suave com-icone"><span class="girando" aria-hidden="true"></span><span id="txt-tarefa">Trabalhando...</span></p>
-          <button id="btn-ocultar-detalhes" type="button" class="botao botao-secundario botao-mini">Ocultar</button>
+          <p class="label-md suave com-icone"><span>Detalhes</span></p>
         </div>
-        <pre id="txt-mensagens" class="mono-sm mensagens" aria-live="polite" hidden></pre>
+        <pre id="txt-mensagens" class="mono-sm mensagens" aria-live="polite"></pre>
       </section>
     </main>
-  </div>
-
-  <!-- Confirmação e erros -->
-  <div id="janela-aviso" class="fundo-modal" hidden>
-    <div class="modal" role="alertdialog" aria-modal="true" aria-labelledby="aviso-titulo" aria-describedby="aviso-mensagem">
-      <header class="aviso-cab">
-        <svg id="aviso-icone" class="ic ic-titulo aviso"><use href="#i-aviso"/></svg>
-        <h2 id="aviso-titulo" class="headline-md">Atenção</h2>
-      </header>
-      <p id="aviso-mensagem" class="body-md aviso-mensagem"></p>
-      <footer class="modal-rodape">
-        <button id="btn-aviso-nao" type="button" class="botao botao-secundario" hidden>Não</button>
-        <button id="btn-aviso-ok" type="button" class="botao botao-principal">OK</button>
-      </footer>
-    </div>
   </div>
 
   <script src="launcher.js"></script>

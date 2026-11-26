@@ -112,18 +112,46 @@ O Trace-Draw **lembra** o tamanho e as opções da última vez.
 - Enquanto o Trace-Draw mexe no Corel, a janela não fecha (para o passo de
   desfazer não ficar pela metade).
 
-## Atualização
+## Quando o CorelDRAW não conecta
 
-Ao abrir, o Trace-Draw procura atualização no GitHub (pelo `git`, com o login
-guardado na instalação) e confere as dependências (`pip`), sem abrir janelas
-de console. Os cartões **Versão** e **Dependências** ficam embaixo:
+O Trace-Draw procura o CorelDRAW de qualquer versão (do X7 ao **CorelDRAW 2025**,
+versão 27, e as que vierem depois): primeiro o nome genérico
+`CorelDRAW.Application`, depois todos os `CorelDRAW.Application.<versão>` que
+estão no registro do Windows, do mais novo para o mais velho. Quando conecta, o
+cartão **CorelDRAW** mostra a versão (por exemplo, *CorelDRAW 2025 (27.1.0.128)*).
 
-- **Atualizar agora:** aparece quando há uma versão nova. O Trace-Draw
-  atualiza (`git pull`), instala o que faltar e, se o programa mudou, mostra
-  **Atualizado, reiniciando…** e se abre de novo sozinho (no máximo 1 vez
-  por atualização). Os seus tamanhos e opções não mudam.
-- **Instalar de novo:** roda o `pip` outra vez (por exemplo, se o pywin32 não
-  tinha instalado).
+Se não conectar, o cartão mostra o botão **Copiar diagnóstico** (e **Ver
+detalhes**): o texto diz o que existe no registro, o erro de cada tentativa
+(com o código HRESULT), se o Python é 64 bits e se o Trace-Draw está como
+administrador. Cole esse texto para quem está ajudando. As causas mais comuns:
+
+- o CorelDRAW não está aberto (abra-o, de preferência com o desenho, e clique
+  em **Atualizar**);
+- falta o componente **Visual Basic for Applications** (VBA) no CorelDRAW:
+  Painel de Controle > Programas > CorelDRAW > **Modificar** > **Utilitários**
+  > marque *Visual Basic for Applications*; depois abra o Corel de novo;
+- o CorelDRAW e o Trace-Draw abertos com privilégios diferentes (um "como
+  administrador" e o outro não): abra os dois do jeito normal.
+
+## Launcher e atualização
+
+O atalho abre o **launcher** (uma janela pequena, com o mesmo visual), que faz
+tudo sozinho, sem janelas de console:
+
+1. procura atualização no GitHub (pelo `git`, com o login guardado na
+   instalação) e, se houver, instala (`git pull`). Os seus tamanhos e opções
+   não mudam. Se a atualização mudou o próprio launcher, ele mostra
+   **Atualizado, reiniciando…** e se abre de novo (no máximo 1 vez por
+   atualização);
+2. confere as dependências (`pip`);
+3. abre o **programa** (`trace_draw_app.py`, a janela de encaixe) como um
+   processo separado e se fecha assim que a janela do programa aparece.
+
+Se o programa não abrir, o launcher fica aberto e mostra o erro, com **Tentar
+de novo** e **Logs**. Se o pywin32 não instalar, ele para e oferece **Tentar de
+novo** ou **Abrir mesmo assim**. Avisos que não impedem de abrir (sem internet,
+atualização que falhou) aparecem nos detalhes do programa.
+
 - Se a atualização disser que não tem acesso, o login do GitHub pode ter
   expirado: rode o `instalar.bat` de novo e faça o login.
 - A atualização automática só funciona na branch `main`.
@@ -137,11 +165,11 @@ tamanhos salvos. Eles ficam só no seu PC.
 
 ## Janela nova e janela clássica
 
-A janela normal usa o **pywebview** (com o WebView2, que já vem no Windows 10
-e 11). Se o pywebview não estiver instalado (na primeira vez, antes de o
-próprio Trace-Draw instalá-lo) ou a janela nova não abrir, ele abre a
-**janela clássica** (Tkinter), com as mesmas funções. Para abrir direto a
-clássica: `launcher.bat --tk`.
+As janelas normais (launcher e programa) usam o **pywebview** (com o WebView2,
+que já vem no Windows 10 e 11). Se o pywebview não estiver instalado (na
+primeira vez, o launcher abre antes de instalá-lo) ou a janela nova não abrir,
+elas abrem na **janela clássica** (Tkinter), com as mesmas funções. Para abrir
+direto a clássica: `launcher.bat --tk` (o programa também abre na clássica).
 
 ## Linha de comando (opcional)
 
@@ -169,26 +197,31 @@ Opções: `--chapa LxA`, `--espaco MM`, `--margem MM`, `--rotacao 0|90`,
 - Formas **travadas** e as das camadas mestra/guias são ignoradas.
 - Um grupo é uma peça só; para encaixar as peças de um grupo separadamente,
   desagrupe antes.
-- Só funciona no **Windows**, com o CorelDRAW (X7 ou mais novo) aberto.
+- Só funciona no **Windows**, com o CorelDRAW (X7 ou mais novo, inclusive o
+  2025) aberto.
 
 ## Estrutura do código
 
 ```
 instalar.bat       instalador (o que você baixa): Git, clone do repositório privado e instalar.ps1
 instalar.ps1       instalador completo: Python, Git, programa, pip em 2 etapas, atalhos e resumo
-launcher.pyw       abre a janela sem console (é o que o atalho usa)
-launcher.bat       abre a janela com console (para ver erros); aceita --tk
-launcher.py        a janela: atualização (git), dependências (pip), reinício depois de atualizar,
-                   o Controlador (lógica comum às duas janelas) e a janela clássica (Tkinter)
-launcher_web.py    a janela nova (pywebview): a Api que a tela chama
-ui_web/            a tela da janela nova: launcher.html, launcher.js, launcher.css e tema.css
+launcher.pyw       abre o launcher sem console (é o que o atalho usa)
+launcher.bat       abre o launcher com console (para ver erros); aceita --tk
+launcher.py        o launcher: atualização (git), dependências (pip), reinício depois de atualizar
+                   e abrir o programa (processo separado); ControladorLauncher e a janela Tkinter
+launcher_web.py    a janela nova do launcher (pywebview): a Api que a tela chama
+trace_draw_app.py  o programa: Controlador (Corel, tamanhos, simular, encaixar) e a janela Tkinter
+app_web.py         a janela nova do programa (pywebview): a Api que a tela chama
+ui_web/            as telas: launcher.html/.js (launcher), app.html/.js (programa); o mesmo
+                   visual (launcher.css e tema.css)
 configuracao.py    tamanhos predefinidos e personalizados, validação e o config.local.json
 servico.py         simular/encaixar a partir da janela: resumo e dados da pré-visualização
 registro_erros.py  logs/erro-*.log higienizados; git e subprocessos sem janela de cmd
 tema_janela.py     cores do tema, ícone e barra de título do Windows nas cores da janela
 assets/icones/     ícone do Trace-Draw (.svg, .png e .ico; provisório)
 trace_draw.py      linha de comando (opcional)
-corel.py           ponte com o CorelDRAW (COM): lê a seleção, move, gira, cria páginas
+corel.py           ponte com o CorelDRAW (COM): acha o Corel (registro + diagnóstico), lê a
+                   seleção, move, gira, cria páginas
 nesting/           núcleo de encaixe em Python puro (MaxRects próprio), sem COM
   modelos.py       Peca, Colocacao, Resultado (relatório e aproveitamento)
   maxrects.py      algoritmo MaxRects para uma chapa

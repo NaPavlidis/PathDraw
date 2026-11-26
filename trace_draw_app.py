@@ -1,0 +1,858 @@
+"""Trace-Draw: o programa (a janela de encaixe no CorelDRAW, Windows).
+
+É aberto pelo launcher (launcher.pyw / launcher.py), num processo separado e sem janela de cmd,
+depois que o launcher conferiu a atualização e as dependências. Também pode ser aberto direto
+(py trace_draw_app.py), sem procurar atualização.
+
+A janela confere o CorelDRAW (aberto? qual versão? documento? quantas peças selecionadas?; se não
+conectar, mostra o diagnóstico e o botão "Copiar diagnóstico"), escolhe o tamanho da chapa
+(predefinidos, a página atual ou digitado, com os tamanhos próprios salvos no config.local.json),
+o espaçamento, a margem, a rotação, seleção ou página inteira e páginas novas ou a mesma página;
+"Simular" calcula e mostra a pré-visualização sem mexer no Corel e "ENCAIXAR" move as peças
+(Ctrl+Z desfaz tudo de uma vez).
+
+Janela: o visual novo (app_web.py, pywebview); se o pywebview faltar ou a janela web falhar, a
+janela Tkinter daqui, com as mesmas funções. Com --tk, abre direto a Tkinter. A lógica fica no
+Controlador (sem janela), usado pelas duas, e pode ser testada sem janela.
+
+Com --sinal=<arquivo> (o launcher passa), grava o arquivo quando a janela aparece: é assim que o
+launcher sabe que o programa abriu e pode se fechar. Avisos do launcher (ex.: a atualização
+falhou) chegam pela variável de ambiente TRACE_DRAW_AVISOS e aparecem nos detalhes da janela.
+"""
+import os
+import queue
+import sys
+import threading
+import traceback
+
+import configuracao
+import corel
+import registro_erros as reg
+import servico
+import tema_janela
+from tema_janela import TEMA
+
+try:
+    import tkinter as tk
+    from tkinter import messagebox
+except ImportError:     # permite importar a lógica sem Tkinter (testes)
+    tk = None
+    messagebox = None
+
+PASTA = reg.PASTA_PROJETO
+VERSAO_APP = "1.0"
+FLAG_SINAL = "--sinal"
+VAR_AVISOS = "TRACE_DRAW_AVISOS"
+ARGV = []                       # argumentos com que o programa foi aberto
+
+COR_FUNDO = TEMA['fundo']
+COR_BARRA = TEMA['barra']
+COR_CARTAO = TEMA['superficie_opaca']
+COR_CAMPO = TEMA['campo']
+COR_BOTAO = TEMA['elevado']
+COR_BOTAO_HOVER = TEMA['elevado_hover']
+COR_DESTAQUE = TEMA['destaque']
+COR_SOBRE_DESTAQUE = TEMA['sobre_destaque']
+COR_MARCA = TEMA['marca']
+COR_SOBRE_MARCA = TEMA['sobre_marca']
+COR_OK = TEMA['sucesso']
+COR_AVISO = TEMA['aviso']
+COR_ERRO = TEMA['erro']
+COR_TEXTO = TEMA['texto']
+COR_SUAVE = TEMA['texto_suave']
+COR_APAGADO = TEMA['texto_apagado']
+COR_LINHA = TEMA['divisor']
+
+
+# ---------------------------------------------------------------- sinal para o launcher
+
+def arquivo_sinal(argv=None):
+    """O caminho passado em --sinal=<arquivo>, ou None."""
+    for a in (ARGV if argv is None else argv):
+        if a.startswith(FLAG_SINAL + "="):
+            return a.split("=", 1)[1] or None
+    return None
+
+
+def avisar_launcher(argv=None):
+    """Grava o arquivo de sinal (a janela apareceu). Só a primeira vez; nunca levanta erro."""
+    caminho = arquivo_sinal(argv)
+    if not caminho or os.path.exists(caminho):
+        return False
+    try:
+        with open(caminho, "w", encoding="utf-8") as f:
+            f.write(str(os.getpid()))
+        return True
+    except OSError:
+        return False
+
+
+# ---------------------------------------------------------------- utilidades
+
+def abrir_pasta(caminho):
+    os.makedirs(caminho, exist_ok=True)
+    if hasattr(os, "startfile"):
+        os.startfile(caminho)
+
+
+def copiar_texto(texto, janela_tk=None):
+    """Põe o texto na área de transferência do Windows (pywin32; se faltar, Tkinter).
+    Devolve (ok, mensagem)."""
+    try:
+        import win32clipboard  # type: ignore
+        import win32con  # type: ignore
+        win32clipboard.OpenClipboard()
+        try:
+            win32clipboard.EmptyClipboard()
+            win32clipboard.SetClipboardData(win32con.CF_UNICODETEXT, texto)
+        finally:
+            win32clipboard.CloseClipboard()
+        return True, "Diagnóstico copiado. Cole (Ctrl+V) na mensagem para quem está ajudando."
+    except Exception:
+        pass
+    if tk is not None:
+        try:
+            raiz = janela_tk or tk.Tk()
+            if janela_tk is None:
+                raiz.withdraw()
+            raiz.clipboard_clear()
+            raiz.clipboard_append(texto)
+            raiz.update()
+            if janela_tk is None:
+                raiz.destroy()
+            return True, "Diagnóstico copiado. Cole (Ctrl+V) na mensagem para quem está ajudando."
+        except Exception:
+            pass
+    return False, "Não deu para copiar sozinho: selecione o texto do diagnóstico e copie com Ctrl+C."
+
+
+# ---------------------------------------------------------------- controlador (sem janela)
+
+MSG_ESPERE_FECHAR = "Espere o Trace-Draw terminar de mexer no CorelDRAW antes de fechar a janela."
+
+
+class Controlador:
+    """A lógica da janela, igual na web e na Tkinter. Tudo o que a tela precisa mostrar sai por
+    emitir({'tipo': ...}); as tarefas do Corel (estado, simular e encaixar) rodam numa thread,
+    uma de cada vez.
+
+    Eventos: versao, mensagem, ocupado (faixa), corel (estado + tamanhos), progresso, resultado,
+    erro, aviso.
+    """
+
+    FAIXAS = ("corel",)
+
+    def __init__(self, emitir, funcoes=None, pasta=PASTA):
+        self._emitir_fn = emitir
+        self.pasta = pasta
+        self._f = dict(estado_corel=corel.estado, rodar=servico.rodar, versao_atual=reg.versao_atual,
+                       abrir_pasta=abrir_pasta, copiar=copiar_texto, gravar_log=reg.gravar_log,
+                       gravar_excecao=reg.gravar_excecao)
+        self._f.update(funcoes or {})
+        self._trava = threading.Lock()
+        self._ocupado = {f: False for f in self.FAIXAS}
+        self._threads = []
+        self.cfg, self.aviso_config = configuracao.carregar(pasta)
+        self.estado_corel = None
+        self.fechando = False
+        self._ultimo_progresso = (-1.0, "")
+        self._diagnostico_gravado = False
+
+    # ------------------------------------------------------------ eventos e threads
+    def emitir(self, dados):
+        try:
+            self._emitir_fn(dados)
+        except Exception:
+            pass
+
+    def _mostrar(self, texto):
+        self.emitir({"tipo": "mensagem", "texto": str(texto).rstrip()})
+
+    def _log(self, resumo, detalhes):
+        try:
+            return self._f["gravar_log"]("janela", resumo, detalhes)
+        except Exception:
+            return None
+
+    def ocupado(self, faixa="corel"):
+        return self._ocupado.get(faixa, False)
+
+    def _thread(self, alvo, nome):
+        t = threading.Thread(target=alvo, name=nome, daemon=True)
+        self._threads.append(t)
+        t.start()
+
+    def _em_segundo_plano(self, faixa, tarefa, texto="Trabalhando..."):
+        with self._trava:
+            if self._ocupado[faixa] or self.fechando:
+                ocupado = True
+            else:
+                ocupado = False
+                self._ocupado[faixa] = True
+        if ocupado:
+            self._mostrar("Aguarde: ainda estou terminando a tarefa anterior.")
+            return {"ok": False, "ocupado": True}
+        self.emitir({"tipo": "ocupado", "faixa": faixa, "ativo": True, "texto": texto})
+
+        def rodar():
+            try:
+                tarefa()
+            except Exception as e:
+                caminho = None
+                try:
+                    caminho = self._f["gravar_excecao"]("janela", type(e), e, e.__traceback__)
+                except Exception:
+                    pass
+                detalhe = f"\nDetalhes em {caminho}" if caminho else ""
+                self._mostrar(f"Erro inesperado: {e}{detalhe}")
+                self.emitir({"tipo": "erro", "titulo": "Erro inesperado",
+                             "mensagem": f"{e}\n\nSe alguma peça já tinha sido movida, aperte Ctrl+Z "
+                                         f"uma vez no CorelDRAW para desfazer.{detalhe}"})
+            finally:
+                with self._trava:
+                    self._ocupado[faixa] = False
+                self.emitir({"tipo": "ocupado", "faixa": faixa, "ativo": False})
+
+        self._thread(rodar, f"tarefa-{faixa}")
+        return {"ok": True}
+
+    def esperar(self, timeout=20):
+        """Testes: espera as threads terminarem."""
+        for _ in range(5):
+            for t in list(self._threads):
+                t.join(timeout)
+            if not any(t.is_alive() for t in self._threads):
+                break
+
+    # ------------------------------------------------------------ começo
+    def _pagina(self):
+        e = self.estado_corel
+        return tuple(e["pagina"]) if e and e.get("pagina") else None
+
+    def tamanhos(self):
+        return {"tamanhos": configuracao.lista_tamanhos(self.cfg, self._pagina()),
+                "selecionado": self.cfg.get("tamanho", configuracao.ID_PAGINA)}
+
+    def avisos_launcher(self):
+        return (os.environ.get(VAR_AVISOS) or "").strip()
+
+    def estado_inicial(self):
+        dados = {"nome_app": tema_janela.NOME_APP, "versao_app": VERSAO_APP,
+                 "icone": tema_janela.icone_data_uri(),
+                 "msg_desfazer": servico.MSG_DESFAZER, "opcoes": configuracao.opcoes_da_tela(self.cfg),
+                 "cores_pecas": list(tema_janela.CORES_PECAS), "aviso_config": self.aviso_config or "",
+                 "avisos_launcher": self.avisos_launcher()}
+        dados.update(self.tamanhos())
+        return dados
+
+    def _emitir_versao(self):
+        try:
+            local = self._f["versao_atual"]()
+            texto = f"v{VERSAO_APP} · {reg.texto_versao(local)}"
+        except Exception:
+            texto = f"v{VERSAO_APP}"
+        self.emitir({"tipo": "versao", "texto": texto})
+
+    def verificar_tudo(self):
+        """Começo da janela: a versão instalada (sem rede) e o estado do CorelDRAW."""
+        self._thread(self._emitir_versao, "versao")
+        return self.atualizar_corel()
+
+    def abrir_pasta_logs(self):
+        try:
+            self._f["abrir_pasta"](reg.PASTA_LOGS)
+            return {"ok": True}
+        except OSError as e:
+            self._mostrar(f"Não deu para abrir a pasta de logs: {e}")
+            return {"ok": False}
+
+    # ------------------------------------------------------------ CorelDRAW
+    def _ler_corel(self):
+        with corel.com_na_thread():
+            estado = self._f["estado_corel"]()
+        self.estado_corel = estado
+        dados = {"tipo": "corel", "estado": estado}
+        dados.update(self.tamanhos())
+        self.emitir(dados)
+        # Corel aberto que não responde vai para o log (uma vez por sessão); Corel fechado, não
+        if (estado.get("diagnostico") and estado.get("mensagem") != corel.MSG_NAO_ABERTO
+                and not self._diagnostico_gravado):
+            self._diagnostico_gravado = True
+            self._log("CorelDRAW não conectou", estado["diagnostico"])
+        return estado
+
+    def atualizar_corel(self):
+        return self._em_segundo_plano("corel", self._ler_corel, "Conferindo o CorelDRAW...")
+
+    def diagnostico(self):
+        e = self.estado_corel or {}
+        return {"texto": e.get("diagnostico", "")}
+
+    def copiar_diagnostico(self, texto=None):
+        texto = texto or self.diagnostico()["texto"]
+        if not texto:
+            return {"ok": False, "mensagem": "Não há diagnóstico: o CorelDRAW está conectado."}
+        try:
+            ok, msg = self._f["copiar"](texto)
+        except Exception as e:
+            ok, msg = False, f"Não deu para copiar ({e}). Selecione o texto e copie com Ctrl+C."
+        return {"ok": bool(ok), "mensagem": msg}
+
+    def _progresso(self, fracao, texto):
+        """Barra de progresso: manda no máximo um evento a cada 1% (ou quando a etapa muda)."""
+        fracao = max(0.0, min(1.0, float(fracao)))
+        etapa = texto.split(" (")[0]
+        ultima, etapa_antes = self._ultimo_progresso
+        if fracao < 1.0 and etapa == etapa_antes and abs(fracao - ultima) < 0.01:
+            return
+        self._ultimo_progresso = (fracao, etapa)
+        self.emitir({"tipo": "progresso", "fracao": round(fracao, 3), "texto": texto})
+
+    def _rodar(self, dados, simular):
+        try:
+            op = configuracao.ler_opcoes(dados, self.cfg, self._pagina())
+        except configuracao.ErroValor as e:
+            return {"ok": False, "mensagem": str(e)}
+        configuracao.lembrar(self.cfg, op)
+        erro = configuracao.gravar(self.cfg, self.pasta)
+        if erro:
+            self._mostrar(erro)
+
+        def tarefa():
+            self._ultimo_progresso = (-1.0, "")
+            saida = self._f["rodar"](op, simular, progresso=self._progresso)
+            saida["tipo"] = "resultado"
+            self.emitir(saida)
+            if not saida["ok"] and saida["mensagem"] and saida.get("n_pecas_lidas", 0) and not simular:
+                self._log("encaixe não aplicado", saida["mensagem"])
+            if not simular:
+                self._ler_corel()        # o número de peças e o tamanho da página podem ter mudado
+
+        texto = "Simulando..." if simular else "Encaixando..."
+        return self._em_segundo_plano("corel", tarefa, texto)
+
+    def simular(self, dados=None):
+        return self._rodar(dados, True)
+
+    def encaixar(self, dados=None):
+        return self._rodar(dados, False)
+
+    # ------------------------------------------------------------ tamanhos e opções
+    def validar_tamanho(self, largura, altura):
+        try:
+            w, h = configuracao.validar_tamanho(largura, altura)
+        except configuracao.ErroValor as e:
+            return {"ok": False, "mensagem": str(e)}
+        return {"ok": True, "mensagem": "", "largura": w, "altura": h, "texto": configuracao.nome_padrao(w, h)}
+
+    def _gravar(self):
+        erro = configuracao.gravar(self.cfg, self.pasta)
+        if erro:
+            self._mostrar(erro)
+        return erro
+
+    def salvar_tamanho(self, nome, largura, altura):
+        try:
+            item, msg = configuracao.salvar_personalizado(self.cfg, nome, largura, altura)
+        except configuracao.ErroValor as e:
+            return {"ok": False, "mensagem": str(e)}
+        self.cfg["tamanho"] = item["id"]
+        erro = self._gravar()
+        r = {"ok": erro is None, "mensagem": erro or msg}
+        r.update(self.tamanhos())
+        return r
+
+    def remover_tamanho(self, id_tamanho):
+        try:
+            msg = configuracao.remover_personalizado(self.cfg, id_tamanho)
+        except configuracao.ErroValor as e:
+            return {"ok": False, "mensagem": str(e)}
+        erro = self._gravar()
+        r = {"ok": erro is None, "mensagem": erro or msg}
+        r.update(self.tamanhos())
+        return r
+
+    def guardar_opcoes(self, dados):
+        mudados = configuracao.guardar_campos(self.cfg, dados)
+        if mudados:
+            self._gravar()
+        return {"ok": True, "mudados": mudados}
+
+    def pode_fechar(self):
+        """False (e um aviso na tela) enquanto o Corel está sendo mexido: fechar no meio deixaria
+        o passo de desfazer do CorelDRAW aberto."""
+        if self.ocupado("corel") and not self.fechando:
+            self.emitir({"tipo": "aviso", "titulo": "Aguarde", "mensagem": MSG_ESPERE_FECHAR})
+            return False
+        return True
+
+    def janela_pronta(self):
+        """A tela apareceu: avisa o launcher (que então se fecha)."""
+        return {"ok": avisar_launcher()}
+
+    def registrar_erro(self, resumo, detalhes=""):
+        caminho = self._log("(tela) " + str(resumo)[:500], str(detalhes)[:20000])
+        return {"ok": bool(caminho)}
+
+
+def texto_corel(e):
+    """(texto, ok) do cartão CorelDRAW (igual na web e na Tk)."""
+    if e.get("ok"):
+        partes = ["Conectado"]
+        if e.get("versao_nome"):
+            partes.append(e["versao_nome"])
+        return " · ".join(partes) + ". " + e.get("mensagem", ""), True
+    return e.get("mensagem", ""), False
+
+
+# ---------------------------------------------------------------- janela Tkinter (reserva)
+
+class JanelaTk(tk.Tk if tk else object):
+    """A janela clássica, com as mesmas funções da web (o Controlador é o mesmo)."""
+
+    TAMANHO = (1060, 740)
+    TAMANHO_MINIMO = (860, 600)
+
+    def __init__(self, controlador=None):
+        super().__init__()
+        self.title(f"{tema_janela.NOME_APP} - encaixe de peças no CorelDRAW")
+        self.geometry(f"{self.TAMANHO[0]}x{self.TAMANHO[1]}")
+        self.minsize(*self.TAMANHO_MINIMO)
+        self.configure(bg=COR_FUNDO)
+        self.report_callback_exception = reg.gancho_tk("janela tk")
+        titulo, corpo, mono = tema_janela.familias_fontes(self)
+        self.fontes = {"marca": (titulo, -17, "bold"), "cartao": (corpo, -13, "bold"), "texto": (corpo, -14),
+                       "suave": (corpo, -13), "botao": (corpo, -13, "bold"), "grande": (titulo, -17, "bold"),
+                       "mono": (mono, -12), "selo": (mono, -11)}
+        tema_janela.preparar_janela(self)
+        self.fila = queue.Queue()
+        self.c = controlador or Controlador(self.fila.put)
+        self._ids_tamanhos = []
+        self._tamanhos = []
+        self._previa = None
+        self._montar()
+        inicio = self.c.estado_inicial()
+        self._carregar_opcoes(inicio)
+        if inicio.get("avisos_launcher"):
+            self._mostrar(inicio["avisos_launcher"])
+        self.protocol("WM_DELETE_WINDOW", self._ao_fechar)
+        self.after(80, self._ler_fila)
+        self.after(300, self.c.janela_pronta)
+        self.c.verificar_tudo()
+
+    # ------------------------------------------------------------ montagem
+    def _rotulo(self, pai, texto="", cor=COR_SUAVE, fonte="suave", bg=COR_CARTAO, **kw):
+        return tk.Label(pai, text=texto, fg=cor, bg=bg, font=self.fontes[fonte], anchor="w", justify="left", **kw)
+
+    def _botao(self, pai, texto, comando, destaque=False, fonte="botao"):
+        normal = (COR_DESTAQUE, COR_SOBRE_DESTAQUE) if destaque else (COR_BOTAO, COR_TEXTO)
+        hover = (COR_MARCA, COR_SOBRE_MARCA) if destaque else (COR_BOTAO_HOVER, COR_TEXTO)
+        b = tk.Button(pai, text=texto, bg=normal[0], fg=normal[1], activebackground=hover[0],
+                      activeforeground=hover[1], disabledforeground=COR_APAGADO, bd=0, relief="flat",
+                      cursor="hand2", padx=12, pady=5, highlightthickness=0, font=self.fontes[fonte], command=comando)
+        b.bind("<Enter>", lambda _e: str(b.cget("state")) != "disabled" and b.configure(bg=hover[0], fg=hover[1]))
+        b.bind("<Leave>", lambda _e: b.configure(bg=normal[0], fg=normal[1]))
+        return b
+
+    def _cartao(self, pai, titulo):
+        cartao = tk.Frame(pai, bg=COR_CARTAO, padx=14, pady=10)
+        cartao.pack(fill="x", pady=(0, 8))
+        self._rotulo(cartao, titulo, COR_DESTAQUE, "cartao").pack(anchor="w")
+        return cartao
+
+    def _entrada(self, pai, variavel, largura=8):
+        e = tk.Entry(pai, textvariable=variavel, width=largura, bg=COR_CAMPO, fg=COR_TEXTO, insertbackground=COR_TEXTO,
+                     relief="flat", bd=0, highlightthickness=1, highlightbackground=COR_CAMPO,
+                     highlightcolor=COR_DESTAQUE, font=self.fontes["texto"])
+        return e
+
+    def _marcar(self, pai, texto, variavel, valor=None):
+        comum = dict(text=texto, bg=COR_CARTAO, fg=COR_TEXTO, activebackground=COR_CARTAO, activeforeground=COR_TEXTO,
+                     selectcolor=COR_CAMPO, highlightthickness=0, bd=0, font=self.fontes["suave"], anchor="w",
+                     command=self._guardar)
+        if valor is None:
+            return tk.Checkbutton(pai, variable=variavel, **comum)
+        return tk.Radiobutton(pai, variable=variavel, value=valor, **comum)
+
+    def _montar(self):
+        f = self.fontes
+        barra = tk.Frame(self, bg=COR_BARRA, height=56, padx=20)
+        barra.pack(fill="x")
+        barra.pack_propagate(False)
+        self._img_logo = tema_janela.imagem_cabecalho(self, 30)
+        if self._img_logo is not None:
+            tk.Label(barra, image=self._img_logo, bg=COR_BARRA).pack(side="left", padx=(0, 10))
+        tk.Label(barra, text=tema_janela.NOME_APP, fg=COR_DESTAQUE, bg=COR_BARRA, font=f["marca"]).pack(side="left")
+        tk.Label(barra, text="ENCAIXE", fg=COR_SUAVE, bg=COR_BOTAO, font=f["selo"], padx=8, pady=2).pack(side="left", padx=(12, 0))
+        self.lbl_versao = tk.Label(barra, text="", fg=COR_SUAVE, bg=COR_BARRA, font=f["mono"])
+        self.lbl_versao.pack(side="right")
+        linha = tk.Canvas(self, height=1, bg=COR_FUNDO, bd=0, highlightthickness=0)
+        linha.pack(fill="x")
+        linha.bind("<Configure>", lambda e: tema_janela.degrade_tk(linha, e.width))
+
+        # Rodapé: logs e mensagens
+        rodape = tk.Frame(self, bg=COR_FUNDO, padx=16)
+        rodape.pack(side="bottom", fill="x", pady=(0, 10))
+        lin = tk.Frame(rodape, bg=COR_FUNDO)
+        lin.pack(fill="x")
+        self._botao(lin, "Pasta de logs", self.c.abrir_pasta_logs).pack(side="right")
+        self.txt = tk.Text(rodape, height=3, bg=COR_CAMPO, fg=COR_SUAVE, font=f["mono"], bd=0, padx=8, pady=4,
+                           wrap="word", highlightthickness=0)
+        self.txt.configure(state="disabled")
+        self._txt_visivel = False
+
+        corpo = tk.Frame(self, bg=COR_FUNDO, padx=16, pady=12)
+        corpo.pack(fill="both", expand=True)
+        esquerda = tk.Frame(corpo, bg=COR_FUNDO, width=440)
+        esquerda.pack(side="left", fill="y")
+        direita = tk.Frame(corpo, bg=COR_FUNDO)
+        direita.pack(side="left", fill="both", expand=True, padx=(12, 0))
+
+        # CorelDRAW
+        c = self._cartao(esquerda, "CorelDRAW")
+        lin = tk.Frame(c, bg=COR_CARTAO)
+        lin.pack(fill="x")
+        self.lbl_corel = self._rotulo(lin, "Aguarde...", wraplength=300)
+        self.lbl_corel.pack(side="left", fill="x", expand=True)
+        self.btn_corel = self._botao(lin, "Atualizar", self.c.atualizar_corel)
+        self.btn_corel.pack(side="right")
+        self.btn_diagnostico = self._botao(c, "Copiar diagnóstico", self._copiar_diagnostico)
+        self._diag_visivel = False
+
+        # Chapa
+        c = self._cartao(esquerda, "Tamanho da chapa / página")
+        self.lst = tk.Listbox(c, height=7, bg=COR_CAMPO, fg=COR_TEXTO, selectbackground=COR_MARCA,
+                              selectforeground=COR_SOBRE_MARCA, bd=0, highlightthickness=0, activestyle="none",
+                              font=f["suave"], exportselection=False)
+        self.lst.pack(fill="x", pady=(6, 6))
+        self.lst.bind("<<ListboxSelect>>", self._escolheu_tamanho)
+        lin = tk.Frame(c, bg=COR_CARTAO)
+        lin.pack(fill="x")
+        self.var_largura, self.var_altura, self.var_nome = tk.StringVar(), tk.StringVar(), tk.StringVar()
+        self._rotulo(lin, "L").pack(side="left")
+        self._entrada(lin, self.var_largura, 7).pack(side="left", padx=(4, 6))
+        self._rotulo(lin, "×  A").pack(side="left")
+        self._entrada(lin, self.var_altura, 7).pack(side="left", padx=(4, 4))
+        self._rotulo(lin, "mm").pack(side="left")
+        for v in (self.var_largura, self.var_altura):
+            v.trace_add("write", self._digitou_tamanho)
+        lin = tk.Frame(c, bg=COR_CARTAO)
+        lin.pack(fill="x", pady=(6, 0))
+        self._rotulo(lin, "Nome").pack(side="left")
+        self._entrada(lin, self.var_nome, 14).pack(side="left", padx=(4, 6))
+        self._botao(lin, "Salvar na lista", self._salvar_tamanho).pack(side="left")
+        self.btn_remover = self._botao(lin, "Remover", self._remover_tamanho)
+        self.btn_remover.pack(side="left", padx=(6, 0))
+        self.lbl_tamanho = self._rotulo(c, "", wraplength=400)
+        self.lbl_tamanho.pack(fill="x", pady=(4, 0))
+
+        # Opções
+        c = self._cartao(esquerda, "Opções")
+        lin = tk.Frame(c, bg=COR_CARTAO)
+        lin.pack(fill="x", pady=(4, 2))
+        self.var_espaco, self.var_margem = tk.StringVar(), tk.StringVar()
+        self._rotulo(lin, "Espaço entre peças").pack(side="left")
+        self._entrada(lin, self.var_espaco, 5).pack(side="left", padx=(4, 4))
+        self._rotulo(lin, "mm     Margem").pack(side="left")
+        self._entrada(lin, self.var_margem, 5).pack(side="left", padx=(4, 4))
+        self._rotulo(lin, "mm").pack(side="left")
+        for v in (self.var_espaco, self.var_margem):
+            v.trace_add("write", lambda *_: self._guardar())
+        self.var_rotacao = tk.BooleanVar()
+        self._marcar(c, "Pode girar as peças 90°", self.var_rotacao).pack(anchor="w")
+        self.var_pagina_inteira = tk.BooleanVar()
+        lin = tk.Frame(c, bg=COR_CARTAO)
+        lin.pack(fill="x")
+        self._marcar(lin, "Só a seleção", self.var_pagina_inteira, False).pack(side="left")
+        self._marcar(lin, "Página inteira", self.var_pagina_inteira, True).pack(side="left", padx=(12, 0))
+        self.var_mesma_pagina = tk.BooleanVar()
+        lin = tk.Frame(c, bg=COR_CARTAO)
+        lin.pack(fill="x")
+        self._marcar(lin, "Chapas extras em páginas novas", self.var_mesma_pagina, False).pack(side="left")
+        self._marcar(lin, "Na mesma página", self.var_mesma_pagina, True).pack(side="left", padx=(12, 0))
+        self.var_ajustar = tk.BooleanVar()
+        self._marcar(c, "Mudar a página para o tamanho da chapa", self.var_ajustar).pack(anchor="w")
+
+        acoes = tk.Frame(esquerda, bg=COR_FUNDO)
+        acoes.pack(fill="x", pady=(4, 0))
+        self.btn_simular = self._botao(acoes, "Simular", lambda: self._rodar(True), fonte="grande")
+        self.btn_simular.pack(side="left", ipady=4)
+        self.btn_encaixar = self._botao(acoes, "ENCAIXAR", lambda: self._rodar(False), destaque=True, fonte="grande")
+        self.btn_encaixar.pack(side="left", fill="x", expand=True, padx=(8, 0), ipady=4)
+
+        # Resultado e pré-visualização
+        c = tk.Frame(direita, bg=COR_CARTAO, padx=14, pady=10)
+        c.pack(fill="both", expand=True)
+        self._rotulo(c, "Resultado", COR_DESTAQUE, "cartao").pack(anchor="w")
+        self.barra_prog = tk.Canvas(c, height=6, bg=COR_CAMPO, bd=0, highlightthickness=0)
+        self.barra_prog.pack(fill="x", pady=(6, 2))
+        self.lbl_prog = self._rotulo(c, "Escolha as opções e clique em Simular ou ENCAIXAR.")
+        self.lbl_prog.pack(fill="x")
+        self.lbl_resultado = self._rotulo(c, "", COR_TEXTO, "texto", wraplength=520)
+        self.lbl_resultado.pack(fill="x", pady=(6, 4))
+        self.canvas = tk.Canvas(c, bg=COR_CAMPO, bd=0, highlightthickness=0)
+        self.canvas.pack(fill="both", expand=True)
+        self.canvas.bind("<Configure>", lambda _e: self._desenhar_previa())
+
+    # ------------------------------------------------------------ opções e tamanhos
+    def _carregar_opcoes(self, inicio):
+        op = inicio["opcoes"]
+        self._carregando = True
+        self.var_largura.set(op["largura"])
+        self.var_altura.set(op["altura"])
+        self.var_espaco.set(op["espaco"])
+        self.var_margem.set(op["margem"])
+        self.var_rotacao.set(op["rotacao"])
+        self.var_pagina_inteira.set(op["pagina_inteira"])
+        self.var_mesma_pagina.set(op["mesma_pagina"])
+        self.var_ajustar.set(op["ajustar_pagina"])
+        self._selecionado = op["tamanho"]
+        self._carregando = False
+        self._mostrar_tamanhos(inicio["tamanhos"], inicio["selecionado"])
+        if inicio.get("aviso_config"):
+            self._mostrar(inicio["aviso_config"])
+
+    def _mostrar_tamanhos(self, tamanhos, selecionado):
+        self._tamanhos = tamanhos
+        self._ids_tamanhos = [t["id"] for t in tamanhos]
+        self.lst.delete(0, "end")
+        for t in tamanhos:
+            marca = "★ " if t["tipo"] == "personalizado" else ""
+            self.lst.insert("end", f"{marca}{t['nome']}  —  {t['medidas']}")
+        self._selecionado = selecionado
+        if selecionado in self._ids_tamanhos:
+            i = self._ids_tamanhos.index(selecionado)
+            self.lst.selection_set(i)
+            self.lst.see(i)
+        self._atualizar_remover()
+
+    def _atualizar_remover(self):
+        estado = "normal" if str(self._selecionado).startswith("pers:") else "disabled"
+        self.btn_remover.configure(state=estado)
+
+    def _escolheu_tamanho(self, _evento=None):
+        sel = self.lst.curselection()
+        if not sel:
+            return
+        item = self._tamanhos[sel[0]]
+        self._selecionado = item["id"]
+        if item["largura"]:
+            self._carregando = True
+            self.var_largura.set(configuracao.formatar_mm(item["largura"]))
+            self.var_altura.set(configuracao.formatar_mm(item["altura"]))
+            self._carregando = False
+        self.lbl_tamanho.configure(text="", fg=COR_SUAVE)
+        self._atualizar_remover()
+        self._guardar()
+
+    def _digitou_tamanho(self, *_):
+        if getattr(self, "_carregando", False):
+            return
+        self._selecionado = configuracao.ID_DIGITADO
+        self.lst.selection_clear(0, "end")
+        r = self.c.validar_tamanho(self.var_largura.get(), self.var_altura.get())
+        self.lbl_tamanho.configure(text=("Tamanho digitado: " + r["texto"]) if r["ok"] else r["mensagem"],
+                                   fg=COR_SUAVE if r["ok"] else COR_AVISO)
+        self._atualizar_remover()
+        self._guardar()
+
+    def _salvar_tamanho(self):
+        r = self.c.salvar_tamanho(self.var_nome.get(), self.var_largura.get(), self.var_altura.get())
+        self.lbl_tamanho.configure(text=r["mensagem"], fg=COR_OK if r["ok"] else COR_AVISO)
+        if r.get("tamanhos"):
+            self.var_nome.set("")
+            self._mostrar_tamanhos(r["tamanhos"], r["selecionado"])
+
+    def _remover_tamanho(self):
+        r = self.c.remover_tamanho(self._selecionado)
+        self.lbl_tamanho.configure(text=r["mensagem"], fg=COR_OK if r["ok"] else COR_AVISO)
+        if r.get("tamanhos"):
+            self._mostrar_tamanhos(r["tamanhos"], r["selecionado"])
+
+    def opcoes(self):
+        return {"tamanho": self._selecionado, "largura": self.var_largura.get(), "altura": self.var_altura.get(),
+                "espaco": self.var_espaco.get(), "margem": self.var_margem.get(),
+                "rotacao": bool(self.var_rotacao.get()), "pagina_inteira": bool(self.var_pagina_inteira.get()),
+                "mesma_pagina": bool(self.var_mesma_pagina.get()), "ajustar_pagina": bool(self.var_ajustar.get())}
+
+    def _guardar(self, *_):
+        if not getattr(self, "_carregando", False):
+            self.c.guardar_opcoes(self.opcoes())
+
+    def _rodar(self, simular):
+        r = self.c.simular(self.opcoes()) if simular else self.c.encaixar(self.opcoes())
+        if not r.get("ok") and r.get("mensagem"):
+            self.lbl_prog.configure(text="⚠ " + r["mensagem"], fg=COR_AVISO)
+
+    def _copiar_diagnostico(self):
+        texto = self.c.diagnostico()["texto"]
+        r = self.c.copiar_diagnostico(texto)
+        if not r["ok"] and texto:
+            self._mostrar(texto)
+        self._mostrar(r["mensagem"])
+
+    # ------------------------------------------------------------ eventos do controlador
+    def _ler_fila(self):
+        try:
+            while True:
+                d = self.fila.get_nowait()
+                if d.get("tipo") == "fechar":
+                    self.destroy()
+                    return
+                self.tratar(d)
+        except queue.Empty:
+            pass
+        self.after(80, self._ler_fila)
+
+    def _ao_fechar(self):
+        """Não fecha no meio de um encaixe (o Corel ficaria com o passo de desfazer aberto)."""
+        if self.c.pode_fechar():
+            self.destroy()
+
+    def tratar(self, d):
+        """Mostra na janela um evento do Controlador (só na thread do Tk)."""
+        tipo = d.get("tipo")
+        if tipo == "versao":
+            self.lbl_versao.configure(text=d["texto"])
+        elif tipo == "mensagem":
+            self._mostrar(d["texto"])
+        elif tipo == "ocupado" and d.get("faixa") == "corel":
+            estado = "disabled" if d["ativo"] else "normal"
+            for b in (self.btn_simular, self.btn_encaixar, self.btn_corel):
+                b.configure(state=estado)
+            if d["ativo"] and d.get("texto") != "Conferindo o CorelDRAW...":
+                self._barra(0.0)
+                self.lbl_prog.configure(text=d.get("texto", ""), fg=COR_SUAVE)
+        elif tipo == "corel":
+            self._mostrar_corel(d["estado"])
+            ids = [t["id"] for t in d["tamanhos"]]
+            manter = self._selecionado in ids or self._selecionado == configuracao.ID_DIGITADO
+            self._mostrar_tamanhos(d["tamanhos"], self._selecionado if manter else d["selecionado"])
+        elif tipo == "progresso":
+            self._barra(d["fracao"])
+            self.lbl_prog.configure(text=d["texto"], fg=COR_SUAVE)
+        elif tipo == "resultado":
+            self._mostrar_resultado(d)
+        elif tipo == "erro":
+            if messagebox:
+                messagebox.showerror(d.get("titulo", "Erro"), d.get("mensagem", ""), parent=self)
+        elif tipo == "aviso":
+            self.lbl_prog.configure(text="⚠ " + d.get("mensagem", ""), fg=COR_AVISO)
+        elif tipo == "fechar":
+            self.destroy()
+
+    def _mostrar_corel(self, e):
+        texto, ok = texto_corel(e)
+        if ok:
+            nome = e.get("nome_documento") or "documento sem nome"
+            pagina = configuracao.nome_padrao(*e["pagina"]) + " mm" if e.get("pagina") else "?"
+            texto = f"✅ {texto}\n{nome} · página {pagina}"
+            cor = COR_OK if e.get("selecionadas") else COR_AVISO
+        else:
+            texto, cor = "⚠ " + texto, COR_AVISO
+        self.lbl_corel.configure(text=texto, fg=cor)
+        tem_diag = bool(e.get("diagnostico"))
+        if tem_diag and not self._diag_visivel:
+            self.btn_diagnostico.pack(anchor="w", pady=(6, 0))
+        elif not tem_diag and self._diag_visivel:
+            self.btn_diagnostico.pack_forget()
+        self._diag_visivel = tem_diag
+
+    def _barra(self, fracao):
+        c = self.barra_prog
+        c.delete("all")
+        largura = max(1, c.winfo_width())
+        c.create_rectangle(0, 0, largura * max(0.0, min(1.0, fracao)), 6, fill=COR_DESTAQUE, width=0)
+
+    def _mostrar_resultado(self, d):
+        self._barra(1.0 if d.get("ok") else 0.0)
+        cor = COR_OK if d.get("ok") else COR_AVISO
+        self.lbl_prog.configure(text=("✅ " if d.get("ok") else "⚠ ") + d.get("mensagem", ""), fg=cor)
+        linhas = []
+        r = d.get("resumo")
+        if r:
+            linhas.append(f"{r['n_pecas']} peça(s) em {r['n_chapas']} chapa(s) · aproveitamento médio {r['aproveitamento']}%")
+            for ch in r["chapas"]:
+                linhas.append(f"  Chapa {ch['numero']}: {ch['pecas']} peça(s), {ch['aproveitamento']}%")
+            if r["nao_couberam"]:
+                linhas.append(f"⚠ {r['nao_couberam']} peça(s) maiores que a chapa ficaram onde estavam.")
+        for a in d.get("avisos", []):
+            linhas.append("⚠ " + a)
+        self.lbl_resultado.configure(text="\n".join(linhas))
+        self._previa = d.get("previa")
+        self._desenhar_previa()
+
+    def _desenhar_previa(self):
+        c = self.canvas
+        c.delete("all")
+        if not self._previa:
+            return
+        largura = max(50, c.winfo_width() - 24)
+        altura = max(80, c.winfo_height() - 40)
+        n = len(self._previa["chapas"])
+        linhas = max(1, -(-n // min(n, 3))) if n else 1
+        caixas = servico.layout_previa(self._previa, largura, altura_max_px=altura / linhas - 30)
+        cores = tema_janela.CORES_PECAS
+        for k, cx in enumerate(caixas):
+            x0, y0 = 12 + cx["x"], 22 + cx["y"]
+            c.create_text(x0, y0 - 4, text=f"Chapa {cx['numero']}", anchor="sw", fill=COR_SUAVE, font=self.fontes["selo"])
+            c.create_rectangle(x0, y0, x0 + cx["w"], y0 + cx["h"], fill="#0F2233", width=0)
+            m = self._previa["margem"] * cx["escala"]
+            if m >= 2:
+                c.create_rectangle(x0 + m, y0 + m, x0 + cx["w"] - m, y0 + cx["h"] - m, outline=COR_LINHA, dash=(3, 3))
+            for i, (a, b, e, f) in enumerate(cx["pecas"]):
+                c.create_rectangle(12 + a, 22 + b, 12 + e, 22 + f, fill=cores[i % len(cores)], width=0)
+
+    # ------------------------------------------------------------ mensagens
+    def _mostrar(self, texto):
+        if not self._txt_visivel:
+            self.txt.pack(fill="x", pady=(6, 0))
+            self._txt_visivel = True
+        self.txt.configure(state="normal")
+        self.txt.insert("end", str(texto).rstrip() + "\n")
+        self.txt.see("end")
+        self.txt.configure(state="disabled")
+
+
+# ---------------------------------------------------------------- abrir
+
+def abrir_web():
+    """Janela no visual novo (app_web.py, pywebview). Levanta exceção se não der."""
+    import app_web
+    app_web.iniciar()
+
+
+def abrir_tk():
+    """Janela Tkinter: a reserva."""
+    if tk is None:
+        print("O Tkinter não está instalado neste Python.")
+        sys.exit(1)
+    JanelaTk().mainloop()
+
+
+def main(argv=None, abrir_web=abrir_web, abrir_tk=abrir_tk, sem_web=None):
+    """Abre a janela: a web (pywebview) ou, se ela faltar ou falhar, a Tkinter.
+    Devolve 'web' ou 'tk'."""
+    argv = sys.argv[1:] if argv is None else argv
+    ARGV[:] = list(argv)
+    sem_web = sem_web or tema_janela.motivo_sem_web
+    reg.instalar_ganchos("programa")
+    os.chdir(PASTA)
+    if "--tk" not in argv:
+        problema = sem_web()
+        if problema is None:
+            try:
+                abrir_web()
+                return "web"
+            except Exception as e:
+                problema = (f"a janela web não abriu ({type(e).__name__}: {e})", traceback.format_exc())
+        # Sem o pywebview (ainda não instalado) é um caminho normal: sem log de erro
+        if not problema[0].startswith("o pywebview não está instalado"):
+            reg.gravar_log("janela", "Janela web indisponível: " + problema[0],
+                           "O Trace-Draw abriu a janela Tkinter (reserva).\n\n" + problema[1])
+    abrir_tk()
+    return "tk"
+
+
+if __name__ == "__main__":
+    main()

@@ -5,7 +5,7 @@ Liga as opções da tela (já validadas por configuracao.ler_opcoes) ao núcleo
 simples, prontos para virar JSON: o resumo do resultado e a pré-visualização
 das chapas (os retângulos que a tela desenha).
 
-Usado pela janela web (launcher_web.py) e pela Tkinter (launcher.py), sempre
+Usado pela janela web (app_web.py) e pela Tkinter (trace_draw_app.py), sempre
 numa thread separada (por isso o corel.com_na_thread()).
 """
 
@@ -76,7 +76,7 @@ def resumo(res: Resultado) -> Dict[str, Any]:
 def layout_previa(dados: Dict[str, Any], largura_px: float, altura_max_px: float = 260.0,
                   folga_px: float = 12.0) -> List[Dict[str, Any]]:
     """Onde desenhar cada chapa numa área de 'largura_px' (janela Tkinter; a
-    tela web faz a mesma conta no launcher.js). As chapas ficam em fila, da
+    tela web faz a mesma conta no app.js). As chapas ficam em fila, da
     esquerda para a direita, quebrando a linha quando não cabem.
 
     Devolve, por chapa: {'numero', 'x', 'y', 'escala', 'w', 'h', 'pecas':

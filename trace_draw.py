@@ -163,6 +163,9 @@ def executar(args: argparse.Namespace, conectar: Optional[Callable] = None) -> i
             return 0
     except (corel.ErroCorel, ErroEncaixe) as erro:
         print("Erro: %s" % erro)
+        diagnostico = getattr(erro, "diagnostico_texto", "")
+        if diagnostico:
+            print("\n" + diagnostico)
         return 2
 
 

@@ -499,6 +499,90 @@ def _tentar(funcao, padrao=None):
         return padrao
 
 
+def chave_forma(forma: Any) -> Optional[str]:
+    """Um identificador estável da forma no documento (Shape.StaticID), ou None se o Corel não
+    tiver. Serve para o cache da geometria e para lembrar a quantidade de cada peça."""
+    sid = _tentar(lambda: int(forma.StaticID))
+    return None if sid is None else "s%d" % sid
+
+
+def nome_forma(forma: Any) -> str:
+    """O nome da forma no Gerenciador de objetos do Corel ('' se não tiver)."""
+    nome = _tentar(lambda: str(forma.Name or "")) or ""
+    return re.sub(r"\s+", " ", nome).strip()[:60]
+
+
+class PecaLida:
+    """O que foi lido de uma forma: o contorno em mm (y para baixo, posição atual no documento),
+    as linhas abertas, a espessura do contorno e se a curva foi achada."""
+
+    __slots__ = ("indice", "chave", "nome", "poligonos", "linhas", "espessura", "achou", "do_cache")
+
+    def __init__(self, indice, chave, nome, poligonos, linhas, espessura, achou, do_cache=False):
+        self.indice, self.chave, self.nome = indice, chave, nome
+        self.poligonos, self.linhas, self.espessura, self.achou = poligonos, linhas, espessura, achou
+        self.do_cache = do_cache
+
+    def caixa(self) -> Tuple[float, float, float, float]:
+        pontos = [p for e, _f in self.poligonos for p in e] + [p for l in self.linhas for p in l]
+        return caixa([pontos])
+
+
+def _deslocar(poligonos, linhas, dx: float, dy: float):
+    if not dx and not dy:
+        return poligonos, linhas
+    mover = lambda anel: [(x + dx, y + dy) for x, y in anel]  # noqa: E731
+    return ([(mover(e), [mover(f) for f in furos]) for e, furos in poligonos], [mover(l) for l in linhas])
+
+
+class CacheGeometria:
+    """Guarda o contorno lido de cada forma (pelo Shape.StaticID), para não ler os nós do Corel
+    de novo a cada Simular/Encaixar (e nunca uma vez por cópia).
+
+    A entrada vale enquanto a forma tiver o mesmo tamanho e o mesmo giro; se ela só foi movida,
+    o contorno guardado é deslocado. Formas sem StaticID são sempre lidas. `leituras` conta as
+    formas lidas de verdade (os testes conferem)."""
+
+    LIMITE = 5000
+
+    def __init__(self) -> None:
+        self._itens: Dict[Any, Any] = {}
+        self.leituras = 0
+        self.acertos = 0
+
+    def limpar(self) -> None:
+        self._itens.clear()
+
+    def __len__(self) -> int:
+        return len(self._itens)
+
+    @staticmethod
+    def _validade(forma: Any) -> Tuple[Any, ...]:
+        giro = _tentar(lambda: round(float(forma.RotationAngle), 3))
+        return (round(float(forma.SizeWidth), 3), round(float(forma.SizeHeight), 3), giro)
+
+    def obter(self, chave: Any, forma: Any):
+        """(poligonos, linhas, espessura, achou) com a posição atual, ou None."""
+        item = self._itens.get(chave)
+        if item is None:
+            return None
+        validade, esq, topo, poligonos, linhas, espessura, achou = item
+        if self._validade(forma) != validade:
+            del self._itens[chave]
+            return None
+        dx = float(forma.LeftX) - esq
+        dy = -(float(forma.TopY) - topo)       # y do núcleo = -y do Corel
+        poligonos, linhas = _deslocar(poligonos, linhas, dx, dy)
+        self.acertos += 1
+        return poligonos, linhas, espessura, achou
+
+    def guardar(self, chave: Any, forma: Any, poligonos, linhas, espessura, achou) -> None:
+        if len(self._itens) >= self.LIMITE:
+            self._itens.clear()
+        self._itens[chave] = (self._validade(forma), float(forma.LeftX), float(forma.TopY),
+                              poligonos, linhas, espessura, achou)
+
+
 class PonteCorel:
     def __init__(self, app: Any):
         self.app = app
@@ -507,8 +591,12 @@ class PonteCorel:
             raise ErroCorel("Não há documento aberto no CorelDRAW.")
         self.doc = doc
         self.avisos: List[str] = []
-        # v2: id da peça -> (ref_x - LeftX, ref_y - TopY) no Corel (veja pecas_contorno)
+        # v2: índice da forma -> (ref_x - LeftX, ref_y - TopY) no Corel (veja pecas_contorno)
         self.referencias: Dict[Any, Tuple[float, float]] = {}
+
+    @property
+    def chave_documento(self) -> str:
+        return str(_tentar(lambda: self.doc.FullFileName) or _tentar(lambda: self.doc.Title) or "")
 
     # ------------------------------------------------------------ unidades
     @contextmanager
@@ -603,6 +691,7 @@ class PonteCorel:
         contar_espessura: bool = True,
         progresso: Optional[Callable[[int, int], None]] = None,
         cancelar: Optional[Callable[[], bool]] = None,
+        cache: Optional[CacheGeometria] = None,
     ) -> List[Any]:
         """Uma PecaContorno por forma (o id é a posição na lista), com o contorno
         em mm (y para baixo, como o núcleo usa) e os furos.
@@ -614,27 +703,60 @@ class PonteCorel:
         torno dele que a peça gira em aplicar(). Deve ser chamado dentro de
         em_milimetros().
         """
+        lidas = self.ler_pecas(formas, tolerancia, cache=cache, progresso=progresso, cancelar=cancelar)
+        return self.pecas_de_lidas(formas, lidas, pode_girar, contar_espessura)
+
+    def pecas_de_lidas(self, formas: Sequence[Any], lidas: Sequence[PecaLida], pode_girar: bool = True,
+                       contar_espessura: bool = True) -> List[Any]:
+        """As PecaContorno (id = índice da forma) a partir do que já foi lido (sem falar com o
+        Corel, a não ser LeftX/TopY de cada forma), e o ponto de referência de cada uma."""
         from nesting.contorno import PecaContorno
 
         self.referencias = {}
         saida: List[Any] = []
+        for lida in lidas:
+            s = formas[lida.indice]
+            x0, y0, x1, y1 = lida.caixa()
+            ref = ((x0 + x1) / 2.0, (y0 + y1) / 2.0)
+            # ponto de referência no Corel (y para cima) menos o canto superior esquerdo da forma
+            self.referencias[lida.indice] = (ref[0] - float(s.LeftX), -ref[1] - float(s.TopY))
+            saida.append(PecaContorno(id=lida.indice, poligonos=lida.poligonos, linhas=lida.linhas,
+                                      pode_girar=pode_girar,
+                                      folga=lida.espessura / 2.0 if contar_espessura else 0.0, referencia=ref))
+        return saida
+
+    def ler_pecas(self, formas: Sequence[Any], tolerancia: float = TOLERANCIA_CURVAS,
+                  cache: Optional[CacheGeometria] = None,
+                  progresso: Optional[Callable[[int, int], None]] = None,
+                  cancelar: Optional[Callable[[], bool]] = None) -> List[PecaLida]:
+        """Lê o contorno de cada forma UMA vez (com o cache, nem isso: só confere o tamanho e a
+        posição). Sem curva legível (imagem, OLE...), usa o retângulo da forma e deixa um aviso.
+        Só LÊ. Deve ser chamado dentro de em_milimetros()."""
+        saida: List[PecaLida] = []
         sem_curva = 0
         total = len(formas)
+        doc = self.chave_documento
         for i, s in enumerate(formas):
             if cancelar is not None and cancelar():
                 raise Cancelado()
-            poligonos, linhas, espessura, achou = ler_contorno_forma(s, tolerancia)
+            chave = chave_forma(s)
+            item = None
+            chave_cache = (doc, chave, round(float(tolerancia), 4)) if chave is not None else None
+            if cache is not None and chave_cache is not None:
+                item = cache.obter(chave_cache, s)
+            do_cache = item is not None
+            if item is None:
+                item = ler_contorno_forma(s, tolerancia)
+                if cache is not None:
+                    cache.leituras += 1
+                    if chave_cache is not None:
+                        cache.guardar(chave_cache, s, *item)
+            poligonos, linhas, espessura, achou = item
             if not achou or (not poligonos and not linhas):
                 sem_curva += 1
                 poligonos = [(_retangulo_forma(s), [])]
                 linhas = []
-            pontos = [p for e, _f in poligonos for p in e] + [p for l in linhas for p in l]
-            x0, y0, x1, y1 = caixa([pontos])
-            ref = ((x0 + x1) / 2.0, (y0 + y1) / 2.0)
-            # ponto de referência no Corel (y para cima) menos o canto superior esquerdo da forma
-            self.referencias[i] = (ref[0] - float(s.LeftX), -ref[1] - float(s.TopY))
-            saida.append(PecaContorno(id=i, poligonos=poligonos, linhas=linhas, pode_girar=pode_girar,
-                                      folga=espessura / 2.0 if contar_espessura else 0.0, referencia=ref))
+            saida.append(PecaLida(i, chave, nome_forma(s), poligonos, linhas, espessura, achou, do_cache))
             if progresso is not None:
                 _tentar(lambda: progresso(i + 1, total))
         if sem_curva:
@@ -651,17 +773,25 @@ class PonteCorel:
         mesma_pagina: bool = False,
         distancia_chapas: float = 20.0,
         progresso: Optional[Callable[[int, int], None]] = None,
+        exemplares: Optional[Dict[Any, Sequence[int]]] = None,
+        paginas_por_peca: bool = False,
     ) -> List[Any]:
         """Move e gira as formas conforme o resultado, num único passo de desfazer.
 
         ajustar_pagina: muda o tamanho da página atual para o da chapa.
         mesma_pagina: chapas extras ficam lado a lado na mesma página (à
         direita, separadas por `distancia_chapas` mm) em vez de páginas novas.
-        progresso: chamado como progresso(movidas, total) a cada peça.
+        progresso: chamado como progresso(feitas, total) a cada peça (e a cada cópia criada).
+        exemplares: peca_id -> índices das formas que já existem dessa peça (peças iguais
+        agrupadas; padrão: só a própria forma). A colocação com copia=k usa a k-ésima; as que
+        passarem disso são CRIADAS (Shape.Duplicate da primeira, antes de mexer em qualquer uma).
+        paginas_por_peca: cada chapa vai para uma página NOVA, com o nome de
+        resultado.nomes_chapas (a página atual não muda); é o "uma peça por página".
         Devolve a lista de páginas usadas (uma por chapa).
         Deve ser chamado dentro de `em_milimetros()`.
         """
         doc, app = self.doc, self.app
+        exemplares = exemplares or {}
         otimizacao = _tentar(lambda: app.Optimization)
         eventos = _tentar(lambda: app.EventsEnabled)
         doc.BeginCommandGroup(NOME_DESFAZER)
@@ -670,36 +800,67 @@ class PonteCorel:
             _tentar(lambda: setattr(app, "EventsEnabled", False))
 
             principal = self.pagina
-            if ajustar_pagina:
-                principal.SetSize(resultado.chapa_largura, resultado.chapa_altura)
-            paginas = [principal]
-            if not mesma_pagina and resultado.n_chapas > 1:
-                paginas += self._novas_paginas(
-                    resultado.n_chapas - 1, resultado.chapa_largura, resultado.chapa_altura
-                )
+            if paginas_por_peca:
+                mesma_pagina = False
+                paginas = self._novas_paginas(resultado.n_chapas, resultado.chapa_largura,
+                                              resultado.chapa_altura) if resultado.n_chapas else []
+                for k, p in enumerate(paginas):
+                    nome = resultado.nome_chapa(k)
+                    _tentar(lambda p=p, nome=nome: setattr(p, "Name", nome))
+            else:
+                if ajustar_pagina:
+                    principal.SetSize(resultado.chapa_largura, resultado.chapa_altura)
+                paginas = [principal]
+                if not mesma_pagina and resultado.n_chapas > 1:
+                    paginas += self._novas_paginas(
+                        resultado.n_chapas - 1, resultado.chapa_largura, resultado.chapa_altura
+                    )
 
-            total = len(resultado.colocacoes)
-            for n, c in enumerate(resultado.colocacoes, 1):
-                forma = formas[c.peca_id]
+            # as formas de cada colocação: as que já existem e, depois delas, as cópias novas
+            precisa: Dict[Any, int] = {}
+            for c in resultado.colocacoes:
+                precisa[c.peca_id] = max(precisa.get(c.peca_id, 0), c.copia + 1)
+            n_copias = sum(max(0, q - len(exemplares.get(pid, [pid]))) for pid, q in precisa.items())
+            total = len(resultado.colocacoes) + n_copias
+            feitas = [0]
+
+            def avancar() -> None:
+                feitas[0] += 1
+                if progresso is not None:
+                    _tentar(lambda: progresso(feitas[0], total))
+
+            instancias: Dict[Any, List[Tuple[Any, Any]]] = {}
+            for pid, q in precisa.items():
+                existentes = list(exemplares.get(pid, [pid]))
+                lista = [(formas[j], j) for j in existentes[:q]]
+                base = existentes[0]
+                for _ in range(q - len(lista)):
+                    # a cópia nasce no mesmo lugar da original (ainda não mexida): o mesmo ponto de
+                    # referência e o mesmo giro valem para ela
+                    lista.append((formas[base].Duplicate(0, 0), base))
+                    avancar()
+                instancias[pid] = lista
+
+            for c in resultado.colocacoes:
+                forma, ref_de = instancias[c.peca_id][c.copia]
                 if mesma_pagina:
                     pagina = principal
                     deslocamento = c.chapa * (resultado.chapa_largura + distancia_chapas)
                 else:
                     pagina = paginas[c.chapa]
                     deslocamento = 0.0
-                    if c.chapa > 0:
+                    if c.chapa > 0 or paginas_por_peca:
                         forma.MoveToLayer(self._camada_de(pagina))
                 esq, topo = self.canto_superior_esquerdo(pagina)
-                if c.ref_x is not None and c.peca_id in self.referencias:
-                    self._mover_pelo_contorno(forma, c, esq + deslocamento, topo)
+                if c.ref_x is not None and ref_de in self.referencias:
+                    self._mover_pelo_contorno(forma, c, esq + deslocamento, topo, self.referencias[ref_de])
                 else:
                     if c.girada:
                         forma.Rotate(90)
                     alvo_x = esq + deslocamento + c.x
                     alvo_y = topo - c.y
                     forma.Move(alvo_x - float(forma.LeftX), alvo_y - float(forma.TopY))
-                if progresso is not None:
-                    _tentar(lambda: progresso(n, total))
+                avancar()
             return paginas
         finally:
             _tentar(lambda: setattr(app, "EventsEnabled", eventos if eventos is not None else True))
@@ -708,10 +869,11 @@ class PonteCorel:
             _tentar(lambda: app.Refresh())
             _tentar(lambda: app.ActiveWindow.Refresh())
 
-    def _mover_pelo_contorno(self, forma: Any, c: Any, base_x: float, topo: float) -> None:
+    def _mover_pelo_contorno(self, forma: Any, c: Any, base_x: float, topo: float,
+                             referencia: Optional[Tuple[float, float]] = None) -> None:
         """v2: gira a forma c.angulo graus em torno do ponto de referência (o
         mesmo do cálculo) e leva esse ponto para (c.ref_x, c.ref_y) da chapa."""
-        dx0, dy0 = self.referencias[c.peca_id]
+        dx0, dy0 = referencia if referencia is not None else self.referencias[c.peca_id]
         ref = (float(forma.LeftX) + dx0, float(forma.TopY) + dy0)   # onde o ponto está agora
         angulo = float(c.angulo or 0.0) % 360.0
         if abs(angulo) > 1e-9 and abs(angulo - 360.0) > 1e-9:

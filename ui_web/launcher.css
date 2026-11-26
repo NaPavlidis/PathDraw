@@ -111,6 +111,28 @@
 .segmento:focus { outline: none; }
 .segmento:focus-visible { box-shadow: var(--anel-foco); }
 
+/* ---------------------------------------------------------------- peças e quantidades */
+.lista-pecas { display: flex; flex-direction: column; gap: 4px; max-height: 300px; overflow-y: auto; }
+.lista-pecas:empty { display: none; }
+.peca-linha {
+  display: grid; grid-template-columns: 40px 1fr auto auto; align-items: center; gap: var(--sm);
+  padding: 4px 8px; border-radius: var(--r); background: var(--surface-container);
+  animation: entrar 180ms ease-out both;
+}
+.peca-linha.zero { opacity: .55; }
+.peca-miniatura { width: 40px; height: 40px; display: block; }
+.peca-miniatura path { fill: var(--primary); fill-rule: evenodd; stroke: none; }
+.peca-miniatura path.linha { fill: none; stroke: var(--primary); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.peca-info { display: flex; flex-direction: column; min-width: 0; }
+.peca-info .p-nome { font-size: 13px; line-height: 18px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.peca-info .p-medidas { font-family: var(--f-mono); font-size: 11px; line-height: 16px; color: var(--on-surface-variant); }
+.peca-info .p-iguais { color: var(--primary); }
+.campo-qtd { width: 62px; }
+.botao-encher.ativo { background: var(--primary); color: var(--on-primary); }
+.bloco-iguais { align-items: center; }
+.bloco-iguais span { flex: 1; }
+.linha-pecas-total { font-size: 12px; }
+
 /* ---------------------------------------------------------------- resultado */
 .cartao-resultado { min-height: 420px; }
 .acoes { display: flex; gap: var(--sm); }
@@ -139,7 +161,8 @@
 .numero span { font-size: 12px; line-height: 16px; color: var(--on-surface-variant); }
 .numero.destaque b { color: var(--primary); }
 .chapas-lista { display: flex; flex-direction: column; gap: 6px; }
-.chapa-linha { display: grid; grid-template-columns: 74px 1fr 56px; align-items: center; gap: var(--sm); font-size: 13px; }
+.chapa-linha { display: grid; grid-template-columns: minmax(74px, 150px) 1fr 56px; align-items: center; gap: var(--sm); font-size: 13px; }
+.chapa-linha > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .chapa-linha .mini-trilho { height: 6px; border-radius: 9999px; background: var(--surface-container-lowest); overflow: hidden; }
 .chapa-linha .mini-barra { height: 100%; border-radius: 9999px; background: var(--primary); transform-origin: left; animation: crescer 420ms var(--curva) both; }
 .chapa-linha .pct { text-align: right; font-family: var(--f-mono); font-size: 12px; color: var(--on-surface-variant); }

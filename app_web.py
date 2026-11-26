@@ -108,6 +108,9 @@ class Api:
     def guardar_opcoes(self, opcoes):
         return self._c.guardar_opcoes(opcoes)
 
+    def ler_pecas(self, opcoes):
+        return self._c.ler_pecas(opcoes)
+
     def simular(self, opcoes):
         return self._c.simular(opcoes)
 

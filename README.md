@@ -69,11 +69,42 @@ baixou ou o que está dentro da pasta do programa).
 3. Confira o cartão **CorelDRAW**: ele mostra se o Corel está aberto, o
    documento, o tamanho da página e **quantas peças estão selecionadas**. Se
    mudar a seleção no Corel, clique em **Atualizar**.
-4. Escolha o **tamanho da chapa** (veja abaixo) e as **opções**.
-5. Clique em **Simular** para ver o resultado sem mexer no desenho, ou em
-   **ENCAIXAR** para mover as peças.
-6. Não gostou? Aperte **Ctrl+Z uma vez** no CorelDRAW: tudo volta como
-   estava (inclusive páginas criadas e o tamanho da página).
+4. (Opcional) Clique em **Ler peças** no cartão **Peças e quantidades** e
+   diga **quantas de cada peça** você quer (veja abaixo). Sem isso, cada peça
+   entra uma vez.
+5. Escolha o **tamanho da chapa** (veja abaixo) e as **opções**.
+6. Clique em **Simular** para ver o resultado sem mexer no desenho, ou em
+   **ENCAIXAR** para mover as peças (e criar as cópias).
+7. Não gostou? Aperte **Ctrl+Z uma vez** no CorelDRAW: tudo volta como
+   estava (inclusive as cópias, as páginas criadas e o tamanho da página).
+
+### Peças e quantidades
+
+- **Ler peças** lê a seleção (ou a página inteira) e mostra uma linha por
+  peça: a **miniatura** do contorno, o **nome** (o do Gerenciador de objetos
+  do Corel; sem nome, *Peça 1*, *Peça 2*...), o **tamanho** em mm e o campo
+  **Quantidade** (padrão 1).
+- A **peça original conta como uma**: quantidade 10 = a original mais 9
+  cópias. **0** = a peça fica de fora (onde está).
+- **Encher**: o máximo que couber daquela peça. Ela entra depois das outras
+  e ocupa as sobras das chapas (inclusive furos e vãos); sozinha, enche uma
+  chapa.
+- As cópias são criadas no CorelDRAW só no **ENCAIXAR** (com *Duplicar* da
+  original), já no lugar e no giro calculados. Tudo, cópias incluídas, vira
+  **um único Ctrl+Z**.
+- Se não couber tudo (peça maior que a chapa ou **Máximo de chapas**
+  atingido), o resultado diz **quantas faltaram** de cada peça: a original
+  que não coube fica onde está e as cópias que não couberam não são criadas.
+- **Peças iguais:** se a seleção tiver cópias iguais da mesma peça (mesmo
+  contorno, na mesma posição de giro, com tolerância de 0,3 mm), o cartão
+  oferece **Agrupar as iguais**: cada grupo vira uma linha só, com a
+  quantidade começando pelas que já existem (ex.: 4). Aumentando, as que
+  faltam são criadas; diminuindo, as que sobram ficam onde estão (com um
+  aviso). **Separar de novo** volta para uma linha por forma.
+- O Trace-Draw **lê o contorno de cada peça uma vez só** (e guarda enquanto a
+  janela estiver aberta): Simular, Encaixar e mudar as quantidades não leem o
+  Corel de novo, e 100 cópias não custam 100 leituras. Se você mudar o
+  tamanho ou girar uma peça no Corel, ela é lida de novo sozinha.
 
 ### Tamanho da chapa
 
@@ -103,6 +134,8 @@ baixou ou o que está dentro da pasta do programa).
 | Margem da chapa | Faixa livre na borda da chapa (mm). | 5 |
 | Pode girar as peças | Pelo contorno: gira 0°, 90°, 180° e 270° (no Máximo, de 45° em 45°). Por retângulo: 0° ou 90°. Desligado: nenhuma peça gira (útil para veio da madeira ou estampa). | ligado |
 | Separar as partes dos grupos | Desligado: um grupo é uma peça só (as partes ficam juntas). Ligado: cada parte de um grupo vira uma peça. | desligado |
+| Separar cada peça em páginas próprias | Cada peça distinta, com as cópias dela, vai para as **suas próprias páginas novas**, com o nome da peça (*Suporte*; se precisar de mais de uma, *Suporte (1/2)*, *Suporte (2/2)*). A página atual não muda. Desligado: as peças se misturam nas chapas, o que economiza mais. | desligado |
+| Máximo de chapas | Quantas chapas o Trace-Draw pode usar (vazio = sem limite). O que não couber é avisado. Com "Separar cada peça", vale para cada peça. | sem limite |
 | Só a seleção / Página inteira | Encaixa só as peças selecionadas ou todas as formas da página. | só a seleção |
 | Criar páginas novas / Lado a lado na mesma página | O que fazer quando as peças não cabem numa chapa: páginas novas do mesmo tamanho, ou chapas lado a lado na mesma página (separadas por 20 mm). | páginas novas |
 | Mudar a página para o tamanho da chapa | A página atual passa a ter o tamanho da chapa (não vale para "Página atual"). | ligado |
@@ -146,7 +179,11 @@ O Trace-Draw **lembra** o tamanho e as opções da última vez.
 - **Cancelar:** enquanto o Trace-Draw lê os contornos ou calcula, aparece o
   botão **Cancelar**: nada é movido. Depois que as peças começam a ser
   movidas no Corel, não dá mais para cancelar (use o Ctrl+Z no fim).
-- Peças maiores que a chapa ficam onde estavam e aparecem num aviso.
+- Peças maiores que a chapa ficam onde estavam e aparecem num aviso. Com
+  quantidades, o resultado mostra, por peça, quantas foram colocadas
+  (*Suporte: 10 de 10*) e quantas faltaram.
+- Na prévia, as cópias têm a mesma cor da original; com "Separar cada peça",
+  cada chapa mostra o nome da página que vai ser criada.
 - Enquanto o Trace-Draw mexe no Corel, a janela não fecha (para o passo de
   desfazer não ficar pela metade).
 
@@ -219,12 +256,18 @@ py trace_draw.py --chapa 600x400 --espaco 3 --margem 5
 py trace_draw.py --chapa 1220x2440 --rotacao 0 --pagina-inteira
 py trace_draw.py --precisao maximo --limite-tempo 120
 py trace_draw.py --modo retangulo --simular
+py trace_draw.py --quantidade 1=50 --quantidade 2=10 --encher 3
+py trace_draw.py --quantidade 20 --separar-paginas
 ```
 
 Opções: `--chapa LxA`, `--espaco MM`, `--margem MM`, `--rotacao 0|90`,
 `--modo contorno|retangulo`, `--precisao rapido|equilibrado|maximo`,
 `--limite-tempo S`, `--separar-grupos`, `--pagina-inteira`, `--mesma-pagina`,
-`--manter-pagina`, `--simular` e `--perguntar` (veja `py trace_draw.py --help`).
+`--manter-pagina`, `--simular`, `--perguntar` e, para as quantidades,
+`--quantidade N` (todas as peças) ou `--quantidade P=N` (a peça P, na ordem da
+seleção, a partir de 1), `--encher P`, `--agrupar-iguais`, `--separar-paginas`
+e `--max-chapas N` (veja `py trace_draw.py --help`). Com `--agrupar-iguais`, o
+número P é o da primeira forma de cada grupo.
 
 ## Limitações
 
@@ -250,6 +293,19 @@ Do encaixe pelo contorno (v2):
   um aviso).
 - Precisa do **shapely** (instalado junto). Sem ele, o encaixe é por
   retângulo.
+
+Das quantidades:
+
+- Tempo de referência (medido aqui, num computador lento, com um CorelDRAW de
+  mentira; no Windows tende a ser mais rápido): **1 peça × 100 cópias** pelo
+  contorno leva cerca de 1 s no Rápido e 2 a 6 s no Equilibrado (calcular e
+  criar as cópias); por retângulo, menos de 0,1 s. Criar as cópias no
+  CorelDRAW de verdade ainda não foi cronometrado.
+- "Encher" pode ir até 2000 cópias por peça.
+- "Peças iguais" compara o contorno na **mesma posição de giro**: uma cópia
+  girada 90° no Corel é tratada como outra peça.
+- As cópias são criadas na mesma camada da original (e levadas para a página
+  da chapa, quando há várias).
 
 Gerais:
 
@@ -278,14 +334,16 @@ app_web.py         a janela nova do programa (pywebview): a Api que a tela chama
 ui_web/            as telas: launcher.html/.js (launcher), app.html/.js (programa); o mesmo
                    visual (launcher.css e tema.css)
 configuracao.py    tamanhos predefinidos e personalizados, validação e o config.local.json
-servico.py         simular/encaixar a partir da janela: resumo e dados da pré-visualização
+servico.py         ler a lista de peças, simular e encaixar a partir da janela: quantidades,
+                   peças iguais, resumo e dados da pré-visualização
 registro_erros.py  logs/erro-*.log higienizados; git e subprocessos sem janela de cmd
 tema_janela.py     cores do tema, ícone e barra de título do Windows nas cores da janela
 assets/icones/     ícone do Trace-Draw (.svg, .png e .ico; provisório)
 trace_draw.py      linha de comando (opcional)
 corel.py           ponte com o CorelDRAW (COM): acha o Corel (registro + diagnóstico), lê a
-                   seleção e os contornos (DisplayCurve, Béziers, furos, grupos), move, gira
-                   (RotateEx em torno do ponto de referência), cria páginas
+                   seleção e os contornos (DisplayCurve, Béziers, furos, grupos) com cache por
+                   forma (StaticID), move, gira (RotateEx em torno do ponto de referência),
+                   cria as cópias (Duplicate) e páginas (com nome)
 nesting/           núcleo de encaixe, sem COM
   modelos.py       Peca, Colocacao, Resultado (relatório e aproveitamento)
   maxrects.py      v1: algoritmo MaxRects para uma chapa (Python puro)
@@ -293,7 +351,14 @@ nesting/           núcleo de encaixe, sem COM
   geometria.py     v2: achatamento de Bézier e montagem de contornos com furos (Python puro)
   contorno.py      v2: encaixe pelo contorno (shapely): posições candidatas, teste de colisão,
                    peça dentro de peça, giros, várias chapas, precisão, tempo e cancelar
+  quantidades.py   quantidades e "encher a chapa", peças iguais, uma peça por página (Python puro)
 ```
+
+As cópias de uma peça usam a **mesma preparação** (contorno, espaço em volta e
+giros calculados uma vez só), e ordens de peças que dão a mesma sequência (por
+exemplo, só cópias de uma peça) não são tentadas duas vezes. Pedaços do espaço
+livre pequenos demais para a peça (vãos já fechados entre as cópias) não geram
+posições candidatas.
 
 Por retângulo, o núcleo tenta várias ordens de peças e várias regras de
 escolha do MaxRects e fica com o melhor resultado: menos chapas e, empatando,

@@ -11,11 +11,12 @@ from __future__ import annotations
 import argparse
 import re
 import sys
-from typing import Callable, List, Optional, Tuple
+from typing import Any, Callable, List, Optional, Tuple
 
 from nesting import ErroEncaixe
+from nesting.quantidades import ErroQuantidade
 
-VERSAO = "2.0"
+VERSAO = "2.1"
 
 
 # ------------------------------------------------------------- conversões
@@ -43,6 +44,47 @@ def chapa(texto: str) -> Tuple[float, float]:
     if largura <= 0 or altura <= 0:
         raise argparse.ArgumentTypeError("a chapa precisa ter largura e altura maiores que zero")
     return largura, altura
+
+
+def quantidade(texto: str) -> Tuple[Any, Any]:
+    """'5' (todas as peças) ou '2=5' (a peça 2 da seleção, contando de 1) -> (chave, quantidade)."""
+    from nesting.quantidades import ErroQuantidade, ler_quantidade
+    t = str(texto).strip()
+    if "=" in t:
+        p, q = t.split("=", 1)
+        try:
+            n = int(p.strip())
+        except ValueError:
+            raise argparse.ArgumentTypeError("use P=N (P = número da peça na seleção, a partir de 1): %r" % texto)
+        if n < 1:
+            raise argparse.ArgumentTypeError("o número da peça começa em 1: %r" % texto)
+        chave: Any = n - 1
+    else:
+        chave, q = "*", t
+    try:
+        return chave, ler_quantidade(q)
+    except ErroQuantidade as erro:
+        raise argparse.ArgumentTypeError(str(erro))
+
+
+def numero_peca(texto: str) -> int:
+    try:
+        n = int(str(texto).strip())
+    except ValueError:
+        raise argparse.ArgumentTypeError("número da peça inválido: %r" % texto)
+    if n < 1:
+        raise argparse.ArgumentTypeError("o número da peça começa em 1: %r" % texto)
+    return n - 1
+
+
+def inteiro(texto: str) -> int:
+    try:
+        n = int(str(texto).strip())
+    except ValueError:
+        raise argparse.ArgumentTypeError("número inteiro inválido: %r" % texto)
+    if n < 0:
+        raise argparse.ArgumentTypeError("não pode ser negativo: %r" % texto)
+    return n
 
 
 def rotacao(texto: str) -> bool:
@@ -80,6 +122,17 @@ def criar_parser() -> argparse.ArgumentParser:
                    help="segundos para o encaixe pelo contorno procurar algo melhor (padrão: 60)")
     p.add_argument("--separar-grupos", action="store_true",
                    help="cada parte de um grupo vira uma peça (padrão: o grupo é uma peça só)")
+    p.add_argument("--quantidade", type=quantidade, action="append", default=[], metavar="N|P=N",
+                   help="quantas de cada peça, contando a original: N vale para todas; P=N só para a peça P "
+                   "(a ordem da seleção, a partir de 1). Pode repetir. As cópias são criadas no Corel")
+    p.add_argument("--encher", type=numero_peca, action="append", default=[], metavar="P",
+                   help="encher a chapa com a peça P (o máximo que couber nas sobras). Pode repetir")
+    p.add_argument("--agrupar-iguais", action="store_true",
+                   help="peças iguais da seleção viram uma peça só, com a quantidade = quantas existem")
+    p.add_argument("--separar-paginas", action="store_true",
+                   help="cada peça distinta (com as cópias) nas suas próprias páginas novas, com o nome da peça")
+    p.add_argument("--max-chapas", type=inteiro, default=0, metavar="N",
+                   help="no máximo N chapas (0 = sem limite; o que não couber é avisado)")
     p.add_argument("--pagina-inteira", action="store_true",
                    help="usa todas as formas da página atual, não só a seleção")
     p.add_argument("--mesma-pagina", action="store_true",
@@ -149,14 +202,22 @@ def executar(args: argparse.Namespace, conectar: Optional[Callable] = None) -> i
                       "(ou use --pagina-inteira) e rode de novo.")
                 return 1
             largura, altura = corel.tamanho_chapa(ponte, args.chapa)
+            por_indice = {}
+            for chave, q in getattr(args, "quantidade", []) or []:
+                por_indice[chave] = q
+            for indice in getattr(args, "encher", []) or []:
+                por_indice[indice] = "encher"
             op = {"espaco": args.espaco, "margem": args.margem, "rotacao": args.rotacao,
                   "modo": getattr(args, "modo", "contorno"), "precisao": getattr(args, "precisao", "equilibrado"),
-                  "limite_tempo": getattr(args, "limite_tempo", 60.0)}
+                  "limite_tempo": getattr(args, "limite_tempo", 60.0),
+                  "agrupar_iguais": getattr(args, "agrupar_iguais", False),
+                  "separar_paginas": getattr(args, "separar_paginas", False),
+                  "max_chapas": getattr(args, "max_chapas", 0), "quantidades_por_indice": por_indice}
             print("Encaixando %d peça(s) %s..." % (len(formas), "pelo contorno" if servico.modo_efetivo(op) ==
                                                     "contorno" else "por retângulo"))
             avisos_antes = len(ponte.avisos)
-            resultado, problemas, avisos = servico.calcular(ponte, formas, op, largura, altura,
-                                                            lambda fracao, texto: None, 0.0, 1.0)
+            resultado, problemas, avisos, lote = servico.calcular(ponte, formas, op, largura, altura,
+                                                                  lambda fracao, texto: None, 0.0, 1.0)
             for aviso in ponte.avisos[avisos_antes:] + avisos:
                 print("Aviso: " + aviso)
             if problemas:  # não deveria acontecer; protege o desenho
@@ -174,10 +235,11 @@ def executar(args: argparse.Namespace, conectar: Optional[Callable] = None) -> i
                 resultado, formas,
                 ajustar_pagina=bool(args.chapa) and not args.manter_pagina,
                 mesma_pagina=args.mesma_pagina,
+                exemplares=lote.exemplares, paginas_por_peca=bool(op["separar_paginas"]),
             )
             print("\nPronto. Para desfazer tudo, use Ctrl+Z uma vez no CorelDRAW.")
             return 0
-    except (corel.ErroCorel, ErroEncaixe) as erro:
+    except (corel.ErroCorel, ErroEncaixe, ErroQuantidade) as erro:
         print("Erro: %s" % erro)
         diagnostico = getattr(erro, "diagnostico_texto", "")
         if diagnostico:

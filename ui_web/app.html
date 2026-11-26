@@ -68,6 +68,20 @@
             </div>
           </article>
 
+          <article class="cartao entra" id="cartao-pecas">
+            <div class="cartao-cab">
+              <h2 class="label-lg destaque com-icone"><svg class="ic"><use href="#i-pacote"/></svg><span>Peças e quantidades</span></h2>
+              <button id="btn-ler-pecas" type="button" class="botao botao-secundario botao-mini com-icone" title="Lê as peças selecionadas no CorelDRAW (ou a página inteira) uma vez só"><svg class="ic"><use href="#i-atualizar"/></svg><span>Ler peças</span></button>
+            </div>
+            <p id="st-pecas" class="body-sm suave">Clique em "Ler peças" para ver as peças e escolher quantas de cada uma (a original conta como uma). Sem ler, cada peça entra uma vez.</p>
+            <div id="bloco-iguais" class="nota nota-info bloco-iguais" hidden>
+              <span id="txt-iguais"></span>
+              <button id="btn-agrupar" type="button" class="botao botao-secundario botao-mini">Agrupar as iguais</button>
+            </div>
+            <div id="lista-pecas" class="lista-pecas" aria-label="Peças"></div>
+            <p id="st-pecas-total" class="mono-sm suave linha-pecas-total" hidden></p>
+          </article>
+
           <article class="cartao entra" id="cartao-chapa">
             <div class="cartao-cab">
               <h2 class="label-lg destaque com-icone"><svg class="ic"><use href="#i-chapa"/></svg><span>Tamanho da chapa</span></h2>
@@ -127,6 +141,12 @@
                 <button type="button" class="segmento" data-grupo="pagina_inteira" data-valor="0">Só a seleção</button>
                 <button type="button" class="segmento" data-grupo="pagina_inteira" data-valor="1">Página inteira</button>
               </div>
+            </div>
+            <label class="marcador"><input id="ck-separar-paginas" type="checkbox"><span>Separar cada peça em páginas próprias (não mistura peças diferentes na mesma chapa)</span></label>
+            <div class="linha-medidas">
+              <label class="campo-rotulado"><span class="label-md suave">Máximo de chapas</span>
+                <input id="in-max-chapas" class="campo campo-num" inputmode="numeric" autocomplete="off" placeholder="sem limite"></label>
+              <span class="unidade suave">vazio = sem limite</span>
             </div>
             <div class="grupo-opcao">
               <span class="label-md suave">Quando precisar de mais de uma chapa</span>

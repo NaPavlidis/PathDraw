@@ -12,7 +12,10 @@
   var fila = [];                    // avisos esperando a vez (um modal por vez)
   var estado = {
     tamanhos: [], selecionado: 'pagina', corel: null, ocupadoCorel: false,
-    cores: ['#93CCFF', '#34D399', '#FFB875', '#ABCAE9', '#C9B6FF', '#FDE68A']
+    cores: ['#93CCFF', '#34D399', '#FFB875', '#ABCAE9', '#C9B6FF', '#FDE68A'],
+    pecas: [],            // a lista lida do Corel (servico.ler_lista)
+    quantidades: {},      // chave da peça -> texto digitado ou 'encher'
+    agrupado: false       // peças iguais agrupadas numa linha só (com quantidade)
   };
   var SVGNS = 'http://www.w3.org/2000/svg';
   var TEXTO_CONFERINDO = 'Conferindo o CorelDRAW...';
@@ -299,8 +302,159 @@
       modo: escolha('modo', 'contorno'),
       precisao: escolha('precisao', 'equilibrado'),
       limite_tempo: $('in-limite-tempo').value,
-      separar_grupos: $('ck-separar-grupos').checked
+      separar_grupos: $('ck-separar-grupos').checked,
+      separar_paginas: $('ck-separar-paginas').checked,
+      max_chapas: $('in-max-chapas').value,
+      agrupar_iguais: estado.agrupado,
+      quantidades: quantidadesAtuais()
     };
+  }
+
+  // ------------------------------------------------------------------ peças e quantidades
+  function quantidadesAtuais() {
+    var q = {};
+    estado.pecas.forEach(function (p) {
+      var v = estado.quantidades[p.chave];
+      if (v !== undefined && v !== null && String(v).replace(/\s+/g, '') !== '') q[p.chave] = v;
+    });
+    return q;
+  }
+
+  function lerPecas() {
+    aviso('st-pecas', '', '');
+    chamar('ler_pecas', opcoes()).then(function (r) {
+      if (r.ok) return;
+      if (r.ocupado) aviso('st-pecas', 'Aguarde: o Trace-Draw ainda está terminando a tarefa anterior.', 'aviso');
+      else if (r.mensagem) aviso('st-pecas', r.mensagem, 'aviso');
+    });
+  }
+
+  function mostrarPecas(d) {
+    var bloco = $('bloco-progresso');
+    $('btn-cancelar').hidden = true;
+    bloco.hidden = true;
+    if (!d.ok) {
+      aviso('st-pecas', d.mensagem || 'Não deu para ler as peças.', 'aviso');
+      (d.avisos || []).forEach(function (a) { mensagem(a); });
+      return;
+    }
+    var mudouGrupo = estado.agrupado !== !!d.agrupado;
+    estado.agrupado = !!d.agrupado;
+    var antes = estado.quantidades;
+    estado.quantidades = {};
+    estado.pecas = d.pecas || [];
+    estado.pecas.forEach(function (p) {
+      // o que o usuário já digitou vale, a não ser que as iguais tenham sido (des)agrupadas agora
+      var v = (!mudouGrupo && antes[p.chave] !== undefined) ? antes[p.chave] : p.quantidade;
+      estado.quantidades[p.chave] = (v === 'encher') ? 'encher' : String(v);
+    });
+    aviso('st-pecas', d.mensagem, 'ok');
+    (d.avisos || []).forEach(function (a) { mensagem(a); });
+    var iguais = $('bloco-iguais');
+    if (d.grupos_iguais && !d.agrupado) {
+      $('txt-iguais').textContent = 'Há ' + d.grupos_iguais + ' grupo(s) de peças iguais (' + d.iguais_total +
+        ' formas). Agrupando, cada grupo vira uma peça com quantidade.';
+      $('btn-agrupar').textContent = 'Agrupar as iguais';
+      iguais.hidden = false;
+    } else if (d.agrupado) {
+      $('txt-iguais').textContent = 'Peças iguais agrupadas: a quantidade de cada linha começa com as formas que já existem.';
+      $('btn-agrupar').textContent = 'Separar de novo';
+      iguais.hidden = false;
+    } else {
+      iguais.hidden = true;
+    }
+    desenharPecas();
+  }
+
+  function miniatura(p) {
+    var lado = Math.max(p.largura, p.altura, 0.01);
+    var folga = lado * 0.06;
+    var s = svgEl('svg', {
+      'class': 'peca-miniatura', viewBox: (-folga) + ' ' + (-folga) + ' ' + (p.largura + 2 * folga) + ' ' + (p.altura + 2 * folga),
+      preserveAspectRatio: 'xMidYMid meet', 'aria-hidden': 'true'
+    });
+    if (p.d) {
+      var fechado = /Z/.test(p.d);
+      s.appendChild(svgEl('path', { d: p.d, 'class': fechado ? '' : 'linha' }));
+    }
+    return s;
+  }
+
+  function textoTotal() {
+    var total = 0, encher = 0, distintas = 0;
+    estado.pecas.forEach(function (p) {
+      var v = estado.quantidades[p.chave];
+      if (v === 'encher') { encher += 1; distintas += 1; return; }
+      var n = parseInt(v, 10);
+      if (!isNaN(n) && n > 0) { total += n; distintas += 1; }
+    });
+    var t = total + ' peça(s) no encaixe (' + distintas + ' distinta(s))';
+    if (encher) t += ' + ' + encher + ' em "encher a chapa"';
+    return t;
+  }
+
+  function atualizarTotal() {
+    var p = $('st-pecas-total');
+    p.hidden = !estado.pecas.length;
+    p.textContent = estado.pecas.length ? textoTotal() : '';
+  }
+
+  function desenharPecas() {
+    var lista = $('lista-pecas');
+    lista.textContent = '';
+    estado.pecas.forEach(function (p, i) {
+      var linha = el('div', 'peca-linha');
+      linha.style.animationDelay = Math.min(i * 15, 300) + 'ms';
+      linha.appendChild(miniatura(p));
+      var info = el('div', 'peca-info');
+      var nome = el('span', 'p-nome', p.nome);
+      nome.title = p.nome;
+      info.appendChild(nome);
+      var medidas = el('span', 'p-medidas', fmt(p.largura) + ' × ' + fmt(p.altura) + ' mm');
+      if (p.iguais > 1) {
+        medidas.appendChild(document.createTextNode(' · '));
+        medidas.appendChild(el('span', 'p-iguais', p.iguais + ' iguais na seleção'));
+      }
+      info.appendChild(medidas);
+      linha.appendChild(info);
+      var campo = el('input', 'campo campo-num campo-qtd');
+      campo.setAttribute('inputmode', 'numeric');
+      campo.setAttribute('aria-label', 'Quantidade de ' + p.nome);
+      campo.title = 'Quantas desta peça (a original conta como uma; 0 = fica de fora)';
+      var encher = el('button', 'botao botao-secundario botao-mini botao-encher', 'Encher');
+      encher.type = 'button';
+      encher.title = 'Encher a chapa: o máximo que couber desta peça (nas sobras das chapas)';
+      var mostrar = function () {
+        var v = estado.quantidades[p.chave];
+        var cheio = v === 'encher';
+        encher.classList.toggle('ativo', cheio);
+        encher.setAttribute('aria-pressed', cheio ? 'true' : 'false');
+        campo.disabled = cheio;
+        campo.value = cheio ? 'máx.' : v;
+        var n = parseInt(v, 10);
+        campo.classList.toggle('invalido', !cheio && !/^\s*\d+\s*$/.test(String(v)));
+        linha.classList.toggle('zero', !cheio && n === 0);
+        atualizarTotal();
+      };
+      campo.addEventListener('input', function () { estado.quantidades[p.chave] = campo.value; mostrar(); });
+      encher.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        var cheio = estado.quantidades[p.chave] === 'encher';
+        estado.quantidades[p.chave] = cheio ? String(p.iguais > 1 && estado.agrupado ? p.iguais : 1) : 'encher';
+        mostrar();
+      });
+      linha.appendChild(campo);
+      linha.appendChild(encher);
+      lista.appendChild(linha);
+      mostrar();
+    });
+    atualizarTotal();
+  }
+
+  function alternarAgrupar() {
+    estado.agrupado = !estado.agrupado;
+    guardar();
+    lerPecas();     // a geometria já está no cache: é rápido
   }
 
   function carregarOpcoes(op) {
@@ -311,6 +465,9 @@
     $('ck-rotacao').checked = !!op.rotacao;
     $('ck-ajustar').checked = !!op.ajustar_pagina;
     $('ck-separar-grupos').checked = !!op.separar_grupos;
+    $('ck-separar-paginas').checked = !!op.separar_paginas;
+    $('in-max-chapas').value = op.max_chapas || '';
+    estado.agrupado = !!op.agrupar_iguais;
     $('in-limite-tempo').value = op.limite_tempo || '60';
     definirSegmento('pagina_inteira', op.pagina_inteira);
     definirSegmento('mesma_pagina', op.mesma_pagina);
@@ -332,7 +489,7 @@
 
   function ocupadoCorel(ativo, texto) {
     estado.ocupadoCorel = !!ativo;
-    ['btn-simular', 'btn-encaixar', 'btn-corel'].forEach(function (id) { $(id).disabled = !!ativo; });
+    ['btn-simular', 'btn-encaixar', 'btn-corel', 'btn-ler-pecas', 'btn-agrupar'].forEach(function (id) { $(id).disabled = !!ativo; });
     if (!ativo) { $('btn-cancelar').hidden = true; return; }
     if (texto === TEXTO_CONFERINDO) {
       $('luz-corel').className = 'luz procurando';
@@ -384,10 +541,18 @@
       resumo.appendChild(el('p', 'mono-sm suave', (r.modo === 'contorno'
         ? 'Encaixe pelo contorno real' : 'Encaixe por retângulo') +
         (r.segundos ? ' · calculado em ' + String(r.segundos).replace('.', ',') + ' s' : '')));
+      if (r.quantidades && r.pecas && r.pecas.length) {
+        var porPeca = r.pecas.filter(function (p) { return p.encher || p.pedidas; }).map(function (p) {
+          return p.nome + ': ' + (p.encher ? 'encher → ' + p.colocadas : p.colocadas + ' de ' + p.pedidas);
+        });
+        if (porPeca.length) resumo.appendChild(el('p', 'mono-sm suave', porPeca.join(' · ')));
+      }
       var lista = el('div', 'chapas-lista');
       r.chapas.forEach(function (ch, i) {
         var linha = el('div', 'chapa-linha');
-        linha.appendChild(el('span', 'suave', 'Chapa ' + ch.numero));
+        var nomeChapa = el('span', 'suave', ch.nome || ('Chapa ' + ch.numero));
+        nomeChapa.title = nomeChapa.textContent;
+        linha.appendChild(nomeChapa);
         var trilho = el('div', 'mini-trilho');
         var barra = el('div', 'mini-barra');
         barra.style.width = Math.max(0, Math.min(100, ch.aproveitamento)) + '%';
@@ -399,7 +564,13 @@
         lista.appendChild(linha);
       });
       resumo.appendChild(lista);
-      if (r.nao_couberam) {
+      if (r.quantidades && r.faltaram) {
+        var faltas = r.pecas.filter(function (p) { return p.faltaram; }).map(function (p) {
+          return p.nome + ': faltaram ' + p.faltaram + ' de ' + p.pedidas;
+        });
+        resumo.appendChild(nota('aviso', 'i-aviso', r.faltaram + ' das peças pedidas não couberam (' + faltas.join('; ') +
+          '). As originais que não couberam ficam onde estão; as cópias que não couberam não são criadas.'));
+      } else if (r.nao_couberam) {
         resumo.appendChild(nota('aviso', 'i-aviso', r.nao_couberam + ' peça(s) maiores que a chapa não couberam e ficaram onde estavam.'));
       }
     }
@@ -420,6 +591,11 @@
     if (!p || !p.chapas || !p.chapas.length) return;
     var W = p.largura, H = p.altura;
     var raio = Math.min(W, H) * 0.012;
+    // a cor vem da peça (as cópias têm a cor da original), na ordem em que as peças aparecem
+    var corDe = {}, nCores = 0;
+    p.chapas.forEach(function (ch) {
+      ch.pecas.forEach(function (pc) { if (!(String(pc.id) in corDe)) corDe[String(pc.id)] = nCores++; });
+    });
     p.chapas.forEach(function (ch, k) {
       var fig = el('figure', 'folha');
       fig.style.animationDelay = Math.min(k * 50, 400) + 'ms';
@@ -429,7 +605,7 @@
         s.appendChild(svgEl('rect', { 'class': 'margem', x: p.margem, y: p.margem, width: Math.max(0, W - 2 * p.margem), height: Math.max(0, H - 2 * p.margem) }));
       }
       ch.pecas.forEach(function (pc, i) {
-        var cor = estado.cores[i % estado.cores.length];
+        var cor = estado.cores[corDe[String(pc.id)] % estado.cores.length];
         var r = pc.d
           ? svgEl('path', { 'class': 'peca', d: pc.d, fill: cor })        // contorno real (com furos)
           : svgEl('rect', {
@@ -439,12 +615,13 @@
         r.style.animationDelay = Math.min(i * 12, 700) + 'ms';
         var titulo = svgEl('title');
         var giro = pc.angulo ? ' (girada ' + fmt(pc.angulo) + '°)' : (pc.girada ? ' (girada 90°)' : '');
-        titulo.textContent = 'Peça ' + (Number(pc.id) + 1) + ': ' + fmt(pc.w) + ' × ' + fmt(pc.h) + ' mm' + giro;
+        titulo.textContent = (pc.nome || ('Peça ' + (Number(pc.id) + 1))) + (pc.copia ? ' (cópia ' + pc.copia + ')' : '') +
+          ': ' + fmt(pc.w) + ' × ' + fmt(pc.h) + ' mm' + giro;
         r.appendChild(titulo);
         s.appendChild(r);
       });
       var leg = el('figcaption');
-      leg.appendChild(el('span', '', 'Chapa ' + ch.numero + ' · ' + ch.pecas.length + ' peça(s)'));
+      leg.appendChild(el('span', '', (ch.nome || ('Chapa ' + ch.numero)) + ' · ' + ch.pecas.length + ' peça(s)'));
       leg.appendChild(el('span', 'destaque', pct(ch.aproveitamento)));
       fig.appendChild(s);
       fig.appendChild(leg);
@@ -466,6 +643,7 @@
           if (estado.selecionado !== 'digitado' && !itemTamanho(estado.selecionado)) estado.selecionado = d.selecionado;
           desenharTamanhos();
         } else if (d.tipo === 'progresso') progresso(d.fracao, d.texto, d.cancelavel);
+        else if (d.tipo === 'pecas') mostrarPecas(d);
         else if (d.tipo === 'resultado') mostrarResultado(d);
         else if (d.tipo === 'erro') modal(d.titulo, d.mensagem, 'erro');
         else if (d.tipo === 'aviso') modal(d.titulo, d.mensagem, 'aviso');
@@ -504,6 +682,8 @@
 
   document.addEventListener('DOMContentLoaded', function () {
     ligar('btn-corel', function () { chamar('atualizar_corel'); });
+    ligar('btn-ler-pecas', lerPecas);
+    ligar('btn-agrupar', alternarAgrupar);
     ligar('btn-salvar-tamanho', salvarTamanho);
     ligar('btn-simular', function () { rodar('simular'); });
     ligar('btn-encaixar', function () { rodar('encaixar'); });
@@ -515,8 +695,8 @@
     ligar('btn-aviso-ok', function () { fecharModal(true); });
     ligar('btn-aviso-nao', function () { fecharModal(false); });
     ['in-largura', 'in-altura'].forEach(function (id) { $(id).addEventListener('input', digitouTamanho); });
-    ['in-espaco', 'in-margem', 'in-limite-tempo'].forEach(function (id) { $(id).addEventListener('input', guardar); });
-    ['ck-rotacao', 'ck-ajustar', 'ck-separar-grupos'].forEach(function (id) { $(id).addEventListener('change', guardar); });
+    ['in-espaco', 'in-margem', 'in-limite-tempo', 'in-max-chapas'].forEach(function (id) { $(id).addEventListener('input', guardar); });
+    ['ck-rotacao', 'ck-ajustar', 'ck-separar-grupos', 'ck-separar-paginas'].forEach(function (id) { $(id).addEventListener('change', guardar); });
     $('in-nome').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); salvarTamanho(); } });
     Array.prototype.forEach.call(document.querySelectorAll('.segmento'), function (b) {
       b.addEventListener('click', function () {

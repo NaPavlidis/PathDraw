@@ -18,7 +18,7 @@ from typing import Any, Callable, Dict, List, Optional
 
 import corel
 from nesting import ErroEncaixe, Resultado, encaixar, verificar
-from nesting import contorno
+from nesting import contorno, quantidades
 
 Progresso = Callable[[float, str], None]
 
@@ -47,27 +47,33 @@ def previa(res: Resultado, mesma_pagina: bool = False) -> Dict[str, Any]:
     baixo (as do núcleo): a tela só precisa escalar.
     """
     chapas: List[Dict[str, Any]] = []
+    nomes = getattr(res, "nomes_pecas", None) or {}
     for i in range(res.n_chapas):
         lw, lh = res.envolvente(i)
         chapas.append({
             "numero": i + 1,
+            "nome": res.nome_chapa(i),
             "aproveitamento": round(res.aproveitamento(i) * 100, 1),
             "ocupa": [_r(lw), _r(lh)],
-            "pecas": [_peca_previa(c) for c in res.da_chapa(i)],
+            "pecas": [_peca_previa(c, nomes) for c in res.da_chapa(i)],
         })
     return {
         "largura": _r(res.chapa_largura), "altura": _r(res.chapa_altura),
         "margem": _r(res.margem), "espaco": _r(res.espaco),
-        "mesma_pagina": bool(mesma_pagina), "modo": res.modo, "chapas": chapas,
+        "mesma_pagina": bool(mesma_pagina) and not res.separado, "separado": bool(res.separado),
+        "modo": res.modo, "chapas": chapas,
     }
 
 
-def _peca_previa(c: Any) -> Dict[str, Any]:
+def _peca_previa(c: Any, nomes: Optional[Dict[Any, str]] = None) -> Dict[str, Any]:
     """Uma peça da prévia: a caixa (x, y, w, h) e, no encaixe pelo contorno, os
     anéis do contorno real ('contorno': [externo, furo, ...] por parte, em mm na
     chapa) e o caminho SVG pronto ('d', com a regra par-ímpar para os furos)."""
     p = {"id": c.peca_id, "x": _r(c.x), "y": _r(c.y), "w": _r(c.largura), "h": _r(c.altura),
-         "girada": bool(c.girada), "angulo": round(float(getattr(c, "angulo", 0.0) or 0.0), 2)}
+         "girada": bool(c.girada), "angulo": round(float(getattr(c, "angulo", 0.0) or 0.0), 2),
+         "copia": int(getattr(c, "copia", 0) or 0)}
+    if nomes and nomes.get(c.peca_id):
+        p["nome"] = nomes[c.peca_id]
     aneis = getattr(c, "contorno", None)
     if aneis:
         p["contorno"] = [[[round(x, CASAS_PREVIA), round(y, CASAS_PREVIA)] for x, y in anel] for anel in aneis]
@@ -87,6 +93,13 @@ def caminho_svg(aneis: List[List[List[float]]]) -> str:
 
 
 def resumo(res: Resultado) -> Dict[str, Any]:
+    postas = res.colocadas_por_peca()
+    faltas = res.faltaram()
+    pecas = []
+    for pid in list(res.pedidas) + [p for p in res.encher if p not in res.pedidas]:
+        pecas.append({"id": pid, "nome": res.nome_peca(pid), "pedidas": res.pedidas.get(pid),
+                      "encher": pid in res.encher, "colocadas": postas.get(pid, 0),
+                      "faltaram": faltas.get(pid, 0)})
     return {
         "modo": res.modo,
         # base do aproveitamento: no retângulo, a área das CAIXAS (parece maior do que é);
@@ -95,13 +108,18 @@ def resumo(res: Resultado) -> Dict[str, Any]:
         "segundos": round(float(res.segundos or 0.0), 1),
         "n_chapas": res.n_chapas,
         "n_pecas": len(res.colocacoes),
+        "n_copias": sum(1 for c in res.colocacoes if getattr(c, "copia", 0)),
         "aproveitamento": round(res.aproveitamento() * 100, 1),
         "chapas": [
-            {"numero": i + 1, "pecas": len(res.da_chapa(i)),
+            {"numero": i + 1, "nome": res.nome_chapa(i), "pecas": len(res.da_chapa(i)),
              "aproveitamento": round(res.aproveitamento(i) * 100, 1)}
             for i in range(res.n_chapas)
         ],
         "nao_couberam": len(res.nao_couberam),
+        "quantidades": res.tem_quantidades(),
+        "pecas": pecas,
+        "faltaram": sum(faltas.values()) if res.tem_quantidades() else 0,
+        "separado": bool(res.separado),
         "texto": res.relatorio(),
     }
 
@@ -147,58 +165,238 @@ def modo_efetivo(op: Dict[str, Any]) -> str:
     return "retangulo" if modo == "retangulo" else "contorno"
 
 
+class Lote:
+    """As peças de um encaixe: as formas lidas, os grupos de peças iguais e, por peça distinta
+    (o id é o índice da primeira forma do grupo), a chave, o nome, a quantidade e as formas que
+    já existem dela (exemplares)."""
+
+    def __init__(self) -> None:
+        self.formas: List[Any] = []
+        self.lidas: Optional[List[Any]] = None
+        self.grupos: List[List[int]] = []          # todos os grupos de formas iguais (detectados)
+        self.agrupado = False                      # True = cada grupo é uma peça com quantidade
+        self.ids: List[int] = []                   # as peças distintas usadas no encaixe
+        self.chaves: Dict[int, str] = {}
+        self.nomes: Dict[int, str] = {}
+        self.quantidades: Dict[int, Any] = {}
+        self.exemplares: Dict[int, List[int]] = {}
+
+    @property
+    def grupos_iguais(self) -> List[List[int]]:
+        return [g for g in self.grupos if len(g) > 1]
+
+
+def chave_peca(lida: Any, indice: int) -> str:
+    """A chave de uma peça na lista da tela: o StaticID do Corel ou, sem ele, a posição."""
+    chave = getattr(lida, "chave", None) if lida is not None else None
+    return chave or "i%d" % indice
+
+
+def montar_lote(ponte: "corel.PonteCorel", formas: List[Any], op: Dict[str, Any],
+                cache: Optional["corel.CacheGeometria"] = None,
+                progresso: Optional[Callable[[int, int], None]] = None,
+                cancelar: Optional[Callable[[], bool]] = None, ler_contornos: Optional[bool] = None) -> Lote:
+    """Lê as peças (o contorno só uma vez por forma, com o cache), acha as iguais e monta as
+    peças distintas com as quantidades de op['quantidades'] ({chave: n ou 'encher'})."""
+    lote = Lote()
+    lote.formas = list(formas)
+    if ler_contornos is None:
+        ler_contornos = modo_efetivo(op) == "contorno" or bool(op.get("agrupar_iguais"))
+    if ler_contornos:
+        cfg = contorno.precisao(op.get("precisao"))
+        lote.lidas = ponte.ler_pecas(formas, tolerancia=cfg.tolerancia, cache=cache, progresso=progresso,
+                                     cancelar=cancelar)
+        assinaturas = [quantidades.Assinatura(l.indice, l.poligonos, l.linhas) for l in lote.lidas]
+        lote.grupos = quantidades.agrupar_iguais(assinaturas)
+    else:
+        lote.grupos = [[i] for i in range(len(formas))]
+    lote.agrupado = bool(op.get("agrupar_iguais")) and any(len(g) > 1 for g in lote.grupos)
+    grupos = lote.grupos if lote.agrupado else [[i] for i in range(len(formas))]
+    pedidas = op.get("quantidades") or {}
+    por_indice = op.get("quantidades_por_indice") or {}   # linha de comando: {índice | '*': q}
+    for g in grupos:
+        rep = g[0]
+        lida = lote.lidas[rep] if lote.lidas else None
+        # a mesma chave da lista da tela (o StaticID), também no encaixe por retângulo (sem ler a curva)
+        chave = chave_peca(lida, rep) if lida is not None else (corel.chave_forma(formas[rep]) or "i%d" % rep)
+        lote.ids.append(rep)
+        lote.chaves[rep] = chave
+        nome = (getattr(lida, "nome", "") if lida is not None else "") or corel.nome_forma(formas[rep])
+        lote.nomes[rep] = nome or "Peça %d" % (rep + 1)
+        lote.exemplares[rep] = list(g)
+        padrao = len(g)                 # agrupadas: as que já existem (nada muda sem mexer)
+        valor = pedidas.get(chave, por_indice.get(rep, por_indice.get("*", padrao)))
+        lote.quantidades[rep] = quantidades.ler_quantidade(valor)
+    return lote
+
+
 def calcular(ponte: "corel.PonteCorel", formas: List[Any], op: Dict[str, Any], largura: float, altura: float,
              avisar: Progresso, inicio: float, fatia: float,
-             cancelar: Optional[Callable[[], bool]] = None) -> Any:
-    """Lê as peças (retângulo ou contorno) e calcula o encaixe. Devolve
-    (resultado, problemas, avisos). A barra vai de `inicio` a `inicio + fatia`."""
+             cancelar: Optional[Callable[[], bool]] = None,
+             cache: Optional["corel.CacheGeometria"] = None, lote: Optional[Lote] = None) -> Any:
+    """Lê as peças (retângulo ou contorno) e calcula o encaixe, com as quantidades, as peças
+    iguais agrupadas e, se pedido, cada peça nas suas próprias chapas. Devolve
+    (resultado, problemas, avisos, lote). A barra vai de `inicio` a `inicio + fatia`."""
     avisos: List[str] = []
     modo = modo_efetivo(op)
     if op.get("modo", "contorno") == "contorno" and modo != "contorno":
         avisos.append(contorno.AVISO_SEM_SHAPELY)
-    if modo == "retangulo":
-        pecas = ponte.pecas(formas, pode_girar=op["rotacao"])
-        avisar(inicio, "Calculando o encaixe de %d peça(s)..." % len(pecas))
-
-        def no_calculo(feitas: int, total: int) -> None:
-            if cancelar is not None and cancelar():
-                raise contorno.Cancelado()
-            avisar(inicio + fatia * feitas / max(1, total),
-                   "Calculando o encaixe de %d peça(s)... (%d/%d)" % (len(pecas), feitas, total))
-
-        res = encaixar(pecas, largura, altura, espaco=op["espaco"], margem=op["margem"],
-                       rotacao=op["rotacao"], progresso=no_calculo)
-        return res, verificar(res), avisos
-
-    cfg = contorno.precisao(op.get("precisao"))
-    leitura = fatia * 0.3   # da fatia, a leitura dos contornos fica com 30%
+    precisa_ler = modo == "contorno" or bool(op.get("agrupar_iguais"))
+    leitura = fatia * 0.3 if precisa_ler else 0.0   # da fatia, a leitura dos contornos fica com 30%
 
     def na_leitura(lidas: int, total: int) -> None:
         avisar(inicio + leitura * lidas / max(1, total), "Lendo os contornos... (%d/%d)" % (lidas, total))
 
-    avisar(inicio, "Lendo os contornos...")
-    pecas_c = ponte.pecas_contorno(formas, pode_girar=op["rotacao"], tolerancia=cfg.tolerancia,
-                                   progresso=na_leitura, cancelar=cancelar)
-    n = len(pecas_c)
-    texto = "Encaixando pelo contorno %d peça(s) (precisão %s)..." % (n, cfg.nome)
+    if lote is None:
+        if precisa_ler:
+            avisar(inicio, "Lendo os contornos...")
+        lote = montar_lote(ponte, formas, op, cache=cache, progresso=na_leitura, cancelar=cancelar)
+    max_chapas = int(op.get("max_chapas") or 0) or None
+    separar = bool(op.get("separar_paginas"))
+    n_total = sum(1 for i in lote.ids if lote.quantidades[i] != 0)
+    n_inst = sum(int(q) for q in lote.quantidades.values() if q != quantidades.ENCHER)
+    descricao = "%d peça(s)" % n_inst if n_inst == n_total else "%d peça(s) (%d distintas)" % (n_inst, n_total)
+    if any(q == quantidades.ENCHER for q in lote.quantidades.values()):
+        descricao += " + encher a chapa"
+
+    if modo == "retangulo":
+        todas = {p.id: p for p in ponte.pecas(formas, pode_girar=op["rotacao"])}
+        pecas = [todas[i] for i in lote.ids]
+        texto = "Calculando o encaixe de %s..." % descricao
+        funcao = encaixar
+        extra: Dict[str, Any] = {}
+    else:
+        cfg = contorno.precisao(op.get("precisao"))
+        todas = {p.id: p for p in ponte.pecas_de_lidas(formas, lote.lidas, pode_girar=op["rotacao"])}
+        pecas = [todas[i] for i in lote.ids]
+        texto = "Encaixando pelo contorno %s (precisão %s)..." % (descricao, cfg.nome)
+        funcao = contorno.encaixar_contorno
+        extra = {"precisao_nome": op.get("precisao") or contorno.PRECISAO_PADRAO,
+                 "limite_tempo": float(op.get("limite_tempo") or contorno.LIMITE_TEMPO_PADRAO)}
     avisar(inicio + leitura, texto)
 
-    def no_calculo_c(feitas: int, total: int) -> None:
+    def no_calculo(feitas: int, total: int) -> None:
+        if cancelar is not None and cancelar():
+            raise contorno.Cancelado()
         avisar(inicio + leitura + (fatia - leitura) * feitas / max(1, total), "%s (%d%%)"
                % (texto, int(100 * feitas / max(1, total))))
 
-    res = contorno.encaixar_contorno(
-        pecas_c, largura, altura, espaco=op["espaco"], margem=op["margem"], rotacao=op["rotacao"],
-        precisao_nome=op.get("precisao") or contorno.PRECISAO_PADRAO,
-        limite_tempo=float(op.get("limite_tempo") or contorno.LIMITE_TEMPO_PADRAO),
-        progresso=no_calculo_c, cancelar=cancelar)
-    avisos += res.avisos
-    return res, contorno.verificar_contorno(res, pecas_c), avisos
+    comum = dict(espaco=op["espaco"], margem=op["margem"], rotacao=op["rotacao"], max_chapas=max_chapas,
+                 cancelar=cancelar)
+    if separar:
+        limite = extra.pop("limite_tempo", None)
+        res = quantidades.encaixar_separado(funcao, pecas, largura, altura, quantidades=lote.quantidades,
+                                            nomes=lote.nomes, progresso=no_calculo, limite_tempo=limite,
+                                            **comum, **extra)
+    else:
+        res = funcao(pecas, largura, altura, quantidades=lote.quantidades, progresso=no_calculo,
+                     **comum, **extra)
+    res.nomes_pecas = dict(lote.nomes)
+    avisos += [a for a in res.avisos if a not in avisos]
+    # peças iguais agrupadas com quantidade menor que as que já existem: as que sobram ficam
+    postas = res.colocadas_por_peca()
+    for pid in lote.ids:
+        q = lote.quantidades[pid]
+        usadas = postas.get(pid, 0) if q == quantidades.ENCHER else int(q)
+        sobra = len(lote.exemplares[pid]) - usadas
+        if lote.agrupado and len(lote.exemplares[pid]) > 1 and sobra > 0:
+            avisos.append("%d forma(s) igual(is) a \"%s\" não entraram no encaixe e ficaram onde estavam."
+                          % (sobra, lote.nomes[pid]))
+    problemas = verificar(res) if modo == "retangulo" else contorno.verificar_contorno(res, pecas)
+    return res, problemas, avisos, lote
+
+
+def ler_lista(op: Dict[str, Any], conectar: Optional[Callable[[], Any]] = None,
+              progresso: Optional[Progresso] = None, cancelar: Optional[Callable[[], bool]] = None,
+              cache: Optional["corel.CacheGeometria"] = None) -> Dict[str, Any]:
+    """Lê a seleção (ou a página) e devolve a lista das peças distintas para a tela:
+    {'ok', 'mensagem', 'avisos', 'n_formas', 'agrupado', 'grupos_iguais' (quantos grupos de
+    peças iguais existem), 'iguais_total' (quantas formas estão nesses grupos), 'pecas': [{'chave',
+    'nome', 'largura', 'altura', 'd' (miniatura: caminho SVG em mm, origem no canto da peça),
+    'iguais' (formas iguais nesta linha), 'quantidade' (o padrão)}]}. Só LÊ o Corel."""
+    avisar = progresso or (lambda fracao, texto: None)
+    conectar = conectar or (lambda: corel.conectar(abrir=False))
+    saida: Dict[str, Any] = {"ok": False, "mensagem": "", "avisos": [], "n_formas": 0, "agrupado": False,
+                             "grupos_iguais": 0, "iguais_total": 0, "pecas": []}
+    with corel.com_na_thread():
+        try:
+            avisar(0.0, "Conectando ao CorelDRAW...")
+            ponte = corel.PonteCorel(conectar())
+            with ponte.em_milimetros():
+                avisar(0.05, "Lendo as peças...")
+                formas = ponte.ler_formas(pagina_inteira=op["pagina_inteira"])
+                if op.get("separar_grupos"):
+                    formas = ponte.separar_grupos(formas)
+                saida["n_formas"] = len(formas)
+                if not formas:
+                    saida["avisos"] = list(ponte.avisos)
+                    saida["mensagem"] = MSG_SEM_PECAS_PAGINA if op["pagina_inteira"] else MSG_SEM_PECAS_SELECAO
+                    return saida
+
+                def na_leitura(lidas: int, total: int) -> None:
+                    avisar(0.05 + 0.9 * lidas / max(1, total), "Lendo os contornos... (%d/%d)" % (lidas, total))
+
+                lote = montar_lote(ponte, formas, op, cache=cache, progresso=na_leitura, cancelar=cancelar,
+                                   ler_contornos=True)
+                saida["avisos"] = list(ponte.avisos)
+        except contorno.Cancelado:
+            saida["cancelado"] = True
+            saida["mensagem"] = "Leitura cancelada."
+            return saida
+        except (corel.ErroCorel, quantidades.ErroQuantidade) as erro:
+            saida["mensagem"] = str(erro)
+            return saida
+    iguais = lote.grupos_iguais
+    saida["grupos_iguais"] = len(iguais)
+    saida["iguais_total"] = sum(len(g) for g in iguais)
+    saida["agrupado"] = lote.agrupado
+    for pid in lote.ids:
+        lida = lote.lidas[pid]
+        x0, y0, x1, y1 = lida.caixa()
+        saida["pecas"].append({
+            "chave": lote.chaves[pid], "nome": lote.nomes[pid],
+            "largura": _r(x1 - x0), "altura": _r(y1 - y0),
+            "d": miniatura(lida.poligonos, lida.linhas, x0, y0),
+            "iguais": len(lote.exemplares[pid]),
+            "quantidade": lote.quantidades[pid],
+        })
+    n = len(saida["pecas"])
+    saida["ok"] = True
+    if lote.agrupado:
+        saida["mensagem"] = "%d peça(s) distinta(s) em %d forma(s)." % (n, len(formas))
+    else:
+        saida["mensagem"] = "%d peça(s) lida(s)." % n
+    if iguais and not lote.agrupado:
+        saida["mensagem"] += " Há %d grupo(s) de peças iguais (%d formas)." % (len(iguais), saida["iguais_total"])
+    avisar(1.0, "Peças lidas.")
+    return saida
+
+
+MAX_PONTOS_MINIATURA = 160
+
+
+def miniatura(poligonos: List[Any], linhas: List[Any], x0: float, y0: float) -> str:
+    """Caminho SVG da peça (em mm, origem no canto superior esquerdo da caixa), com no máximo
+    MAX_PONTOS_MINIATURA pontos por anel (a miniatura é pequena)."""
+    partes = []
+    for externo, furos in poligonos:
+        for anel in [externo] + list(furos):
+            if len(anel) < 3:
+                continue
+            passo = max(1, len(anel) // MAX_PONTOS_MINIATURA)
+            pts = ["%.1f %.1f" % (x - x0, y - y0) for x, y in anel[::passo]]
+            partes.append("M" + " L".join(pts) + " Z")
+    for linha in linhas:
+        if len(linha) >= 2:
+            passo = max(1, len(linha) // MAX_PONTOS_MINIATURA)
+            partes.append("M" + " L".join("%.1f %.1f" % (x - x0, y - y0) for x, y in linha[::passo]))
+    return " ".join(partes)
 
 
 def rodar(op: Dict[str, Any], simular: bool, conectar: Optional[Callable[[], Any]] = None,
           progresso: Optional[Progresso] = None,
-          cancelar: Optional[Callable[[], bool]] = None) -> Dict[str, Any]:
+          cancelar: Optional[Callable[[], bool]] = None,
+          cache: Optional["corel.CacheGeometria"] = None) -> Dict[str, Any]:
     """Lê as peças do Corel, calcula o encaixe e (se não for simulação) move.
 
     op: as opções de configuracao.ler_opcoes. Devolve {'ok', 'simulado',
@@ -229,8 +427,9 @@ def rodar(op: Dict[str, Any], simular: bool, conectar: Optional[Callable[[], Any
                     saida["mensagem"] = MSG_SEM_PECAS_PAGINA if op["pagina_inteira"] else MSG_SEM_PECAS_SELECAO
                     return saida
                 largura, altura = corel.tamanho_chapa(ponte, op["chapa"])
-                res, problemas, avisos = calcular(ponte, formas, op, largura, altura, avisar,
-                                                  0.04, leitura - 0.04 + fatia_calculo, cancelar)
+                res, problemas, avisos, lote = calcular(ponte, formas, op, largura, altura, avisar,
+                                                        0.04, leitura - 0.04 + fatia_calculo, cancelar,
+                                                        cache=cache)
                 saida["avisos"] = list(ponte.avisos) + avisos
                 if problemas:  # não deveria acontecer; protege o desenho
                     saida["mensagem"] = ("Erro interno no encaixe; nada foi movido.\n"
@@ -257,7 +456,8 @@ def rodar(op: Dict[str, Any], simular: bool, conectar: Optional[Callable[[], Any
 
                 ponte.aplicar(res, formas,
                               ajustar_pagina=bool(op["chapa"]) and op["ajustar_pagina"],
-                              mesma_pagina=op["mesma_pagina"], progresso=no_mover)
+                              mesma_pagina=op["mesma_pagina"], progresso=no_mover,
+                              exemplares=lote.exemplares, paginas_por_peca=bool(op.get("separar_paginas")))
                 saida["ok"] = True
                 saida["mensagem"] = "Pronto. " + MSG_DESFAZER
                 avisar(1.0, "Pronto.")
@@ -267,6 +467,6 @@ def rodar(op: Dict[str, Any], simular: bool, conectar: Optional[Callable[[], Any
             saida["resumo"] = saida["previa"] = None
             saida["mensagem"] = MSG_CANCELADO
             return saida
-        except (corel.ErroCorel, ErroEncaixe) as erro:
+        except (corel.ErroCorel, ErroEncaixe, quantidades.ErroQuantidade) as erro:
             saida["mensagem"] = str(erro)
             return saida

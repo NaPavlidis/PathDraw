@@ -57,11 +57,48 @@ PADROES: Dict[str, Any] = {
     "precisao": "equilibrado",  # do encaixe pelo contorno: rapido / equilibrado / maximo
     "limite_tempo": 60.0,       # segundos para o encaixe pelo contorno procurar algo melhor
     "separar_grupos": False,    # False = um grupo é uma peça só
+    "separar_paginas": False,   # True = cada peça distinta (com as cópias) nas suas próprias páginas
+    "agrupar_iguais": False,    # True = peças iguais da seleção viram uma peça com quantidade
+    "max_chapas": 0,            # 0 = sem limite de chapas
 }
 MODOS = ("contorno", "retangulo")
 PRECISOES = ("rapido", "equilibrado", "maximo")
 LIMITE_TEMPO_MIN, LIMITE_TEMPO_MAX = 1.0, 3600.0
-CHAVES_SIM_NAO = ("rotacao", "pagina_inteira", "mesma_pagina", "ajustar_pagina", "separar_grupos")
+MAX_CHAPAS = 999
+CHAVES_SIM_NAO = ("rotacao", "pagina_inteira", "mesma_pagina", "ajustar_pagina", "separar_grupos",
+                  "separar_paginas", "agrupar_iguais")
+
+
+def ler_max_chapas(valor: Any) -> int:
+    """Máximo de chapas (0 ou vazio = sem limite)."""
+    if valor is None or (isinstance(valor, str) and not valor.strip()):
+        return 0
+    if isinstance(valor, bool):
+        raise ErroValor("Máximo de chapas: valor inválido.")
+    try:
+        v = float(str(valor).strip().replace(",", "."))
+    except ValueError:
+        raise ErroValor("Máximo de chapas: digite um número inteiro (vazio = sem limite).")
+    if v != v or v < 0 or v != int(v) or v > MAX_CHAPAS:
+        raise ErroValor("Máximo de chapas: um número inteiro de 0 a %d (0 ou vazio = sem limite)." % MAX_CHAPAS)
+    return int(v)
+
+
+def ler_quantidades(valor: Any) -> Dict[str, Any]:
+    """As quantidades da lista de peças: {chave: número ou 'encher'}. ErroValor se alguma for
+    inválida (a mensagem diz qual)."""
+    from nesting.quantidades import ErroQuantidade, ler_quantidade
+    if not valor:
+        return {}
+    if not isinstance(valor, dict):
+        raise ErroValor("Quantidades: formato inválido.")
+    saida: Dict[str, Any] = {}
+    for chave, q in valor.items():
+        try:
+            saida[str(chave)] = ler_quantidade(q)
+        except ErroQuantidade as erro:
+            raise ErroValor(str(erro))
+    return saida
 
 
 def ler_escolha(valor: Any, opcoes: Tuple[str, ...], nome: str) -> str:
@@ -213,6 +250,10 @@ def normalizar(dados: Any) -> Dict[str, Any]:
         cfg["limite_tempo"] = ler_limite_tempo(dados.get("limite_tempo"))
     except ErroValor:
         pass
+    try:
+        cfg["max_chapas"] = ler_max_chapas(dados.get("max_chapas"))
+    except ErroValor:
+        pass
     for chave, maximo in (("espaco", MAXIMO_ESPACO), ("margem", MAXIMO_ESPACO),
                           ("largura", MAXIMO_MM), ("altura", MAXIMO_MM)):
         try:
@@ -359,6 +400,8 @@ def ler_opcoes(dados: Any, cfg: Optional[Dict[str, Any]] = None,
     op["modo"] = ler_escolha(dados.get("modo", PADROES["modo"]), MODOS, "Encaixe")
     op["precisao"] = ler_escolha(dados.get("precisao", PADROES["precisao"]), PRECISOES, "Precisão")
     op["limite_tempo"] = ler_limite_tempo(dados.get("limite_tempo", PADROES["limite_tempo"]))
+    op["max_chapas"] = ler_max_chapas(dados.get("max_chapas", PADROES["max_chapas"]))
+    op["quantidades"] = ler_quantidades(dados.get("quantidades"))
     id_tamanho = str(dados.get("tamanho") or ID_DIGITADO)
     if id_tamanho == ID_PAGINA:
         op["chapa"] = None
@@ -398,7 +441,7 @@ def guardar_campos(cfg: Dict[str, Any], dados: Any) -> List[str]:
             mudados.append(chave)
     for chave, ler in (("modo", lambda v: ler_escolha(v, MODOS, "modo")),
                        ("precisao", lambda v: ler_escolha(v, PRECISOES, "precisao")),
-                       ("limite_tempo", ler_limite_tempo)):
+                       ("limite_tempo", ler_limite_tempo), ("max_chapas", ler_max_chapas)):
         if chave in dados:
             try:
                 valor = ler(dados[chave])
@@ -441,6 +484,9 @@ def opcoes_da_tela(cfg: Dict[str, Any]) -> Dict[str, Any]:
         "precisao": cfg.get("precisao", PADROES["precisao"]),
         "limite_tempo": formatar_mm(cfg.get("limite_tempo", PADROES["limite_tempo"])),
         "separar_grupos": bool(cfg.get("separar_grupos", False)),
+        "separar_paginas": bool(cfg.get("separar_paginas", False)),
+        "agrupar_iguais": bool(cfg.get("agrupar_iguais", False)),
+        "max_chapas": str(int(cfg.get("max_chapas") or 0) or ""),
     }
 
 
@@ -448,7 +494,7 @@ def lembrar(cfg: Dict[str, Any], op: Dict[str, Any]) -> Dict[str, Any]:
     """Copia as opções de um encaixe para a configuração (para a próxima vez)."""
     for chave in ("espaco", "margem", "rotacao", "pagina_inteira", "mesma_pagina",
                   "ajustar_pagina", "largura", "altura", "modo", "precisao", "limite_tempo",
-                  "separar_grupos"):
+                  "separar_grupos", "separar_paginas", "agrupar_iguais", "max_chapas"):
         if chave in op:
             cfg[chave] = op[chave]
     tamanho = op.get("tamanho")

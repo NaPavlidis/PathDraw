@@ -8,7 +8,7 @@ A ponte com o CorelDRAW (corel.py) converte para as coordenadas do Corel.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Hashable, List, Optional, Tuple
+from typing import Dict, Hashable, List, Optional, Tuple
 
 
 @dataclass(frozen=True)
@@ -47,6 +47,8 @@ class Colocacao:
     ref_y: Optional[float] = None
     area_peca: Optional[float] = None  # área real (contorno menos furos); None = o retângulo
     contorno: Optional[Tuple[Tuple[Tuple[float, float], ...], ...]] = None  # anéis já no lugar
+    # --- quantidades ---
+    copia: int = 0   # 0 = a peça original; 1, 2... = as cópias (criadas no Corel ao aplicar)
 
     @property
     def area(self) -> float:
@@ -68,10 +70,44 @@ class Resultado:
     modo: str = "retangulo"      # "retangulo" (v1) ou "contorno" (v2)
     avisos: List[str] = field(default_factory=list)
     segundos: float = 0.0        # tempo do cálculo
+    # --- quantidades ---
+    pedidas: Dict[Hashable, int] = field(default_factory=dict)   # quantas de cada peça foram pedidas
+    encher: List[Hashable] = field(default_factory=list)         # peças em "encher a chapa"
+    nomes_chapas: List[str] = field(default_factory=list)        # nome de cada chapa ([] = Chapa 1, 2...)
+    separado: bool = False       # True = cada peça distinta nas suas próprias chapas
+    nomes_pecas: Dict[Hashable, str] = field(default_factory=dict)  # para o relatório
 
     @property
     def area_chapa(self) -> float:
         return self.chapa_largura * self.chapa_altura
+
+    def colocadas_por_peca(self) -> Dict[Hashable, int]:
+        """Quantas vezes cada peça foi posta (a original e as cópias)."""
+        contagem: Dict[Hashable, int] = {}
+        for c in self.colocacoes:
+            contagem[c.peca_id] = contagem.get(c.peca_id, 0) + 1
+        return contagem
+
+    def faltaram(self) -> Dict[Hashable, int]:
+        """Peça -> quantas das pedidas não couberam (só as que faltaram)."""
+        postas = self.colocadas_por_peca()
+        saida = {}
+        for pid, pedida in self.pedidas.items():
+            falta = int(pedida) - postas.get(pid, 0)
+            if falta > 0:
+                saida[pid] = falta
+        return saida
+
+    def nome_chapa(self, indice: int) -> str:
+        if 0 <= indice < len(self.nomes_chapas) and self.nomes_chapas[indice]:
+            return self.nomes_chapas[indice]
+        return "Chapa %d" % (indice + 1)
+
+    def nome_peca(self, pid: Hashable) -> str:
+        nome = self.nomes_pecas.get(pid)
+        if nome:
+            return nome
+        return "Peça %d" % (pid + 1) if isinstance(pid, int) else "Peça %s" % (pid,)
 
     def da_chapa(self, indice: int) -> List[Colocacao]:
         return [c for c in self.colocacoes if c.chapa == indice]
@@ -106,22 +142,44 @@ class Resultado:
                            if self.modo == "contorno"
                            else "pelo retângulo envolvente das peças (aproveitamento = área das caixas)"),
         ]
+        if self.separado:
+            linhas.append("Cada peça nas suas próprias chapas (páginas separadas).")
         for i in range(self.n_chapas):
             lw, lh = self.envolvente(i)
             linhas.append(
-                "  Chapa %d: %d peça(s), aproveitamento %.1f%% (ocupa %s x %s mm)"
-                % (i + 1, len(self.da_chapa(i)), self.aproveitamento(i) * 100, _n(lw), _n(lh))
+                "  %s: %d peça(s), aproveitamento %.1f%% (ocupa %s x %s mm)"
+                % (self.nome_chapa(i), len(self.da_chapa(i)), self.aproveitamento(i) * 100, _n(lw), _n(lh))
             )
         linhas.append(
             "Total: %d peça(s) em %d chapa(s), aproveitamento médio %.1f%%"
             % (len(self.colocacoes), self.n_chapas, self.aproveitamento() * 100)
         )
-        if self.nao_couberam:
+        if self.tem_quantidades():
+            postas = self.colocadas_por_peca()
+            for pid in list(self.pedidas) + [p for p in self.encher if p not in self.pedidas]:
+                if pid in self.encher:
+                    linhas.append("  %s: encher a chapa -> %d colocada(s)" % (self.nome_peca(pid), postas.get(pid, 0)))
+                elif self.pedidas[pid]:
+                    linhas.append("  %s: %d de %d colocada(s)"
+                                  % (self.nome_peca(pid), postas.get(pid, 0), self.pedidas[pid]))
+        faltas = self.faltaram() if self.tem_quantidades() else {}
+        if faltas:
+            linhas.append(
+                "ATENÇÃO: %d das peças pedidas não couberam (%s). As originais que não couberam ficaram "
+                "onde estavam; as cópias que não couberam não foram criadas."
+                % (sum(faltas.values()), ", ".join("%s: faltaram %d" % (self.nome_peca(p), n)
+                                                    for p, n in faltas.items()))
+            )
+        elif self.nao_couberam:
             linhas.append(
                 "ATENÇÃO: %d peça(s) maiores que a chapa ficaram onde estavam."
                 % len(self.nao_couberam)
             )
         return "\n".join(linhas)
+
+    def tem_quantidades(self) -> bool:
+        """Alguma peça com quantidade diferente de 1 ou em 'encher a chapa'."""
+        return bool(self.encher) or any(q != 1 for q in self.pedidas.values())
 
 
 def _n(v: float) -> str:

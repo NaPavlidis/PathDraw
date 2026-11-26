@@ -40,7 +40,7 @@ except ImportError:     # permite importar a lógica sem Tkinter (testes)
     messagebox = None
 
 PASTA = reg.PASTA_PROJETO
-VERSAO_APP = "2.0"
+VERSAO_APP = "2.1"
 FLAG_SINAL = "--sinal"
 VAR_AVISOS = "TRACE_DRAW_AVISOS"
 ARGV = []                       # argumentos com que o programa foi aberto
@@ -145,7 +145,15 @@ class Controlador:
     def __init__(self, emitir, funcoes=None, pasta=PASTA):
         self._emitir_fn = emitir
         self.pasta = pasta
-        self._f = dict(estado_corel=corel.estado, rodar=servico.rodar, versao_atual=reg.versao_atual,
+        # a geometria de cada forma é lida do Corel uma vez por sessão (ler a lista, simular,
+        # encaixar e as cópias usam o mesmo cache)
+        self.cache = corel.CacheGeometria()
+        self._f = dict(estado_corel=corel.estado,
+                       rodar=lambda op, simular, progresso=None, cancelar=None: servico.rodar(
+                           op, simular, progresso=progresso, cancelar=cancelar, cache=self.cache),
+                       ler_lista=lambda op, progresso=None, cancelar=None: servico.ler_lista(
+                           op, progresso=progresso, cancelar=cancelar, cache=self.cache),
+                       versao_atual=reg.versao_atual,
                        abrir_pasta=abrir_pasta, copiar=copiar_texto, gravar_log=reg.gravar_log,
                        gravar_excecao=reg.gravar_excecao)
         self._f.update(funcoes or {})
@@ -346,6 +354,28 @@ class Controlador:
         texto = "Simulando..." if simular else "Encaixando..."
         return self._em_segundo_plano("corel", tarefa, texto)
 
+    def ler_pecas(self, dados=None):
+        """Botão "Ler peças": lê a seleção (ou a página), mostra as peças distintas com a
+        miniatura, o tamanho e o campo de quantidade (evento 'pecas'). A geometria fica no cache:
+        Simular e Encaixar não leem os nós de novo."""
+        dados = dict(dados or {})
+        dados.pop("quantidades", None)        # as quantidades não importam para ler
+        try:
+            op = configuracao.ler_opcoes(dados, self.cfg, self._pagina())
+        except configuracao.ErroValor as e:
+            return {"ok": False, "mensagem": str(e)}
+        configuracao.lembrar(self.cfg, op)
+        self._gravar()
+
+        def tarefa():
+            self._ultimo_progresso = (-1.0, "")
+            self._cancelar.clear()
+            saida = self._f["ler_lista"](op, progresso=self._progresso, cancelar=self._cancelar.is_set)
+            saida["tipo"] = "pecas"
+            self.emitir(saida)
+
+        return self._em_segundo_plano("corel", tarefa, "Lendo as peças...")
+
     def simular(self, dados=None):
         return self._rodar(dados, True)
 
@@ -420,6 +450,53 @@ def _eh_furo(anel):
         x2, y2 = anel[(i + 1) % n]
         s += x1 * y2 - x2 * y1
     return s < 0
+
+
+def aneis_do_caminho(d):
+    """Os anéis de um caminho SVG simples ('M x y L x y ... Z', o da miniatura de servico)."""
+    aneis = []
+    for parte in str(d or "").split("M")[1:]:
+        numeros = parte.replace("Z", " ").replace("L", " ").split()
+        try:
+            valores = [float(v) for v in numeros]
+        except ValueError:
+            continue
+        anel = list(zip(valores[0::2], valores[1::2]))
+        if len(anel) >= 2:
+            aneis.append(anel)
+    return aneis
+
+
+def linhas_resultado(d):
+    """As linhas de texto do resultado (a Tk mostra; a web monta o mesmo a partir do resumo)."""
+    linhas = []
+    r = d.get("resumo")
+    if r:
+        linhas.append(f"{r['n_pecas']} peça(s) em {r['n_chapas']} chapa(s) · aproveitamento médio {r['aproveitamento']}%")
+        linhas.append("Encaixe pelo contorno real (aproveitamento pela área real das peças)"
+                      if r.get("modo") == "contorno"
+                      else "Encaixe por retângulo (aproveitamento pela área das caixas)")
+        if r.get("separado"):
+            linhas.append("Cada peça nas suas próprias páginas.")
+        if r.get("quantidades"):
+            for p in r.get("pecas", []):
+                if p.get("encher"):
+                    linhas.append(f"  {p['nome']}: encher a chapa → {p['colocadas']} colocada(s)")
+                elif p.get("pedidas"):
+                    linhas.append(f"  {p['nome']}: {p['colocadas']} de {p['pedidas']}")
+        for ch in r["chapas"]:
+            nome = ch.get("nome") or f"Chapa {ch['numero']}"
+            linhas.append(f"  {nome}: {ch['pecas']} peça(s), {ch['aproveitamento']}%")
+        if r.get("quantidades") and r.get("faltaram"):
+            faltas = "; ".join(f"{p['nome']}: faltaram {p['faltaram']} de {p['pedidas']}"
+                               for p in r.get("pecas", []) if p.get("faltaram"))
+            linhas.append(f"⚠ {r['faltaram']} das peças pedidas não couberam ({faltas}). As originais que não "
+                          f"couberam ficam onde estão; as cópias que não couberam não são criadas.")
+        elif r["nao_couberam"]:
+            linhas.append(f"⚠ {r['nao_couberam']} peça(s) maiores que a chapa ficaram onde estavam.")
+    for a in d.get("avisos", []):
+        linhas.append("⚠ " + a)
+    return linhas
 
 
 def texto_corel(e):
@@ -606,6 +683,15 @@ class JanelaTk(tk.Tk if tk else object):
         self._marcar(c, "Pode girar as peças", self.var_rotacao).pack(anchor="w")
         self.var_separar = tk.BooleanVar()
         self._marcar(c, "Separar as partes dos grupos", self.var_separar).pack(anchor="w")
+        self.var_separar_paginas = tk.BooleanVar()
+        self._marcar(c, "Separar cada peça em páginas próprias", self.var_separar_paginas).pack(anchor="w")
+        lin = tk.Frame(c, bg=COR_CARTAO)
+        lin.pack(fill="x")
+        self.var_max_chapas = tk.StringVar()
+        self._rotulo(lin, "Máximo de chapas").pack(side="left")
+        self._entrada(lin, self.var_max_chapas, 5).pack(side="left", padx=(4, 4))
+        self._rotulo(lin, "(vazio = sem limite)").pack(side="left")
+        self.var_max_chapas.trace_add("write", lambda *_: self._guardar())
         self.var_pagina_inteira = tk.BooleanVar()
         lin = tk.Frame(c, bg=COR_CARTAO)
         lin.pack(fill="x")
@@ -625,6 +711,32 @@ class JanelaTk(tk.Tk if tk else object):
         self.btn_simular.pack(side="left", ipady=4)
         self.btn_encaixar = self._botao(acoes, "ENCAIXAR", lambda: self._rodar(False), destaque=True, fonte="grande")
         self.btn_encaixar.pack(side="left", fill="x", expand=True, padx=(8, 0), ipady=4)
+
+        # Peças e quantidades
+        c = tk.Frame(direita, bg=COR_CARTAO, padx=14, pady=10)
+        c.pack(fill="x", pady=(0, 8))
+        lin = tk.Frame(c, bg=COR_CARTAO)
+        lin.pack(fill="x")
+        self._rotulo(lin, "Peças e quantidades", COR_DESTAQUE, "cartao").pack(side="left")
+        self.btn_ler = self._botao(lin, "Ler peças", self._ler_pecas)
+        self.btn_ler.pack(side="right")
+        self.btn_agrupar = self._botao(lin, "Agrupar as iguais", self._agrupar)
+        self._agrupar_visivel = False
+        self.lbl_pecas = self._rotulo(c, "Clique em \"Ler peças\" para escolher quantas de cada peça (a original "
+                                         "conta como uma). Sem ler, cada peça entra uma vez.", wraplength=520)
+        self.lbl_pecas.pack(fill="x", pady=(4, 4))
+        self.cv_pecas = tk.Canvas(c, bg=COR_CARTAO, height=1, bd=0, highlightthickness=0)
+        self.cv_pecas.pack(fill="x")
+        self.frm_pecas = tk.Frame(self.cv_pecas, bg=COR_CARTAO)
+        self.cv_pecas.create_window(0, 0, window=self.frm_pecas, anchor="nw")
+        self.frm_pecas.bind("<Configure>", lambda _e: self.cv_pecas.configure(
+            scrollregion=self.cv_pecas.bbox("all")))
+        self.cv_pecas.bind("<MouseWheel>", lambda e: self.cv_pecas.yview_scroll(int(-e.delta / 120), "units"))
+        self._pecas = []
+        self._agrupado = False
+        self._vars_qtd = {}
+        self._vars_encher = {}
+        self._linhas_pecas = []
 
         # Resultado e pré-visualização
         c = tk.Frame(direita, bg=COR_CARTAO, padx=14, pady=10)
@@ -660,6 +772,9 @@ class JanelaTk(tk.Tk if tk else object):
         self.var_precisao.set(op.get("precisao", "equilibrado"))
         self.var_limite.set(op.get("limite_tempo", "60"))
         self.var_separar.set(bool(op.get("separar_grupos", False)))
+        self.var_separar_paginas.set(bool(op.get("separar_paginas", False)))
+        self.var_max_chapas.set(op.get("max_chapas", "") or "")
+        self._agrupado = bool(op.get("agrupar_iguais", False))
         self._selecionado = op["tamanho"]
         self._carregando = False
         self._mostrar_tamanhos(inicio["tamanhos"], inicio["selecionado"])
@@ -729,7 +844,95 @@ class JanelaTk(tk.Tk if tk else object):
                 "rotacao": bool(self.var_rotacao.get()), "pagina_inteira": bool(self.var_pagina_inteira.get()),
                 "mesma_pagina": bool(self.var_mesma_pagina.get()), "ajustar_pagina": bool(self.var_ajustar.get()),
                 "modo": self.var_modo.get(), "precisao": self.var_precisao.get(),
-                "limite_tempo": self.var_limite.get(), "separar_grupos": bool(self.var_separar.get())}
+                "limite_tempo": self.var_limite.get(), "separar_grupos": bool(self.var_separar.get()),
+                "separar_paginas": bool(self.var_separar_paginas.get()), "max_chapas": self.var_max_chapas.get(),
+                "agrupar_iguais": bool(self._agrupado), "quantidades": self._quantidades()}
+
+    # ------------------------------------------------------------ peças e quantidades
+    def _quantidades(self):
+        q = {}
+        for p in self._pecas:
+            chave = p["chave"]
+            if self._vars_encher.get(chave) is not None and self._vars_encher[chave].get():
+                q[chave] = "encher"
+            elif self._vars_qtd.get(chave) is not None:
+                v = str(self._vars_qtd[chave].get() or "").strip()
+                if v:
+                    q[chave] = v
+        return q
+
+    def _ler_pecas(self):
+        r = self.c.ler_pecas(self.opcoes())
+        if not r.get("ok") and r.get("mensagem"):
+            self.lbl_pecas.configure(text="⚠ " + r["mensagem"], fg=COR_AVISO)
+
+    def _agrupar(self):
+        self._agrupado = not self._agrupado
+        self._ler_pecas()
+
+    def _mostrar_pecas(self, d):
+        self._barra(1.0 if d.get("ok") else 0.0)
+        self._mostrar_cancelar(False)
+        if not d.get("ok"):
+            self.lbl_pecas.configure(text="⚠ " + (d.get("mensagem") or "Não deu para ler as peças."), fg=COR_AVISO)
+            self.lbl_prog.configure(text="", fg=COR_SUAVE)
+            return
+        mudou = self._agrupado != bool(d.get("agrupado"))
+        self._agrupado = bool(d.get("agrupado"))
+        antes = {} if mudou else self._quantidades()
+        self._pecas = list(d.get("pecas") or [])
+        texto = d.get("mensagem", "")
+        if d.get("grupos_iguais") and not self._agrupado:
+            texto += " Agrupe as iguais para dar uma quantidade a cada grupo."
+        self.lbl_pecas.configure(text="✅ " + texto, fg=COR_OK)
+        self.lbl_prog.configure(text="Peças lidas. Escolha as quantidades e clique em Simular ou ENCAIXAR.",
+                                fg=COR_SUAVE)
+        mostrar_agrupar = bool(d.get("grupos_iguais")) or self._agrupado
+        self.btn_agrupar.configure(text="Separar de novo" if self._agrupado else "Agrupar as iguais")
+        if mostrar_agrupar and not self._agrupar_visivel:
+            self.btn_agrupar.pack(side="right", padx=(0, 6))
+        elif not mostrar_agrupar and self._agrupar_visivel:
+            self.btn_agrupar.pack_forget()
+        self._agrupar_visivel = mostrar_agrupar
+        for linha in self._linhas_pecas:
+            linha.destroy()
+        self._linhas_pecas = []
+        self._vars_qtd, self._vars_encher = {}, {}
+        for p in self._pecas:
+            self._linha_peca(p, antes.get(p["chave"], p["quantidade"]))
+        altura = min(len(self._pecas), 5) * 44
+        self.cv_pecas.configure(height=max(1, altura))
+        self._guardar()
+
+    def _linha_peca(self, p, quantidade):
+        lin = tk.Frame(self.frm_pecas, bg=COR_CARTAO)
+        lin.pack(fill="x", pady=2)
+        self._linhas_pecas.append(lin)
+        mini = tk.Canvas(lin, bg=COR_CAMPO, width=40, height=40, bd=0, highlightthickness=0)
+        mini.pack(side="left")
+        aneis = aneis_do_caminho(p.get("d", ""))
+        lado = max(float(p["largura"]), float(p["altura"]), 0.01)
+        escala = 34.0 / lado
+        dx = 3 + (34 - float(p["largura"]) * escala) / 2
+        dy = 3 + (34 - float(p["altura"]) * escala) / 2
+        for anel in aneis:
+            pts = [v for x, y in anel for v in (dx + x * escala, dy + y * escala)]
+            if len(pts) >= 6:
+                mini.create_polygon(*pts, fill=COR_CAMPO if _eh_furo(anel) else COR_DESTAQUE, outline="", width=0)
+            elif len(pts) >= 4:
+                mini.create_line(*pts, fill=COR_DESTAQUE)
+        iguais = f" · {p['iguais']} iguais" if p.get("iguais", 1) > 1 else ""
+        medidas = f"{configuracao.formatar_mm(p['largura'])} × {configuracao.formatar_mm(p['altura'])} mm{iguais}"
+        self._rotulo(lin, f"{p['nome']}\n{medidas}", COR_TEXTO, wraplength=300).pack(side="left", padx=(8, 0))
+        var_encher = tk.BooleanVar()
+        var_encher.set(quantidade == "encher")
+        var_qtd = tk.StringVar()
+        var_qtd.set("1" if quantidade == "encher" else str(quantidade))
+        self._marcar(lin, "Encher", var_encher).pack(side="right")
+        self._entrada(lin, var_qtd, 5).pack(side="right", padx=(6, 6))
+        self._rotulo(lin, "Qtd.").pack(side="right")
+        self._vars_qtd[p["chave"]] = var_qtd
+        self._vars_encher[p["chave"]] = var_encher
 
     def _guardar(self, *_):
         if not getattr(self, "_carregando", False):
@@ -785,7 +988,9 @@ class JanelaTk(tk.Tk if tk else object):
             self._mostrar(d["texto"])
         elif tipo == "ocupado" and d.get("faixa") == "corel":
             estado = "disabled" if d["ativo"] else "normal"
-            for b in (self.btn_simular, self.btn_encaixar, self.btn_corel):
+            botoes = [self.btn_simular, self.btn_encaixar, self.btn_corel]
+            botoes += [b for b in (getattr(self, "btn_ler", None), getattr(self, "btn_agrupar", None)) if b is not None]
+            for b in botoes:
                 b.configure(state=estado)
             if not d["ativo"]:
                 self._mostrar_cancelar(False)
@@ -803,6 +1008,8 @@ class JanelaTk(tk.Tk if tk else object):
             self._mostrar_cancelar(bool(d.get("cancelavel")))
         elif tipo == "resultado":
             self._mostrar_resultado(d)
+        elif tipo == "pecas":
+            self._mostrar_pecas(d)
         elif tipo == "erro":
             if messagebox:
                 messagebox.showerror(d.get("titulo", "Erro"), d.get("mensagem", ""), parent=self)
@@ -841,20 +1048,7 @@ class JanelaTk(tk.Tk if tk else object):
         self.lbl_prog.configure(text=("✅ " if d.get("ok") else "⚠ ") + d.get("mensagem", ""), fg=cor)
         if d.get("cancelado"):
             return
-        linhas = []
-        r = d.get("resumo")
-        if r:
-            linhas.append(f"{r['n_pecas']} peça(s) em {r['n_chapas']} chapa(s) · aproveitamento médio {r['aproveitamento']}%")
-            linhas.append("Encaixe pelo contorno real (aproveitamento pela área real das peças)"
-                          if r.get("modo") == "contorno"
-                          else "Encaixe por retângulo (aproveitamento pela área das caixas)")
-            for ch in r["chapas"]:
-                linhas.append(f"  Chapa {ch['numero']}: {ch['pecas']} peça(s), {ch['aproveitamento']}%")
-            if r["nao_couberam"]:
-                linhas.append(f"⚠ {r['nao_couberam']} peça(s) maiores que a chapa ficaram onde estavam.")
-        for a in d.get("avisos", []):
-            linhas.append("⚠ " + a)
-        self.lbl_resultado.configure(text="\n".join(linhas))
+        self.lbl_resultado.configure(text="\n".join(linhas_resultado(d)))
         self._previa = d.get("previa")
         self._desenhar_previa()
 
@@ -869,16 +1063,22 @@ class JanelaTk(tk.Tk if tk else object):
         linhas = max(1, -(-n // min(n, 3))) if n else 1
         caixas = servico.layout_previa(self._previa, largura, altura_max_px=altura / linhas - 30)
         cores = tema_janela.CORES_PECAS
+        cor_de = {}       # a cor vem da peça: as cópias têm a cor da original
+        for ch in self._previa["chapas"]:
+            for p in ch["pecas"]:
+                cor_de.setdefault(str(p["id"]), len(cor_de))
         for k, cx in enumerate(caixas):
             x0, y0 = 12 + cx["x"], 22 + cx["y"]
-            c.create_text(x0, y0 - 4, text=f"Chapa {cx['numero']}", anchor="sw", fill=COR_SUAVE, font=self.fontes["selo"])
+            dados_chapa = self._previa["chapas"][k]
+            nome = dados_chapa.get("nome") or f"Chapa {cx['numero']}"
+            c.create_text(x0, y0 - 4, text=nome, anchor="sw", fill=COR_SUAVE, font=self.fontes["selo"])
             c.create_rectangle(x0, y0, x0 + cx["w"], y0 + cx["h"], fill="#0F2233", width=0)
             m = self._previa["margem"] * cx["escala"]
             if m >= 2:
                 c.create_rectangle(x0 + m, y0 + m, x0 + cx["w"] - m, y0 + cx["h"] - m, outline=COR_LINHA, dash=(3, 3))
             contornos = cx.get("contornos") or [None] * len(cx["pecas"])
             for i, (a, b, e, f) in enumerate(cx["pecas"]):
-                cor = cores[i % len(cores)]
+                cor = cores[cor_de.get(str(dados_chapa["pecas"][i]["id"]), i) % len(cores)]
                 aneis = contornos[i] if i < len(contornos) else None
                 if not aneis:
                     c.create_rectangle(12 + a, 22 + b, 12 + e, 22 + f, fill=cor, width=0)

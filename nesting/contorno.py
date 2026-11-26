@@ -60,6 +60,7 @@ EPS = 0.005          # mm: folga do teste de colisão (encostar não é colidir)
 LARGURA_LINHA = 0.1  # mm: espessura dada a linhas abertas (peças sem área)
 LOTE = 384           # candidatas no teste exato de cada vez
 BLOCO = 1 << 16      # candidatas no filtro rápido de cada vez (das de melhor nota)
+PRIMEIRO_BLOCO = 4096  # as melhores candidatas, testadas antes de ordenar todas
 CELULAS_GRADE = 800  # células no lado maior da chapa (grade de ocupação do filtro rápido)
 MAX_CANDIDATAS = 250_000
 
@@ -221,7 +222,17 @@ class _Giro:
     """Uma peça num giro: os polígonos do cálculo, já prontos."""
 
     __slots__ = ("angulo", "g_cheia", "g_teste", "caixa", "ancoras", "ancoras_rapidas", "pontos_dentro",
-                 "n_coords", "area")
+                 "n_coords", "area", "_copias")
+
+    def copias(self, n: int):
+        """Um array com n vezes o polígono de teste (para o teste vetorizado); os tamanhos
+        mais usados ficam guardados (o shapely.transform não muda o array)."""
+        if n > 4096:
+            return np.full(n, self.g_teste, dtype=object)
+        arr = self._copias.get(n)
+        if arr is None:
+            arr = self._copias[n] = np.full(n, self.g_teste, dtype=object)
+        return arr
 
     def __init__(self, angulo, g_cheia, g_teste, ancoras):
         self.angulo = angulo
@@ -248,6 +259,7 @@ class _Giro:
         self.pontos_dentro = np.array(pontos, dtype=float)
         self.n_coords = len(shapely.get_coordinates(g_teste))
         self.area = g_cheia.area
+        self._copias: Dict[int, Any] = {}
 
 
 class _Preparada:
@@ -337,10 +349,11 @@ class _Chapa:
         self.recipiente = recipiente
         shapely.prepare(self.recipiente)
         self.rc = recipiente.bounds
-        self.ocupado = None
+        self.ocupado = None        # a união das peças postas (preparada)
+        self.postas: List[Any] = []
         self.livre = recipiente
         self.area_livre = recipiente.area
-        self.vertices = shapely.get_coordinates(recipiente)
+        self._medir_partes()
         self.falhas: set = set()   # "assinaturas" de peças que já não couberam aqui
         # grade de ocupação: True = célula INTEIRA dentro de uma peça já posta. Um ponto da
         # peça nova numa célula dessas é colisão certa (filtro rápido, sem falso "não cabe")
@@ -351,18 +364,57 @@ class _Chapa:
         self.grade = np.zeros((self.ny, self.nx), dtype=bool)
 
     def colocar(self, g_cheia) -> None:
+        # a colisão é testada contra a união preparada das peças postas; o espaço livre perde só
+        # a peça nova (sem refazer a diferença com a união inteira)
+        self.postas.append(g_cheia)
         self.ocupado = g_cheia if self.ocupado is None else self.ocupado.union(g_cheia)
         self.ocupado = _so_poligonos(self.ocupado) or self.ocupado
         shapely.prepare(self.ocupado)
-        self.livre = self.recipiente.difference(self.ocupado)
+        livre = self.livre.difference(g_cheia)
+        self.livre = _so_poligonos(livre) if not livre.is_empty else livre
+        if self.livre is None:
+            self.livre = Polygon()
         self.area_livre = self.livre.area
-        coords = shapely.get_coordinates(self.livre)
-        if len(coords):
-            vx, vy = _unicos(coords[:, 0], coords[:, 1])
-            self.vertices = np.column_stack([vx, vy])
-        else:
-            self.vertices = coords
+        self._medir_partes()
         self._marcar_grade(g_cheia)
+
+    def _medir_partes(self) -> None:
+        """Os pedaços do espaço livre, com a caixa e a área de cada um (vetorizado). Um pedaço
+        pequeno demais para a peça (um vão fechado entre peças, um furo menor que ela) não gera
+        candidatas: com muitas peças (ou cópias) na chapa, isso corta a maior parte delas."""
+        partes = shapely.get_parts(self.livre)
+        partes = partes[~shapely.is_empty(partes)] if len(partes) else partes
+        self.partes = partes
+        caixas = shapely.bounds(partes) if len(partes) else np.zeros((0, 4))
+        self.partes_w = caixas[:, 2] - caixas[:, 0]
+        self.partes_h = caixas[:, 3] - caixas[:, 1]
+        self.partes_area = shapely.area(partes) if len(partes) else np.zeros(0)
+        self._vertices_para: Dict[bytes, Any] = {}
+
+    @property
+    def vertices(self):
+        """Todos os vértices do espaço livre (sem repetir)."""
+        return self._vertices(np.ones(len(self.partes), dtype=bool))
+
+    def _vertices(self, mascara):
+        chave = np.packbits(mascara).tobytes() + bytes([len(mascara) % 8])
+        if chave not in self._vertices_para:
+            if not mascara.any():
+                self._vertices_para[chave] = np.zeros((0, 2))
+            else:
+                coords = shapely.get_coordinates(self.partes[mascara])
+                vx, vy = _unicos(coords[:, 0], coords[:, 1])
+                self._vertices_para[chave] = np.column_stack([vx, vy])
+        return self._vertices_para[chave]
+
+    def vertices_para(self, giro: "_Giro"):
+        """Os vértices do espaço livre nos pedaços onde o giro da peça pode caber (a caixa e a
+        área do pedaço são pelo menos as da peça)."""
+        x0, y0, x1, y1 = giro.caixa
+        folga = 2 * EPS + 1e-6     # o teste de colisão usa a peça um tiquinho menor
+        mascara = ((self.partes_w >= (x1 - x0) - folga) & (self.partes_h >= (y1 - y0) - folga)
+                   & (self.partes_area >= giro.g_teste.area * 0.999))
+        return self._vertices(mascara)
 
     def _marcar_grade(self, g) -> None:
         """Marca as células cujo centro fica a mais de 0,75 célula da borda, por dentro
@@ -391,7 +443,7 @@ class _Chapa:
             return np.zeros(0, dtype=bool)
         k = giro.n_coords
         desloc = np.repeat(np.column_stack([tx, ty]), k, axis=0)
-        geoms = shapely.transform(np.full(n, giro.g_teste, dtype=object), lambda c: c + desloc)
+        geoms = shapely.transform(giro.copias(n), lambda c: c + desloc)
         ok = shapely.contains(self.recipiente, geoms)
         if self.ocupado is not None and ok.any():
             idx = np.nonzero(ok)[0]
@@ -460,10 +512,12 @@ def _melhor_posicao(chapa: _Chapa, prep: _Preparada, cfg: Precisao, pesos: Tuple
         return None
     if prep.assinatura in chapa.falhas:
         return None
-    pv = chapa.vertices
     blocos_tx, blocos_ty, blocos_g, blocos_nota = [], [], [], []
     for gi, giro in enumerate(prep.giros):
         if emergencia and abs(giro.angulo % 90.0) > 1e-6:
+            continue
+        pv = chapa.vertices_para(giro)
+        if not len(pv):
             continue
         a = giro.ancoras_rapidas if emergencia else giro.ancoras
         tx = (pv[:, 0][:, None] - a[:, 0][None, :]).ravel()
@@ -489,13 +543,11 @@ def _melhor_posicao(chapa: _Chapa, prep: _Preparada, cfg: Precisao, pesos: Tuple
     ty = np.concatenate(blocos_ty)
     gs = np.concatenate(blocos_g)
     notas = np.concatenate(blocos_nota)
-    ordem = np.argsort(notas, kind="stable")
     # em blocos, da melhor nota para a pior: primeiro o filtro rápido (pontos da peça no
     # espaço livre), depois o teste exato; a primeira que passa (na ordem) é a escolhida
-    for inicio in range(0, len(ordem), BLOCO):
+    for bloco in _blocos_por_nota(notas):
         if cancelar is not None and cancelar():
             raise Cancelado()
-        bloco = ordem[inicio:inicio + BLOCO]
         passou = np.zeros(len(bloco), dtype=bool)
         for gi in np.unique(gs[bloco]):
             m = np.nonzero(gs[bloco] == gi)[0]
@@ -515,6 +567,33 @@ def _melhor_posicao(chapa: _Chapa, prep: _Preparada, cfg: Precisao, pesos: Tuple
     if not emergencia:
         chapa.falhas.add(prep.assinatura)
     return None
+
+
+def _blocos_por_nota(notas):
+    """Os índices das candidatas da melhor nota para a pior, em blocos que crescem: as
+    PRIMEIRO_BLOCO melhores (separadas com argpartition, sem ordenar todas) e depois o resto.
+    Quase sempre a posição sai do primeiro bloco: com muitas peças (ou muitas cópias) na
+    chapa, não vale ordenar e filtrar as centenas de milhares de candidatas."""
+    n = len(notas)
+    if n <= PRIMEIRO_BLOCO:
+        ordem = np.argsort(notas, kind="stable")
+        for inicio in range(0, n, BLOCO):
+            yield ordem[inicio:inicio + BLOCO]
+        return
+    parte = np.argpartition(notas, PRIMEIRO_BLOCO - 1)
+    primeiros = parte[:PRIMEIRO_BLOCO]
+    corte = notas[primeiros].max()
+    # empates com o corte ficam todos no primeiro bloco (a ordem não depende do argpartition)
+    primeiros = np.nonzero(notas <= corte)[0]
+    yield primeiros[np.argsort(notas[primeiros], kind="stable")]
+    resto = np.nonzero(notas > corte)[0]
+    resto = resto[np.argsort(notas[resto], kind="stable")]
+    tamanho = PRIMEIRO_BLOCO * 4
+    inicio = 0
+    while inicio < len(resto):
+        yield resto[inicio:inicio + tamanho]
+        inicio += tamanho
+        tamanho = min(BLOCO, tamanho * 4)
 
 
 def _primeiro_que_cabe(chapa: _Chapa, prep: _Preparada, candidatos, tx, ty, gs) -> Optional[int]:
@@ -553,15 +632,20 @@ def _empurrar(chapa: _Chapa, giro: _Giro, x: float, y: float, distancia: float, 
     while k < n and ok[k]:
         k += 1
     feito = 0.0 if k == 0 else float(passos[k - 1])
-    if k < n:  # refina entre o último que coube e o primeiro que não coube
+    if k < n:  # refina entre o último que coube e o primeiro que não coube (2 lotes de 32)
         lo, hi = feito, float(passos[k])
-        for _ in range(10):
-            meio = (lo + hi) / 2
-            px, py = (x, y - meio) if eixo == 1 else (x - meio, y)
-            if chapa.cabe(giro, np.array([px]), np.array([py]))[0]:
-                lo = meio
-            else:
-                hi = meio
+        for _ in range(2):
+            meios = np.linspace(lo, hi, 34)[1:-1]
+            tx = np.full(len(meios), x) if eixo == 1 else x - meios
+            ty = y - meios if eixo == 1 else np.full(len(meios), y)
+            ok = chapa.cabe(giro, tx, ty)
+            j = 0
+            while j < len(meios) and ok[j]:
+                j += 1
+            if j:
+                lo = float(meios[j - 1])
+            if j < len(meios):
+                hi = float(meios[j])
         feito = lo
     return base - feito
 
@@ -591,6 +675,7 @@ def encaixar_contorno(
     progresso: Optional[Callable[[int, int], None]] = None,
     cancelar: Optional[Callable[[], bool]] = None,
     semente: int = 7,
+    quantidades: Optional[Dict[Hashable, Any]] = None,
 ) -> Resultado:
     """Encaixa as peças pelo contorno e devolve um Resultado (modo 'contorno').
 
@@ -599,7 +684,13 @@ def encaixar_contorno(
     limite_tempo: segundos para tentar outras ordens de peças (a primeira
     tentativa sempre vai até o fim). progresso(feitas, total) é chamado a
     cada peça; cancelar() devolvendo True interrompe com Cancelado.
+    quantidades: id -> quantas vezes a peça entra (contando a original; padrão
+    1; 0 = fica de fora) ou quantidades.ENCHER (o máximo que couber nas sobras
+    das chapas abertas). As cópias usam a MESMA preparação da peça (contorno,
+    espaço em volta e giros calculados uma vez só) e saem com o mesmo peca_id
+    e Colocacao.copia = 1, 2...
     """
+    from .quantidades import ENCHER, normalizar, numerar_copias
     _exigir_shapely()
     inicio = time.monotonic()
     pecas = list(pecas)
@@ -613,40 +704,58 @@ def encaixar_contorno(
     ids = [p.id for p in pecas]
     if len(set(ids)) != len(ids):
         raise ErroEncaixe("Há peças com o mesmo id.")
+    qtd = normalizar(ids, quantidades)
 
     passo = cfg.passo_giro if passo_giro is None else float(passo_giro)
     meio = espaco / 2.0
     recipiente = box(margem - meio, margem - meio, chapa_largura - margem + meio, chapa_altura - margem + meio)
     pesos_auto = _gravidade("auto", chapa_largura, chapa_altura)
 
+    # uma preparação por peça DISTINTA (as cópias usam a mesma: nada é recalculado por cópia)
     preparadas = []
     for p in pecas:
+        if qtd[p.id] == 0:
+            continue
         if cancelar is not None and cancelar():
             raise Cancelado()
         preparadas.append(_Preparada(p, cfg, espaco, angulos(passo, rotacao and p.pode_girar)))
 
-    # quem não cabe nem numa chapa vazia fica de fora logo
-    cabem, de_fora = [], []
+    # quem não cabe nem numa chapa vazia fica de fora logo (com todas as cópias)
+    cabem, encher, de_fora = [], [], []
     vazia = _Chapa(recipiente)
     for prep in preparadas:
+        q = qtd[prep.peca.id]
         if _melhor_posicao(vazia, prep, cfg, pesos_auto, cancelar) is None:
-            de_fora.append(prep.peca.id)
+            de_fora += [prep.peca.id] * (1 if q == ENCHER else int(q))
+        elif q == ENCHER:
+            encher.append((prep, _teto_encher(prep, recipiente)))
         else:
-            cabem.append(prep)
+            cabem += [prep] * int(q)
 
-    # as tentativas: cada ordem de peças com cada gravidade (a primeira é área + auto)
+    # as tentativas: cada ordem de peças com cada gravidade (a primeira é área + auto); a mesma
+    # sequência de peças (ex.: só cópias de uma peça) com a mesma gravidade não é repetida
     tentativas: List[Tuple[str, str, List[_Preparada]]] = []
+    vistas = set()
+
+    def tentar(nome, grav, ordenadas):
+        chave = (tuple(id(p) for p in ordenadas), grav)
+        if chave not in vistas:
+            vistas.add(chave)
+            tentativas.append((nome, grav, ordenadas))
+
     for nome in cfg.ordens:
         ordenadas = sorted(cabem, key=ORDENS_CONTORNO[nome], reverse=True)
         for grav in cfg.gravidades:
-            tentativas.append((nome, grav, ordenadas))
+            tentar(nome, grav, ordenadas)
     rnd = random.Random(semente)
-    for k in range(cfg.embaralhar):
+    distintas = len({id(p) for p in cabem})
+    for k in range(cfg.embaralhar if distintas > 1 else 0):
         # área decrescente com uma perturbação (troca a ordem de peças de tamanho parecido)
         ordenadas = sorted(cabem, key=lambda p: p.area_real * rnd.uniform(0.7, 1.3), reverse=True)
-        tentativas.append(("variação %d" % (k + 1), cfg.gravidades[k % len(cfg.gravidades)], ordenadas))
+        tentar("variação %d" % (k + 1), cfg.gravidades[k % len(cfg.gravidades)], ordenadas)
 
-    total = max(1, len(tentativas) * max(1, len(cabem)))
+    por_tentativa = max(1, len(cabem) + sum(teto for _p, teto in encher))
+    total = max(1, len(tentativas) * por_tentativa)
     feitas = [0]
     melhor: Optional[Resultado] = None
     melhor_nota = None
@@ -655,9 +764,11 @@ def encaixar_contorno(
         if n > 0 and time.monotonic() - inicio > limite_tempo:
             tempo_esgotado = True
             break
+        feitas[0] = n * por_tentativa
         res = _encaixar_uma_vez(ordem, recipiente, chapa_largura, chapa_altura, espaco, margem, cfg,
                                 _gravidade(grav, chapa_largura, chapa_altura), max_chapas, progresso,
-                                cancelar, feitas, total, inicio + limite_tempo, primeira=(n == 0))
+                                cancelar, feitas, total, inicio + limite_tempo, primeira=(n == 0),
+                                encher=encher)
         if res is None:          # passou do tempo no meio: fica o que já tinha
             tempo_esgotado = True
             break
@@ -672,10 +783,19 @@ def encaixar_contorno(
     if tempo_esgotado and not melhor.avisos:
         melhor.avisos.append("O limite de tempo acabou antes de todas as tentativas: usei o melhor "
                              "encaixe achado (com mais tempo, pode sair um pouco melhor).")
+    numerar_copias(melhor)
+    melhor.pedidas = {pid: int(q) for pid, q in qtd.items() if q != ENCHER}
+    melhor.encher = [pid for pid, q in qtd.items() if q == ENCHER]
     if progresso is not None:
         progresso(total, total)
     melhor.segundos = time.monotonic() - inicio
     return melhor
+
+
+def _teto_encher(prep: "_Preparada", recipiente) -> int:
+    """No máximo quantas cópias cabem numa chapa (as peças com o espaço em volta não se sobrepõem)."""
+    from .quantidades import teto_encher
+    return teto_encher(recipiente.area, min(g.area for g in prep.giros) if prep.giros else 0.0)
 
 
 def _nota_resultado(res: Resultado) -> Tuple[float, ...]:
@@ -684,27 +804,37 @@ def _nota_resultado(res: Resultado) -> Tuple[float, ...]:
         compacto, lado = lw * lh, max(lw, lh)
     else:
         compacto = lado = 0.0
-    return (len(res.nao_couberam), res.n_chapas, round(compacto, 3), round(lado, 3))
+    # menos peças de fora, menos chapas, mais cópias no "encher a chapa", última chapa compacta
+    return (len(res.nao_couberam), res.n_chapas, -len(res.colocacoes), round(compacto, 3), round(lado, 3))
 
 
 def _encaixar_uma_vez(ordem, recipiente, chapa_largura, chapa_altura, espaco, margem, cfg, pesos,
                       max_chapas, progresso, cancelar, feitas, total, prazo,
-                      primeira: bool = False) -> Optional[Resultado]:
+                      primeira: bool = False, encher: Sequence[Tuple["_Preparada", int]] = ()) -> Optional[Resultado]:
     """Uma tentativa completa numa ordem de peças. Passando do prazo: a
     primeira tentativa termina no modo de emergência (giros de 90° e menos
-    âncoras); as outras desistem (None)."""
+    âncoras); as outras desistem (None). Depois das peças com quantidade, as de
+    "encher a chapa" ocupam as sobras das chapas abertas (sem nenhuma, abrem uma)."""
     res = Resultado(chapa_largura, chapa_altura, margem, espaco, modo="contorno")
     chapas: List[_Chapa] = []
-    emergencia = False
-    for prep in ordem:
+    estado = {"emergencia": False}
+
+    def checar_prazo() -> bool:
+        """True = desistir (passou do prazo numa tentativa que não é a primeira)."""
         if cancelar is not None and cancelar():
             raise Cancelado()
-        if not emergencia and time.monotonic() > prazo:
+        if not estado["emergencia"] and time.monotonic() > prazo:
             if not primeira:
-                return None
-            emergencia = True
+                return True
+            estado["emergencia"] = True
             res.avisos.append("O limite de tempo acabou no meio do cálculo: as últimas peças foram "
                               "encaixadas no modo rápido (aumente o limite para um encaixe melhor).")
+        return False
+
+    for prep in ordem:
+        if checar_prazo():
+            return None
+        emergencia = estado["emergencia"]
         achou = None
         for indice, chapa in enumerate(chapas):
             pos = _melhor_posicao(chapa, prep, cfg, pesos, cancelar, emergencia)
@@ -728,6 +858,32 @@ def _encaixar_uma_vez(ordem, recipiente, chapa_largura, chapa_altura, espaco, ma
         chapas[indice].colocar(affinity.translate(giro.g_cheia, tx, ty))
         res.colocacoes.append(_colocacao(prep, indice, giro.angulo, tx, ty))
         _avancar(progresso, feitas, total)
+
+    # "encher a chapa": cópias nas sobras das chapas abertas; sem nenhuma chapa, abre uma
+    for prep, teto in encher:
+        if not chapas:
+            if max_chapas is not None and max_chapas <= 0:
+                continue
+            chapas.append(_Chapa(recipiente))
+        postas = 0
+        while postas < teto:
+            if checar_prazo():
+                return None
+            achou = None
+            for indice, chapa in enumerate(chapas):
+                pos = _melhor_posicao(chapa, prep, cfg, pesos, cancelar, estado["emergencia"])
+                if pos is not None:
+                    achou = (indice, pos)
+                    break
+            if achou is None:      # não cabe mais nenhuma: o resto da barra desta peça anda de uma vez
+                feitas[0] += teto - postas - 1
+                _avancar(progresso, feitas, total)
+                break
+            indice, (giro, tx, ty) = achou
+            chapas[indice].colocar(affinity.translate(giro.g_cheia, tx, ty))
+            res.colocacoes.append(_colocacao(prep, indice, giro.angulo, tx, ty))
+            postas += 1
+            _avancar(progresso, feitas, total)
     res.n_chapas = len(chapas)
     return res
 

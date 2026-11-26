@@ -12,7 +12,7 @@ menos chapas e, empatando, a última chapa mais compacta.
 
 from __future__ import annotations
 
-from typing import Callable, Dict, Iterable, List, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, Hashable, Iterable, List, Optional, Sequence, Tuple
 
 from .maxrects import EPS, HEURISTICAS, ChapaMaxRects
 from .modelos import Colocacao, Peca, Resultado
@@ -43,6 +43,8 @@ def encaixar(
     heuristicas: Sequence[str] = HEURISTICAS,
     ordens: Optional[Sequence[str]] = None,
     progresso: Optional[Callable[[int, int], None]] = None,
+    quantidades: Optional[Dict[Hashable, Any]] = None,
+    cancelar: Optional[Callable[[], bool]] = None,
 ) -> Resultado:
     """Encaixa as peças e devolve um Resultado.
 
@@ -52,7 +54,11 @@ def encaixar(
     não couberem ficam em `nao_couberam`.
     progresso: chamado como progresso(feitas, total) depois de cada
     tentativa (ordem x heurística), para a barra de progresso da janela.
+    quantidades: id -> quantas vezes a peça entra (contando a original; padrão 1)
+    ou quantidades.ENCHER (o máximo que couber nas sobras das chapas). As cópias
+    saem com o mesmo peca_id e Colocacao.copia = 1, 2...
     """
+    from .quantidades import ENCHER, normalizar, numerar_copias
     pecas = list(pecas)
     if chapa_largura <= 0 or chapa_altura <= 0:
         raise ErroEncaixe("O tamanho da chapa precisa ser maior que zero.")
@@ -69,39 +75,57 @@ def encaixar(
         if p.largura < 0 or p.altura < 0:
             raise ErroEncaixe("Peça %r com tamanho negativo." % (p.id,))
 
+    qtd = normalizar(ids, quantidades)
+    # as cópias são a mesma Peca repetida (o mesmo peca_id); as de "encher" vão por último
+    fixas = [p for p in pecas if qtd[p.id] != ENCHER for _k in range(int(qtd[p.id]))]
+    encher = [p for p in pecas if qtd[p.id] == ENCHER]
+
     melhor: Optional[Resultado] = None
     melhor_nota = None
     lista_ordens = list(ordens or ORDENS)
     total = len(lista_ordens) * len(heuristicas)
     feitas = 0
+    vistas = set()
     for nome_ordem in lista_ordens:
         chave = ORDENS[nome_ordem]
-        ordenadas = sorted(pecas, key=chave, reverse=True)
+        ordenadas = sorted(fixas, key=chave, reverse=True)
+        sequencia = tuple(id(p) for p in ordenadas)
         for heur in heuristicas:
+            if cancelar is not None and cancelar():
+                from .contorno import Cancelado
+                raise Cancelado()
+            feitas += 1
+            if (sequencia, heur) in vistas:   # mesma ordem de peças (ex.: todas iguais): mesmo resultado
+                if progresso is not None:
+                    progresso(feitas, total)
+                continue
+            vistas.add((sequencia, heur))
             res = _encaixar_uma_vez(
                 ordenadas, chapa_largura, chapa_altura, util_w, util_h,
-                espaco, margem, rotacao, max_chapas, heur,
+                espaco, margem, rotacao, max_chapas, heur, encher,
             )
             res.heuristica = "%s/%s" % (nome_ordem, heur)
             nota = _nota_resultado(res)
             if melhor_nota is None or nota < melhor_nota:
                 melhor, melhor_nota = res, nota
-            feitas += 1
             if progresso is not None:
                 progresso(feitas, total)
     assert melhor is not None
+    numerar_copias(melhor)
+    melhor.pedidas = {pid: int(q) for pid, q in qtd.items() if q != ENCHER}
+    melhor.encher = [p.id for p in encher]
     return melhor
 
 
 def _nota_resultado(res: Resultado) -> Tuple[float, ...]:
-    # 1) mais peças colocadas; 2) menos chapas; 3) última chapa mais compacta
+    # 1) mais peças colocadas; 2) menos chapas; 3) mais cópias no "encher"; 4) última chapa mais compacta
     if res.n_chapas:
         lw, lh = res.envolvente(res.n_chapas - 1)
         compacto = lw * lh
         lado = max(lw, lh)
     else:
         compacto = lado = 0.0
-    return (len(res.nao_couberam), res.n_chapas, round(compacto, 6), round(lado, 6))
+    return (len(res.nao_couberam), res.n_chapas, -len(res.colocacoes), round(compacto, 6), round(lado, 6))
 
 
 def _encaixar_uma_vez(
@@ -115,16 +139,22 @@ def _encaixar_uma_vez(
     rotacao: bool,
     max_chapas: Optional[int],
     heuristica: str,
+    encher: Sequence[Peca] = (),
 ) -> Resultado:
     res = Resultado(chapa_largura, chapa_altura, margem, espaco)
     chapas: List[ChapaMaxRects] = []
+    nao_cabe = set()   # peças que não cabem nem numa chapa vazia (as cópias também não)
     for p in pecas:
+        if p.id in nao_cabe:
+            res.nao_couberam.append(p.id)
+            continue
         w = max(p.largura, TAMANHO_MINIMO) + espaco
         h = max(p.altura, TAMANHO_MINIMO) + espaco
         girar = rotacao and p.pode_girar
         vazia = ChapaMaxRects(util_w, util_h)
         if not vazia.cabe(w, h, girar):
             res.nao_couberam.append(p.id)
+            nao_cabe.add(p.id)
             continue
         posto = False
         for indice, chapa in enumerate(chapas):
@@ -141,6 +171,30 @@ def _encaixar_uma_vez(
             pos = vazia.melhor_posicao(w, h, girar, heuristica)
             assert pos is not None
             _registrar(res, vazia, len(chapas) - 1, p, pos, margem)
+    # "encher a chapa": cópias nas sobras das chapas abertas (sem nenhuma, abre uma)
+    from .quantidades import teto_encher
+    for p in encher:
+        w = max(p.largura, TAMANHO_MINIMO) + espaco
+        h = max(p.altura, TAMANHO_MINIMO) + espaco
+        girar = rotacao and p.pode_girar
+        if not ChapaMaxRects(util_w, util_h).cabe(w, h, girar):
+            res.nao_couberam.append(p.id)
+            continue
+        if not chapas:
+            if max_chapas is not None and max_chapas <= 0:
+                continue
+            chapas.append(ChapaMaxRects(util_w, util_h))
+        teto = teto_encher(util_w * util_h * len(chapas), w * h)
+        postas = 0
+        while postas < teto:
+            for indice, chapa in enumerate(chapas):
+                pos = chapa.melhor_posicao(w, h, girar, heuristica)
+                if pos is not None:
+                    _registrar(res, chapa, indice, p, pos, margem)
+                    postas += 1
+                    break
+            else:
+                break
     res.n_chapas = len(chapas)
     return res
 

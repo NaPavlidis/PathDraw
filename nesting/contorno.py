@@ -23,6 +23,15 @@ Várias ordens de peças são tentadas dentro do limite de tempo, e fica o
 melhor resultado (menos peças de fora, menos chapas, última chapa mais
 compacta).
 
+Sobra "retangular" (o padrão; veja sobra.py): o cálculo é feito num
+referencial em que a sobra fica à direita (a chapa girada; as peças também) e
+as candidatas são ordenadas por: 1) o avanço máximo da frente (a borda direita
+do conjunto), 2) a área do retângulo que envolve o conjunto, 3) a
+irregularidade da frente (a variância do perfil: em cada faixa da chapa, até
+onde as peças chegam) e 4) a nota de antes. Depois das ordens de peças, umas
+passadas de melhoria (dentro do limite de tempo) mudam de lugar na ordem ou
+giram as peças que mais avançam a frente. Sobra "maximo": o encaixe de antes.
+
 Coordenadas: mm, origem no canto superior esquerdo da chapa, y para BAIXO
 (as do núcleo). O ângulo de cada Colocacao está no sentido do CorelDRAW
 (anti-horário na tela); a peça gira em torno do seu ponto de referência
@@ -31,6 +40,7 @@ Coordenadas: mm, origem no canto superior esquerdo da chapa, y para BAIXO
 
 from __future__ import annotations
 
+import copy
 import math
 import random
 import time
@@ -40,6 +50,8 @@ from typing import Any, Callable, Dict, Hashable, Iterable, List, Optional, Sequ
 from .encaixe import ErroEncaixe
 from .geometria import PoligonoFuros, Ponto, area_poligonos, caixa
 from .modelos import Colocacao, Resultado
+from .sobra import (BINS_PERFIL, LADO_PADRAO, PASSO_IRREGULAR, SOBRA_MAXIMO, SOBRA_PADRAO, SOBRA_RETANGULAR,
+                    Quadro, ler_lado, ler_sobra, nota_faixa, resultado_de)
 
 try:  # o shapely (e o numpy, que vem com ele) é opcional: sem ele, a v1 por retângulos
     import numpy as np
@@ -81,17 +93,18 @@ class Precisao:
     embaralhar: int = 0      # ordens aleatórias extras (dentro do limite de tempo)
     segmentos_arco: int = 4  # pontos por quarto de círculo no buffer
     gravidades: Tuple[str, ...] = ("auto",)  # direções para onde as peças são puxadas
+    melhorias: int = 0       # sobra retangular: passadas de melhoria (dentro do limite de tempo)
 
 
 PRECISOES: Dict[str, Precisao] = {
     "rapido": Precisao("rápido", tolerancia=0.5, simplificar=0.4, passo_giro=90, ancoras=8,
-                       ordens=("area",), deslizar=1, segmentos_arco=2),
+                       ordens=("area",), deslizar=1, segmentos_arco=2, melhorias=1),
     "equilibrado": Precisao("equilibrado", tolerancia=0.2, simplificar=0.2, passo_giro=90, ancoras=12,
                             ordens=("area", "lado_maior"), deslizar=2, segmentos_arco=3,
-                            gravidades=("auto", "outra")),
+                            gravidades=("auto", "outra"), melhorias=4),
     "maximo": Precisao("máximo", tolerancia=0.1, simplificar=0.1, passo_giro=45, ancoras=24,
                        ordens=("area", "lado_maior", "largura", "altura", "perimetro"), deslizar=3,
-                       embaralhar=12, segmentos_arco=4, gravidades=("auto", "outra")),
+                       embaralhar=12, segmentos_arco=4, gravidades=("auto", "outra"), melhorias=16),
 }
 PRECISAO_PADRAO = "equilibrado"
 LIMITE_TEMPO_PADRAO = 60.0  # segundos
@@ -222,7 +235,22 @@ class _Giro:
     """Uma peça num giro: os polígonos do cálculo, já prontos."""
 
     __slots__ = ("angulo", "g_cheia", "g_teste", "caixa", "ancoras", "ancoras_rapidas", "pontos_dentro",
-                 "n_coords", "area", "_copias")
+                 "n_coords", "area", "_copias", "_perfis")
+
+    def perfil_largura(self, passo: float):
+        """(passo da amostra, larguras): quanto a peça ocupa na horizontal (a área numa faixa fina
+        dividida pela altura dela) em faixas finas de meio `passo`, de cima (caixa y0) para
+        baixo. Usado para medir a frente do encaixe (sobra retangular)."""
+        chave = round(passo, 6)
+        if chave not in self._perfis:
+            x0, y0, x1, y1 = self.caixa
+            fino = max(passo / 2.0, 1e-3)
+            n = max(1, int(math.ceil((y1 - y0) / fino)))
+            ys = y0 + (np.arange(n) + 0.5) * fino
+            faixas = shapely.box(x0 - 1.0, ys - fino / 2.0, x1 + 1.0, ys + fino / 2.0)
+            larguras = shapely.area(shapely.intersection(self.g_cheia, faixas)) / fino
+            self._perfis[chave] = (fino, np.nan_to_num(larguras, nan=0.0))
+        return self._perfis[chave]
 
     def copias(self, n: int):
         """Um array com n vezes o polígono de teste (para o teste vetorizado); os tamanhos
@@ -260,6 +288,7 @@ class _Giro:
         self.n_coords = len(shapely.get_coordinates(g_teste))
         self.area = g_cheia.area
         self._copias: Dict[int, Any] = {}
+        self._perfis: Dict[float, Any] = {}
 
 
 class _Preparada:
@@ -345,10 +374,21 @@ def _unicos(tx, ty):
 class _Chapa:
     """Uma chapa: as peças já postas e o espaço livre."""
 
-    def __init__(self, recipiente):
+    def __init__(self, recipiente, faixa: bool = False):
         self.recipiente = recipiente
         shapely.prepare(self.recipiente)
         self.rc = recipiente.bounds
+        # sobra retangular: a frente (borda direita do conjunto), o vão em y e o perfil (em cada
+        # faixa horizontal, quanto dela já está ocupado: a área das peças na faixa / a altura)
+        self.faixa = faixa
+        self.frente = self.rc[0]
+        self.topo = float("inf")
+        self.base = float("-inf")
+        self.n_faixas = BINS_PERFIL
+        self.passo_faixa = max(1e-6, (self.rc[3] - self.rc[1]) / self.n_faixas)
+        self.perfil = np.zeros(self.n_faixas)
+        self.s1 = 0.0
+        self.s2 = 0.0
         self.ocupado = None        # a união das peças postas (preparada)
         self.postas: List[Any] = []
         self.livre = recipiente
@@ -377,6 +417,57 @@ class _Chapa:
         self.area_livre = self.livre.area
         self._medir_partes()
         self._marcar_grade(g_cheia)
+        if self.faixa:
+            self._atualizar_perfil(g_cheia)
+
+    def _atualizar_perfil(self, g) -> None:
+        x0, y0, x1, y1 = g.bounds
+        self.frente = max(self.frente, x1)
+        self.topo = min(self.topo, y0)
+        self.base = max(self.base, y1)
+        s0 = self.rc[1]
+        j0 = max(0, int(math.floor((y0 - s0) / self.passo_faixa)))
+        j1 = min(self.n_faixas - 1, int(math.floor((y1 - s0) / self.passo_faixa)))
+        if j1 < j0:
+            return
+        js = np.arange(j0, j1 + 1)
+        faixas = shapely.box(x0 - 1.0, s0 + js * self.passo_faixa, x1 + 1.0, s0 + (js + 1) * self.passo_faixa)
+        ocupa = np.nan_to_num(shapely.area(shapely.intersection(g, faixas)), nan=0.0) / self.passo_faixa
+        antes = self.perfil[js]
+        depois = antes + ocupa
+        self.s1 += float((depois - antes).sum())
+        self.s2 += float((depois * depois - antes * antes).sum())
+        self.perfil[js] = depois
+
+    def variancia_com(self, giro: "_Giro", tx, ty):
+        """A variância do perfil da frente se a peça (no giro) for posta em cada (tx[i], ty[i]).
+        O perfil soma o que a peça ocupa em cada faixa: onde ela cai DENTRO da faixa (mais à
+        esquerda ou mais à direita) não muda a nota; quem decide isso é a nota de antes."""
+        n = len(tx)
+        if n == 0:
+            return np.zeros(0)
+        fino, larguras = giro.perfil_largura(self.passo_faixa)
+        x0, y0, x1, y1 = giro.caixa
+        s0 = self.rc[1]
+        p = self.passo_faixa
+        k = int(math.ceil((y1 - y0) / p)) + 2
+        j_ini = np.floor((ty + y0 - s0) / p).astype(np.int64)
+        J = j_ini[:, None] + np.arange(k)[None, :]
+        # a parte de cada faixa coberta pela altura da peça (de 0 a 1) e, no meio dessa parte,
+        # quanto a peça ocupa na horizontal
+        b0 = s0 + J * p
+        c0 = np.maximum(b0, (ty + y0)[:, None])
+        c1 = np.minimum(b0 + p, (ty + y1)[:, None])
+        cobre = np.clip((c1 - c0) / p, 0.0, 1.0)
+        yl = (c0 + c1) / 2.0 - ty[:, None]
+        dentro = (J >= 0) & (J < self.n_faixas) & (cobre > 0)
+        idx = np.clip(np.floor((yl - y0) / fino).astype(np.int64), 0, len(larguras) - 1)
+        antes = self.perfil[np.clip(J, 0, self.n_faixas - 1)]
+        depois = np.where(dentro, antes + cobre * larguras[idx], antes)
+        d1 = (depois - antes).sum(axis=1)
+        d2 = (depois * depois - antes * antes).sum(axis=1)
+        m = self.n_faixas
+        return np.maximum(0.0, (self.s2 + d2) / m - ((self.s1 + d1) / m) ** 2)
 
     def _medir_partes(self) -> None:
         """Os pedaços do espaço livre, com a caixa e a área de cada um (vetorizado). Um pedaço
@@ -502,11 +593,29 @@ def _nota(giro: _Giro, tx, ty, pesos: Tuple[float, float]):
     return (tx + x1) * pesos[0] + (ty + y1) * pesos[1] + (ty + y0) * 0.01
 
 
+def _chave_faixa(chapa: _Chapa, giro: _Giro, tx, ty, passo: float):
+    """Sobra retangular: os dois primeiros critérios numa chave só (exata em float64): o avanço
+    da frente e, empatando, a área do retângulo que envolve o conjunto. Os dois em passos de
+    `passo` mm (a simplificação das curvas): diferenças menores que ela são ruído do
+    contorno simplificado e não devem decidir sozinhas."""
+    x0, y0, x1, y1 = giro.caixa
+    r0, s0, r1, s1 = chapa.rc
+    avanco = np.maximum(chapa.frente, tx + x1) - r0
+    vao = np.maximum(chapa.base, ty + y1) - np.minimum(chapa.topo, ty + y0)
+    passo = max(passo, 0.05)
+    k1 = np.clip(np.round(avanco / passo), 0, (1 << 21) - 1)
+    unidade = passo * max(r1 - r0, s1 - s0, 1e-6)       # a área de uma tira de `passo` mm
+    k2 = np.clip(np.round(avanco * vao / unidade), 0, (1 << 21) - 1)
+    return k1 * float(1 << 21) + k2
+
+
 def _melhor_posicao(chapa: _Chapa, prep: _Preparada, cfg: Precisao, pesos: Tuple[float, float],
                     cancelar: Optional[Callable[[], bool]],
-                    emergencia: bool = False) -> Optional[Tuple[_Giro, float, float]]:
+                    emergencia: bool = False, faixa: bool = False) -> Optional[Tuple[_Giro, float, float]]:
     """A melhor posição da peça nesta chapa, ou None. emergencia=True (o tempo
-    acabou): só giros de 90° e menos âncoras, para terminar logo."""
+    acabou): só giros de 90° e menos âncoras, para terminar logo. faixa=True
+    (sobra retangular): a pontuação por avanço da frente, área envolvente,
+    irregularidade da frente e só então a nota de antes."""
     # a peça inteira precisa caber no espaço livre: com menos área livre, nem tenta
     if not prep.giros or chapa.area_livre + 1e-6 < min(g.g_teste.area for g in prep.giros) * 0.999:
         return None
@@ -534,7 +643,8 @@ def _melhor_posicao(chapa: _Chapa, prep: _Preparada, cfg: Precisao, pesos: Tuple
         blocos_tx.append(tx)
         blocos_ty.append(ty)
         blocos_g.append(np.full(len(tx), gi))
-        blocos_nota.append(_nota(giro, tx, ty, pesos))
+        blocos_nota.append(_chave_faixa(chapa, giro, tx, ty, cfg.simplificar) if faixa
+                           else _nota(giro, tx, ty, pesos))
     if not blocos_tx:
         if not emergencia:
             chapa.falhas.add(prep.assinatura)
@@ -545,7 +655,7 @@ def _melhor_posicao(chapa: _Chapa, prep: _Preparada, cfg: Precisao, pesos: Tuple
     notas = np.concatenate(blocos_nota)
     # em blocos, da melhor nota para a pior: primeiro o filtro rápido (pontos da peça no
     # espaço livre), depois o teste exato; a primeira que passa (na ordem) é a escolhida
-    for bloco in _blocos_por_nota(notas):
+    for bloco in (_blocos_faixa(notas) if faixa else _blocos_por_nota(notas)):
         if cancelar is not None and cancelar():
             raise Cancelado()
         passou = np.zeros(len(bloco), dtype=bool)
@@ -554,6 +664,8 @@ def _melhor_posicao(chapa: _Chapa, prep: _Preparada, cfg: Precisao, pesos: Tuple
             ok = chapa.filtro_rapido(prep.giros[gi], tx[bloco[m]], ty[bloco[m]])
             passou[m[ok]] = True
         candidatos = bloco[passou]          # ainda na ordem da nota
+        if faixa and len(candidatos) > 1:
+            candidatos = _ordenar_faixa(chapa, prep, candidatos, tx, ty, gs, notas, pesos)
         j = _primeiro_que_cabe(chapa, prep, candidatos, tx, ty, gs)
         if j is not None:
             giro = prep.giros[int(gs[j])]
@@ -594,6 +706,64 @@ def _blocos_por_nota(notas):
         yield resto[inicio:inicio + tamanho]
         inicio += tamanho
         tamanho = min(BLOCO, tamanho * 4)
+
+
+def _blocos_faixa(notas):
+    """Como _blocos_por_nota, mas um bloco nunca separa candidatas com a mesma chave (o avanço e a
+    área empatados): dentro do bloco, elas são ordenadas pela irregularidade da frente."""
+    n = len(notas)
+    if n <= PRIMEIRO_BLOCO:
+        yield np.argsort(notas, kind="stable")
+        return
+    parte = np.argpartition(notas, PRIMEIRO_BLOCO - 1)
+    corte = notas[parte[:PRIMEIRO_BLOCO]].max()
+    primeiros = np.nonzero(notas <= corte)[0]
+    yield primeiros[np.argsort(notas[primeiros], kind="stable")]
+    resto = np.nonzero(notas > corte)[0]
+    resto = resto[np.argsort(notas[resto], kind="stable")]
+    ordenadas = notas[resto]
+    tamanho = PRIMEIRO_BLOCO * 4
+    inicio = 0
+    while inicio < len(resto):
+        fim = min(len(resto), inicio + tamanho)
+        if fim < len(resto):     # estende o bloco até o fim do empate
+            fim = int(np.searchsorted(ordenadas, ordenadas[fim - 1], side="right"))
+        yield resto[inicio:fim]
+        inicio = fim
+        tamanho = min(BLOCO, tamanho * 4)
+
+
+def _minimo_por_grupo(chave, valores):
+    """Para cada item, o menor dos `valores` entre os itens com a mesma chave."""
+    ordem = np.argsort(chave, kind="stable")
+    ch = chave[ordem]
+    novo = np.r_[True, ch[1:] != ch[:-1]]
+    inicios = np.nonzero(novo)[0]
+    minimos = np.minimum.reduceat(valores[ordem], inicios)
+    saida = np.empty(len(valores))
+    saida[ordem] = minimos[np.cumsum(novo) - 1]
+    return saida
+
+
+def _ordenar_faixa(chapa: _Chapa, prep: _Preparada, candidatos, tx, ty, gs, notas, pesos):
+    """As candidatas (que passaram no filtro rápido) na ordem do modo retangular: a chave (avanço
+    da frente e área envolvente), a irregularidade da frente e a nota de antes."""
+    irregular = np.zeros(len(candidatos))
+    antiga = np.zeros(len(candidatos))
+    for gi in np.unique(gs[candidatos]):
+        m = np.nonzero(gs[candidatos] == gi)[0]
+        giro = prep.giros[int(gi)]
+        sel = candidatos[m]
+        irregular[m] = chapa.variancia_com(giro, tx[sel], ty[sel])
+        antiga[m] = _nota(giro, tx[sel], ty[sel], pesos)
+    # o desvio padrão da frente com uma folga: no mesmo grupo de chave (avanço e área), quem fica
+    # a até PASSO_IRREGULAR mm do melhor desvio empata com ele e vale a nota de antes (mais para
+    # cima e para a esquerda); os outros vêm depois, pelo desvio
+    desvio = np.sqrt(np.maximum(irregular, 0.0))
+    chave = notas[candidatos]
+    nivel = np.where(desvio <= _minimo_por_grupo(chave, desvio) + PASSO_IRREGULAR, 0.0, desvio)
+    ordem = np.lexsort((antiga, nivel, chave))
+    return candidatos[ordem]
 
 
 def _primeiro_que_cabe(chapa: _Chapa, prep: _Preparada, candidatos, tx, ty, gs) -> Optional[int]:
@@ -676,6 +846,8 @@ def encaixar_contorno(
     cancelar: Optional[Callable[[], bool]] = None,
     semente: int = 7,
     quantidades: Optional[Dict[Hashable, Any]] = None,
+    sobra: str = SOBRA_PADRAO,
+    lado: str = LADO_PADRAO,
 ) -> Resultado:
     """Encaixa as peças pelo contorno e devolve um Resultado (modo 'contorno').
 
@@ -689,9 +861,50 @@ def encaixar_contorno(
     das chapas abertas). As cópias usam a MESMA preparação da peça (contorno,
     espaço em volta e giros calculados uma vez só) e saem com o mesmo peca_id
     e Colocacao.copia = 1, 2...
+    sobra: 'retangular' (padrão: o conjunto o mais retangular possível, com a
+    sobra um retângulo inteiro do `lado`: direita, embaixo, esquerda ou cima)
+    ou 'maximo' (só o aproveitamento conta, como antes).
     """
-    from .quantidades import ENCHER, normalizar, numerar_copias
     _exigir_shapely()
+    try:
+        sobra = ler_sobra(sobra)
+        lado = ler_lado(lado)
+    except ValueError as erro:
+        raise ErroEncaixe(str(erro))
+    pecas = list(pecas)
+    comum = dict(espaco=espaco, margem=margem, rotacao=rotacao, precisao_nome=precisao_nome,
+                 limite_tempo=limite_tempo, max_chapas=max_chapas, passo_giro=passo_giro, progresso=progresso,
+                 cancelar=cancelar, semente=semente, quantidades=quantidades)
+    if sobra == SOBRA_MAXIMO:
+        res = _encaixar_contorno_base(pecas, chapa_largura, chapa_altura, faixa=False, **comum)
+        res.sobra, res.lado_sobra = SOBRA_MAXIMO, ""
+        return res
+    # o cálculo com a sobra à direita: a chapa e as peças giradas; o resultado volta girado
+    quadro = Quadro(lado, chapa_largura, chapa_altura)
+    no_quadro = pecas if quadro.identidade else [_peca_no_quadro(p, quadro) for p in pecas]
+    res = _encaixar_contorno_base(no_quadro, quadro.largura, quadro.altura, faixa=True, **comum)
+    resultado_de(res, quadro)
+    res.sobra, res.lado_sobra = SOBRA_RETANGULAR, quadro.lado
+    return res
+
+
+def _peca_no_quadro(p: PecaContorno, quadro: Quadro) -> PecaContorno:
+    """A peça no referencial do cálculo (girada com a chapa). O ponto de referência vai junto:
+    o giro de cada peça e o ponto onde ele cai valem nos dois referenciais."""
+    return PecaContorno(
+        id=p.id,
+        poligonos=[(quadro.pontos_para(e), [quadro.pontos_para(f) for f in furos]) for e, furos in p.poligonos],
+        pode_girar=p.pode_girar, folga=p.folga, referencia=quadro.para(*p.ponto_referencia()),
+        linhas=[quadro.pontos_para(l) for l in p.linhas],
+    )
+
+
+def _encaixar_contorno_base(pecas, chapa_largura, chapa_altura, espaco, margem, rotacao, precisao_nome,
+                            limite_tempo, max_chapas, passo_giro, progresso, cancelar, semente, quantidades,
+                            faixa: bool) -> Resultado:
+    """O encaixe pelo contorno (veja encaixar_contorno). faixa=True: a sobra retangular, à
+    direita (o envoltório já girou a chapa para o lado pedido)."""
+    from .quantidades import ENCHER, normalizar, numerar_copias
     inicio = time.monotonic()
     pecas = list(pecas)
     cfg = precisao(precisao_nome)
@@ -709,7 +922,8 @@ def encaixar_contorno(
     passo = cfg.passo_giro if passo_giro is None else float(passo_giro)
     meio = espaco / 2.0
     recipiente = box(margem - meio, margem - meio, chapa_largura - margem + meio, chapa_altura - margem + meio)
-    pesos_auto = _gravidade("auto", chapa_largura, chapa_altura)
+    gravidades = ("esquerda",) if faixa else cfg.gravidades   # faixa: as peças crescem para a direita
+    pesos_auto = _gravidade(gravidades[0], chapa_largura, chapa_altura)
 
     # uma preparação por peça DISTINTA (as cópias usam a mesma: nada é recalculado por cópia)
     preparadas = []
@@ -722,10 +936,10 @@ def encaixar_contorno(
 
     # quem não cabe nem numa chapa vazia fica de fora logo (com todas as cópias)
     cabem, encher, de_fora = [], [], []
-    vazia = _Chapa(recipiente)
+    vazia = _Chapa(recipiente, faixa)
     for prep in preparadas:
         q = qtd[prep.peca.id]
-        if _melhor_posicao(vazia, prep, cfg, pesos_auto, cancelar) is None:
+        if _melhor_posicao(vazia, prep, cfg, pesos_auto, cancelar, faixa=faixa) is None:
             de_fora += [prep.peca.id] * (1 if q == ENCHER else int(q))
         elif q == ENCHER:
             encher.append((prep, _teto_encher(prep, recipiente)))
@@ -745,38 +959,78 @@ def encaixar_contorno(
 
     for nome in cfg.ordens:
         ordenadas = sorted(cabem, key=ORDENS_CONTORNO[nome], reverse=True)
-        for grav in cfg.gravidades:
+        for grav in gravidades:
             tentar(nome, grav, ordenadas)
     rnd = random.Random(semente)
     distintas = len({id(p) for p in cabem})
     for k in range(cfg.embaralhar if distintas > 1 else 0):
         # área decrescente com uma perturbação (troca a ordem de peças de tamanho parecido)
         ordenadas = sorted(cabem, key=lambda p: p.area_real * rnd.uniform(0.7, 1.3), reverse=True)
-        tentar("variação %d" % (k + 1), cfg.gravidades[k % len(cfg.gravidades)], ordenadas)
+        tentar("variação %d" % (k + 1), gravidades[k % len(gravidades)], ordenadas)
 
+    melhorias = cfg.melhorias if faixa and cabem else 0
     por_tentativa = max(1, len(cabem) + sum(teto for _p, teto in encher))
-    total = max(1, len(tentativas) * por_tentativa)
+    total = max(1, (len(tentativas) + melhorias) * por_tentativa)
     feitas = [0]
     melhor: Optional[Resultado] = None
     melhor_nota = None
+    melhor_ordem: Optional[Tuple[str, List[_Preparada]]] = None
     tempo_esgotado = False
+    nota_de = nota_faixa if faixa else _nota_resultado
+
+    def rodar(n, ordem, grav, primeira):
+        feitas[0] = n * por_tentativa
+        res = _encaixar_uma_vez(ordem, recipiente, chapa_largura, chapa_altura, espaco, margem, cfg,
+                                _gravidade(grav, chapa_largura, chapa_altura), max_chapas, progresso,
+                                cancelar, feitas, total, inicio + limite_tempo, primeira=primeira,
+                                encher=encher, faixa=faixa)
+        if res is not None:
+            res.nao_couberam = list(de_fora) + res.nao_couberam
+        return res
+
     for n, (nome, grav, ordem) in enumerate(tentativas):
         if n > 0 and time.monotonic() - inicio > limite_tempo:
             tempo_esgotado = True
             break
-        feitas[0] = n * por_tentativa
-        res = _encaixar_uma_vez(ordem, recipiente, chapa_largura, chapa_altura, espaco, margem, cfg,
-                                _gravidade(grav, chapa_largura, chapa_altura), max_chapas, progresso,
-                                cancelar, feitas, total, inicio + limite_tempo, primeira=(n == 0),
-                                encher=encher)
+        res = rodar(n, ordem, grav, n == 0)
         if res is None:          # passou do tempo no meio: fica o que já tinha
             tempo_esgotado = True
             break
-        res.nao_couberam = list(de_fora) + res.nao_couberam
         res.heuristica = "contorno/%s/%s/%s" % (cfg.nome, nome, grav)
-        nota = _nota_resultado(res)
+        nota = nota_de(res)
         if melhor_nota is None or nota < melhor_nota:
-            melhor, melhor_nota = res, nota
+            melhor, melhor_nota, melhor_ordem = res, nota, (grav, ordem)
+
+    # sobra retangular: passadas de melhoria (as peças que mais avançam a frente da última chapa
+    # vão para mais cedo na ordem, trocam de lugar com outra ou giram), dentro do limite de tempo
+    rnd_melhoria = random.Random(semente + 1)
+
+    def chave_ordem(grav, ordem):
+        return grav, tuple((id(getattr(p, "base", p)), tuple(g.angulo for g in p.giros)) for p in ordem)
+
+    feitas_ordens = {chave_ordem(g, o) for _n, g, o in tentativas}
+    for k in range(melhorias if not tempo_esgotado else 0):
+        if melhor is None or melhor_ordem is None:
+            break
+        if time.monotonic() - inicio > limite_tempo:
+            break                # as melhorias são extras: acabar o tempo nelas não é aviso
+        grav, ordem = melhor_ordem
+        nova = None
+        for _tentativa in range(8):      # uma variação que ainda não foi tentada
+            nova = _variar_ordem(melhor, ordem, rnd_melhoria)
+            if nova is not None and chave_ordem(grav, nova) not in feitas_ordens:
+                break
+            nova = None
+        if nova is None:
+            continue
+        feitas_ordens.add(chave_ordem(grav, nova))
+        res = rodar(len(tentativas) + k, nova, grav, False)
+        if res is None:
+            break
+        res.heuristica = "contorno/%s/melhoria %d/%s" % (cfg.nome, k + 1, grav)
+        nota = nota_de(res)
+        if nota < melhor_nota:
+            melhor, melhor_nota, melhor_ordem = res, nota, (grav, nova)
     if melhor is None:  # nenhuma peça coube
         melhor = Resultado(chapa_largura, chapa_altura, margem, espaco, modo="contorno")
         melhor.nao_couberam = list(de_fora)
@@ -810,12 +1064,15 @@ def _nota_resultado(res: Resultado) -> Tuple[float, ...]:
 
 def _encaixar_uma_vez(ordem, recipiente, chapa_largura, chapa_altura, espaco, margem, cfg, pesos,
                       max_chapas, progresso, cancelar, feitas, total, prazo,
-                      primeira: bool = False, encher: Sequence[Tuple["_Preparada", int]] = ()) -> Optional[Resultado]:
+                      primeira: bool = False, encher: Sequence[Tuple["_Preparada", int]] = (),
+                      faixa: bool = False) -> Optional[Resultado]:
     """Uma tentativa completa numa ordem de peças. Passando do prazo: a
     primeira tentativa termina no modo de emergência (giros de 90° e menos
     âncoras); as outras desistem (None). Depois das peças com quantidade, as de
-    "encher a chapa" ocupam as sobras das chapas abertas (sem nenhuma, abrem uma)."""
+    "encher a chapa" ocupam as sobras das chapas abertas (sem nenhuma, abrem uma).
+    res.indices_ordem: para cada colocação, a posição da peça na ordem (-1 = encher)."""
     res = Resultado(chapa_largura, chapa_altura, margem, espaco, modo="contorno")
+    res.indices_ordem = []
     chapas: List[_Chapa] = []
     estado = {"emergencia": False}
 
@@ -831,13 +1088,13 @@ def _encaixar_uma_vez(ordem, recipiente, chapa_largura, chapa_altura, espaco, ma
                               "encaixadas no modo rápido (aumente o limite para um encaixe melhor).")
         return False
 
-    for prep in ordem:
+    for k_ordem, prep in enumerate(ordem):
         if checar_prazo():
             return None
         emergencia = estado["emergencia"]
         achou = None
         for indice, chapa in enumerate(chapas):
-            pos = _melhor_posicao(chapa, prep, cfg, pesos, cancelar, emergencia)
+            pos = _melhor_posicao(chapa, prep, cfg, pesos, cancelar, emergencia, faixa)
             if pos is not None:
                 achou = (indice, pos)
                 break
@@ -846,8 +1103,8 @@ def _encaixar_uma_vez(ordem, recipiente, chapa_largura, chapa_altura, espaco, ma
                 res.nao_couberam.append(prep.peca.id)
                 _avancar(progresso, feitas, total)
                 continue
-            chapas.append(_Chapa(recipiente))
-            pos = _melhor_posicao(chapas[-1], prep, cfg, pesos, cancelar, emergencia)
+            chapas.append(_Chapa(recipiente, faixa))
+            pos = _melhor_posicao(chapas[-1], prep, cfg, pesos, cancelar, emergencia, faixa)
             if pos is None:  # não deveria acontecer (já foi testada na chapa vazia)
                 chapas.pop()
                 res.nao_couberam.append(prep.peca.id)
@@ -857,6 +1114,7 @@ def _encaixar_uma_vez(ordem, recipiente, chapa_largura, chapa_altura, espaco, ma
         indice, (giro, tx, ty) = achou
         chapas[indice].colocar(affinity.translate(giro.g_cheia, tx, ty))
         res.colocacoes.append(_colocacao(prep, indice, giro.angulo, tx, ty))
+        res.indices_ordem.append(k_ordem)
         _avancar(progresso, feitas, total)
 
     # "encher a chapa": cópias nas sobras das chapas abertas; sem nenhuma chapa, abre uma
@@ -864,14 +1122,14 @@ def _encaixar_uma_vez(ordem, recipiente, chapa_largura, chapa_altura, espaco, ma
         if not chapas:
             if max_chapas is not None and max_chapas <= 0:
                 continue
-            chapas.append(_Chapa(recipiente))
+            chapas.append(_Chapa(recipiente, faixa))
         postas = 0
         while postas < teto:
             if checar_prazo():
                 return None
             achou = None
             for indice, chapa in enumerate(chapas):
-                pos = _melhor_posicao(chapa, prep, cfg, pesos, cancelar, estado["emergencia"])
+                pos = _melhor_posicao(chapa, prep, cfg, pesos, cancelar, estado["emergencia"], faixa)
                 if pos is not None:
                     achou = (indice, pos)
                     break
@@ -882,10 +1140,56 @@ def _encaixar_uma_vez(ordem, recipiente, chapa_largura, chapa_altura, espaco, ma
             indice, (giro, tx, ty) = achou
             chapas[indice].colocar(affinity.translate(giro.g_cheia, tx, ty))
             res.colocacoes.append(_colocacao(prep, indice, giro.angulo, tx, ty))
+            res.indices_ordem.append(-1)
             postas += 1
             _avancar(progresso, feitas, total)
     res.n_chapas = len(chapas)
     return res
+
+
+def _restrita(prep: _Preparada, giros: Sequence[_Giro]) -> _Preparada:
+    """Uma cópia rasa da peça preparada só com alguns giros (a geometria é a mesma; a
+    assinatura muda, para uma falha com menos giros não valer para a peça inteira)."""
+    nova = copy.copy(prep)
+    nova.base = getattr(prep, "base", prep)
+    nova.giros = list(giros)
+    nova.assinatura = tuple(prep.assinatura[:-1]) + (tuple(g.angulo for g in nova.giros), "restrita")
+    return nova
+
+
+def _variar_ordem(res: Resultado, ordem: List[_Preparada], rnd: random.Random) -> Optional[List[_Preparada]]:
+    """Uma variação da ordem (ou None): uma das peças que mais avançam a frente da última chapa
+    (no referencial do cálculo, a borda direita) vai para mais cedo na ordem, troca de lugar
+    com outra peça ou é girada (fica só com os giros mais estreitos que não sejam o de agora)."""
+    indices = getattr(res, "indices_ordem", None) or []
+    if not res.n_chapas or len(indices) != len(res.colocacoes):
+        return None
+    ultima = res.n_chapas - 1
+    frente = [(c.x + c.largura, k, c) for c, k in zip(res.colocacoes, indices) if c.chapa == ultima and k >= 0]
+    if not frente:
+        return None
+    frente.sort(key=lambda t: -t[0])
+    _borda, k, c = frente[rnd.randrange(min(3, len(frente)))]
+    prep = ordem[k]
+    outros = [g for g in prep.giros if abs(((g.angulo - c.angulo + 180.0) % 360.0) - 180.0) > 1e-6]
+    movimentos = ["antecipar", "trocar"] + (["girar"] if outros else [])
+    mov = rnd.choice(movimentos)
+    nova = list(ordem)
+    if mov == "girar":
+        larguras = [g.caixa[2] - g.caixa[0] for g in outros]
+        menor = min(larguras)
+        nova[k] = _restrita(prep, [g for g, w in zip(outros, larguras) if w <= menor + 1e-6])
+    elif mov == "antecipar":
+        if k == 0:
+            return None
+        item = nova.pop(k)
+        nova.insert(rnd.randrange(0, k), item)
+    else:
+        j = rnd.randrange(len(nova))
+        if j == k or nova[j] is nova[k]:
+            return None
+        nova[k], nova[j] = nova[j], nova[k]
+    return nova
 
 
 def _avancar(progresso, feitas, total) -> None:

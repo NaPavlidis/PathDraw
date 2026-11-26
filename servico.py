@@ -56,14 +56,27 @@ def previa(res: Resultado, mesma_pagina: bool = False) -> Dict[str, Any]:
             "nome": res.nome_chapa(i),
             "aproveitamento": round(res.aproveitamento(i) * 100, 1),
             "ocupa": [_r(lw), _r(lh)],
+            "sobra": sobra_previa(res, i),
             "pecas": [_peca_previa(c, nomes) for c in res.da_chapa(i)],
         })
     return {
         "largura": _r(res.chapa_largura), "altura": _r(res.chapa_altura),
         "margem": _r(res.margem), "espaco": _r(res.espaco),
         "mesma_pagina": bool(mesma_pagina) and not res.separado, "separado": bool(res.separado),
-        "modo": res.modo, "chapas": chapas,
+        "modo": res.modo, "sobra_modo": getattr(res, "sobra", "") or "",
+        "lado_sobra": getattr(res, "lado_sobra", "") or "", "chapas": chapas,
     }
+
+
+def sobra_previa(res: Resultado, indice: int) -> Optional[Dict[str, Any]]:
+    """A sobra retangular da chapa para a tela: {'lado', 'x', 'y', 'w', 'h'} em mm (origem no
+    canto superior esquerdo da chapa) ou None (sem sobra ou resultado sem a informação)."""
+    if not getattr(res, "sobra", ""):
+        return None
+    s = res.sobra_chapa(indice)
+    if not s:
+        return None
+    return {"lado": s["lado"], "x": _r(s["x"]), "y": _r(s["y"]), "w": _r(s["largura"]), "h": _r(s["altura"])}
 
 
 def _peca_previa(c: Any, nomes: Optional[Dict[Any, str]] = None) -> Dict[str, Any]:
@@ -113,9 +126,13 @@ def resumo(res: Resultado) -> Dict[str, Any]:
         "aproveitamento": round(res.aproveitamento() * 100, 1),
         "chapas": [
             {"numero": i + 1, "nome": res.nome_chapa(i), "pecas": len(res.da_chapa(i)),
-             "aproveitamento": round(res.aproveitamento(i) * 100, 1)}
+             "aproveitamento": round(res.aproveitamento(i) * 100, 1), "sobra": sobra_previa(res, i)}
             for i in range(res.n_chapas)
         ],
+        # a sobra da última chapa (a que sobra de verdade para um próximo encaixe)
+        "sobra_modo": getattr(res, "sobra", "") or "",
+        "lado_sobra": getattr(res, "lado_sobra", "") or "",
+        "sobra": sobra_previa(res, res.n_chapas - 1) if res.n_chapas else None,
         "nao_couberam": len(res.nao_couberam),
         "quantidades": res.tem_quantidades(),
         "pecas": pecas,
@@ -283,7 +300,7 @@ def calcular(ponte: "corel.PonteCorel", formas: List[Any], op: Dict[str, Any], l
                % (texto, int(100 * feitas / max(1, total))))
 
     comum = dict(espaco=op["espaco"], margem=op["margem"], rotacao=op["rotacao"], max_chapas=max_chapas,
-                 cancelar=cancelar)
+                 cancelar=cancelar, sobra=op.get("sobra") or "retangular", lado=op.get("lado_sobra") or "direita")
     if separar:
         limite = extra.pop("limite_tempo", None)
         res = quantidades.encaixar_separado(funcao, pecas, largura, altura, quantidades=lote.quantidades,
@@ -470,7 +487,8 @@ def rodar(op: Dict[str, Any], simular: bool, conectar: Optional[Callable[[], Any
                 ponte.aplicar(res, formas,
                               ajustar_pagina=bool(op["chapa"]) and op["ajustar_pagina"],
                               mesma_pagina=op["mesma_pagina"], progresso=no_mover,
-                              exemplares=lote.exemplares, paginas_por_peca=bool(op.get("separar_paginas")))
+                              exemplares=lote.exemplares, paginas_por_peca=bool(op.get("separar_paginas")),
+                              marcar_sobra=bool(op.get("marcar_sobra")))
                 saida["ok"] = True
                 saida["mensagem"] = "Pronto. " + MSG_DESFAZER
                 avisar(1.0, "Pronto.")

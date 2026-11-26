@@ -76,6 +76,15 @@ class Resultado:
     nomes_chapas: List[str] = field(default_factory=list)        # nome de cada chapa ([] = Chapa 1, 2...)
     separado: bool = False       # True = cada peça distinta nas suas próprias chapas
     nomes_pecas: Dict[Hashable, str] = field(default_factory=dict)  # para o relatório
+    # --- sobra ---
+    sobra: str = ""              # "retangular" (o conjunto o mais retangular possível) ou "maximo"
+    lado_sobra: str = ""         # no retangular: o lado da sobra (direita/embaixo/esquerda/cima)
+
+    def sobra_chapa(self, indice: int) -> Optional[Dict[str, float]]:
+        """A sobra retangular da chapa: {'lado', 'x', 'y', 'largura', 'altura', 'area'} ou None.
+        No modo retangular, a do lado escolhido; senão, a maior encostada numa borda."""
+        from .sobra import retangulo_sobra
+        return retangulo_sobra(self, indice, self.lado_sobra or None)
 
     @property
     def area_chapa(self) -> float:
@@ -144,11 +153,20 @@ class Resultado:
         ]
         if self.separado:
             linhas.append("Cada peça nas suas próprias chapas (páginas separadas).")
+        if self.sobra == "retangular":
+            from .sobra import NOMES_LADOS
+            linhas.append("Sobra: retangular, %s (o conjunto encaixado o mais retangular possível)"
+                          % NOMES_LADOS.get(self.lado_sobra, self.lado_sobra))
+        elif self.sobra == "maximo":
+            linhas.append("Sobra: máximo aproveitamento (a sobra mostrada é a maior encostada numa borda)")
         for i in range(self.n_chapas):
             lw, lh = self.envolvente(i)
+            s = self.sobra_chapa(i) if self.sobra else None
             linhas.append(
-                "  %s: %d peça(s), aproveitamento %.1f%% (ocupa %s x %s mm)"
-                % (self.nome_chapa(i), len(self.da_chapa(i)), self.aproveitamento(i) * 100, _n(lw), _n(lh))
+                "  %s: %d peça(s), aproveitamento %.1f%% (ocupa %s x %s mm)%s"
+                % (self.nome_chapa(i), len(self.da_chapa(i)), self.aproveitamento(i) * 100, _n(lw), _n(lh),
+                   (", sobra %s x %s mm" % (_n(s["largura"]), _n(s["altura"]))) if s else
+                   (", sem sobra" if self.sobra else ""))
             )
         linhas.append(
             "Total: %d peça(s) em %d chapa(s), aproveitamento médio %.1f%%"

@@ -416,6 +416,7 @@
       b.setAttribute('aria-checked', ativo ? 'true' : 'false');
     });
     if (grupo === 'modo') $('bloco-precisao').hidden = valor !== 'contorno';
+    if (grupo === 'sobra') $('bloco-lado-sobra').hidden = valor !== 'retangular';
   }
 
   function opcoes() {
@@ -433,6 +434,9 @@
       separar_grupos: $('ck-separar-grupos').checked,
       separar_paginas: $('ck-separar-paginas').checked,
       max_chapas: $('in-max-chapas').value,
+      sobra: escolha('sobra', 'retangular'),
+      lado_sobra: escolha('lado_sobra', 'direita'),
+      marcar_sobra: $('ck-marcar-sobra').checked,
       agrupar_iguais: estado.agrupado,
       quantidades: quantidadesAtuais()
     };
@@ -603,6 +607,9 @@
     definirSegmento('mesma_pagina', op.mesma_pagina);
     definirEscolha('modo', op.modo || 'contorno');
     definirEscolha('precisao', op.precisao || 'equilibrado');
+    definirEscolha('sobra', op.sobra || 'retangular');
+    definirEscolha('lado_sobra', op.lado_sobra || 'direita');
+    $('ck-marcar-sobra').checked = !!op.marcar_sobra;
   }
 
   var guardar = adiar(function () { chamar('guardar_opcoes', opcoes()); }, 400);
@@ -658,11 +665,17 @@
     resumo.textContent = '';
     var r = d.resumo;
     if (r) {
-      var numeros = el('div', 'numeros');
-      [[r.n_chapas, r.n_chapas === 1 ? 'chapa' : 'chapas', false],
-       [pct(r.aproveitamento), r.base_aproveitamento === 'caixas' ? 'aproveitamento (pelas caixas)' : 'aproveitamento real', true],
-       [r.n_pecas, 'peça(s) encaixada(s)', false]].forEach(function (n) {
-        var c = el('div', 'numero' + (n[2] ? ' destaque' : ''));
+      var numeros = el('div', 'numeros' + (r.sobra_modo ? ' numeros-4' : ''));
+      var itens = [[r.n_chapas, r.n_chapas === 1 ? 'chapa' : 'chapas', ''],
+       [pct(r.aproveitamento), r.base_aproveitamento === 'caixas' ? 'aproveitamento (pelas caixas)' : 'aproveitamento real', ' destaque'],
+       [r.n_pecas, 'peça(s) encaixada(s)', '']];
+      if (r.sobra_modo) {     // a sobra da última chapa: L × A em mm
+        itens.push([r.sobra ? medidasSobra(r.sobra) : '—',
+          r.sobra ? 'sobra ' + NOMES_LADOS[r.sobra.lado] + (r.n_chapas > 1 ? ' (última chapa)' : '') : 'sem sobra',
+          ' sobra-num']);
+      }
+      itens.forEach(function (n) {
+        var c = el('div', 'numero' + n[2]);
         c.appendChild(el('b', '', String(n[0])));
         c.appendChild(el('span', '', n[1]));
         numeros.appendChild(c);
@@ -670,6 +683,8 @@
       resumo.appendChild(numeros);
       resumo.appendChild(el('p', 'mono-sm suave', (r.modo === 'contorno'
         ? 'Encaixe pelo contorno real' : 'Encaixe por retângulo') +
+        (r.sobra_modo === 'retangular' ? ' · sobra retangular ' + NOMES_LADOS[r.lado_sobra] : '') +
+        (r.sobra_modo === 'maximo' ? ' · máximo aproveitamento' : '') +
         (r.segundos ? ' · calculado em ' + String(r.segundos).replace('.', ',') + ' s' : '')));
       if (r.quantidades && r.pecas && r.pecas.length) {
         var porPeca = r.pecas.filter(function (p) { return p.encher || p.pedidas; }).map(function (p) {
@@ -690,7 +705,7 @@
         trilho.appendChild(barra);
         linha.appendChild(trilho);
         linha.appendChild(el('span', 'pct', pct(ch.aproveitamento)));
-        linha.title = ch.pecas + ' peça(s)';
+        linha.title = ch.pecas + ' peça(s)' + (ch.sobra ? ' · sobra ' + medidasSobra(ch.sobra) : '');
         lista.appendChild(linha);
       });
       resumo.appendChild(lista);
@@ -712,6 +727,35 @@
     }
     resumo.hidden = !resumo.childNodes.length;
     desenharPrevia(d.previa);
+  }
+
+  // ------------------------------------------------------------------ sobra retangular
+  var NOMES_LADOS = { direita: 'à direita', embaixo: 'embaixo', esquerda: 'à esquerda', cima: 'em cima' };
+
+  function medidasSobra(sb) { return fmt(sb.w) + ' × ' + fmt(sb.h) + ' mm'; }
+
+  // o retângulo da sobra, destacado, com as medidas no meio (de pé, se a sobra for uma tira alta)
+  function desenharSobra(s, sb, W, H) {
+    var g = svgEl('g', { 'class': 'sobra-grupo' });
+    var r = svgEl('rect', { 'class': 'sobra', x: sb.x, y: sb.y, width: Math.max(sb.w, 0.01), height: Math.max(sb.h, 0.01) });
+    var titulo = svgEl('title');
+    titulo.textContent = 'Sobra ' + NOMES_LADOS[sb.lado] + ': ' + medidasSobra(sb);
+    r.appendChild(titulo);
+    g.appendChild(r);
+    var texto = medidasSobra(sb);
+    var dePe = sb.h > sb.w * 1.4;
+    var comprido = dePe ? sb.h : sb.w, curto = dePe ? sb.w : sb.h;
+    var tam = Math.min(Math.min(W, H) * 0.06, curto * 0.35, comprido * 0.85 / (texto.length * 0.62));
+    if (tam >= Math.min(W, H) * 0.012) {     // sobra pequena demais para o texto: só o retângulo
+      var cx = sb.x + sb.w / 2, cy = sb.y + sb.h / 2;
+      var t = svgEl('text', {
+        'class': 'sobra-texto', x: cx, y: cy, 'font-size': tam, 'text-anchor': 'middle', 'dominant-baseline': 'central'
+      });
+      if (dePe) t.setAttribute('transform', 'rotate(-90 ' + cx + ' ' + cy + ')');
+      t.textContent = texto;
+      g.appendChild(t);
+    }
+    s.appendChild(g);
   }
 
   // Pré-visualização: uma figura (SVG) por chapa. viewBox em mm: o navegador escala.
@@ -750,8 +794,10 @@
         r.appendChild(titulo);
         s.appendChild(r);
       });
+      if (ch.sobra) desenharSobra(s, ch.sobra, W, H);
       var leg = el('figcaption');
-      leg.appendChild(el('span', '', (ch.nome || ('Chapa ' + ch.numero)) + ' · ' + ch.pecas.length + ' peça(s)'));
+      leg.appendChild(el('span', '', (ch.nome || ('Chapa ' + ch.numero)) + ' · ' + ch.pecas.length + ' peça(s)' +
+        (ch.sobra ? ' · sobra ' + medidasSobra(ch.sobra) : '')));
       leg.appendChild(el('span', 'destaque', pct(ch.aproveitamento)));
       fig.appendChild(s);
       fig.appendChild(leg);
@@ -825,7 +871,7 @@
     ligar('btn-aviso-nao', function () { fecharModal(false); });
     ['in-largura', 'in-altura'].forEach(function (id) { $(id).addEventListener('input', digitouTamanho); });
     ['in-espaco', 'in-margem', 'in-limite-tempo', 'in-max-chapas'].forEach(function (id) { $(id).addEventListener('input', guardar); });
-    ['ck-rotacao', 'ck-ajustar', 'ck-separar-grupos', 'ck-separar-paginas'].forEach(function (id) { $(id).addEventListener('change', guardar); });
+    ['ck-rotacao', 'ck-ajustar', 'ck-separar-grupos', 'ck-separar-paginas', 'ck-marcar-sobra'].forEach(function (id) { $(id).addEventListener('change', guardar); });
     $('in-nome').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); salvarTamanho(); } });
     Array.prototype.forEach.call(document.querySelectorAll('.segmento'), function (b) {
       b.addEventListener('click', function () {

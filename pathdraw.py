@@ -120,6 +120,15 @@ def criar_parser() -> argparse.ArgumentParser:
                    help="precisão do encaixe pelo contorno (padrão: equilibrado)")
     p.add_argument("--limite-tempo", type=numero, default=60.0, metavar="S",
                    help="segundos para o encaixe pelo contorno procurar algo melhor (padrão: 60)")
+    p.add_argument("--sobra", choices=("retangular", "maximo"), default="retangular",
+                   help="retangular = o conjunto encaixado o mais retangular possível, para a sobra da "
+                   "chapa ser um retângulo inteiro, fácil de reaproveitar (padrão); maximo = só o "
+                   "aproveitamento conta")
+    p.add_argument("--lado-sobra", choices=("direita", "embaixo", "esquerda", "cima"), default="direita",
+                   help="onde fica a sobra retangular (padrão: direita)")
+    p.add_argument("--marcar-sobra", action="store_true",
+                   help="ao encaixar, desenha um retângulo de contorno fino na sobra, numa camada "
+                   "'Sobra' (que não imprime)")
     p.add_argument("--separar-grupos", action="store_true",
                    help="cada parte de um grupo vira uma peça (padrão: o grupo é uma peça só)")
     p.add_argument("--quantidade", type=quantidade, action="append", default=[], metavar="N|P=N",
@@ -212,7 +221,8 @@ def executar(args: argparse.Namespace, conectar: Optional[Callable] = None) -> i
                   "limite_tempo": getattr(args, "limite_tempo", 60.0),
                   "agrupar_iguais": getattr(args, "agrupar_iguais", False),
                   "separar_paginas": getattr(args, "separar_paginas", False),
-                  "max_chapas": getattr(args, "max_chapas", 0), "quantidades_por_indice": por_indice}
+                  "max_chapas": getattr(args, "max_chapas", 0), "quantidades_por_indice": por_indice,
+                  "sobra": getattr(args, "sobra", "retangular"), "lado_sobra": getattr(args, "lado_sobra", "direita")}
             print("Encaixando %d peça(s) %s..." % (len(formas), "pelo contorno" if servico.modo_efetivo(op) ==
                                                     "contorno" else "por retângulo"))
             avisos_antes = len(ponte.avisos)
@@ -236,6 +246,7 @@ def executar(args: argparse.Namespace, conectar: Optional[Callable] = None) -> i
                 ajustar_pagina=bool(args.chapa) and not args.manter_pagina,
                 mesma_pagina=args.mesma_pagina,
                 exemplares=lote.exemplares, paginas_por_peca=bool(op["separar_paginas"]),
+                marcar_sobra=bool(getattr(args, "marcar_sobra", False)),
             )
             print("\nPronto. Para desfazer tudo, use Ctrl+Z uma vez no CorelDRAW.")
             return 0

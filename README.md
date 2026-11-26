@@ -201,6 +201,17 @@ O PathDraw **lembra** o tamanho e as opções da última vez.
   menos furos) ÷ área da chapa. Por retângulo, é a área das **caixas** ÷ área
   da chapa, que parece maior do que o material realmente usado. Para
   comparar os dois, olhe o **número de chapas** (ou o espaço que sobra).
+- **Sobra retangular (recomendado):** o PathDraw procura deixar o conjunto
+  encaixado o mais retangular possível, com a frente reta, para a **sobra** da
+  chapa ser um retângulo limpo, fácil de reaproveitar e de calcular de novo.
+  Em **Sobra** escolha *retangular* ou *máximo aproveitamento* (que só
+  procura encaixar mais apertado) e, em **Lado da sobra**, *direita*,
+  *embaixo*, *esquerda* ou *em cima*. As escolhas são lembradas. A
+  pré-visualização destaca o retângulo de sobra com as medidas em mm, e o
+  resultado mostra o tamanho da sobra (L × A) e o aproveitamento. Marcando
+  **Marcar a sobra no Corel**, o ENCAIXAR cria um retângulo de contorno fino na
+  camada **Sobra** (que não imprime), desligado por padrão. Mais precisão e
+  mais tempo dão uma frente ainda mais reta.
 - **ENCAIXAR:** faz o mesmo e move as peças no Corel, com uma barra de
   progresso. Tudo vira **um único passo de desfazer** (Ctrl+Z).
 - **Cancelar:** enquanto o PathDraw lê os contornos ou calcula, aparece o
@@ -290,7 +301,8 @@ py pathdraw.py --quantidade 20 --separar-paginas
 
 Opções: `--chapa LxA`, `--espaco MM`, `--margem MM`, `--rotacao 0|90`,
 `--modo contorno|retangulo`, `--precisao rapido|equilibrado|maximo`,
-`--limite-tempo S`, `--separar-grupos`, `--pagina-inteira`, `--mesma-pagina`,
+`--limite-tempo S`, `--sobra retangular|maximo`,
+`--lado-sobra direita|embaixo|esquerda|cima`, `--marcar-sobra`, `--separar-grupos`, `--pagina-inteira`, `--mesma-pagina`,
 `--manter-pagina`, `--simular`, `--perguntar` e, para as quantidades,
 `--quantidade N` (todas as peças) ou `--quantidade P=N` (a peça P, na ordem da
 seleção, a partir de 1), `--encher P`, `--agrupar-iguais`, `--separar-paginas`
@@ -375,6 +387,7 @@ corel.py           ponte com o CorelDRAW (COM): acha o Corel (registro + diagnó
                    cria as cópias (Duplicate) e páginas (com nome)
 nesting/           núcleo de encaixe, sem COM
   modelos.py       Peca, Colocacao, Resultado (relatório e aproveitamento)
+  sobra.py         sobra retangular: referencial girado para os 4 lados, retângulo da sobra
   maxrects.py      v1: algoritmo MaxRects para uma chapa (Python puro)
   encaixe.py       v1: várias chapas, espaçamento, margem, rotação, escolha do melhor
   geometria.py     v2: achatamento de Bézier e montagem de contornos com furos (Python puro)

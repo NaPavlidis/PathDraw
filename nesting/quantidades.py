@@ -212,6 +212,8 @@ def juntar(partes: Sequence[Tuple[str, Resultado]], chapa_largura: float, chapa_
     for nome, r in partes:
         modos.add(r.modo)
         heuristicas.append(r.heuristica)
+        if r.sobra and not final.sobra:
+            final.sobra, final.lado_sobra = r.sobra, r.lado_sobra
         for c in r.colocacoes:
             final.colocacoes.append(_na_chapa(c, base + c.chapa))
         final.nomes_chapas += [nome_chapa(nome, k, r.n_chapas) for k in range(r.n_chapas)]

@@ -34,6 +34,13 @@ CDR_GRUPO = 7      # cdrShapeType.cdrGroupShape
 CDR_SEGMENTO_CURVA = 1  # cdrSegmentType.cdrCurveSegment (0 = reta)
 TOLERANCIA_CURVAS = TOLERANCIA_PADRAO  # mm: erro máximo ao transformar curvas em polilinhas
 NOME_DESFAZER = "PathDraw: encaixar peças"
+NOME_CAMADA_SOBRA = "Sobra"     # a camada do retângulo que marca a sobra (opção "marcar a sobra")
+LARGURA_LINHA_SOBRA = 0.2       # mm: o contorno fino desse retângulo
+
+
+def _mm_texto(v: float) -> str:
+    """600.0 -> '600'; 412.5 -> '412,5'."""
+    return ("%.1f" % float(v)).rstrip("0").rstrip(".").replace(".", ",")
 
 # Identificador COM genérico (aponta para a versão instalada mais nova, pelo CurVer do registro).
 # Os específicos (CorelDRAW.Application.27 = CorelDRAW 2025, .26 = 2024, .25 = 2023, ...) são
@@ -775,8 +782,12 @@ class PonteCorel:
         progresso: Optional[Callable[[int, int], None]] = None,
         exemplares: Optional[Dict[Any, Sequence[int]]] = None,
         paginas_por_peca: bool = False,
+        marcar_sobra: bool = False,
     ) -> List[Any]:
         """Move e gira as formas conforme o resultado, num único passo de desfazer.
+
+        marcar_sobra: em cada chapa com sobra (resultado.sobra_chapa), um retângulo de
+        contorno fino, sem preenchimento, numa camada "Sobra" da página (que não imprime).
 
         ajustar_pagina: muda o tamanho da página atual para o da chapa.
         mesma_pagina: chapas extras ficam lado a lado na mesma página (à
@@ -861,6 +872,8 @@ class PonteCorel:
                     alvo_y = topo - c.y
                     forma.Move(alvo_x - float(forma.LeftX), alvo_y - float(forma.TopY))
                 avancar()
+            if marcar_sobra:
+                self._marcar_sobras(resultado, paginas, principal, mesma_pagina, distancia_chapas)
             return paginas
         finally:
             _tentar(lambda: setattr(app, "EventsEnabled", eventos if eventos is not None else True))
@@ -880,6 +893,46 @@ class PonteCorel:
             ref = girar_forma(forma, angulo, ref)
         alvo = (base_x + float(c.ref_x), topo - float(c.ref_y))
         forma.Move(alvo[0] - ref[0], alvo[1] - ref[1])
+
+    def _marcar_sobras(self, resultado: Resultado, paginas: Sequence[Any], principal: Any, mesma_pagina: bool,
+                       distancia_chapas: float) -> int:
+        """Um retângulo na sobra de cada chapa (camada "Sobra"). Devolve quantos criou. Um erro
+        aqui não desfaz o encaixe: vira um aviso."""
+        criados = 0
+        for i in range(resultado.n_chapas):
+            s = resultado.sobra_chapa(i)
+            if not s:
+                continue
+            pagina = principal if mesma_pagina else paginas[i]
+            deslocamento = i * (resultado.chapa_largura + distancia_chapas) if mesma_pagina else 0.0
+            try:
+                camada = self._camada_sobra(pagina)
+                esq, topo = self.canto_superior_esquerdo(pagina)
+                x0 = esq + deslocamento + s["x"]
+                y0 = topo - s["y"]
+                r = camada.CreateRectangle(x0, y0, x0 + s["largura"], y0 - s["altura"])
+            except Exception as erro:  # noqa: BLE001 - versão do Corel sem camadas/retângulo
+                self.avisos.append("Não deu para marcar a sobra no Corel (%s); o encaixe foi feito." % erro)
+                return criados
+            _tentar(lambda: r.Fill.ApplyNoFill())
+            _tentar(lambda: setattr(r.Outline, "Width", LARGURA_LINHA_SOBRA))
+            _tentar(lambda: r.Outline.Color.RGBAssign(220, 38, 38))
+            _tentar(lambda: setattr(r, "Name", "Sobra %s x %s mm" % (_mm_texto(s["largura"]),
+                                                                    _mm_texto(s["altura"]))))
+            criados += 1
+        return criados
+
+    def _camada_sobra(self, pagina: Any) -> Any:
+        """A camada "Sobra" da página (criada se não existir; não imprime)."""
+        for c in _itens(pagina.Layers):
+            if _tentar(lambda: str(c.Name), "") == NOME_CAMADA_SOBRA:
+                return c
+        ativa = _tentar(lambda: pagina.ActiveLayer)
+        camada = pagina.CreateLayer(NOME_CAMADA_SOBRA)
+        _tentar(lambda: setattr(camada, "Printable", False))
+        if ativa is not None:      # a camada em que o usuário desenha continua a mesma
+            _tentar(lambda: ativa.Activate())
+        return camada
 
     def _novas_paginas(self, quantidade: int, largura: float, altura: float) -> List[Any]:
         doc = self.doc

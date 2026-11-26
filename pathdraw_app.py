@@ -505,6 +505,10 @@ def linhas_resultado(d):
                       else "Encaixe por retângulo (aproveitamento pela área das caixas)")
         if r.get("separado"):
             linhas.append("Cada peça nas suas próprias páginas.")
+        if r.get("sobra_modo"):
+            sb = r.get("sobra")
+            linhas.append(("Sobra " + NOMES_LADOS.get(sb["lado"], sb["lado"]) + ": " + texto_sobra(sb)
+                           + (" (última chapa)" if r["n_chapas"] > 1 else "")) if sb else "Sem sobra na última chapa.")
         if r.get("quantidades"):
             for p in r.get("pecas", []):
                 if p.get("encher"):
@@ -527,6 +531,13 @@ def linhas_resultado(d):
 
 
 TEXTO_MARGEM_PAGINA = "A margem da chapa (em Opções de encaixe) também vale aqui."
+NOMES_LADOS = {"direita": "à direita", "embaixo": "embaixo", "esquerda": "à esquerda", "cima": "em cima"}
+COR_SOBRA = "#34D399"
+
+
+def texto_sobra(sb):
+    """'412 × 400 mm' (as medidas da sobra, como na tela web)."""
+    return f"{configuracao.formatar_mm(sb['w'])} × {configuracao.formatar_mm(sb['h'])} mm"
 
 
 def texto_tamanho(item):
@@ -714,6 +725,21 @@ class JanelaTk(tk.Tk if tk else object):
         self._entrada(lin, self.var_limite, 4).pack(side="left", padx=(4, 4))
         self._rotulo(lin, "s").pack(side="left")
         self.var_limite.trace_add("write", lambda *_: self._guardar())
+        self.var_sobra = tk.StringVar(value="retangular")
+        lin = tk.Frame(c, bg=COR_CARTAO)
+        lin.pack(fill="x")
+        self._rotulo(lin, "Sobra:").pack(side="left")
+        self._marcar(lin, "Retangular (recomendado)", self.var_sobra, "retangular").pack(side="left", padx=(6, 0))
+        self._marcar(lin, "Máximo aproveitamento", self.var_sobra, "maximo").pack(side="left", padx=(8, 0))
+        self.var_lado_sobra = tk.StringVar(value="direita")
+        lin = tk.Frame(c, bg=COR_CARTAO)
+        lin.pack(fill="x")
+        self._rotulo(lin, "Lado da sobra:").pack(side="left")
+        for valor, texto in (("direita", "Direita"), ("embaixo", "Embaixo"), ("esquerda", "Esquerda"),
+                             ("cima", "Em cima")):
+            self._marcar(lin, texto, self.var_lado_sobra, valor).pack(side="left", padx=(6, 0))
+        self.var_marcar_sobra = tk.BooleanVar()
+        self._marcar(c, "Marcar a sobra no Corel (camada \"Sobra\")", self.var_marcar_sobra).pack(anchor="w")
         lin = tk.Frame(c, bg=COR_CARTAO)
         lin.pack(fill="x", pady=(4, 2))
         self.var_espaco, self.var_margem = tk.StringVar(), tk.StringVar()
@@ -816,6 +842,9 @@ class JanelaTk(tk.Tk if tk else object):
         self.var_modo.set(op.get("modo", "contorno"))
         self.var_precisao.set(op.get("precisao", "equilibrado"))
         self.var_limite.set(op.get("limite_tempo", "60"))
+        self.var_sobra.set(op.get("sobra", "retangular"))
+        self.var_lado_sobra.set(op.get("lado_sobra", "direita"))
+        self.var_marcar_sobra.set(bool(op.get("marcar_sobra", False)))
         self.var_separar.set(bool(op.get("separar_grupos", False)))
         self.var_separar_paginas.set(bool(op.get("separar_paginas", False)))
         self.var_max_chapas.set(op.get("max_chapas", "") or "")
@@ -893,6 +922,8 @@ class JanelaTk(tk.Tk if tk else object):
                 "modo": self.var_modo.get(), "precisao": self.var_precisao.get(),
                 "limite_tempo": self.var_limite.get(), "separar_grupos": bool(self.var_separar.get()),
                 "separar_paginas": bool(self.var_separar_paginas.get()), "max_chapas": self.var_max_chapas.get(),
+                "sobra": self.var_sobra.get(), "lado_sobra": self.var_lado_sobra.get(),
+                "marcar_sobra": bool(self.var_marcar_sobra.get()),
                 "agrupar_iguais": bool(self._agrupado), "quantidades": self._quantidades()}
 
     # ------------------------------------------------------------ peças e quantidades
@@ -1119,6 +1150,8 @@ class JanelaTk(tk.Tk if tk else object):
             x0, y0 = 12 + cx["x"], 22 + cx["y"]
             dados_chapa = self._previa["chapas"][k]
             nome = dados_chapa.get("nome") or f"Chapa {cx['numero']}"
+            if dados_chapa.get("sobra"):
+                nome += " · sobra " + texto_sobra(dados_chapa["sobra"])
             c.create_text(x0, y0 - 4, text=nome, anchor="sw", fill=COR_SUAVE, font=self.fontes["selo"])
             c.create_rectangle(x0, y0, x0 + cx["w"], y0 + cx["h"], fill="#0F2233", width=0)
             m = self._previa["margem"] * cx["escala"]
@@ -1138,6 +1171,11 @@ class JanelaTk(tk.Tk if tk else object):
                         continue
                     furo = _eh_furo(anel)
                     c.create_polygon(*pts, fill="#0F2233" if furo else cor, outline="", width=0)
+            sb = dados_chapa.get("sobra")
+            if sb:      # a sobra retangular, destacada (as medidas vão no título da chapa)
+                e = cx["escala"]
+                a, b = x0 + sb["x"] * e, y0 + sb["y"] * e
+                c.create_rectangle(a, b, a + sb["w"] * e, b + sb["h"] * e, outline=COR_SOBRA, dash=(6, 4), width=2)
 
     # ------------------------------------------------------------ mensagens
     def _mostrar(self, texto):

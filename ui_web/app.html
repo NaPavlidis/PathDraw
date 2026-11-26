@@ -152,6 +152,23 @@
                 <span class="unidade suave">segundos</span>
               </div>
             </div>
+            <div class="grupo-opcao">
+              <span class="label-md suave">Sobra</span>
+              <div class="segmentos" role="radiogroup" aria-label="Sobra">
+                <button type="button" class="segmento" data-grupo="sobra" data-texto="1" data-valor="retangular" title="As peças ocupam o menor comprimento possível, com a frente reta: a sobra fica um retângulo inteiro, fácil de reaproveitar e de medir">Retangular (recomendado)</button>
+                <button type="button" class="segmento" data-grupo="sobra" data-texto="1" data-valor="maximo" title="Só o aproveitamento conta: a sobra pode ficar recortada">Máximo aproveitamento</button>
+              </div>
+            </div>
+            <div id="bloco-lado-sobra" class="grupo-opcao">
+              <span class="label-md suave">Lado da sobra</span>
+              <div class="segmentos segmentos-lados" role="radiogroup" aria-label="Lado da sobra">
+                <button type="button" class="segmento" data-grupo="lado_sobra" data-texto="1" data-valor="direita" title="As peças ficam à esquerda; a sobra, à direita, com a altura inteira da chapa">Direita</button>
+                <button type="button" class="segmento" data-grupo="lado_sobra" data-texto="1" data-valor="embaixo" title="As peças ficam em cima; a sobra, embaixo, com a largura inteira da chapa">Embaixo</button>
+                <button type="button" class="segmento" data-grupo="lado_sobra" data-texto="1" data-valor="esquerda" title="As peças ficam à direita; a sobra, à esquerda, com a altura inteira da chapa">Esquerda</button>
+                <button type="button" class="segmento" data-grupo="lado_sobra" data-texto="1" data-valor="cima" title="As peças ficam embaixo; a sobra, em cima, com a largura inteira da chapa">Em cima</button>
+              </div>
+            </div>
+            <label class="marcador"><input id="ck-marcar-sobra" type="checkbox"><span>Marcar a sobra no Corel (um retângulo fino na camada "Sobra", que não imprime)</span></label>
             <div class="linha-medidas">
               <label class="campo-rotulado"><span class="label-md suave">Espaço entre peças</span>
                 <input id="in-espaco" class="campo campo-num" inputmode="decimal" autocomplete="off"></label>

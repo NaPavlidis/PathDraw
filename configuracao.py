@@ -10,7 +10,9 @@
 - Opções lembradas entre as execuções: tamanho escolhido, espaçamento,
   margem, rotação, seleção/página inteira, páginas novas/mesma página,
   ajustar o tamanho da página, o tipo de encaixe (contorno ou retângulo), a
-  precisão, o limite de tempo e se as partes de um grupo se separam.
+  precisão, o limite de tempo, se as partes de um grupo se separam, a sobra
+  (retangular ou máximo aproveitamento), o lado da sobra e se a sobra é
+  marcada no Corel.
 - Validação do que é digitado (vírgula ou ponto decimal, faixas de valores),
   com mensagens prontas para mostrar.
 
@@ -68,15 +70,23 @@ PADROES: Dict[str, Any] = {
     "separar_paginas": False,   # True = cada peça distinta (com as cópias) nas suas próprias páginas
     "agrupar_iguais": False,    # True = peças iguais da seleção viram uma peça com quantidade
     "max_chapas": 0,            # 0 = sem limite de chapas
+    "sobra": "retangular",      # "retangular" (o conjunto o mais retangular possível) ou "maximo"
+    "lado_sobra": "direita",    # onde fica a sobra retangular: direita / embaixo / esquerda / cima
+    "marcar_sobra": False,      # True = ao encaixar, um retângulo fino na sobra (camada "Sobra" do Corel)
     "barra_recolhida": False,   # a barra lateral da janela recolhida (a prévia ocupa a largura)
     "secoes": dict(SECOES),     # seção da barra lateral -> aberta (True) ou recolhida (False)
 }
 MODOS = ("contorno", "retangulo")
 PRECISOES = ("rapido", "equilibrado", "maximo")
+SOBRAS = ("retangular", "maximo")
+LADOS_SOBRA = ("direita", "embaixo", "esquerda", "cima")
 LIMITE_TEMPO_MIN, LIMITE_TEMPO_MAX = 1.0, 3600.0
 MAX_CHAPAS = 999
 CHAVES_SIM_NAO = ("rotacao", "pagina_inteira", "mesma_pagina", "ajustar_pagina", "separar_grupos",
-                  "separar_paginas", "agrupar_iguais", "barra_recolhida")
+                  "separar_paginas", "agrupar_iguais", "marcar_sobra", "barra_recolhida")
+# as escolhas de uma lista de opções: chave -> (opções, nome na mensagem de erro)
+ESCOLHAS = {"modo": (MODOS, "Encaixe"), "precisao": (PRECISOES, "Precisão"), "sobra": (SOBRAS, "Sobra"),
+            "lado_sobra": (LADOS_SOBRA, "Lado da sobra")}
 
 
 def ler_secoes(valor: Any, base: Optional[Dict[str, bool]] = None) -> Dict[str, bool]:
@@ -273,9 +283,9 @@ def normalizar(dados: Any) -> Dict[str, Any]:
     for chave in CHAVES_SIM_NAO:
         if isinstance(dados.get(chave), bool):
             cfg[chave] = dados[chave]
-    for chave, opcoes in (("modo", MODOS), ("precisao", PRECISOES)):
+    for chave, (opcoes, nome) in ESCOLHAS.items():
         try:
-            cfg[chave] = ler_escolha(dados.get(chave), opcoes, chave)
+            cfg[chave] = ler_escolha(dados.get(chave), opcoes, nome)
         except ErroValor:
             pass
     try:
@@ -446,8 +456,8 @@ def ler_opcoes(dados: Any, cfg: Optional[Dict[str, Any]] = None,
     op["margem"] = ler_numero(dados.get("margem", PADROES["margem"]), "Margem", maximo=MAXIMO_ESPACO)
     for chave in CHAVES_SIM_NAO:
         op[chave] = bool(dados.get(chave, PADROES[chave]))
-    op["modo"] = ler_escolha(dados.get("modo", PADROES["modo"]), MODOS, "Encaixe")
-    op["precisao"] = ler_escolha(dados.get("precisao", PADROES["precisao"]), PRECISOES, "Precisão")
+    for chave, (opcoes, nome) in ESCOLHAS.items():
+        op[chave] = ler_escolha(dados.get(chave, PADROES[chave]), opcoes, nome)
     op["limite_tempo"] = ler_limite_tempo(dados.get("limite_tempo", PADROES["limite_tempo"]))
     op["max_chapas"] = ler_max_chapas(dados.get("max_chapas", PADROES["max_chapas"]))
     op["quantidades"] = ler_quantidades(dados.get("quantidades"))
@@ -503,9 +513,9 @@ def guardar_campos(cfg: Dict[str, Any], dados: Any) -> List[str]:
         if chave in dados and isinstance(dados[chave], bool) and cfg.get(chave) != dados[chave]:
             cfg[chave] = dados[chave]
             mudados.append(chave)
-    for chave, ler in (("modo", lambda v: ler_escolha(v, MODOS, "modo")),
-                       ("precisao", lambda v: ler_escolha(v, PRECISOES, "precisao")),
-                       ("limite_tempo", ler_limite_tempo), ("max_chapas", ler_max_chapas)):
+    leitores = [(chave, (lambda v, o=opcoes, n=nome: ler_escolha(v, o, n)))
+                for chave, (opcoes, nome) in ESCOLHAS.items()]
+    for chave, ler in leitores + [("limite_tempo", ler_limite_tempo), ("max_chapas", ler_max_chapas)]:
         if chave in dados:
             try:
                 valor = ler(dados[chave])
@@ -558,6 +568,9 @@ def opcoes_da_tela(cfg: Dict[str, Any]) -> Dict[str, Any]:
         "separar_paginas": bool(cfg.get("separar_paginas", False)),
         "agrupar_iguais": bool(cfg.get("agrupar_iguais", False)),
         "max_chapas": str(int(cfg.get("max_chapas") or 0) or ""),
+        "sobra": cfg.get("sobra", PADROES["sobra"]),
+        "lado_sobra": cfg.get("lado_sobra", PADROES["lado_sobra"]),
+        "marcar_sobra": bool(cfg.get("marcar_sobra", False)),
         "barra_recolhida": bool(cfg.get("barra_recolhida", False)),
         "secoes": ler_secoes(cfg.get("secoes")),
     }
@@ -567,7 +580,8 @@ def lembrar(cfg: Dict[str, Any], op: Dict[str, Any]) -> Dict[str, Any]:
     """Copia as opções de um encaixe para a configuração (para a próxima vez)."""
     for chave in ("espaco", "margem", "rotacao", "pagina_inteira", "mesma_pagina",
                   "ajustar_pagina", "largura", "altura", "modo", "precisao", "limite_tempo",
-                  "separar_grupos", "separar_paginas", "agrupar_iguais", "max_chapas"):
+                  "separar_grupos", "separar_paginas", "agrupar_iguais", "max_chapas", "sobra", "lado_sobra",
+                  "marcar_sobra"):
         if chave in op:
             cfg[chave] = op[chave]
     tamanho = op.get("tamanho")

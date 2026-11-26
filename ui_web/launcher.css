@@ -248,7 +248,13 @@
 .folha .peca:hover { filter: brightness(1.15); }
 /* encaixe pelo contorno: o desenho real (os furos ficam vazados pela regra par-ímpar) */
 .folha path.peca { fill-rule: evenodd; stroke: rgba(0, 0, 0, 0.35); stroke-width: 0.6; vector-effect: non-scaling-stroke; stroke-linejoin: round; }
-#bloco-precisao[hidden] { display: none; }
+#bloco-precisao[hidden], #bloco-lado-sobra[hidden] { display: none; }
+.segmentos-lados .segmento { padding: 5px 4px; }
+/* a sobra retangular: destacada, com as medidas em mm */
+.folha .sobra { fill: var(--sobra-fundo, rgba(52, 211, 153, 0.10)); stroke: var(--sobra-linha, #34D399); stroke-width: 1.5; stroke-dasharray: 6 4; vector-effect: non-scaling-stroke; }
+.folha .sobra-texto { fill: var(--sobra-linha, #34D399); font-family: var(--f-mono); font-weight: 600; pointer-events: none; }
+.numeros-4 { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); }
+.numero.sobra-num b { color: var(--sobra-linha, #34D399); font-size: 18px; }
 #btn-cancelar { margin-left: auto; }
 @keyframes peca-entra { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }
 

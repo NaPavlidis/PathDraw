@@ -320,9 +320,11 @@
     return q;
   }
 
-  function lerPecas() {
+  function lerPecas(reler) {
     aviso('st-pecas', '', '');
-    chamar('ler_pecas', opcoes()).then(function (r) {
+    var op = opcoes();
+    op.reler = reler !== false;     // o botão relê tudo do Corel; "Agrupar" usa o que já foi lido
+    chamar('ler_pecas', op).then(function (r) {
       if (r.ok) return;
       if (r.ocupado) aviso('st-pecas', 'Aguarde: o Trace-Draw ainda está terminando a tarefa anterior.', 'aviso');
       else if (r.mensagem) aviso('st-pecas', r.mensagem, 'aviso');
@@ -454,7 +456,7 @@
   function alternarAgrupar() {
     estado.agrupado = !estado.agrupado;
     guardar();
-    lerPecas();     // a geometria já está no cache: é rápido
+    lerPecas(false);     // a geometria já está no cache: é rápido
   }
 
   function carregarOpcoes(op) {
@@ -682,7 +684,7 @@
 
   document.addEventListener('DOMContentLoaded', function () {
     ligar('btn-corel', function () { chamar('atualizar_corel'); });
-    ligar('btn-ler-pecas', lerPecas);
+    ligar('btn-ler-pecas', function () { lerPecas(true); });
     ligar('btn-agrupar', alternarAgrupar);
     ligar('btn-salvar-tamanho', salvarTamanho);
     ligar('btn-simular', function () { rodar('simular'); });

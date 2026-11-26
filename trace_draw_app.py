@@ -360,12 +360,15 @@ class Controlador:
         Simular e Encaixar não leem os nós de novo."""
         dados = dict(dados or {})
         dados.pop("quantidades", None)        # as quantidades não importam para ler
+        reler = bool(dados.pop("reler", True))  # o botão relê tudo; "Agrupar" usa o que já foi lido
         try:
             op = configuracao.ler_opcoes(dados, self.cfg, self._pagina())
         except configuracao.ErroValor as e:
             return {"ok": False, "mensagem": str(e)}
         configuracao.lembrar(self.cfg, op)
         self._gravar()
+        if reler and not self.ocupado("corel"):
+            self.cache.limpar()
 
         def tarefa():
             self._ultimo_progresso = (-1.0, "")
@@ -861,14 +864,14 @@ class JanelaTk(tk.Tk if tk else object):
                     q[chave] = v
         return q
 
-    def _ler_pecas(self):
-        r = self.c.ler_pecas(self.opcoes())
+    def _ler_pecas(self, reler=True):
+        r = self.c.ler_pecas(dict(self.opcoes(), reler=reler))
         if not r.get("ok") and r.get("mensagem"):
             self.lbl_pecas.configure(text="⚠ " + r["mensagem"], fg=COR_AVISO)
 
     def _agrupar(self):
         self._agrupado = not self._agrupado
-        self._ler_pecas()
+        self._ler_pecas(reler=False)
 
     def _mostrar_pecas(self, d):
         self._barra(1.0 if d.get("ok") else 0.0)

@@ -104,7 +104,9 @@ baixou ou o que está dentro da pasta do programa).
 - O Trace-Draw **lê o contorno de cada peça uma vez só** (e guarda enquanto a
   janela estiver aberta): Simular, Encaixar e mudar as quantidades não leem o
   Corel de novo, e 100 cópias não custam 100 leituras. Se você mudar o
-  tamanho ou girar uma peça no Corel, ela é lida de novo sozinha.
+  tamanho ou girar uma peça no Corel, ela é lida de novo sozinha; se mexeu
+  nos nós de uma peça sem mudar o tamanho, clique em **Ler peças** (o botão
+  sempre relê tudo).
 
 ### Tamanho da chapa
 

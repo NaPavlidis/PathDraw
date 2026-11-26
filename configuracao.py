@@ -1,8 +1,12 @@
 """Tamanhos de chapa e opções lembradas do Trace-Draw (sem janela, sem COM).
 
-- PREDEFINIDOS: os tamanhos que vêm na lista (A4 a A0 e chapas comuns).
-- Tamanhos personalizados: o usuário digita largura x altura, dá um nome e
-  salva na lista; eles ficam no config.local.json (no .gitignore, só no PC).
+- O tamanho tem 3 opções: A4 (210×297), a página atual do Corel (a página
+  inteira, lida na hora de simular/encaixar) e Personalizado (largura x altura).
+- Tamanhos salvos: dentro de Personalizado, o usuário dá um nome e salva na
+  lista; eles ficam no config.local.json (no .gitignore, só no PC).
+- Os predefinidos das versões antigas (A3 a A0, 600 × 400...) saíram da tela:
+  quem tinha um deles escolhido passa para Personalizado com o mesmo valor.
+- O estado da barra lateral (recolhida ou não e as seções abertas).
 - Opções lembradas entre as execuções: tamanho escolhido, espaçamento,
   margem, rotação, seleção/página inteira, páginas novas/mesma página,
   ajustar o tamanho da página, o tipo de encaixe (contorno ou retângulo), a
@@ -24,20 +28,24 @@ from typing import Any, Dict, List, Optional, Tuple
 ARQUIVO_CONFIG = "config.local.json"
 PASTA_PROJETO = os.path.dirname(os.path.abspath(__file__))
 
-# Tamanhos (mm) que já vêm na lista: (nome, largura, altura)
-PREDEFINIDOS: List[Tuple[str, float, float]] = [
-    ("A4", 210, 297),
-    ("A3", 297, 420),
-    ("A2", 420, 594),
-    ("A1", 594, 841),
-    ("A0", 841, 1189),
-    ("600 × 400", 600, 400),
-    ("1000 × 600", 1000, 600),
-    ("1200 × 900", 1200, 900),
-    ("1300 × 900", 1300, 900),
-]
-ID_PAGINA = "pagina"            # "Página atual" (o tamanho da página ativa do Corel)
-ID_DIGITADO = "digitado"        # vale o que está nos campos largura x altura
+# A escolha do tamanho tem só 3 opções: A4, a página atual do Corel e Personalizado (os campos
+# largura x altura). Os tamanhos salvos pelo usuário ficam dentro de Personalizado (id 'pers:...').
+ID_A4 = "a4"                    # A4 em pé, 210 x 297 mm
+ID_PAGINA = "pagina"            # a página INTEIRA do documento ativo do Corel, lida na hora
+ID_DIGITADO = "digitado"        # "Personalizado": vale o que está nos campos largura x altura
+TAMANHO_A4 = (210.0, 297.0)
+OPCOES_TAMANHO = (ID_A4, ID_PAGINA, ID_DIGITADO)
+
+# Os predefinidos das versões antigas (saíram da tela). Quem tinha um deles escolhido passa para
+# Personalizado com o mesmo valor; 'pre:A4' vira a opção A4.
+PREDEFINIDOS_ANTIGOS: Dict[str, Tuple[float, float]] = {
+    "pre:A4": (210.0, 297.0), "pre:A3": (297.0, 420.0), "pre:A2": (420.0, 594.0),
+    "pre:A1": (594.0, 841.0), "pre:A0": (841.0, 1189.0), "pre:600×400": (600.0, 400.0),
+    "pre:1000×600": (1000.0, 600.0), "pre:1200×900": (1200.0, 900.0), "pre:1300×900": (1300.0, 900.0),
+}
+
+# As seções da barra lateral (sanfona) e se cada uma começa aberta
+SECOES: Dict[str, bool] = {"corel": True, "pecas": True, "tamanho": True, "opcoes": True, "paginas": True}
 MAXIMO_MM = 20000.0             # maior lado aceito para a chapa (20 m)
 MAXIMO_ESPACO = 1000.0          # maior espaçamento/margem aceito (mm)
 MAX_PERSONALIZADOS = 40
@@ -60,13 +68,26 @@ PADROES: Dict[str, Any] = {
     "separar_paginas": False,   # True = cada peça distinta (com as cópias) nas suas próprias páginas
     "agrupar_iguais": False,    # True = peças iguais da seleção viram uma peça com quantidade
     "max_chapas": 0,            # 0 = sem limite de chapas
+    "barra_recolhida": False,   # a barra lateral da janela recolhida (a prévia ocupa a largura)
+    "secoes": dict(SECOES),     # seção da barra lateral -> aberta (True) ou recolhida (False)
 }
 MODOS = ("contorno", "retangulo")
 PRECISOES = ("rapido", "equilibrado", "maximo")
 LIMITE_TEMPO_MIN, LIMITE_TEMPO_MAX = 1.0, 3600.0
 MAX_CHAPAS = 999
 CHAVES_SIM_NAO = ("rotacao", "pagina_inteira", "mesma_pagina", "ajustar_pagina", "separar_grupos",
-                  "separar_paginas", "agrupar_iguais")
+                  "separar_paginas", "agrupar_iguais", "barra_recolhida")
+
+
+def ler_secoes(valor: Any, base: Optional[Dict[str, bool]] = None) -> Dict[str, bool]:
+    """O estado das seções da barra lateral: {nome: aberta}. Só as seções conhecidas e só
+    valores True/False contam; o resto fica como em 'base' (ou o padrão)."""
+    saida = dict(base if isinstance(base, dict) else SECOES)
+    for nome in SECOES:
+        saida.setdefault(nome, SECOES[nome])
+        if isinstance(valor, dict) and isinstance(valor.get(nome), bool):
+            saida[nome] = valor[nome]
+    return {nome: bool(saida[nome]) for nome in SECOES}
 
 
 def ler_max_chapas(valor: Any) -> int:
@@ -202,8 +223,19 @@ def id_personalizado(largura: float, altura: float) -> str:
     return "pers:%sx%s" % (formatar_mm(largura).replace(",", "."), formatar_mm(altura).replace(",", "."))
 
 
-def id_predefinido(nome: str) -> str:
-    return "pre:" + nome.replace(" ", "")
+def migrar_tamanho(id_tamanho: Any) -> Tuple[Optional[str], Optional[Tuple[float, float]]]:
+    """Um id das versões antigas -> (id novo, medidas para pôr nos campos ou None).
+    'pre:A4' -> A4; os outros predefinidos antigos -> Personalizado com o mesmo valor.
+    (None, None) se não for um predefinido antigo."""
+    t = str(id_tamanho or "").replace(" ", "")
+    if t == "pre:A4":
+        return ID_A4, None
+    medidas = PREDEFINIDOS_ANTIGOS.get(t)
+    if medidas is None and t.startswith("pre:"):     # 'pre:600x400' escrito com x
+        medidas = PREDEFINIDOS_ANTIGOS.get(t.replace("x", "×").replace("X", "×"))
+    if medidas is None:
+        return None, None
+    return ID_DIGITADO, medidas
 
 
 # ------------------------------------------------------------------ arquivo
@@ -262,8 +294,14 @@ def normalizar(dados: Any) -> Dict[str, Any]:
         except ErroValor:
             pass
     cfg["personalizados"] = _normalizar_personalizados(dados.get("personalizados"))
+    cfg["secoes"] = ler_secoes(dados.get("secoes"))
     tamanho = dados.get("tamanho")
-    if isinstance(tamanho, str) and (tamanho == ID_DIGITADO or tamanho in {t["id"] for t in lista_tamanhos(cfg)}):
+    novo, medidas = migrar_tamanho(tamanho)
+    if novo is not None:                       # predefinido antigo (A3, A2, 600 × 400...)
+        cfg["tamanho"] = novo
+        if medidas is not None:
+            cfg["largura"], cfg["altura"] = medidas
+    elif isinstance(tamanho, str) and tamanho_existe(cfg, tamanho):
         cfg["tamanho"] = tamanho
     # chaves que outras versões gravaram e esta não conhece ficam guardadas
     for chave, valor in dados.items():
@@ -310,25 +348,40 @@ def gravar(cfg: Dict[str, Any], pasta: str = PASTA_PROJETO) -> Optional[str]:
 
 
 # ------------------------------------------------------------------ lista de tamanhos
-def lista_tamanhos(cfg: Dict[str, Any], pagina: Optional[Tuple[float, float]] = None) -> List[Dict[str, Any]]:
-    """Itens da lista: 'Página atual', os predefinidos e os personalizados.
+def opcoes_tamanho(cfg: Dict[str, Any], pagina: Optional[Tuple[float, float]] = None) -> List[Dict[str, Any]]:
+    """As 3 opções do tamanho, nesta ordem: A4, Página atual do Corel e Personalizado.
 
-    Cada item: {'id', 'nome', 'largura', 'altura', 'tipo', 'medidas'}; a
-    página atual tem largura/altura None se o Corel não estiver conectado.
+    Cada item: {'id', 'nome', 'largura', 'altura', 'tipo', 'medidas'}. A página atual tem
+    largura/altura None se o Corel não estiver conectado; Personalizado traz o que está nos
+    campos (os salvos vêm de salvos()).
     """
-    itens: List[Dict[str, Any]] = [{
-        "id": ID_PAGINA, "nome": "Página atual", "tipo": "pagina",
-        "largura": pagina[0] if pagina else None, "altura": pagina[1] if pagina else None,
-        "medidas": nome_padrao(*pagina) if pagina else "do CorelDRAW",
-    }]
-    for nome, w, h in PREDEFINIDOS:
-        itens.append({"id": id_predefinido(nome), "nome": nome, "tipo": "predefinido",
-                      "largura": float(w), "altura": float(h), "medidas": nome_padrao(w, h)})
-    for p in cfg.get("personalizados", []):
-        itens.append({"id": id_personalizado(p["largura"], p["altura"]), "nome": p["nome"],
-                      "tipo": "personalizado", "largura": p["largura"], "altura": p["altura"],
-                      "medidas": nome_padrao(p["largura"], p["altura"])})
-    return itens
+    w, h = cfg.get("largura", PADROES["largura"]), cfg.get("altura", PADROES["altura"])
+    return [
+        {"id": ID_A4, "nome": "A4 (210×297)", "tipo": "a4", "largura": TAMANHO_A4[0],
+         "altura": TAMANHO_A4[1], "medidas": nome_padrao(*TAMANHO_A4)},
+        {"id": ID_PAGINA, "nome": "Página atual do Corel", "tipo": "pagina",
+         "largura": pagina[0] if pagina else None, "altura": pagina[1] if pagina else None,
+         "medidas": nome_padrao(*pagina) if pagina else "do CorelDRAW"},
+        {"id": ID_DIGITADO, "nome": "Personalizado", "tipo": "digitado", "largura": None, "altura": None,
+         "medidas": nome_padrao(w, h)},
+    ]
+
+
+def salvos(cfg: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """Os tamanhos salvos pelo usuário (aparecem só dentro de Personalizado)."""
+    return [{"id": id_personalizado(p["largura"], p["altura"]), "nome": p["nome"],
+             "tipo": "personalizado", "largura": p["largura"], "altura": p["altura"],
+             "medidas": nome_padrao(p["largura"], p["altura"])}
+            for p in cfg.get("personalizados", [])]
+
+
+def lista_tamanhos(cfg: Dict[str, Any], pagina: Optional[Tuple[float, float]] = None) -> List[Dict[str, Any]]:
+    """As 3 opções seguidas dos tamanhos salvos (a janela Tkinter mostra tudo numa lista)."""
+    return opcoes_tamanho(cfg, pagina) + salvos(cfg)
+
+
+def tamanho_existe(cfg: Dict[str, Any], id_tamanho: str) -> bool:
+    return id_tamanho in OPCOES_TAMANHO or any(s["id"] == id_tamanho for s in salvos(cfg))
 
 
 def achar_tamanho(cfg: Dict[str, Any], id_tamanho: str,
@@ -340,17 +393,11 @@ def achar_tamanho(cfg: Dict[str, Any], id_tamanho: str,
 
 
 def salvar_personalizado(cfg: Dict[str, Any], nome: Any, largura: Any, altura: Any) -> Tuple[Dict[str, Any], str]:
-    """Põe um tamanho na lista. Devolve (item, mensagem); ErroValor se não der.
-
-    O mesmo tamanho de um predefinido não é repetido (escolhe o predefinido);
-    o mesmo tamanho de um personalizado só troca o nome.
+    """Põe um tamanho na lista dos salvos (dentro de Personalizado). Devolve (item, mensagem);
+    ErroValor se não der. O mesmo tamanho de um já salvo só troca o nome.
     """
     w, h = validar_tamanho(largura, altura)
     nome_limpo = limpar_nome(nome, w, h)
-    for nome_pre, pw, ph in PREDEFINIDOS:
-        if (float(pw), float(ph)) == (w, h):
-            item = achar_tamanho(cfg, id_predefinido(nome_pre))
-            return item, "%s já está na lista (%s)." % (nome_padrao(w, h), nome_pre)
     lista = cfg.setdefault("personalizados", [])
     for p in lista:
         if (p["largura"], p["altura"]) == (w, h):
@@ -364,7 +411,8 @@ def salvar_personalizado(cfg: Dict[str, Any], nome: Any, largura: Any, altura: A
 
 
 def remover_personalizado(cfg: Dict[str, Any], id_tamanho: str) -> str:
-    """Tira um tamanho personalizado da lista. ErroValor se não for um deles."""
+    """Tira um tamanho salvo da lista. ErroValor se não for um deles. Se ele era o escolhido,
+    a escolha fica em Personalizado com as mesmas medidas nos campos."""
     if not str(id_tamanho).startswith("pers:"):
         raise ErroValor("Só os tamanhos que você salvou podem ser removidos.")
     lista = cfg.get("personalizados", [])
@@ -372,7 +420,8 @@ def remover_personalizado(cfg: Dict[str, Any], id_tamanho: str) -> str:
         if id_personalizado(p["largura"], p["altura"]) == id_tamanho:
             del lista[i]
             if cfg.get("tamanho") == id_tamanho:
-                cfg["tamanho"] = ID_PAGINA
+                cfg["tamanho"] = ID_DIGITADO
+                cfg["largura"], cfg["altura"] = p["largura"], p["altura"]
             return "Tamanho %s removido da lista." % p["nome"]
     raise ErroValor("Esse tamanho não está mais na lista.")
 
@@ -403,29 +452,44 @@ def ler_opcoes(dados: Any, cfg: Optional[Dict[str, Any]] = None,
     op["max_chapas"] = ler_max_chapas(dados.get("max_chapas", PADROES["max_chapas"]))
     op["quantidades"] = ler_quantidades(dados.get("quantidades"))
     id_tamanho = str(dados.get("tamanho") or ID_DIGITADO)
+    novo, medidas = migrar_tamanho(id_tamanho)
+    if novo is not None:                       # id de uma versão antiga ('pre:A3'...)
+        id_tamanho = novo
+    campos = None                              # (largura, altura) a lembrar nos campos
     if id_tamanho == ID_PAGINA:
-        op["chapa"] = None
+        op["chapa"] = None                     # a página inteira, lida na hora (servico.rodar)
         op["tamanho"] = ID_PAGINA
+    elif id_tamanho == ID_A4:
+        op["chapa"] = TAMANHO_A4
+        op["tamanho"] = ID_A4
+    elif medidas is not None:
+        op["chapa"] = campos = medidas
+        op["tamanho"] = ID_DIGITADO
     else:
         item = None if id_tamanho == ID_DIGITADO else achar_tamanho(cfg, id_tamanho)
         if item is not None and item["largura"]:
-            op["chapa"] = (item["largura"], item["altura"])
+            op["chapa"] = campos = (item["largura"], item["altura"])
             op["tamanho"] = id_tamanho
         else:
-            op["chapa"] = validar_tamanho(dados.get("largura"), dados.get("altura"))
+            op["chapa"] = campos = validar_tamanho(dados.get("largura"), dados.get("altura"))
             op["tamanho"] = ID_DIGITADO
-    if op["chapa"] is not None:
-        op["largura"], op["altura"] = op["chapa"]
-    else:
+    if campos is None:   # A4 e página atual não mudam o que está nos campos de Personalizado
         try:
-            op["largura"], op["altura"] = validar_tamanho(dados.get("largura"), dados.get("altura"))
+            campos = validar_tamanho(dados.get("largura"), dados.get("altura"))
         except ErroValor:
-            op["largura"], op["altura"] = PADROES["largura"], PADROES["altura"]
+            campos = (cfg.get("largura", PADROES["largura"]), cfg.get("altura", PADROES["altura"]))
+    op["largura"], op["altura"] = campos
     w, h = op["chapa"] or (pagina or (None, None))
-    if w is not None and (2 * op["margem"] >= w or 2 * op["margem"] >= h):
-        raise ErroValor("A margem de %s mm não deixa espaço na chapa de %s."
-                        % (formatar_mm(op["margem"]), nome_padrao(w, h)))
+    if w is not None:
+        conferir_margem(op["margem"], w, h)
     return op
+
+
+def conferir_margem(margem: float, largura: float, altura: float) -> None:
+    """ErroValor se a margem não deixar espaço na chapa (vale também para a página atual)."""
+    if 2 * margem >= largura or 2 * margem >= altura:
+        raise ErroValor("A margem de %s mm não deixa espaço na chapa de %s."
+                        % (formatar_mm(margem), nome_padrao(largura, altura)))
 
 
 def guardar_campos(cfg: Dict[str, Any], dados: Any) -> List[str]:
@@ -460,9 +524,16 @@ def guardar_campos(cfg: Dict[str, Any], dados: Any) -> List[str]:
             if cfg.get(chave) != valor:
                 cfg[chave] = valor
                 mudados.append(chave)
+    if "secoes" in dados:
+        secoes = ler_secoes(dados["secoes"], cfg.get("secoes"))
+        if secoes != cfg.get("secoes"):
+            cfg["secoes"] = secoes
+            mudados.append("secoes")
     tamanho = dados.get("tamanho")
-    if isinstance(tamanho, str) and tamanho != cfg.get("tamanho") and (
-            tamanho == ID_DIGITADO or achar_tamanho(cfg, tamanho) is not None):
+    if isinstance(tamanho, str):
+        novo, _medidas = migrar_tamanho(tamanho)
+        tamanho = novo or tamanho
+    if isinstance(tamanho, str) and tamanho != cfg.get("tamanho") and tamanho_existe(cfg, tamanho):
         cfg["tamanho"] = tamanho
         mudados.append("tamanho")
     return mudados
@@ -487,6 +558,8 @@ def opcoes_da_tela(cfg: Dict[str, Any]) -> Dict[str, Any]:
         "separar_paginas": bool(cfg.get("separar_paginas", False)),
         "agrupar_iguais": bool(cfg.get("agrupar_iguais", False)),
         "max_chapas": str(int(cfg.get("max_chapas") or 0) or ""),
+        "barra_recolhida": bool(cfg.get("barra_recolhida", False)),
+        "secoes": ler_secoes(cfg.get("secoes")),
     }
 
 
@@ -498,6 +571,6 @@ def lembrar(cfg: Dict[str, Any], op: Dict[str, Any]) -> Dict[str, Any]:
         if chave in op:
             cfg[chave] = op[chave]
     tamanho = op.get("tamanho")
-    if tamanho == ID_DIGITADO or (tamanho and achar_tamanho(cfg, tamanho) is not None):
+    if tamanho and tamanho_existe(cfg, tamanho):
         cfg["tamanho"] = tamanho
     return cfg

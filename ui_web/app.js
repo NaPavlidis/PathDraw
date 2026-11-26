@@ -11,7 +11,11 @@
   var inicio = null;
   var fila = [];                    // avisos esperando a vez (um modal por vez)
   var estado = {
-    tamanhos: [], selecionado: 'pagina', corel: null, ocupadoCorel: false,
+    opcoesTamanho: [],    // as 3 opções: A4, página atual do Corel, Personalizado
+    salvos: [],           // os tamanhos salvos pelo usuário (dentro de Personalizado)
+    selecionado: 'pagina', corel: null, ocupadoCorel: false,
+    barraRecolhida: false, // barra lateral recolhida (janela larga; lembrado entre as execuções)
+    painelAberto: false,   // janela estreita: a barra aberta por cima da pré-visualização
     cores: ['#93CCFF', '#34D399', '#FFB875', '#ABCAE9', '#C9B6FF', '#FDE68A'],
     pecas: [],            // a lista lida do Corel (servico.ler_lista)
     quantidades: {},      // chave da peça -> texto digitado ou 'encher'
@@ -156,48 +160,110 @@
   }
 
   // ------------------------------------------------------------------ tamanhos
+  // Só 3 opções: A4, a página atual do Corel (a página inteira, lida na hora de simular e de
+  // encaixar) e Personalizado (os campos). Os salvos ('pers:...') aparecem só dentro de
+  // Personalizado; escolher um deles põe as medidas nos campos.
+  var TEXTO_MARGEM_PAGINA = 'A margem da chapa (em Opções de encaixe) também vale aqui.';
+
+  function opcaoDe(id) { return String(id || '').indexOf('pers:') === 0 ? 'digitado' : id; }
   function itemTamanho(id) {
-    for (var i = 0; i < estado.tamanhos.length; i++) if (estado.tamanhos[i].id === id) return estado.tamanhos[i];
+    var listas = [estado.opcoesTamanho, estado.salvos];
+    for (var k = 0; k < listas.length; k++) {
+      for (var i = 0; i < listas[k].length; i++) if (listas[k][i].id === id) return listas[k][i];
+    }
     return null;
+  }
+  function medidasDigitadas() {
+    var w = $('in-largura').value.trim(), h = $('in-altura').value.trim();
+    return (w || '?') + ' × ' + (h || '?');
+  }
+  function medidasOpcao(t) {
+    if (t.tipo === 'pagina') return t.largura ? fmt(t.largura) + ' × ' + fmt(t.altura) + ' mm' : 'Corel não conectado';
+    if (t.tipo === 'digitado') return medidasDigitadas() + ' mm';
+    return '';
+  }
+
+  function textoTamanho() {
+    var id = estado.selecionado, t = itemTamanho(opcaoDe(id));
+    if (!t) return '';
+    if (t.tipo === 'pagina') {
+      return 'A chapa é a página inteira do documento ativo do CorelDRAW' +
+        (t.largura ? ' (' + fmt(t.largura) + ' × ' + fmt(t.altura) + ' mm agora)' : '') +
+        ', lida de novo na hora de simular e de encaixar. ' + TEXTO_MARGEM_PAGINA;
+    }
+    if (t.tipo === 'a4') return 'A4 em pé: 210 × 297 mm.';
+    var salvo = id !== 'digitado' ? itemTamanho(id) : null;
+    return salvo ? salvo.nome + ': ' + salvo.medidas + ' mm (salvo por você).' : 'Personalizado: ' + medidasDigitadas() + ' mm.';
+  }
+
+  function resumoTamanho() {      // o que aparece no título da seção recolhida
+    var t = itemTamanho(opcaoDe(estado.selecionado));
+    if (!t) return '';
+    if (t.tipo === 'a4') return 'A4';
+    if (t.tipo === 'pagina') return 'Página' + (t.largura ? ' ' + fmt(t.largura) + '×' + fmt(t.altura) : '');
+    return medidasDigitadas().replace(/ /g, '');
+  }
+
+  function botaoTamanho(t, classeExtra, i) {
+    var b = el('button', 'tamanho ' + t.tipo + (classeExtra || ''));
+    b.type = 'button';
+    b.setAttribute('role', 'radio');
+    b.dataset.id = t.id;
+    b.style.animationDelay = Math.min(i * 15, 300) + 'ms';
+    b.appendChild(el('span', 't-nome', t.nome));
+    b.addEventListener('click', function () { escolherTamanho(t.id); });
+    return b;
   }
 
   function desenharTamanhos() {
     var lista = $('lista-tamanhos');
     lista.textContent = '';
-    estado.tamanhos.forEach(function (t, i) {
-      var b = el('button', 'tamanho ' + t.tipo + (t.id === estado.selecionado ? ' selecionado' : ''));
-      b.type = 'button';
-      b.setAttribute('role', 'option');
-      b.setAttribute('aria-selected', t.id === estado.selecionado ? 'true' : 'false');
-      b.dataset.id = t.id;
-      b.title = t.nome + ' — ' + t.medidas + (t.tipo === 'personalizado' ? ' (salvo por você)' : '');
-      b.style.animationDelay = Math.min(i * 15, 300) + 'ms';
-      b.appendChild(el('span', 't-nome', t.nome));
-      b.appendChild(el('span', 't-medidas', t.medidas));
+    estado.opcoesTamanho.forEach(function (t, i) {
+      var b = botaoTamanho(t, '', i);
+      var medidas = medidasOpcao(t);
+      if (medidas) b.appendChild(el('span', 't-medidas', medidas));
+      b.title = t.tipo === 'pagina' ? 'A página inteira do documento ativo do CorelDRAW (lida na hora de simular e de encaixar)'
+        : (t.tipo === 'a4' ? 'A4 em pé, 210 × 297 mm' : 'Digite a largura e a altura ou escolha um tamanho salvo');
       if (t.tipo === 'pagina' && !t.largura) b.classList.add('desligado');
-      b.addEventListener('click', function () { escolherTamanho(t.id); });
-      if (t.tipo === 'personalizado') {
-        var x = el('span', 'remover');
-        x.setAttribute('role', 'button');
-        x.setAttribute('tabindex', '0');
-        x.setAttribute('aria-label', 'Remover ' + t.nome);
-        x.title = 'Remover da lista';
-        x.appendChild(icone('i-x'));
-        var remover = function (ev) { ev.stopPropagation(); ev.preventDefault(); pedirRemover(t); };
-        x.addEventListener('click', remover);
-        x.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') remover(ev); });
-        b.appendChild(x);
-      }
       lista.appendChild(b);
     });
+    var salvos = $('lista-salvos');
+    salvos.textContent = '';
+    estado.salvos.forEach(function (t, i) {
+      var b = botaoTamanho(t, '', i);
+      b.setAttribute('role', 'button');
+      b.title = t.nome + ' — ' + t.medidas + ' mm (salvo por você)';
+      b.appendChild(el('span', 't-medidas', t.medidas));
+      var x = el('span', 'remover');
+      x.setAttribute('role', 'button');
+      x.setAttribute('tabindex', '0');
+      x.setAttribute('aria-label', 'Remover ' + t.nome);
+      x.title = 'Remover da lista';
+      x.appendChild(icone('i-x'));
+      var remover = function (ev) { ev.stopPropagation(); ev.preventDefault(); pedirRemover(t); };
+      x.addEventListener('click', remover);
+      x.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') remover(ev); });
+      b.appendChild(x);
+      salvos.appendChild(b);
+    });
+    $('st-sem-salvos').hidden = estado.salvos.length > 0;
+    marcarSelecionado();
   }
 
   function marcarSelecionado() {
-    Array.prototype.forEach.call(document.querySelectorAll('.tamanho'), function (b) {
-      var sel = b.dataset.id === estado.selecionado;
+    var opcao = opcaoDe(estado.selecionado);
+    Array.prototype.forEach.call(document.querySelectorAll('#lista-tamanhos .tamanho'), function (b) {
+      var sel = b.dataset.id === opcao;
       b.classList.toggle('selecionado', sel);
-      b.setAttribute('aria-selected', sel ? 'true' : 'false');
+      b.setAttribute('aria-checked', sel ? 'true' : 'false');
     });
+    Array.prototype.forEach.call(document.querySelectorAll('#lista-salvos .tamanho'), function (b) {
+      b.classList.toggle('selecionado', b.dataset.id === estado.selecionado);
+    });
+    $('bloco-personalizado').hidden = opcao !== 'digitado';
+    var dig = document.querySelector('#lista-tamanhos .tamanho.digitado .t-medidas');
+    if (dig) dig.textContent = medidasDigitadas() + ' mm';
+    $('txt-resumo-tamanho').textContent = resumoTamanho();
   }
 
   function aviso(id, texto, tipo) {
@@ -211,16 +277,15 @@
     var t = itemTamanho(id);
     if (!t) return;
     estado.selecionado = id;
-    if (t.largura) {
+    if (t.tipo === 'personalizado') {     // um salvo: as medidas vão para os campos
       $('in-largura').value = fmt(t.largura);
       $('in-altura').value = fmt(t.altura);
+      $('in-largura').classList.remove('invalido');
+      $('in-altura').classList.remove('invalido');
     }
-    $('in-largura').classList.remove('invalido');
-    $('in-altura').classList.remove('invalido');
-    aviso('st-tamanho', t.tipo === 'pagina'
-      ? (t.largura ? 'A chapa é a página atual do CorelDRAW (' + t.medidas + ' mm).' : 'A chapa é a página atual do CorelDRAW.')
-      : t.nome + ': ' + t.medidas + ' mm.', '');
     marcarSelecionado();
+    aviso('st-tamanho', textoTamanho(), '');
+    if (t.tipo === 'digitado') validarDigitado();
     guardar();
   }
 
@@ -228,7 +293,7 @@
     chamar('validar_tamanho', $('in-largura').value, $('in-altura').value).then(function (r) {
       $('in-largura').classList.toggle('invalido', !r.ok && /Largura|lado/.test(r.mensagem));
       $('in-altura').classList.toggle('invalido', !r.ok && /Altura|lado/.test(r.mensagem));
-      aviso('st-tamanho', r.ok ? 'Tamanho digitado: ' + r.texto + ' mm.' : r.mensagem, r.ok ? '' : 'aviso');
+      if (opcaoDe(estado.selecionado) === 'digitado') aviso('st-tamanho', r.ok ? textoTamanho() : r.mensagem, r.ok ? '' : 'aviso');
     });
   }, 250);
 
@@ -239,30 +304,93 @@
     guardar();
   }
 
+  // os tamanhos que vêm do Python (estado_inicial, evento 'corel'/'tamanhos', salvar, remover)
+  function receberTamanhos(d, selecionado) {
+    if (d.opcoes_tamanho) estado.opcoesTamanho = d.opcoes_tamanho;
+    if (d.salvos) estado.salvos = d.salvos;
+    if (selecionado) estado.selecionado = selecionado;
+    if (!itemTamanho(estado.selecionado)) {
+      estado.selecionado = opcaoDe(estado.selecionado) === 'digitado' ? 'digitado' : (d.selecionado || 'pagina');
+    }
+    desenharTamanhos();
+    if (opcaoDe(estado.selecionado) === 'pagina') aviso('st-tamanho', textoTamanho(), '');
+  }
+
   function salvarTamanho() {
     chamar('salvar_tamanho', $('in-nome').value, $('in-largura').value, $('in-altura').value).then(function (r) {
-      aviso('st-tamanho', r.mensagem, r.ok ? 'ok' : 'aviso');
-      if (r.tamanhos) {
-        estado.tamanhos = r.tamanhos;
-        estado.selecionado = r.selecionado;
+      if (r.salvos) {
+        receberTamanhos(r, r.selecionado);
         $('in-nome').value = '';
-        desenharTamanhos();
       }
+      aviso('st-tamanho', r.mensagem, r.ok ? 'ok' : 'aviso');
     });
   }
 
   function pedirRemover(t) {
     modal('Remover tamanho', 'Tirar "' + t.nome + '" (' + t.medidas + ' mm) da lista?', 'aviso', function () {
       chamar('remover_tamanho', t.id).then(function (r) {
+        if (r.salvos) receberTamanhos(r, estado.selecionado === t.id ? r.selecionado : null);
         aviso('st-tamanho', r.mensagem, r.ok ? 'ok' : 'aviso');
-        if (r.tamanhos) {
-          estado.tamanhos = r.tamanhos;
-          if (estado.selecionado === t.id) estado.selecionado = r.selecionado;
-          desenharTamanhos();
-        }
       });
     });
   }
+
+  // ------------------------------------------------------------------ barra lateral e seções
+  var mqEstreita = window.matchMedia ? window.matchMedia('(max-width: 899px)') : null;
+  function janelaEstreita() { return !!(mqEstreita && mqEstreita.matches); }
+
+  function mostrarBarra() {
+    var corpo = $('corpo-app'), estreita = janelaEstreita();
+    corpo.classList.toggle('recolhida', !estreita && estado.barraRecolhida);
+    corpo.classList.toggle('painel-aberto', estreita && estado.painelAberto);
+    $('fundo-barra').hidden = !(estreita && estado.painelAberto);
+    var aberta = estreita ? estado.painelAberto : !estado.barraRecolhida;
+    $('btn-barra').setAttribute('aria-expanded', aberta ? 'true' : 'false');
+    $('btn-barra').title = aberta ? 'Recolher a barra lateral' : 'Mostrar a barra lateral (opções)';
+    $('barra-lateral').setAttribute('aria-hidden', aberta ? 'false' : 'true');
+  }
+
+  function alternarBarra() {
+    if (janelaEstreita()) {
+      estado.painelAberto = !estado.painelAberto;   // o painel por cima não é lembrado
+    } else {
+      estado.barraRecolhida = !estado.barraRecolhida;
+      guardarLayout();
+    }
+    mostrarBarra();
+  }
+
+  function fecharPainel() {
+    if (!estado.painelAberto) return false;
+    estado.painelAberto = false;
+    mostrarBarra();
+    return true;
+  }
+
+  function secoes() { return document.querySelectorAll('.secao[data-secao]'); }
+
+  function definirSecao(secao, aberta) {
+    secao.classList.toggle('fechada', !aberta);
+    secao.querySelector('.secao-alternar').setAttribute('aria-expanded', aberta ? 'true' : 'false');
+    secao.querySelector('.secao-corpo').hidden = !aberta;
+  }
+
+  function estadoSecoes() {
+    var s = {};
+    Array.prototype.forEach.call(secoes(), function (secao) { s[secao.dataset.secao] = !secao.classList.contains('fechada'); });
+    return s;
+  }
+
+  function carregarLayout(op) {
+    estado.barraRecolhida = !!op.barra_recolhida;
+    var s = op.secoes || {};
+    Array.prototype.forEach.call(secoes(), function (secao) { definirSecao(secao, s[secao.dataset.secao] !== false); });
+    mostrarBarra();
+  }
+
+  var guardarLayout = adiar(function () {
+    chamar('guardar_opcoes', { secoes: estadoSecoes(), barra_recolhida: estado.barraRecolhida });
+  }, 300);
 
   // ------------------------------------------------------------------ opções
   function segmento(grupo) {
@@ -641,9 +769,9 @@
           if (d.faixa === 'corel') ocupadoCorel(d.ativo, d.texto);
         } else if (d.tipo === 'corel') {
           mostrarCorel(d.estado);
-          estado.tamanhos = d.tamanhos;
-          if (estado.selecionado !== 'digitado' && !itemTamanho(estado.selecionado)) estado.selecionado = d.selecionado;
-          desenharTamanhos();
+          receberTamanhos(d);
+        } else if (d.tipo === 'tamanhos') {
+          receberTamanhos(d);     // a página atual foi lida de novo ao simular/encaixar
         } else if (d.tipo === 'progresso') progresso(d.fracao, d.texto, d.cancelavel);
         else if (d.tipo === 'pecas') mostrarPecas(d);
         else if (d.tipo === 'resultado') mostrarResultado(d);
@@ -668,14 +796,13 @@
       document.title = e.nome_app;
       if (e.icone) { $('logo').src = e.icone; $('logo').hidden = false; }
       if (e.cores_pecas && e.cores_pecas.length) estado.cores = e.cores_pecas;
-      estado.tamanhos = e.tamanhos;
-      estado.selecionado = e.selecionado;
       carregarOpcoes(e.opcoes);
-      desenharTamanhos();
-      if (estado.selecionado !== 'digitado') {
-        var t = itemTamanho(estado.selecionado);
-        if (t && t.largura) { $('in-largura').value = fmt(t.largura); $('in-altura').value = fmt(t.altura); }
-      }
+      carregarLayout(e.opcoes);
+      receberTamanhos(e, e.selecionado);
+      var t = itemTamanho(estado.selecionado);
+      if (t && t.tipo === 'personalizado') { $('in-largura').value = fmt(t.largura); $('in-altura').value = fmt(t.altura); }
+      marcarSelecionado();
+      aviso('st-tamanho', textoTamanho(), '');
       if (e.aviso_config) mensagem(e.aviso_config);
       if (e.avisos_launcher) mensagem(e.avisos_launcher);
       chamar('verificar_tudo');
@@ -707,8 +834,26 @@
         guardar();
       });
     });
+    ligar('btn-barra', alternarBarra);
+    $('fundo-barra').addEventListener('click', fecharPainel);
+    Array.prototype.forEach.call(secoes(), function (secao) {
+      secao.querySelector('.secao-alternar').addEventListener('click', function (ev) {
+        ev.preventDefault();
+        definirSecao(secao, secao.classList.contains('fechada'));
+        guardarLayout();
+      });
+    });
+    if (mqEstreita) {
+      var mudouLargura = function () { estado.painelAberto = false; mostrarBarra(); };
+      if (mqEstreita.addEventListener) mqEstreita.addEventListener('change', mudouLargura);
+      else if (mqEstreita.addListener) mqEstreita.addListener(mudouLargura);
+    }
+    mostrarBarra();
     document.addEventListener('keydown', function (ev) {
-      if ($('janela-aviso').hidden) return;
+      if ($('janela-aviso').hidden) {
+        if (ev.key === 'Escape' && fecharPainel()) ev.preventDefault();
+        return;
+      }
       if (ev.key === 'Escape') fecharModal(false);
       else if (ev.key === 'Enter') { ev.preventDefault(); fecharModal(true); }
     });

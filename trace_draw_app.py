@@ -6,7 +6,7 @@ depois que o launcher conferiu a atualização e as dependências. Também pode 
 
 A janela confere o CorelDRAW (aberto? qual versão? documento? quantas peças selecionadas?; se não
 conectar, mostra o diagnóstico e o botão "Copiar diagnóstico"), escolhe o tamanho da chapa
-(predefinidos, a página atual ou digitado, com os tamanhos próprios salvos no config.local.json),
+(A4, a página atual do Corel ou Personalizado, com os tamanhos próprios salvos no config.local.json),
 o espaçamento, a margem, a rotação, seleção ou página inteira e páginas novas ou a mesma página;
 "Simular" calcula e mostra a pré-visualização sem mexer no Corel e "ENCAIXAR" move as peças
 (Ctrl+Z desfaz tudo de uma vez).
@@ -239,8 +239,28 @@ class Controlador:
         return tuple(e["pagina"]) if e and e.get("pagina") else None
 
     def tamanhos(self):
-        return {"tamanhos": configuracao.lista_tamanhos(self.cfg, self._pagina()),
+        """'tamanhos': as 3 opções + os salvos (a Tk mostra numa lista só); 'opcoes_tamanho' e
+        'salvos' separados (a web mostra os salvos só dentro de Personalizado); 'pagina': o
+        tamanho da página atual lido do Corel ([largura, altura] ou None)."""
+        pagina = self._pagina()
+        return {"tamanhos": configuracao.lista_tamanhos(self.cfg, pagina),
+                "opcoes_tamanho": configuracao.opcoes_tamanho(self.cfg, pagina),
+                "salvos": configuracao.salvos(self.cfg),
+                "pagina": list(pagina) if pagina else None,
                 "selecionado": self.cfg.get("tamanho", configuracao.ID_PAGINA)}
+
+    def _pagina_lida(self, pagina):
+        """O tamanho da página lido na hora de simular/encaixar: guarda e avisa a tela."""
+        if not pagina:
+            return
+        if self.estado_corel is None:
+            self.estado_corel = {}
+        if list(self.estado_corel.get("pagina") or []) == list(pagina):
+            return
+        self.estado_corel["pagina"] = list(pagina)
+        dados = {"tipo": "tamanhos"}
+        dados.update(self.tamanhos())
+        self.emitir(dados)
 
     def avisos_launcher(self):
         return (os.environ.get(VAR_AVISOS) or "").strip()
@@ -331,7 +351,8 @@ class Controlador:
 
     def _rodar(self, dados, simular):
         try:
-            op = configuracao.ler_opcoes(dados, self.cfg, self._pagina())
+            # a margem na 'Página atual' é conferida no servico, com a página lida na hora
+            op = configuracao.ler_opcoes(dados, self.cfg)
         except configuracao.ErroValor as e:
             return {"ok": False, "mensagem": str(e)}
         configuracao.lembrar(self.cfg, op)
@@ -343,6 +364,7 @@ class Controlador:
             self._ultimo_progresso = (-1.0, "")
             self._cancelar.clear()
             saida = self._f["rodar"](op, simular, progresso=self._progresso, cancelar=self._cancelar.is_set)
+            self._pagina_lida(saida.get("pagina"))
             saida["tipo"] = "resultado"
             self.emitir(saida)
             if (not saida["ok"] and saida["mensagem"] and saida.get("n_pecas_lidas", 0) and not simular
@@ -362,7 +384,7 @@ class Controlador:
         dados.pop("quantidades", None)        # as quantidades não importam para ler
         reler = bool(dados.pop("reler", True))  # o botão relê tudo; "Agrupar" usa o que já foi lido
         try:
-            op = configuracao.ler_opcoes(dados, self.cfg, self._pagina())
+            op = configuracao.ler_opcoes(dados, self.cfg)
         except configuracao.ErroValor as e:
             return {"ok": False, "mensagem": str(e)}
         configuracao.lembrar(self.cfg, op)
@@ -500,6 +522,24 @@ def linhas_resultado(d):
     for a in d.get("avisos", []):
         linhas.append("⚠ " + a)
     return linhas
+
+
+TEXTO_MARGEM_PAGINA = "A margem da chapa (em Opções de encaixe) também vale aqui."
+
+
+def texto_tamanho(item):
+    """O texto que explica a opção de tamanho escolhida (igual na web e na Tk)."""
+    if not item:
+        return ""
+    if item.get("tipo") == "pagina":
+        lido = f" ({item['medidas']} mm, lida na hora de simular e de encaixar)" if item.get("largura") else \
+            " (lida na hora de simular e de encaixar)"
+        return "A chapa é a página inteira do documento ativo do CorelDRAW" + lido + ". " + TEXTO_MARGEM_PAGINA
+    if item.get("tipo") == "a4":
+        return "A4 em pé: 210 × 297 mm."
+    if item.get("tipo") == "digitado":
+        return "Personalizado: " + item.get("medidas", "") + " mm."
+    return f"{item.get('nome', '')}: {item.get('medidas', '')} mm (salvo por você)."
 
 
 def texto_corel(e):
@@ -808,12 +848,12 @@ class JanelaTk(tk.Tk if tk else object):
             return
         item = self._tamanhos[sel[0]]
         self._selecionado = item["id"]
-        if item["largura"]:
-            self._carregando = True
+        if item["tipo"] == "personalizado":      # um salvo põe as medidas nos campos de Personalizado
+            self._carregando = True               # (A4 e a página não mexem nos campos)
             self.var_largura.set(configuracao.formatar_mm(item["largura"]))
             self.var_altura.set(configuracao.formatar_mm(item["altura"]))
             self._carregando = False
-        self.lbl_tamanho.configure(text="", fg=COR_SUAVE)
+        self.lbl_tamanho.configure(text=texto_tamanho(item), fg=COR_SUAVE)
         self._atualizar_remover()
         self._guardar()
 
@@ -822,6 +862,8 @@ class JanelaTk(tk.Tk if tk else object):
             return
         self._selecionado = configuracao.ID_DIGITADO
         self.lst.selection_clear(0, "end")
+        if configuracao.ID_DIGITADO in self._ids_tamanhos:
+            self.lst.selection_set(self._ids_tamanhos.index(configuracao.ID_DIGITADO))
         r = self.c.validar_tamanho(self.var_largura.get(), self.var_altura.get())
         self.lbl_tamanho.configure(text=("Tamanho digitado: " + r["texto"]) if r["ok"] else r["mensagem"],
                                    fg=COR_SUAVE if r["ok"] else COR_AVISO)
@@ -1000,8 +1042,9 @@ class JanelaTk(tk.Tk if tk else object):
             if d["ativo"] and d.get("texto") != "Conferindo o CorelDRAW...":
                 self._barra(0.0)
                 self.lbl_prog.configure(text=d.get("texto", ""), fg=COR_SUAVE)
-        elif tipo == "corel":
-            self._mostrar_corel(d["estado"])
+        elif tipo == "corel" or tipo == "tamanhos":
+            if tipo == "corel":
+                self._mostrar_corel(d["estado"])
             ids = [t["id"] for t in d["tamanhos"]]
             manter = self._selecionado in ids or self._selecionado == configuracao.ID_DIGITADO
             self._mostrar_tamanhos(d["tamanhos"], self._selecionado if manter else d["selecionado"])

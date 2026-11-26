@@ -110,20 +110,38 @@ baixou ou o que está dentro da pasta do programa).
 
 ### Tamanho da chapa
 
-- **Escolha rápida:** clique num dos tamanhos da lista: **Página atual** (o
-  tamanho da página do Corel), **A4** (210 × 297), **A3** (297 × 420), **A2**
-  (420 × 594), **A1** (594 × 841), **A0** (841 × 1189), **600 × 400**,
-  **1000 × 600**, **1200 × 900** e **1300 × 900** (mm).
-- **Outro tamanho:** digite a **largura** e a **altura** em mm nos campos
-  (aceita vírgula: `1220,5`). O Trace-Draw avisa na hora se o valor não
-  servir.
-- **Salvar um tamanho seu:** digite as medidas, dê um nome (opcional, ex.:
-  *Chapa MDF*) e clique em **Salvar na lista**. Ele aparece na lista com uma
-  ★. Para tirar da lista, clique no **×** do tamanho (só os seus podem ser
-  removidos).
+São só 3 opções:
+
+- **A4 (210×297)**, em pé.
+- **Página atual do Corel:** a chapa é a **página inteira** do documento
+  ativo (a largura e a altura reais da página). O tamanho é lido **na hora de
+  simular e de encaixar**, então vale mesmo se você mudou a página depois de
+  abrir o Trace-Draw; o tamanho lido aparece ao lado da opção. A **margem da
+  chapa** (em *Opções de encaixe*) também vale aqui.
+- **Personalizado:** digite a **largura** e a **altura** em mm (aceita
+  vírgula: `1220,5`). O Trace-Draw avisa na hora se o valor não servir.
+  Dentro de Personalizado ficam os **seus tamanhos salvos**: dê um nome
+  (opcional, ex.: *Chapa MDF*) e clique em **Salvar**; clique num salvo para
+  usar as medidas dele e no **×** para tirá-lo da lista.
 - Os tamanhos salvos ficam no arquivo `config.local.json`, na pasta do
   programa (só no seu PC; ele não vai para o GitHub e não muda nas
   atualizações).
+- Os tamanhos fixos das versões antigas (A3 a A0, 600 × 400, 1000 × 600,
+  1200 × 900 e 1300 × 900) saíram da tela. Se um deles era o seu padrão, o
+  Trace-Draw abre em **Personalizado** com as mesmas medidas (salve-o, se
+  quiser tê-lo na lista).
+
+### A janela
+
+- As opções ficam na **barra lateral**, que acompanha o tamanho da janela. O
+  botão no canto do cabeçalho **recolhe a barra** e a pré-visualização
+  ganha a largura toda (clique de novo para mostrar). Em janela estreita, a
+  barra vira um painel que abre por cima da pré-visualização (Esc ou um
+  clique fora fecha).
+- A barra tem as seções **CorelDRAW**, **Peças e quantidades**, **Tamanho da
+  chapa**, **Opções de encaixe** e **Páginas**; clique no título para
+  recolher ou abrir cada uma. O Trace-Draw lembra quais estavam abertas e se
+  a barra estava recolhida.
 
 ### Opções
 
@@ -140,7 +158,7 @@ baixou ou o que está dentro da pasta do programa).
 | Máximo de chapas | Quantas chapas o Trace-Draw pode usar (vazio = sem limite). O que não couber é avisado. Com "Separar cada peça", vale para cada peça. | sem limite |
 | Só a seleção / Página inteira | Encaixa só as peças selecionadas ou todas as formas da página. | só a seleção |
 | Criar páginas novas / Lado a lado na mesma página | O que fazer quando as peças não cabem numa chapa: páginas novas do mesmo tamanho, ou chapas lado a lado na mesma página (separadas por 20 mm). | páginas novas |
-| Mudar a página para o tamanho da chapa | A página atual passa a ter o tamanho da chapa (não vale para "Página atual"). | ligado |
+| Mudar a página para o tamanho da chapa | A página atual passa a ter o tamanho da chapa (não vale para "Página atual do Corel"). | ligado |
 
 O Trace-Draw **lembra** o tamanho e as opções da última vez.
 
@@ -335,7 +353,7 @@ trace_draw_app.py  o programa: Controlador (Corel, tamanhos, simular, encaixar) 
 app_web.py         a janela nova do programa (pywebview): a Api que a tela chama
 ui_web/            as telas: launcher.html/.js (launcher), app.html/.js (programa); o mesmo
                    visual (launcher.css e tema.css)
-configuracao.py    tamanhos predefinidos e personalizados, validação e o config.local.json
+configuracao.py    tamanhos (A4, página atual, personalizado e os salvos), validação e o config.local.json
 servico.py         ler a lista de peças, simular e encaixar a partir da janela: quantidades,
                    peças iguais, resumo e dados da pré-visualização
 registro_erros.py  logs/erro-*.log higienizados; git e subprocessos sem janela de cmd

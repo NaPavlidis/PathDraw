@@ -7,9 +7,59 @@
 .area { flex: 1; min-height: 0; overflow-y: auto; padding: var(--lg) clamp(12px, 3vw, 24px) var(--lg); display: flex; flex-direction: column; gap: var(--md); }
 .versao-topo { min-width: 0; max-width: 55%; text-align: right; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; user-select: text; }
 
-.grade-principal { display: grid; grid-template-columns: 1fr; gap: var(--md); align-items: start; }
-@media (min-width: 900px) { .grade-principal { grid-template-columns: minmax(360px, 440px) 1fr; } }
-.coluna { display: flex; flex-direction: column; gap: var(--md); min-width: 0; }
+/* ---------------------------------------------------------------- programa: barra lateral + prévia
+   A barra acompanha a janela (32% da largura, entre 320 e 420 px). Recolhida, a pré-visualização
+   ganha a largura toda. Em janela estreita (menos de 900 px) ela vira um painel por cima. */
+.corpo-app { --barra: clamp(320px, 32vw, 420px); position: relative; flex: 1; min-height: 0; display: flex; }
+.barra-lateral {
+  flex: none; width: var(--barra); min-width: 0; display: flex; flex-direction: column; overflow: hidden;
+  background: var(--surface);
+  transition: width 220ms var(--curva), opacity 160ms ease-out, transform 220ms var(--curva), visibility 0s;
+}
+.barra-rolagem {
+  flex: 1; min-height: 0; width: var(--barra); overflow-x: hidden; overflow-y: auto;
+  padding: var(--lg) 0 var(--lg) clamp(12px, 2vw, 20px); display: flex; flex-direction: column; gap: var(--md);
+}
+.area-principal { min-width: 0; }
+.corpo-app.recolhida .barra-lateral {
+  width: 0; opacity: 0; visibility: hidden;
+  transition: width 220ms var(--curva), opacity 160ms ease-out, visibility 0s linear 220ms;
+}
+.fundo-barra { position: absolute; inset: 0; z-index: 15; background: rgba(0, 0, 0, .5); animation: entrar 160ms ease-out; }
+@media (max-width: 899px) {
+  .barra-lateral, .corpo-app.recolhida .barra-lateral {
+    position: absolute; top: 0; bottom: 0; left: 0; z-index: 20; width: min(400px, 92vw); opacity: 1;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, .55); transform: translateX(-104%); visibility: hidden;
+    transition: transform 220ms var(--curva), visibility 0s linear 220ms;
+  }
+  .barra-rolagem { width: 100%; padding-right: clamp(12px, 2vw, 20px); }
+  .corpo-app.painel-aberto .barra-lateral { transform: none; visibility: visible; transition: transform 220ms var(--curva), visibility 0s; }
+}
+.botao-icone {
+  flex: none; width: 32px; height: 32px; padding: 0; border: 0; border-radius: var(--r); cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: transparent; color: var(--on-surface-variant); transition: background-color var(--t-estado), color var(--t-estado);
+}
+.botao-icone:hover { background: var(--surface-container-high); color: var(--on-surface); }
+.botao-icone[aria-expanded="false"] { color: var(--primary); }
+.botao-icone:focus { outline: none; }
+.botao-icone:focus-visible { box-shadow: var(--anel-foco); }
+
+/* seções da barra (sanfona): o título abre e fecha; o estado é lembrado */
+.secao-titulo { flex: 1; min-width: 0; }
+.secao-alternar {
+  width: 100%; min-width: 0; padding: 2px 4px 2px 0; margin: -2px 0; border: 0; border-radius: var(--r-sm);
+  background: transparent; cursor: pointer; text-align: left;
+}
+.secao-alternar > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.secao-alternar:focus { outline: none; }
+.secao-alternar:focus-visible { box-shadow: var(--anel-foco); }
+.secao-alternar .seta { width: 14px; height: 14px; color: var(--on-surface-variant); transition: transform 160ms var(--curva); }
+.secao-alternar:hover .seta { color: var(--on-surface); }
+.secao.fechada .seta { transform: rotate(-90deg); }
+.secao-corpo { display: flex; flex-direction: column; gap: var(--md); min-width: 0; animation: entrar 160ms ease-out; }
+.secao-resumo { flex: none; max-width: 45%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.secao:not(.fechada) .secao-resumo { display: none; }
 
 /* ---------------------------------------------------------------- cartões (sem contorno) */
 .cartao {
@@ -20,9 +70,11 @@
 .pilha-xs { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 /* entrada suave dos cartões ao abrir (um depois do outro) */
 .entra { animation: subir 260ms var(--curva) both; }
-.coluna-opcoes .entra:nth-child(2) { animation-delay: 40ms; }
-.coluna-opcoes .entra:nth-child(3) { animation-delay: 80ms; }
-.coluna-resultado .entra { animation-delay: 60ms; }
+.barra-rolagem .entra:nth-child(2) { animation-delay: 30ms; }
+.barra-rolagem .entra:nth-child(3) { animation-delay: 60ms; }
+.barra-rolagem .entra:nth-child(4) { animation-delay: 90ms; }
+.barra-rolagem .entra:nth-child(5) { animation-delay: 120ms; }
+.area-principal .entra { animation-delay: 60ms; }
 
 /* ---------------------------------------------------------------- CorelDRAW */
 .estado-corel { display: flex; align-items: flex-start; gap: var(--md); }
@@ -49,7 +101,18 @@
 .luz.andamento { background: var(--primary); animation: pulsar 1.1s ease-in-out infinite; }
 
 /* ---------------------------------------------------------------- tamanhos */
-.lista-tamanhos { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 6px; }
+/* as 3 opções (A4, página atual, Personalizado), uma por linha, com as medidas ao lado */
+.opcoes-tamanho { display: flex; flex-direction: column; gap: 4px; }
+.opcoes-tamanho .tamanho { flex-direction: row; align-items: baseline; justify-content: space-between; gap: var(--sm); padding: 7px 10px; }
+.opcoes-tamanho .tamanho .t-nome { padding-right: 0; flex: none; }
+.opcoes-tamanho .tamanho .t-medidas { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; }
+/* os salvos, compactos, só dentro de Personalizado */
+.bloco-personalizado { display: flex; flex-direction: column; gap: var(--sm); padding: var(--md); border-radius: var(--r); background: var(--surface-container-low); animation: entrar 160ms ease-out; }
+.lista-salvos { display: flex; flex-wrap: wrap; gap: 4px; max-height: 128px; overflow-y: auto; }
+.lista-salvos:empty { display: none; }
+.lista-salvos .tamanho { flex-direction: row; align-items: baseline; gap: 6px; max-width: 100%; padding: 3px 26px 3px 8px; }
+.lista-salvos .tamanho .t-nome { padding-right: 0; font-size: 12px; line-height: 16px; }
+.lista-salvos .tamanho .remover { top: 50%; margin-top: -9px; }
 .tamanho {
   position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 0;
   padding: 6px 10px; border-radius: var(--r); border: 0; cursor: pointer; text-align: left;
@@ -220,6 +283,9 @@
    o indicador de trabalho continua, mais devagar */
 @media (prefers-reduced-motion: reduce) {
   .entra, .resumo, .folha, .folha .peca, .tamanho, .modal, .chapa-linha .mini-barra { animation: none; }
+  .barra-lateral, .corpo-app.recolhida .barra-lateral, .corpo-app.painel-aberto .barra-lateral,
+  .secao-alternar .seta { transition-duration: 0s; }
+  .secao-corpo, .bloco-personalizado, .fundo-barra { animation: none; }
   .barra::after { animation: none; }
   .luz.procurando, .luz.andamento { animation-duration: 2.2s; }
   .diagnostico { animation: none; }

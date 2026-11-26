@@ -16,6 +16,7 @@ from __future__ import annotations
 
 from typing import Any, Callable, Dict, List, Optional
 
+import configuracao
 import corel
 from nesting import ErroEncaixe, Resultado, encaixar, verificar
 from nesting import contorno, quantidades
@@ -400,7 +401,8 @@ def rodar(op: Dict[str, Any], simular: bool, conectar: Optional[Callable[[], Any
     """Lê as peças do Corel, calcula o encaixe e (se não for simulação) move.
 
     op: as opções de configuracao.ler_opcoes. Devolve {'ok', 'simulado',
-    'cancelado', 'mensagem', 'avisos', 'resumo', 'previa', 'n_pecas_lidas'}.
+    'cancelado', 'mensagem', 'avisos', 'resumo', 'previa', 'n_pecas_lidas', 'pagina'}
+    ('pagina': [largura, altura] da página lida na hora, quando a chapa é a página atual).
     Erros do Corel e do encaixe viram ok=False com a mensagem; erros
     inesperados sobem (quem chama grava o log). cancelar() devolvendo True
     interrompe a leitura e o cálculo (depois que as peças começam a ser
@@ -409,7 +411,8 @@ def rodar(op: Dict[str, Any], simular: bool, conectar: Optional[Callable[[], Any
     avisar = progresso or (lambda fracao, texto: None)
     conectar = conectar or (lambda: corel.conectar(abrir=False))
     saida: Dict[str, Any] = {"ok": False, "simulado": bool(simular), "cancelado": False, "mensagem": "",
-                             "avisos": [], "resumo": None, "previa": None, "n_pecas_lidas": 0}
+                             "avisos": [], "resumo": None, "previa": None, "n_pecas_lidas": 0,
+                             "pagina": None}
     leitura = FATIA_LER_CONTORNO if modo_efetivo(op) == "contorno" else FATIA_LER
     fatia_calculo = (1.0 - leitura) if simular else FATIA_CALCULO_ENCAIXAR
     with corel.com_na_thread():
@@ -426,7 +429,17 @@ def rodar(op: Dict[str, Any], simular: bool, conectar: Optional[Callable[[], Any
                     saida["avisos"] = list(ponte.avisos)
                     saida["mensagem"] = MSG_SEM_PECAS_PAGINA if op["pagina_inteira"] else MSG_SEM_PECAS_SELECAO
                     return saida
+                # 'Página atual': a página INTEIRA do documento ativo, lida agora (vale mesmo se
+                # a página mudou depois da última leitura do estado do Corel)
                 largura, altura = corel.tamanho_chapa(ponte, op["chapa"])
+                if not op["chapa"]:
+                    saida["pagina"] = [round(largura, 2), round(altura, 2)]
+                    try:
+                        configuracao.conferir_margem(op["margem"], largura, altura)
+                    except configuracao.ErroValor as erro:
+                        saida["avisos"] = list(ponte.avisos)
+                        saida["mensagem"] = str(erro)
+                        return saida
                 res, problemas, avisos, lote = calcular(ponte, formas, op, largura, altura, avisar,
                                                         0.04, leitura - 0.04 + fatia_calculo, cancelar,
                                                         cache=cache)

@@ -29,12 +29,16 @@
       <symbol id="i-ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m8 12 3 3 5-6"/></symbol>
       <symbol id="i-desfazer" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h11a5 5 0 0 1 0 10h-3"/></symbol>
       <symbol id="i-copiar" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1"/></symbol>
+      <symbol id="i-barra" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></symbol>
+      <symbol id="i-seta" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+      <symbol id="i-paginas" viewBox="0 0 24 24"><rect x="7" y="3" width="13" height="16" rx="2"/><path d="M4 7v12a2 2 0 0 0 2 2h10"/></symbol>
     </defs>
   </svg>
 
   <div class="app">
     <header class="barra-topo">
       <div class="marca">
+        <button id="btn-barra" type="button" class="botao-icone" aria-controls="barra-lateral" aria-expanded="true" title="Recolher a barra lateral"><svg class="ic"><use href="#i-barra"/></svg></button>
         <img id="logo" class="logo" alt="" hidden>
         <span class="nome-app">Trace-Draw</span>
         <span class="selo">ENCAIXE</span>
@@ -42,15 +46,17 @@
       <p id="txt-versao" class="mono-sm suave versao-topo"></p>
     </header>
 
-    <main class="area">
-      <div class="grade-principal">
-        <!-- coluna das opções -->
-        <section class="coluna coluna-opcoes">
-          <article class="cartao entra" id="cartao-corel">
+    <!-- Barra lateral (opções, em seções recolhíveis) + pré-visualização. Em janela estreita a
+         barra vira um painel que abre por cima da pré-visualização. -->
+    <div id="corpo-app" class="corpo-app">
+      <aside id="barra-lateral" class="barra-lateral" aria-label="Opções">
+        <div class="barra-rolagem">
+          <section class="cartao secao entra" id="cartao-corel" data-secao="corel">
             <div class="cartao-cab">
-              <h2 class="label-lg destaque com-icone"><svg class="ic"><use href="#i-corel"/></svg><span>CorelDRAW</span></h2>
+              <h2 class="secao-titulo"><button type="button" class="secao-alternar label-lg destaque com-icone" aria-expanded="true" aria-controls="corpo-corel"><svg class="ic seta"><use href="#i-seta"/></svg><svg class="ic"><use href="#i-corel"/></svg><span>CorelDRAW</span></button></h2>
               <button id="btn-corel" type="button" class="botao botao-secundario botao-mini com-icone"><svg class="ic"><use href="#i-atualizar"/></svg><span>Atualizar</span></button>
             </div>
+            <div class="secao-corpo" id="corpo-corel">
             <div class="estado-corel">
               <span id="luz-corel" class="luz" aria-hidden="true"></span>
               <div class="pilha-xs">
@@ -66,12 +72,21 @@
               <p id="st-diagnostico" class="body-sm suave"></p>
               <pre id="txt-diagnostico" class="mono-sm mensagens" hidden></pre>
             </div>
-          </article>
+            </div>
+          </section>
 
-          <article class="cartao entra" id="cartao-pecas">
+          <section class="cartao secao entra" id="cartao-pecas" data-secao="pecas">
             <div class="cartao-cab">
-              <h2 class="label-lg destaque com-icone"><svg class="ic"><use href="#i-pacote"/></svg><span>Peças e quantidades</span></h2>
+              <h2 class="secao-titulo"><button type="button" class="secao-alternar label-lg destaque com-icone" aria-expanded="true" aria-controls="corpo-pecas"><svg class="ic seta"><use href="#i-seta"/></svg><svg class="ic"><use href="#i-pacote"/></svg><span>Peças e quantidades</span></button></h2>
               <button id="btn-ler-pecas" type="button" class="botao botao-secundario botao-mini com-icone" title="Lê as peças selecionadas no CorelDRAW (ou a página inteira) uma vez só"><svg class="ic"><use href="#i-atualizar"/></svg><span>Ler peças</span></button>
+            </div>
+            <div class="secao-corpo" id="corpo-pecas">
+            <div class="grupo-opcao">
+              <span class="label-md suave">Peças</span>
+              <div class="segmentos" role="radiogroup">
+                <button type="button" class="segmento" data-grupo="pagina_inteira" data-valor="0">Só a seleção</button>
+                <button type="button" class="segmento" data-grupo="pagina_inteira" data-valor="1">Página inteira</button>
+              </div>
             </div>
             <p id="st-pecas" class="body-sm suave">Clique em "Ler peças" para ver as peças e escolher quantas de cada uma (a original conta como uma). Sem ler, cada peça entra uma vez.</p>
             <div id="bloco-iguais" class="nota nota-info bloco-iguais" hidden>
@@ -80,32 +95,43 @@
             </div>
             <div id="lista-pecas" class="lista-pecas" aria-label="Peças"></div>
             <p id="st-pecas-total" class="mono-sm suave linha-pecas-total" hidden></p>
-          </article>
+            </div>
+          </section>
 
-          <article class="cartao entra" id="cartao-chapa">
+          <section class="cartao secao entra" id="cartao-chapa" data-secao="tamanho">
             <div class="cartao-cab">
-              <h2 class="label-lg destaque com-icone"><svg class="ic"><use href="#i-chapa"/></svg><span>Tamanho da chapa</span></h2>
+              <h2 class="secao-titulo"><button type="button" class="secao-alternar label-lg destaque com-icone" aria-expanded="true" aria-controls="corpo-tamanho"><svg class="ic seta"><use href="#i-seta"/></svg><svg class="ic"><use href="#i-chapa"/></svg><span>Tamanho da chapa</span></button></h2>
+              <span id="txt-resumo-tamanho" class="mono-sm suave secao-resumo"></span>
             </div>
-            <div id="lista-tamanhos" class="lista-tamanhos" role="listbox" aria-label="Tamanhos"></div>
-            <div class="linha-medidas">
-              <label class="campo-rotulado"><span class="label-md suave">Largura</span>
-                <input id="in-largura" class="campo campo-num" inputmode="decimal" autocomplete="off"></label>
-              <span class="vezes" aria-hidden="true">×</span>
-              <label class="campo-rotulado"><span class="label-md suave">Altura</span>
-                <input id="in-altura" class="campo campo-num" inputmode="decimal" autocomplete="off"></label>
-              <span class="unidade suave">mm</span>
-            </div>
-            <div class="linha-salvar">
-              <input id="in-nome" class="campo" maxlength="40" placeholder="Nome (opcional), ex.: Chapa MDF" autocomplete="off">
-              <button id="btn-salvar-tamanho" type="button" class="botao botao-secundario com-icone"><svg class="ic"><use href="#i-salvar"/></svg><span>Salvar na lista</span></button>
+            <div class="secao-corpo" id="corpo-tamanho">
+            <!-- só 3 opções: A4, a página atual do Corel (a página inteira) e Personalizado -->
+            <div id="lista-tamanhos" class="opcoes-tamanho" role="radiogroup" aria-label="Tamanho da chapa"></div>
+            <div id="bloco-personalizado" class="bloco-personalizado" hidden>
+              <div class="linha-medidas">
+                <label class="campo-rotulado"><span class="label-md suave">Largura</span>
+                  <input id="in-largura" class="campo campo-num" inputmode="decimal" autocomplete="off"></label>
+                <span class="vezes" aria-hidden="true">×</span>
+                <label class="campo-rotulado"><span class="label-md suave">Altura</span>
+                  <input id="in-altura" class="campo campo-num" inputmode="decimal" autocomplete="off"></label>
+                <span class="unidade suave">mm</span>
+              </div>
+              <span class="label-md suave">Seus tamanhos salvos</span>
+              <div id="lista-salvos" class="lista-salvos" aria-label="Tamanhos salvos"></div>
+              <p id="st-sem-salvos" class="body-sm apagado">Nenhum ainda: digite as medidas e salve.</p>
+              <div class="linha-salvar">
+                <input id="in-nome" class="campo" maxlength="40" placeholder="Nome (opcional), ex.: Chapa MDF" autocomplete="off">
+                <button id="btn-salvar-tamanho" type="button" class="botao botao-secundario botao-mini com-icone"><svg class="ic"><use href="#i-salvar"/></svg><span>Salvar</span></button>
+              </div>
             </div>
             <p id="st-tamanho" class="body-sm suave st-tamanho"></p>
-          </article>
-
-          <article class="cartao entra" id="cartao-opcoes">
-            <div class="cartao-cab">
-              <h2 class="label-lg destaque com-icone"><svg class="ic"><use href="#i-ajustes"/></svg><span>Opções</span></h2>
             </div>
+          </section>
+
+          <section class="cartao secao entra" id="cartao-opcoes" data-secao="opcoes">
+            <div class="cartao-cab">
+              <h2 class="secao-titulo"><button type="button" class="secao-alternar label-lg destaque com-icone" aria-expanded="true" aria-controls="corpo-opcoes"><svg class="ic seta"><use href="#i-seta"/></svg><svg class="ic"><use href="#i-ajustes"/></svg><span>Opções de encaixe</span></button></h2>
+            </div>
+            <div class="secao-corpo" id="corpo-opcoes">
             <div class="grupo-opcao">
               <span class="label-md suave">Encaixe</span>
               <div class="segmentos" role="radiogroup" aria-label="Tipo de encaixe">
@@ -135,13 +161,14 @@
             </div>
             <label class="marcador"><input id="ck-rotacao" type="checkbox"><span>Pode girar as peças</span></label>
             <label class="marcador"><input id="ck-separar-grupos" type="checkbox"><span>Separar as partes dos grupos (cada parte vira uma peça)</span></label>
-            <div class="grupo-opcao">
-              <span class="label-md suave">Peças</span>
-              <div class="segmentos" role="radiogroup">
-                <button type="button" class="segmento" data-grupo="pagina_inteira" data-valor="0">Só a seleção</button>
-                <button type="button" class="segmento" data-grupo="pagina_inteira" data-valor="1">Página inteira</button>
-              </div>
             </div>
+          </section>
+
+          <section class="cartao secao entra" id="cartao-paginas" data-secao="paginas">
+            <div class="cartao-cab">
+              <h2 class="secao-titulo"><button type="button" class="secao-alternar label-lg destaque com-icone" aria-expanded="true" aria-controls="corpo-paginas"><svg class="ic seta"><use href="#i-seta"/></svg><svg class="ic"><use href="#i-paginas"/></svg><span>Páginas</span></button></h2>
+            </div>
+            <div class="secao-corpo" id="corpo-paginas">
             <label class="marcador"><input id="ck-separar-paginas" type="checkbox"><span>Separar cada peça em páginas próprias (não mistura peças diferentes na mesma chapa)</span></label>
             <div class="linha-medidas">
               <label class="campo-rotulado"><span class="label-md suave">Máximo de chapas</span>
@@ -155,12 +182,14 @@
                 <button type="button" class="segmento" data-grupo="mesma_pagina" data-valor="1">Lado a lado na mesma página</button>
               </div>
             </div>
-            <label class="marcador"><input id="ck-ajustar" type="checkbox"><span>Mudar a página para o tamanho da chapa</span></label>
-          </article>
-        </section>
+            <label class="marcador"><input id="ck-ajustar" type="checkbox"><span>Mudar a página para o tamanho da chapa (não vale para "Página atual do Corel")</span></label>
+            </div>
+          </section>
+        </div>
+      </aside>
+      <div id="fundo-barra" class="fundo-barra" hidden></div>
 
-        <!-- coluna do resultado -->
-        <section class="coluna coluna-resultado">
+      <main class="area area-principal">
           <article class="cartao cartao-resultado entra">
             <div class="cartao-cab">
               <h2 class="label-lg destaque com-icone"><svg class="ic"><use href="#i-resultado"/></svg><span>Resultado</span></h2>
@@ -180,8 +209,6 @@
             <div id="resumo" class="resumo" hidden></div>
             <div id="previa" class="previa" aria-label="Pré-visualização das chapas"></div>
           </article>
-        </section>
-      </div>
 
       <!-- rodapé: logs (a atualização e as dependências ficam no launcher) -->
       <div class="rodape-app">
@@ -197,7 +224,8 @@
         </div>
         <pre id="txt-mensagens" class="mono-sm mensagens" aria-live="polite" hidden></pre>
       </section>
-    </main>
+      </main>
+    </div>
   </div>
 
   <!-- Confirmação e erros -->

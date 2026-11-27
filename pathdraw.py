@@ -161,6 +161,19 @@ def criar_parser() -> argparse.ArgumentParser:
                    "mesma página em vez de criar páginas novas")
     p.add_argument("--manter-pagina", action="store_true",
                    help="não muda o tamanho da página atual para o da chapa")
+    p.add_argument("--adesivo", action="store_true",
+                   help="em vez de encaixar: para cada peça selecionada, cria o contorno externo, converte o "
+                   "conteúdo em bitmap e põe o bitmap em PowerClip no contorno (sem mudar de lugar)")
+    p.add_argument("--dpi", default=None, metavar="N",
+                   help="resolução do bitmap do --adesivo (padrão: 300)")
+    p.add_argument("--modo-cor", choices=("auto", "cmyk", "rgb"), default="auto",
+                   help="cor do bitmap do --adesivo (auto = a do documento; padrão: auto)")
+    p.add_argument("--pronto-svg", action="store_true",
+                   help="em vez de encaixar: deixa as peças com as cores do PathToMesh (adesivo = contorno "
+                   "magenta; fundo branco = MDF 3 mm ou 10%% preto = MDF 6 mm; gradiente = cor chapada + "
+                   "contorno vermelho)")
+    p.add_argument("--limite-mdf6", default=None, metavar="MM",
+                   help="no --pronto-svg: maior lado acima disso = MDF 6 mm (padrão: 320)")
     p.add_argument("--simular", action="store_true",
                    help="só calcula e mostra o relatório, sem mexer no desenho")
     p.add_argument("--perguntar", action="store_true",
@@ -205,10 +218,35 @@ def perguntar(args: argparse.Namespace, entrada: Callable[[str], str] = input) -
 
 
 # -------------------------------------------------------------- programa
+def executar_acabamento(args: argparse.Namespace, conectar: Optional[Callable] = None) -> int:
+    """--adesivo / --pronto-svg: roda a função na seleção e imprime o relatório (uma linha por peça)."""
+    import corel
+    import servico
+
+    funcao = "adesivo" if args.adesivo else "svg"
+    dados = {"modo_cor": args.modo_cor, "pagina_inteira": args.pagina_inteira}
+    if args.dpi is not None:
+        dados["dpi"] = args.dpi
+    if args.limite_mdf6 is not None:
+        dados["limite_mdf6"] = args.limite_mdf6
+    r = servico.acabamento(funcao, dados, conectar=conectar or corel.conectar)
+    for aviso in r["avisos"]:
+        print("Aviso: " + aviso)
+    for linha in r["linhas"]:
+        print(linha)
+    print(("" if r["ok"] else "Erro: ") + r["mensagem"])
+    return 0 if r["ok"] else 2
+
+
 def executar(args: argparse.Namespace, conectar: Optional[Callable] = None) -> int:
     import corel
     import servico
 
+    if getattr(args, "adesivo", False) or getattr(args, "pronto_svg", False):
+        if getattr(args, "adesivo", False) and getattr(args, "pronto_svg", False):
+            print("Erro: use --adesivo ou --pronto-svg, um de cada vez (rode o adesivo primeiro).")
+            return 2
+        return executar_acabamento(args, conectar)
     conectar = conectar or corel.conectar
     try:
         ponte = corel.PonteCorel(conectar())

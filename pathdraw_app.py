@@ -155,6 +155,8 @@ class Controlador:
                            op, simular, progresso=progresso, cancelar=cancelar, cache=self.cache),
                        ler_lista=lambda op, progresso=None, cancelar=None: servico.ler_lista(
                            op, progresso=progresso, cancelar=cancelar, cache=self.cache),
+                       acabamento=lambda funcao, dados, progresso=None: servico.acabamento(
+                           funcao, dados, progresso=progresso),
                        versao_atual=reg.versao_atual,
                        abrir_pasta=abrir_pasta, copiar=copiar_texto, gravar_log=reg.gravar_log,
                        gravar_excecao=reg.gravar_excecao)
@@ -426,6 +428,37 @@ class Controlador:
         texto += " Ajuste cada peça se precisar."
         return {"ok": True, "mensagem": texto,
                 "quantidades": {str(k): v for k, v in novas.items()}, "mantidas": len(mantidas)}
+
+    def _acabamento(self, funcao, dados, texto):
+        """Organizar adesivo / Pronto para SVG: valida as opções, roda no Corel (uma tarefa de cada
+        vez) e emite 'acabamento' com {ok, mensagem, linhas}. Erros e 'caso não tratado' vão para o log."""
+        from nesting.acabamento import ErroAcabamento
+        import servico as _s
+        try:
+            _s.ler_opcoes_acabamento(dados)
+        except ErroAcabamento as e:
+            return {"ok": False, "mensagem": str(e)}
+
+        def tarefa():
+            self._ultimo_progresso = (-1.0, "")
+            saida = self._f["acabamento"](funcao, dados, progresso=self._progresso)
+            saida["tipo"] = "acabamento"
+            saida["funcao"] = funcao
+            self.emitir(saida)
+            ruins = [x for x in saida.get("linhas", []) if "ERRO" in x or "não tratado" in x or x.startswith("Aviso")]
+            if ruins:
+                self._log("acabamento (%s)" % funcao, "\n".join(ruins))
+            self._ler_corel()
+
+        return self._em_segundo_plano("corel", tarefa, texto)
+
+    def organizar_adesivo(self, dados=None):
+        """Botão "Organizar adesivo/gravação": contorno externo + bitmap em PowerClip, na seleção."""
+        return self._acabamento("adesivo", dados, "Organizando o adesivo...")
+
+    def preparar_svg(self, dados=None):
+        """Botão "Pronto para SVG (PathToMesh)": cores do PathToMesh na seleção."""
+        return self._acabamento("svg", dados, "Preparando as cores do SVG...")
 
     def simular(self, dados=None):
         return self._rodar(dados, True)
@@ -840,6 +873,30 @@ class JanelaTk(tk.Tk if tk else object):
         self._vars_encher = {}
         self._linhas_pecas = []
 
+        # Adesivo e SVG do PathToMesh
+        c = tk.Frame(direita, bg=COR_CARTAO, padx=14, pady=10)
+        c.pack(fill="x", pady=(0, 8))
+        self._rotulo(c, "Adesivo e SVG do PathToMesh", COR_DESTAQUE, "cartao").pack(anchor="w")
+        lin = tk.Frame(c, bg=COR_CARTAO)
+        lin.pack(fill="x", pady=(4, 4))
+        self.var_dpi = tk.StringVar(value="300")
+        self.var_modo_cor = tk.StringVar(value="auto")
+        self.var_limite_mdf6 = tk.StringVar(value="320")
+        self._rotulo(lin, "Resolução (dpi)").pack(side="left")
+        self._entrada(lin, self.var_dpi, 5).pack(side="left", padx=(6, 12))
+        self._rotulo(lin, "Cor (auto/cmyk/rgb)").pack(side="left")
+        self._entrada(lin, self.var_modo_cor, 6).pack(side="left", padx=(6, 12))
+        self._rotulo(lin, "MDF 6 mm acima de (mm)").pack(side="left")
+        self._entrada(lin, self.var_limite_mdf6, 6).pack(side="left", padx=(6, 0))
+        lin = tk.Frame(c, bg=COR_CARTAO)
+        lin.pack(fill="x")
+        self.btn_adesivo = self._botao(lin, "Organizar adesivo/gravação", lambda: self._acabamento(True))
+        self.btn_adesivo.pack(side="left")
+        self.btn_svg = self._botao(lin, "Pronto para SVG (PathToMesh)", lambda: self._acabamento(False))
+        self.btn_svg.pack(side="left", padx=(8, 0))
+        self.lbl_acab = self._rotulo(c, "Trabalha nas peças selecionadas no CorelDRAW. Ctrl+Z desfaz.", wraplength=520)
+        self.lbl_acab.pack(fill="x", pady=(4, 0))
+
         # Resultado e pré-visualização
         c = tk.Frame(direita, bg=COR_CARTAO, padx=14, pady=10)
         c.pack(fill="both", expand=True)
@@ -1072,6 +1129,14 @@ class JanelaTk(tk.Tk if tk else object):
         if not r.get("ok") and r.get("mensagem"):
             self.lbl_prog.configure(text="⚠ " + r["mensagem"], fg=COR_AVISO)
 
+    def _acabamento(self, adesivo):
+        dados = {"dpi": self.var_dpi.get(), "modo_cor": self.var_modo_cor.get(),
+                 "limite_mdf6": self.var_limite_mdf6.get(),
+                 "pagina_inteira": bool(self.opcoes().get("pagina_inteira"))}
+        r = self.c.organizar_adesivo(dados) if adesivo else self.c.preparar_svg(dados)
+        if not r.get("ok") and r.get("mensagem"):
+            self.lbl_acab.configure(text="⚠ " + r["mensagem"], fg=COR_AVISO)
+
     def _cancelar(self):
         self._mostrar_cancelar(False)
         self.c.cancelar()
@@ -1118,7 +1183,9 @@ class JanelaTk(tk.Tk if tk else object):
         elif tipo == "ocupado" and d.get("faixa") == "corel":
             estado = "disabled" if d["ativo"] else "normal"
             botoes = [self.btn_simular, self.btn_encaixar, self.btn_corel]
-            botoes += [b for b in (getattr(self, "btn_ler", None), getattr(self, "btn_agrupar", None)) if b is not None]
+            botoes += [b for b in (getattr(self, "btn_ler", None), getattr(self, "btn_agrupar", None),
+                                   getattr(self, "btn_adesivo", None), getattr(self, "btn_svg", None))
+                       if b is not None]
             for b in botoes:
                 b.configure(state=estado)
             if not d["ativo"]:
@@ -1140,6 +1207,11 @@ class JanelaTk(tk.Tk if tk else object):
             self._mostrar_resultado(d)
         elif tipo == "pecas":
             self._mostrar_pecas(d)
+        elif tipo == "acabamento":
+            texto = d.get("mensagem", "")
+            if d.get("linhas"):
+                texto += "\n" + "\n".join(d["linhas"])
+            self.lbl_acab.configure(text=texto, fg=COR_SUAVE if d.get("ok") else COR_AVISO)
         elif tipo == "erro":
             if messagebox:
                 messagebox.showerror(d.get("titulo", "Erro"), d.get("mensagem", ""), parent=self)

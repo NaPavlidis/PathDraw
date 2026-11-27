@@ -114,6 +114,12 @@ class Api:
     def aplicar_quantidade_todas(self, valor, atuais=None):
         return self._c.aplicar_quantidade_todas(valor, atuais)
 
+    def organizar_adesivo(self, opcoes=None):
+        return self._c.organizar_adesivo(opcoes)
+
+    def preparar_svg(self, opcoes=None):
+        return self._c.preparar_svg(opcoes)
+
     def simular(self, opcoes):
         return self._c.simular(opcoes)
 

@@ -602,6 +602,26 @@
     });
   }
 
+  // ------------------------------------------------------------------ adesivo e SVG do PathToMesh
+  function acabamento(metodo) {
+    aviso('st-acab', '', '');
+    $('txt-acab').hidden = true;
+    var dados = { dpi: $('in-dpi').value, modo_cor: $('sel-modo-cor').value,
+                  limite_mdf6: $('in-limite-mdf6').value, pagina_inteira: segmento('pagina_inteira') };
+    chamar(metodo, dados).then(function (r) {
+      if (r.ok) return;
+      if (r.ocupado) aviso('st-acab', 'Aguarde: o PathDraw ainda está terminando a tarefa anterior.', 'aviso');
+      else if (r.mensagem) aviso('st-acab', r.mensagem, 'aviso');
+    });
+  }
+
+  function mostrarAcabamento(d) {
+    aviso('st-acab', d.mensagem, d.ok ? 'ok' : 'aviso');
+    var t = $('txt-acab');
+    t.textContent = (d.linhas || []).concat(d.avisos || []).join('\n');
+    t.hidden = !t.textContent;
+  }
+
   function alternarAgrupar() {
     estado.agrupado = !estado.agrupado;
     guardar();
@@ -643,7 +663,7 @@
 
   function ocupadoCorel(ativo, texto) {
     estado.ocupadoCorel = !!ativo;
-    ['btn-simular', 'btn-encaixar', 'btn-corel', 'btn-ler-pecas', 'btn-agrupar'].forEach(function (id) { $(id).disabled = !!ativo; });
+    ['btn-simular', 'btn-encaixar', 'btn-corel', 'btn-ler-pecas', 'btn-agrupar', 'btn-adesivo', 'btn-svg'].forEach(function (id) { $(id).disabled = !!ativo; });
     if (!ativo) { $('btn-cancelar').hidden = true; return; }
     if (texto === TEXTO_CONFERINDO) {
       $('luz-corel').className = 'luz procurando';
@@ -838,6 +858,7 @@
         } else if (d.tipo === 'progresso') progresso(d.fracao, d.texto, d.cancelavel);
         else if (d.tipo === 'pecas') mostrarPecas(d);
         else if (d.tipo === 'resultado') mostrarResultado(d);
+        else if (d.tipo === 'acabamento') mostrarAcabamento(d);
         else if (d.tipo === 'erro') modal(d.titulo, d.mensagem, 'erro');
         else if (d.tipo === 'aviso') modal(d.titulo, d.mensagem, 'aviso');
       } catch (e) {
@@ -877,6 +898,8 @@
     ligar('btn-ler-pecas', function () { lerPecas(true); });
     ligar('btn-agrupar', alternarAgrupar);
     ligar('btn-aplicar-todas', aplicarATodas);
+    ligar('btn-adesivo', function () { acabamento('organizar_adesivo'); });
+    ligar('btn-svg', function () { acabamento('preparar_svg'); });
     $('in-qtd-todas').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); aplicarATodas(); } });
     ligar('btn-salvar-tamanho', salvarTamanho);
     ligar('btn-simular', function () { rodar('simular'); });

@@ -103,6 +103,29 @@
             </div>
           </section>
 
+          <section class="cartao secao entra" id="cartao-acabamento" data-secao="acabamento">
+            <div class="cartao-cab">
+              <h2 class="secao-titulo"><button type="button" class="secao-alternar label-lg destaque com-icone" aria-expanded="true" aria-controls="corpo-acabamento"><svg class="ic seta"><use href="#i-seta"/></svg><svg class="ic"><use href="#i-ajustes"/></svg><span>Adesivo e SVG do PathToMesh</span></button></h2>
+            </div>
+            <div class="secao-corpo" id="corpo-acabamento">
+            <p class="body-sm suave">Trabalham nas peças selecionadas no CorelDRAW (ou na página inteira, se marcada acima). Um Ctrl+Z desfaz cada uma.</p>
+            <div class="linha-medidas">
+              <label class="campo-rotulado"><span class="label-md suave">Resolução do bitmap (dpi)</span>
+                <input id="in-dpi" class="campo campo-num" inputmode="numeric" value="300" autocomplete="off" title="Resolução ao converter o conteúdo do adesivo em bitmap (padrão 300)"></label>
+              <label class="campo-rotulado"><span class="label-md suave">Cor do bitmap</span>
+                <select id="sel-modo-cor" class="campo" title="Auto = o modo do documento (CMYK se não der para ler)"><option value="auto">Automática</option><option value="cmyk">CMYK</option><option value="rgb">RGB</option></select></label>
+              <label class="campo-rotulado"><span class="label-md suave">MDF 6 mm acima de (mm)</span>
+                <input id="in-limite-mdf6" class="campo campo-num" inputmode="decimal" value="320" autocomplete="off" title="Maior lado (largura ou altura) acima disso = 10% preto (MDF 6 mm); senão branco (MDF 3 mm)"></label>
+            </div>
+            <div class="linha-botoes linha-esquerda">
+              <button id="btn-adesivo" type="button" class="botao botao-secundario" title="Para cada peça: cria o contorno externo, converte o conteúdo em bitmap e põe o bitmap em PowerClip no contorno, sem mudar de lugar">Organizar adesivo/gravação</button>
+              <button id="btn-svg" type="button" class="botao botao-secundario" title="Contorno magenta nos adesivos; peça de fundo: branco (MDF 3 mm) ou 10% preto (MDF 6 mm); gradiente vira cor chapada com contorno vermelho (acrílico)">Pronto para SVG (PathToMesh)</button>
+            </div>
+            <p id="st-acab" class="body-sm suave"></p>
+            <pre id="txt-acab" class="mono-sm mensagens" hidden></pre>
+            </div>
+          </section>
+
           <section class="cartao secao entra" id="cartao-chapa" data-secao="tamanho">
             <div class="cartao-cab">
               <h2 class="secao-titulo"><button type="button" class="secao-alternar label-lg destaque com-icone" aria-expanded="true" aria-controls="corpo-tamanho"><svg class="ic seta"><use href="#i-seta"/></svg><svg class="ic"><use href="#i-chapa"/></svg><span>Tamanho da chapa</span></button></h2>

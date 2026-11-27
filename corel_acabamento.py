@@ -17,7 +17,7 @@ from __future__ import annotations
 
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-from corel import CDR_GRUPO, _filhos_do_grupo, _itens, _tentar, ler_contorno_forma, nome_forma
+from corel import CDR_GRUPO, _filhos_do_grupo, _itens, _tentar, nome_forma
 from nesting import acabamento as ac
 
 NOME_DESFAZER_ADESIVO = "PathDraw: organizar adesivo"
@@ -87,21 +87,6 @@ def modo_cor_documento(doc: Any, modo: str, log: Log) -> str:
     log("Aviso: o modo de cor do documento não pôde ser lido; o bitmap sai em CMYK "
         "(use o modo de cor 'rgb' se o documento for RGB).")
     return "cmyk"
-
-
-def _aneis_externos_forma(forma: Any) -> Optional[List[Any]]:
-    """Os anéis externos (forma) do objeto, para o teste de sobreposição; None se não deu para ler.
-    TEXTO e GRUPO são unidades opacas: valem só pela caixa (1 leitura de Type, nunca descem em caracteres,
-    linhas, curvas nem filhos). O texto nunca recebe PowerClip: ele sempre vai para o bitmap da pilha onde está."""
-    if _tentar(lambda: int(forma.Type)) in TIPOS_OPACOS:
-        return None
-    try:
-        poligonos, _, _, achou = ler_contorno_forma(forma)
-    except Exception:
-        return None
-    if not achou or not poligonos:
-        return None
-    return [p[0] for p in poligonos]
 
 
 def _ordem_de_baixo_para_cima(ponte: Any, formas: List[Any], reg: Log,
@@ -334,14 +319,7 @@ def organizar_adesivo(ponte: Any, formas: List[Any], dpi: int = ac.DPI_PADRAO, m
     modo = modo_cor_documento(doc, ac.ler_modo_cor(modo_cor), reg)
     formas = list(formas)                              # captura única: nada novo entra nesta lista
     caixas = [_caixa(f) for f in formas]
-    cache_aneis: Dict[int, Any] = {}
-
-    def aneis_de(i: int) -> Any:                       # só lê o contorno dos que têm caixa cruzando
-        if i not in cache_aneis:
-            cache_aneis[i] = _aneis_externos_forma(formas[i])
-        return cache_aneis[i]
-
-    pilhas = ac.agrupar_pilhas(caixas, aneis_de, tol_sobreposicao)
+    pilhas = ac.agrupar_pilhas(caixas, tol_sobreposicao)    # SÓ caixas: nenhuma curva/contorno é lida aqui
     if any(len(p) > 1 for p in pilhas):
         sids = [_sid(f) for f in formas]               # cada StaticID é lido UMA vez
         pos_ordem = {id(f): k for k, f in enumerate(_ordem_de_baixo_para_cima(ponte, formas, reg, sids))}

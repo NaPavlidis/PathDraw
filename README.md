@@ -255,8 +255,8 @@ silhueta**. Nos objetos selecionados (ou na página, se nada estiver selecionado
 e a opção da página inteira estiver marcada, como no Encaixar):
 
 1. agrupa os objetos em **pilhas**: objetos que estão **um em cima/dentro do
-   outro** (as caixas se sobrepõem e, quando dá para ler a forma, as formas
-   também se tocam). Objetos separados formam pilhas separadas (duas plaquinhas
+   outro** (as **caixas** retangulares se sobrepõem; a forma/contorno nunca é
+   lida). Objetos separados formam pilhas separadas (duas plaquinhas
    afastadas, cada uma com textos em cima, são duas pilhas). Só encostar na
    borda não junta;
 2. em cada pilha, pega o objeto de **baixo** (o último na ordem de empilhamento:
@@ -300,6 +300,20 @@ demorar um pouco. Duas plaquinhas só se juntam numa pilha quando se
 **sobrepõem de verdade** (mais que 0,01 mm; só encostar não junta; o valor é
 o parâmetro `tol_sobreposicao` de `organizar_adesivo`). O agrupamento usa
 varredura pela borda esquerda, então 500 objetos não ficam lentos.
+
+#### Como o ADESIVOS lê os objetos
+
+1. **O que lê de cada objeto:** só a **caixa** (o retângulo que o envolve: esquerda, topo, direita, base),
+   o tipo (para saber se é grupo) e a posição na ordem de empilhamento. **Não lê** contorno, curva, nós nem
+   letras do texto: a forma do objeto não importa.
+2. **Como forma as pilhas:** dois objetos ficam na mesma pilha se as suas caixas se sobrepõem de verdade
+   (mais que 0,01 mm nos dois sentidos; só encostar não conta). Se A toca B e B toca C, os três formam uma
+   pilha só. Objetos afastados formam pilhas separadas.
+3. **Qual vira a base:** o objeto que está **embaixo** de todos na ordem de empilhamento da pilha.
+4. **O que vira bitmap:** **todos** os objetos da pilha (a base também), juntos, num só bitmap
+   (300 dpi, CMYK ou RGB). Os originais só saem depois de conferir que o resultado ficou no lugar certo.
+5. **O que vai no PowerClip:** esse bitmap, dentro de uma **cópia** da base (só a forma, no mesmo lugar).
+   Resultado: um objeto "PathDraw adesivo" por pilha.
 
 **Pronto para SVG (PathToMesh)** deixa a peça com as cores que o PathToMesh
 entende (o PathToMesh lê o **contorno** e exige a cor exata da tabela dele):

@@ -167,54 +167,15 @@ def caixas_se_cruzam(a: Caixa, b: Caixa, tol: float = 1e-6) -> bool:
     return (min(a[2], b[2]) - max(a[0], b[0]) > tol) and (min(a[1], b[1]) - max(a[3], b[3]) > tol)
 
 
-def _lado(p: Tuple[float, float], q: Tuple[float, float], r: Tuple[float, float]) -> float:
-    return (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])
-
-
-def _segmentos_se_cruzam(p1, p2, q1, q2) -> bool:
-    d1, d2 = _lado(q1, q2, p1), _lado(q1, q2, p2)
-    d3, d4 = _lado(p1, p2, q1), _lado(p1, p2, q2)
-    return ((d1 > 0) != (d2 > 0)) and ((d3 > 0) != (d4 > 0)) and d1 != 0 and d2 != 0 and d3 != 0 and d4 != 0
-
-
-def aneis_se_tocam(a: Anel, b: Anel) -> bool:
-    """Dois anéis (polígonos) se sobrepõem: um tem ponto dentro do outro, ou as bordas se cruzam."""
-    if len(a) < 3 or len(b) < 3:
-        return True
-    if ponto_dentro(_ponto_interno(a), b) or ponto_dentro(_ponto_interno(b), a):
-        return True
-    if any(ponto_dentro(p, b) for p in a) or any(ponto_dentro(p, a) for p in b):
-        return True
-    na, nb = len(a), len(b)
-    for i in range(na):
-        for j in range(nb):
-            if _segmentos_se_cruzam(a[i], a[(i + 1) % na], b[j], b[(j + 1) % nb]):
-                return True
-    return False
-
-
-def se_sobrepoem(caixa_a: Caixa, caixa_b: Caixa, aneis_a: Optional[Sequence[Anel]] = None,
-                 aneis_b: Optional[Sequence[Anel]] = None) -> bool:
-    """Um objeto está em cima/dentro do outro? Primeiro a caixa; se os dois têm forma (anéis externos),
-    confere a forma também. Sem forma de um dos lados, vale só a caixa."""
-    if not caixas_se_cruzam(caixa_a, caixa_b):
-        return False
-    if not aneis_a or not aneis_b:
-        return True
-    return any(aneis_se_tocam(x, y) for x in aneis_a for y in aneis_b)
-
-
-def agrupar_pilhas(caixas: Sequence[Caixa], aneis: Any = None,
-                   tol: float = TOLERANCIA_SOBREPOSICAO_MM) -> List[List[int]]:
-    """Agrupa os objetos em pilhas: quem se sobrepõe (direta ou por um terceiro) fica na mesma pilha.
+def agrupar_pilhas(caixas: Sequence[Caixa], tol: float = TOLERANCIA_SOBREPOSICAO_MM) -> List[List[int]]:
+    """Agrupa os objetos em pilhas SÓ pelas caixas (retângulos): quem se sobrepõe (direta ou por um
+    terceiro) fica na mesma pilha. A forma/contorno dos objetos nunca é lida.
     Devolve listas de índices (pilhas na ordem do primeiro objeto de cada uma; índices em ordem crescente).
-    `aneis`: anéis externos dos objetos (opcional): uma sequência (aneis[i]) ou uma função i -> anéis
-    (chamada só para os objetos cujas caixas se cruzam). Sobrepor = área em comum maior que `tol` mm
-    nos dois eixos (só encostar, ou invadir menos que `tol`, não funde as pilhas).
+    Sobrepor = área em comum maior que `tol` mm nos dois eixos (só encostar, ou invadir menos que `tol`,
+    não funde as pilhas).
     Varredura pela borda esquerda: só compara caixas vizinhas em x (rápido para centenas de objetos)."""
     n = len(caixas)
     pai = list(range(n))
-    pegar = aneis if callable(aneis) else ((lambda i: aneis[i]) if aneis else (lambda i: None))
 
     def raiz(i: int) -> int:
         while pai[i] != i:
@@ -231,12 +192,8 @@ def agrupar_pilhas(caixas: Sequence[Caixa], aneis: Any = None,
                 break
             if raiz(i) == raiz(j) or not caixas_se_cruzam(caixas[i], caixas[j], tol):
                 continue
-            # a forma de i primeiro: se i é opaco (texto/grupo: sem anéis), a caixa decide e a forma de j
-            # nem é lida (cada leitura de forma é cara no Corel)
-            ai = pegar(i)
-            if se_sobrepoem(caixas[i], caixas[j], ai, pegar(j) if ai else None):
-                ri, rj = raiz(i), raiz(j)
-                pai[max(ri, rj)] = min(ri, rj)
+            ri, rj = raiz(i), raiz(j)
+            pai[max(ri, rj)] = min(ri, rj)
     grupos: dict = {}
     for i in range(n):
         grupos.setdefault(raiz(i), []).append(i)
@@ -295,6 +252,6 @@ __all__ = ["HEX_ADESIVO", "HEX_ACRILICO", "HEX_MDF_3", "HEX_MDF_6", "LIMITE_MDF_
            "MODOS_COR", "LARGURA_CONTORNO_MM", "MARCA_ADESIVO", "ErroAcabamento", "Acabamento",
            "hex_para_rgb", "rgb_para_hex", "ler_dpi", "ler_limite_mdf6", "ler_modo_cor",
            "cor_media_gradiente", "regra_fundo", "maior_lado", "aneis_externos", "delta_centralizar",
-           "posicao_igual", "centro", "nome_peca", "TOLERANCIA_POSICAO_MM", "agrupar_pilhas", "se_sobrepoem",
-           "caixas_se_cruzam", "aneis_se_tocam", "uniao_caixas", "decidir_svg", "HEX_CONTORNO_PADRAO",
+           "posicao_igual", "centro", "nome_peca", "TOLERANCIA_POSICAO_MM", "agrupar_pilhas",
+           "caixas_se_cruzam", "uniao_caixas", "decidir_svg", "HEX_CONTORNO_PADRAO",
            "HEX_PREENCHIMENTO_PADRAO", "TOLERANCIA_SOBREPOSICAO_MM"]

@@ -120,12 +120,25 @@ def _conteudo_powerclip(forma: Any) -> List[Any]:
     return _tentar(lambda: _itens(pc.Shapes), None) or _tentar(lambda: _itens(pc), []) or []
 
 
-def _limpar_powerclip(forma: Any, log: Log, rotulo: str, rodadas: int = 6) -> int:
+def _apagar_contando(formas: List[Any]) -> int:
+    """Apaga e devolve quantas NÃO deu para apagar."""
+    erros = 0
+    for s in formas:
+        try:
+            s.Delete()
+        except Exception:
+            erros += 1
+    return erros
+
+
+def _limpar_powerclip(forma: Any, log: Log, rotulo: str, criados: Optional[List[Any]] = None,
+                      rodadas: int = 6) -> int:
     """Apaga TODO o conteúdo de PowerClip da CÓPIA da base (inclusive PowerClip aninhado e conteúdo
     travado), para ela receber só o bitmap novo. Devolve quantos objetos foram apagados. Se sobrar
     conteúdo, levanta ErroPeca (a pilha falha e o original fica intacto: melhor que um adesivo com lixo
     dentro). Nunca mexe no original: só é chamada na cópia."""
     total = 0
+    sobras = 0
     for _ in range(rodadas):
         pc = _tentar(lambda: forma.PowerClip)
         antes = _conteudo_powerclip(forma)
@@ -140,18 +153,20 @@ def _limpar_powerclip(forma: Any, log: Log, rotulo: str, rodadas: int = 6) -> in
         #    apagar o recipiente aninhado leva o conteúdo dele junto)
         saiu = _tentar(lambda: _itens(pc.ExtractShapes()), None)
         if saiu:
-            _apagar(saiu)
+            if criados is not None:
+                criados.extend(saiu)               # se a pilha falhar, a limpeza geral tenta apagar de novo
+            sobras += _apagar_contando(saiu)
         # 2) o que ainda ficou: tenta ClearContents e, por fim, apagar os itens um a um
         if _conteudo_powerclip(forma):
             _tentar(lambda: pc.ClearContents())
         resto = _conteudo_powerclip(forma)
         if resto:
-            _apagar(resto)
+            sobras += _apagar_contando(resto)
         depois = _conteudo_powerclip(forma)
         total += len(antes) - len(depois)
         if len(depois) >= len(antes):
             break                                  # nada mudou: não adianta repetir
-    if _conteudo_powerclip(forma):
+    if _conteudo_powerclip(forma) or sobras:
         log("Aviso: %s: não consegui apagar o conteúdo antigo do PowerClip da cópia da base "
             "(travado ou formato não tratado)." % rotulo)
         raise ErroPeca("o PowerClip da base tem conteúdo antigo que não pôde ser apagado")
@@ -165,12 +180,12 @@ def _forma_unica(copia: Any, criados: List[Any], log: Log, rotulo: str) -> Any:
     """A cópia da base como UM objeto (o recipiente do PowerClip), SEM conteúdo de PowerClip antigo.
     Grupo: as partes são soldadas."""
     if _tentar(lambda: int(copia.Type)) != CDR_GRUPO:
-        _limpar_powerclip(copia, log, rotulo)
+        _limpar_powerclip(copia, log, rotulo, criados)
         return copia
     folhas = _itens(copia.UngroupAll())
     criados.extend(folhas)
     for fl in folhas:
-        _limpar_powerclip(fl, log, rotulo)
+        _limpar_powerclip(fl, log, rotulo, criados)
     res = folhas[0]
     for outra in folhas[1:]:
         novo = outra.Weld(res, False, False)

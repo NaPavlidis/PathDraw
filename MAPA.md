@@ -7,7 +7,8 @@
   conferência de posição).
 - Ponte COM fina: `corel.py`; `corel_acabamento.py` (adesivo: por pilha, cópia da base + UM bitmap de
   todos + PowerClip na cópia; SVG: PowerClip = contorno magenta, sem contorno = branco, sem preenchimento
-  = preto, cores existentes ficam; `PRIMEIRO_ITEM_E_O_TOPO` = ordem de Shapes a confirmar no Corel);
+  = preto, cores existentes ficam; lote robusto: captura única, uma pilha isolada da outra, resumo
+  "N pilhas: X ok, Y erro", seleção restaurada, `_limpar_powerclip` esvazia a cópia da base; `PRIMEIRO_ITEM_E_O_TOPO` = ordem de Shapes a confirmar no Corel);
   lógica entre os dois: `servico.py` (`servico.acabamento('adesivo'|'svg', ...)`, opção `regras_antigas`).
 - Entrada: `pathdraw.py` (CLI, `--quantidade-todas`, `--adesivo`, `--pronto-svg`), `pathdraw_app.py`
   (Controlador + janela Tk; `organizar_adesivo` / `preparar_svg`), `app_web.py` + `ui_web/` (janela web),

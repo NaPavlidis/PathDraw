@@ -278,6 +278,28 @@ pilha, os **originais ficam intactos**, o que foi criado é apagado, a linha
 `pilha X: ERRO, o original foi mantido (...)` aparece no relatório e vai para o
 log; as outras pilhas seguem normalmente.
 
+**Base que já tem PowerClip.** Só a **cópia** da base é esvaziada: o conteúdo
+antigo do PowerClip é tirado e apagado da cópia (inclusive PowerClip aninhado
+e conteúdo travado, que é destravado), para ela receber **só o bitmap novo**.
+O bitmap continua sendo feito a partir dos originais, então a arte antiga
+(que está dentro do PowerClip da base) entra nele. O original nunca é mexido.
+Se algum conteúdo antigo não puder ser apagado, essa pilha falha (originais
+intactos) e o caso vai para o relatório e o log.
+
+**Muitas plaquinhas (lote, centenas).** O PathDraw lê a seleção, as caixas e
+as pilhas **uma vez** no início e trabalha com referências aos objetos (não com
+posições na lista do Corel); cada pilha é feita **isolada**, sem depender da
+seleção do momento. Uma pilha com erro não para as outras. Durante o lote
+`Optimization` fica ligada e `EventsEnabled`/`ScreenUpdating` desligados, e
+tudo volta ao estado de antes no fim, mesmo com erro. No fim a seleção é
+restaurada (os resultados novos + os originais das pilhas que falharam) e o
+relatório termina com o resumo, por exemplo `120 pilha(s): 118 ok, 2 erro (com
+erro: ...)`. Tudo é **um único Ctrl+Z**; num lote enorme esse desfazer pode
+demorar um pouco. Duas plaquinhas só se juntam numa pilha quando se
+**sobrepõem de verdade** (mais que 0,01 mm; só encostar não junta; o valor é
+o parâmetro `tol_sobreposicao` de `organizar_adesivo`). O agrupamento usa
+varredura pela borda esquerda, então 500 objetos não ficam lentos.
+
 **Pronto para SVG (PathToMesh)** deixa a peça com as cores que o PathToMesh
 entende (o PathToMesh lê o **contorno** e exige a cor exata da tabela dele):
 

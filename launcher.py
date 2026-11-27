@@ -48,7 +48,13 @@ ARQUIVO_PROGRAMA = "pathdraw_app.py"
 FLAG_SINAL = "--sinal"                  # o mesmo do pathdraw_app.FLAG_SINAL
 VAR_AVISOS = "PATHDRAW_AVISOS"          # o mesmo do pathdraw_app.VAR_AVISOS
 ESPERA_PROGRAMA = 60.0                  # segundos esperando a janela do programa aparecer
-ESPERA_FECHAR = 0.8                     # o launcher mostra "Aberto" um instante antes de fechar
+ESPERA_FECHAR = 0.15                    # o launcher mostra "Aberto" um instante antes de fechar
+INTERVALO_SINAL = 0.1                   # de quanto em quanto tempo olha se o programa já abriu
+TIMEOUT_FETCH = 10                      # segundos do 'git fetch' (sem internet não prende a abertura)
+TIMEOUT_PULL = 60
+ESPERA_ATUALIZACAO = 0.5               # o quanto a abertura espera a checagem de atualização (em paralelo)
+FLAG_ATUALIZAR_DEPOIS = "--atualizar-em-segundo-plano"
+ARQUIVO_DEPENDENCIAS_OK = "dependencias.ok"      # em logs/: o selo de 'pip já rodou com estes requirements'
 
 COR_FUNDO = TEMA['fundo']
 COR_BARRA = TEMA['barra']
@@ -102,7 +108,7 @@ def verificar_atualizacao(pasta=PASTA):
         return info
     _, ramo, _ = reg.git(pasta, "rev-parse", "--abbrev-ref", "HEAD")
     info["ramo"] = ramo
-    codigo, _, _ = reg.git(pasta, "fetch", "-q", "--no-tags", _remoto_git(pasta), RAMO, timeout=120)
+    codigo, _, _ = reg.git(pasta, "fetch", "-q", "--no-tags", _remoto_git(pasta), RAMO, timeout=TIMEOUT_FETCH)
     if codigo != 0:
         info.update(status="erro", mensagem=MSG_SEM_ACESSO)
         return info
@@ -138,10 +144,36 @@ def verificar_atualizacao(pasta=PASTA):
 def atualizar_git(info=None, pasta=PASTA):
     """git pull --ff-only. O config.local.json e os logs estão no .gitignore: não mudam.
     Devolve (ok, mensagem)."""
-    codigo, saida, erro = reg.git(pasta, "pull", "--ff-only", "--no-rebase", _remoto_git(pasta), RAMO, timeout=180)
+    codigo, saida, erro = reg.git(pasta, "pull", "--ff-only", "--no-rebase", _remoto_git(pasta), RAMO, timeout=TIMEOUT_PULL)
     if codigo != 0:
         return False, "O git não conseguiu atualizar:\n" + (erro or saida)
     return True, "Atualizado pelo git."
+
+
+def atualizar_em_segundo_plano(pasta=PASTA, verificar=None, atualizar=None):
+    """O que roda no processo à parte (--atualizar-em-segundo-plano): confere e, se houver, instala a
+    atualização sem janela e sem ninguém esperando. Vale na próxima abertura. Devolve o status."""
+    info = (verificar or verificar_atualizacao)(pasta)
+    if info.get("status") == "disponivel":
+        ok, msg = (atualizar or atualizar_git)(info, pasta)
+        if not ok:
+            reg.gravar_log("launcher", "atualização em segundo plano falhou", msg)
+            return "falhou"
+        return "atualizado"
+    return info.get("status", "")
+
+
+def iniciar_atualizacao_depois(pasta=PASTA, popen=None):
+    """Abre o processo independente que termina a atualização (a checagem em paralelo demorou mais
+    que ESPERA_ATUALIZACAO). Devolve True se abriu."""
+    popen = popen or subprocess.Popen
+    comando = [python_janela(), os.path.join(pasta, "launcher.py"), FLAG_ATUALIZAR_DEPOIS]
+    try:
+        popen(comando, cwd=pasta, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+              stderr=subprocess.DEVNULL, close_fds=True, **opcoes_independente())
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return False
+    return True
 
 
 # ---------------------------------------------------------------- reiniciar depois de atualizar
@@ -294,6 +326,57 @@ def instalar_dependencias(pasta=PASTA, executar=subprocess.run):
     Devolve (ok, mensagem)."""
     base = os.path.join(pasta, "requirements-base.txt")
     completo = os.path.join(pasta, "requirements.txt")
+    if dependencias_em_dia(pasta):
+        return True, "Dependências em dia."
+    ok, msg = _instalar(pasta, executar, base, completo)
+    if ok and msg == "Dependências instaladas.":
+        _gravar_selo_dependencias(pasta)
+    return ok, msg
+
+
+def _assinatura_dependencias(pasta):
+    """Selo: o conteúdo dos requirements + o Python. Muda quando um deles muda."""
+    import hashlib
+    h = hashlib.sha1(sys.version.encode("utf-8") + sys.executable.encode("utf-8", "replace"))
+    for nome in ("requirements-base.txt", "requirements.txt"):
+        h.update(_ler_bytes(os.path.join(pasta, nome)) or b"-")
+    return h.hexdigest()
+
+
+def _modulos_dependencias(pasta):
+    """Os módulos que o pip instalaria (pywin32 só no Windows)."""
+    modulos = ["win32com"] if os.name == "nt" else []
+    texto = (_ler_bytes(os.path.join(pasta, "requirements.txt")) or b"").decode("utf-8", "replace").lower()
+    if "pywebview" in texto:
+        modulos.append("webview")
+    if "shapely" in texto:
+        modulos.append("shapely")
+    return modulos
+
+
+def dependencias_em_dia(pasta=PASTA):
+    """True se o pip já rodou com sucesso para estes requirements e este Python e os módulos ainda
+    carregam: aí o pip (vários segundos a cada abertura) não precisa rodar de novo."""
+    import importlib.util
+    selo = (_ler_bytes(os.path.join(pasta, "logs", ARQUIVO_DEPENDENCIAS_OK)) or b"").decode("ascii", "ignore").strip()
+    if not selo or selo != _assinatura_dependencias(pasta):
+        return False
+    try:
+        return all(importlib.util.find_spec(m) is not None for m in _modulos_dependencias(pasta))
+    except (ImportError, ValueError):
+        return False
+
+
+def _gravar_selo_dependencias(pasta):
+    try:
+        os.makedirs(os.path.join(pasta, "logs"), exist_ok=True)
+        with open(os.path.join(pasta, "logs", ARQUIVO_DEPENDENCIAS_OK), "w", encoding="ascii") as f:
+            f.write(_assinatura_dependencias(pasta))
+    except OSError:
+        pass
+
+
+def _instalar(pasta, executar, base, completo):
     if os.path.isfile(base):
         erro = _pip(base, pasta, executar)
         if erro is not None:
@@ -345,8 +428,9 @@ def _final_do_arquivo(caminho, limite=3000):
     return texto[-limite:].strip()
 
 
-def abrir_programa(avisos="", pasta=PASTA, popen=None, argv=None, timeout=ESPERA_PROGRAMA, intervalo=0.2,
+def abrir_programa(avisos="", pasta=PASTA, popen=None, argv=None, timeout=ESPERA_PROGRAMA, intervalo=INTERVALO_SINAL,
                    relogio=time.monotonic, dormir=time.sleep, executavel=None):
+    # intervalo curto: percebe o sinal do programa em até 100 ms
     """Abre o programa num processo separado (sem janela de cmd) e espera a janela dele aparecer.
 
     O programa grava o arquivo de sinal (--sinal) quando a janela aparece. Se ele fechar antes
@@ -413,7 +497,7 @@ class ControladorLauncher:
                        instalar_dependencias=instalar_dependencias, assinatura=assinatura_launcher,
                        reiniciar=reiniciar_launcher, abrir_programa=abrir_programa, pywin32_ok=pywin32_carrega,
                        abrir_pasta=abrir_pasta, gravar_log=reg.gravar_log, gravar_excecao=reg.gravar_excecao,
-                       dormir=time.sleep)
+                       dormir=time.sleep, atualizar_depois=lambda: iniciar_atualizacao_depois(self.pasta))
         self._f.update(funcoes or {})
         self._trava = threading.Lock()
         self.rodando = False
@@ -421,6 +505,7 @@ class ControladorLauncher:
         self.avisos = []
         self.espera_reiniciar = ESPERA_REINICIAR
         self.espera_fechar = ESPERA_FECHAR
+        self.espera_atualizacao = ESPERA_ATUALIZACAO
 
     # ------------------------------------------------------------ eventos
     def emitir(self, dados):
@@ -514,17 +599,39 @@ class ControladorLauncher:
     # ------------------------------------------------------------ sequência
     def _sequencia(self):
         self.avisos = []
-        if self._atualizacao() == "reiniciou":
-            return
+        self._etapa("atualizacao", "Procurando atualização no GitHub...")
+        # a checagem roda em paralelo (thread daemon) e a abertura só espera um instante por ela;
+        # se a rede demorar, o programa abre e a atualização termina num processo à parte
+        thread, caixa = self._checar_em_paralelo()
+        thread.join(self.espera_atualizacao)
+        if thread.is_alive():
+            self._f["atualizar_depois"]()
+            self._etapa("atualizacao", "Conferindo a atualização em segundo plano (vale na próxima abertura).", "ok")
+        else:
+            if "erro" in caixa:
+                raise caixa["erro"]
+            if self._atualizacao(caixa["info"]) == "reiniciou":
+                return
         if not self._dependencias():
             self._etapa("programa", "Não abri: falta a dependência essencial (veja os detalhes).", "erro")
             self._botoes(True, abrir=True)
             return
         self._abrir()
 
-    def _atualizacao(self):
-        self._etapa("atualizacao", "Procurando atualização no GitHub...")
-        info = self._f["verificar_atualizacao"]()
+    def _checar_em_paralelo(self):
+        caixa = {}
+
+        def alvo():
+            try:
+                caixa["info"] = self._f["verificar_atualizacao"]()
+            except BaseException as e:      # volta para a sequência, que mostra o erro
+                caixa["erro"] = e
+
+        t = threading.Thread(target=alvo, name="atualizacao", daemon=True)
+        t.start()
+        return t, caixa
+
+    def _atualizacao(self, info):
         local = info.get("local") or {}
         if local:
             self.emitir({"tipo": "versao", "texto": f"v{VERSAO_APP} · {reg.texto_versao(local)}"})
@@ -765,6 +872,9 @@ def main(argv=None, abrir_web=abrir_web, abrir_tk=abrir_tk, sem_web=None):
     Devolve 'web', 'tk' ou 'info' (--info-instalador)."""
     argv = sys.argv[1:] if argv is None else argv
     ARGV[:] = list(argv)
+    if FLAG_ATUALIZAR_DEPOIS in argv:       # processo à parte, sem janela
+        atualizar_em_segundo_plano()
+        return "atualizacao"
     if "--info-instalador" in argv:
         # resposta em JSON só com ASCII, para o PowerShell ler sem problema de acentos
         print(json.dumps(info_instalador(), ensure_ascii=True))

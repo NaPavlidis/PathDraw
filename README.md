@@ -96,6 +96,14 @@ baixou ou o que está dentro da pasta do programa).
 - **Encher**: o máximo que couber daquela peça. Ela entra depois das outras
   e ocupa as sobras das chapas (inclusive furos e vãos); sozinha, enche uma
   chapa.
+- **Quantidade para todas:** depois de **Ler peças**, digite um número (1 ou
+  mais) em *Quantidade para todas* e clique em **Aplicar a todas** (ou aperte
+  Enter): todas as peças da lista ficam com essa quantidade de uma vez (ex.: 50
+  peças diferentes sem digitar uma a uma). Depois você ainda ajusta qualquer
+  peça. As peças que estão em **Encher** *continuam* em Encher (a mensagem diz
+  quantas; tire o Encher da peça se quiser dar um número a ela). Com as iguais
+  **agrupadas**, cada linha (grupo) recebe o número. 0, negativo, decimal,
+  texto e vazio são recusados com um aviso, e nada muda.
 - As cópias são criadas no CorelDRAW só no **ENCAIXAR** (com *Duplicar* da
   original), já no lugar e no giro calculados. Tudo, cópias incluídas, vira
   **um único Ctrl+Z**.
@@ -252,13 +260,20 @@ O atalho abre o **launcher** (uma janela pequena, com o mesmo visual), que faz
 tudo sozinho, sem janelas de console:
 
 1. procura atualização no GitHub (pelo `git`, com o login guardado na
-   instalação) e, se houver, instala (`git pull`). Os seus tamanhos e opções
-   não mudam. Se a atualização mudou o próprio launcher, ele mostra
+   instalação) **em paralelo**, sem prender a abertura: se a resposta vier em
+   até meio segundo e houver atualização, instala (`git pull`); se a rede
+   demorar (ou estiver sem internet; o `git fetch` desiste em 10 s), o programa
+   abre mesmo assim e a atualização termina num processo à parte, sem janela
+   (vale na próxima abertura). Os seus tamanhos e opções não mudam. Se a
+   atualização mudou o próprio launcher, ele mostra
    **Atualizado, reiniciando…** e se abre de novo (no máximo 1 vez por
    atualização);
-2. confere as dependências (`pip`);
+2. confere as dependências: o `pip` só roda na primeira vez e quando o
+   `requirements*.txt` ou o Python mudam (o selo fica em `logs/dependencias.ok`);
+   nas outras aberturas isso é instantâneo;
 3. abre o **programa** (`pathdraw_app.py`, a janela de encaixe) como um
-   processo separado e se fecha assim que a janela do programa aparece.
+   processo separado e se fecha assim que a janela do programa aparece (confere
+   o sinal a cada 0,1 s e fecha em 0,15 s).
 
 Se o programa não abrir, o launcher fica aberto e mostra o erro, com **Tentar
 de novo** e **Logs**. Se o pywin32 não instalar, ele para e oferece **Tentar de
@@ -297,6 +312,7 @@ py pathdraw.py --precisao maximo --limite-tempo 120
 py pathdraw.py --modo retangulo --simular
 py pathdraw.py --quantidade 1=50 --quantidade 2=10 --encher 3
 py pathdraw.py --quantidade 20 --separar-paginas
+py pathdraw.py --quantidade-todas 50 --quantidade 2=10 --encher 3
 ```
 
 Opções: `--chapa LxA`, `--espaco MM`, `--margem MM`, `--rotacao 0|90`,
@@ -304,7 +320,8 @@ Opções: `--chapa LxA`, `--espaco MM`, `--margem MM`, `--rotacao 0|90`,
 `--limite-tempo S`, `--sobra retangular|maximo`,
 `--lado-sobra direita|embaixo|esquerda|cima`, `--marcar-sobra`, `--separar-grupos`, `--pagina-inteira`, `--mesma-pagina`,
 `--manter-pagina`, `--simular`, `--perguntar` e, para as quantidades,
-`--quantidade N` (todas as peças) ou `--quantidade P=N` (a peça P, na ordem da
+`--quantidade-todas N` (a mesma quantidade, 1 ou mais, em todas as peças; as
+opções individuais abaixo valem mais que ela), `--quantidade N` (todas as peças) ou `--quantidade P=N` (a peça P, na ordem da
 seleção, a partir de 1), `--encher P`, `--agrupar-iguais`, `--separar-paginas`
 e `--max-chapas N` (veja `py pathdraw.py --help`). Com `--agrupar-iguais`, o
 número P é o da primeira forma de cada grupo.

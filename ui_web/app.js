@@ -484,6 +484,7 @@
     });
     aviso('st-pecas', d.mensagem, 'ok');
     (d.avisos || []).forEach(function (a) { mensagem(a); });
+    $('bloco-todas').hidden = !estado.pecas.length;
     var iguais = $('bloco-iguais');
     if (d.grupos_iguais && !d.agrupado) {
       $('txt-iguais').textContent = 'Há ' + d.grupos_iguais + ' grupo(s) de peças iguais (' + d.iguais_total +
@@ -583,6 +584,22 @@
       mostrar();
     });
     atualizarTotal();
+  }
+
+  function aplicarATodas() {
+    var atuais = {};
+    estado.pecas.forEach(function (p) { atuais[p.chave] = estado.quantidades[p.chave]; });
+    chamar('aplicar_quantidade_todas', $('in-qtd-todas').value, atuais).then(function (r) {
+      if (!r.ok) {
+        $('in-qtd-todas').classList.add('invalido');
+        aviso('st-pecas', r.mensagem, 'aviso');
+        return;
+      }
+      $('in-qtd-todas').classList.remove('invalido');
+      estado.pecas.forEach(function (p) { estado.quantidades[p.chave] = String(r.quantidades[p.chave]); });
+      desenharPecas();
+      aviso('st-pecas', r.mensagem, 'ok');
+    });
   }
 
   function alternarAgrupar() {
@@ -859,6 +876,8 @@
     ligar('btn-corel', function () { chamar('atualizar_corel'); });
     ligar('btn-ler-pecas', function () { lerPecas(true); });
     ligar('btn-agrupar', alternarAgrupar);
+    ligar('btn-aplicar-todas', aplicarATodas);
+    $('in-qtd-todas').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); aplicarATodas(); } });
     ligar('btn-salvar-tamanho', salvarTamanho);
     ligar('btn-simular', function () { rodar('simular'); });
     ligar('btn-encaixar', function () { rodar('encaixar'); });

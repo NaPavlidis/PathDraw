@@ -63,6 +63,41 @@ def ler_quantidade(valor: Any) -> Quantidade:
     return n
 
 
+def ler_quantidade_todas(valor: Any) -> int:
+    """A quantidade do campo 'Quantidade para todas': um inteiro de 1 a MAX_QUANTIDADE.
+    Vazio, 0, negativo, decimal, texto e 'encher' são recusados (ErroQuantidade com a mensagem)."""
+    if valor is None or (isinstance(valor, str) and not valor.strip()):
+        raise ErroQuantidade("Digite a quantidade para todas as peças (um número inteiro, 1 ou mais).")
+    try:
+        n = ler_quantidade(valor)
+    except ErroQuantidade as erro:
+        raise ErroQuantidade("Quantidade para todas: " + str(erro))
+    if n == ENCHER:
+        raise ErroQuantidade("Quantidade para todas: use um número. 'Encher a chapa' se escolhe em cada peça.")
+    if n < 1:
+        raise ErroQuantidade("Quantidade para todas: use 1 ou mais (0 não coloca nenhuma peça).")
+    return int(n)
+
+
+def aplicar_a_todas(chaves: Iterable[Hashable], atuais: Optional[Dict[Hashable, Any]],
+                    valor: Any) -> Tuple[Dict[Hashable, Any], List[Hashable]]:
+    """Põe a mesma quantidade em todas as peças da lista. As que estão em 'encher a chapa' são
+    MANTIDAS assim (não são trocadas por um número sem o usuário pedir). Devolve (novas, mantidas_encher):
+    as quantidades (uma por chave) e as chaves que ficaram em 'encher'. ErroQuantidade se o valor for
+    inválido (nada muda). Com as peças iguais agrupadas, cada linha (grupo) recebe o valor."""
+    n = ler_quantidade_todas(valor)
+    atuais = atuais or {}
+    novas: Dict[Hashable, Any] = {}
+    mantidas: List[Hashable] = []
+    for chave in chaves:
+        if str(atuais.get(chave, "")).strip().lower() == ENCHER:
+            novas[chave] = ENCHER
+            mantidas.append(chave)
+        else:
+            novas[chave] = n
+    return novas, mantidas
+
+
 def normalizar(ids: Iterable[Hashable], quantidades: Optional[Dict[Hashable, Any]]) -> Dict[Hashable, Quantidade]:
     """id -> quantidade (as que faltam valem 1). ErroQuantidade se alguma for inválida."""
     quantidades = quantidades or {}
@@ -281,5 +316,5 @@ def encaixar_separado(funcao: Callable[..., Resultado], pecas: Sequence[Any], ch
 
 
 __all__ = ["ENCHER", "LIMITE_ENCHER", "MAX_QUANTIDADE", "TOLERANCIA_IGUAIS", "ErroQuantidade", "ler_quantidade",
-           "normalizar", "teto_encher", "numerar_copias", "Assinatura", "iguais", "agrupar_iguais",
+           "ler_quantidade_todas", "aplicar_a_todas", "normalizar", "teto_encher", "numerar_copias", "Assinatura", "iguais", "agrupar_iguais",
            "nome_chapa", "juntar", "encaixar_separado"]

@@ -67,6 +67,15 @@ def quantidade(texto: str) -> Tuple[Any, Any]:
         raise argparse.ArgumentTypeError(str(erro))
 
 
+def quantidade_todas(texto: str) -> int:
+    """Para --quantidade-todas: inteiro de 1 a 10000 (0, negativo, texto e 'encher' são recusados)."""
+    from nesting.quantidades import ErroQuantidade, ler_quantidade_todas
+    try:
+        return ler_quantidade_todas(texto)
+    except ErroQuantidade as erro:
+        raise argparse.ArgumentTypeError(str(erro))
+
+
 def numero_peca(texto: str) -> int:
     try:
         n = int(str(texto).strip())
@@ -134,6 +143,9 @@ def criar_parser() -> argparse.ArgumentParser:
     p.add_argument("--quantidade", type=quantidade, action="append", default=[], metavar="N|P=N",
                    help="quantas de cada peça, contando a original: N vale para todas; P=N só para a peça P "
                    "(a ordem da seleção, a partir de 1). Pode repetir. As cópias são criadas no Corel")
+    p.add_argument("--quantidade-todas", type=quantidade_todas, default=None, metavar="N",
+                   help="a mesma quantidade N (1 ou mais) em todas as peças da seleção de uma vez; depois "
+                   "--quantidade P=N e --encher P ajustam peças individuais (e valem mais que esta)")
     p.add_argument("--encher", type=numero_peca, action="append", default=[], metavar="P",
                    help="encher a chapa com a peça P (o máximo que couber nas sobras). Pode repetir")
     p.add_argument("--agrupar-iguais", action="store_true",
@@ -212,6 +224,8 @@ def executar(args: argparse.Namespace, conectar: Optional[Callable] = None) -> i
                 return 1
             largura, altura = corel.tamanho_chapa(ponte, args.chapa)
             por_indice = {}
+            if getattr(args, "quantidade_todas", None):
+                por_indice["*"] = args.quantidade_todas      # as individuais (abaixo) valem mais
             for chave, q in getattr(args, "quantidade", []) or []:
                 por_indice[chave] = q
             for indice in getattr(args, "encher", []) or []:

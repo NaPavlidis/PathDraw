@@ -111,6 +111,9 @@ class Api:
     def ler_pecas(self, opcoes):
         return self._c.ler_pecas(opcoes)
 
+    def aplicar_quantidade_todas(self, valor, atuais=None):
+        return self._c.aplicar_quantidade_todas(valor, atuais)
+
     def simular(self, opcoes):
         return self._c.simular(opcoes)
 

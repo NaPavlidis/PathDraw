@@ -403,6 +403,30 @@ class Controlador:
 
         return self._em_segundo_plano("corel", tarefa, "Lendo as peças...")
 
+    def aplicar_quantidade_todas(self, valor, atuais=None):
+        """'Aplicar a todas': a mesma quantidade em todas as peças da lista (atuais = {chave: quantidade
+        que a tela mostra}). As que estão em 'encher' ficam em 'encher' e a mensagem avisa. Valor
+        inválido (vazio, 0, negativo, decimal, texto, 'encher') é recusado e nada muda. Com as iguais
+        agrupadas, cada linha (grupo) recebe o valor. A tela ainda ajusta cada peça depois."""
+        from nesting.quantidades import ErroQuantidade, aplicar_a_todas
+        atuais = dict(atuais or {})
+        try:
+            novas, mantidas = aplicar_a_todas(list(atuais), atuais, valor)
+        except ErroQuantidade as e:
+            return {"ok": False, "mensagem": str(e), "quantidades": {}, "mantidas": 0}
+        n = len(novas) - len(mantidas)
+        valor_n = next((v for v in novas.values() if v != "encher"), None)
+        if not novas:
+            return {"ok": False, "mensagem": "Leia as peças primeiro (botão \"Ler peças\").",
+                    "quantidades": {}, "mantidas": 0}
+        texto = f"Quantidade {valor_n} aplicada a {n} peça(s)." if n else "Nenhuma peça mudou."
+        if mantidas:
+            texto += (f" {len(mantidas)} peça(s) em \"Encher\" continuam em \"Encher\" "
+                      f"(tire o Encher da peça para dar um número).")
+        texto += " Ajuste cada peça se precisar."
+        return {"ok": True, "mensagem": texto,
+                "quantidades": {str(k): v for k, v in novas.items()}, "mantidas": len(mantidas)}
+
     def simular(self, dados=None):
         return self._rodar(dados, True)
 
@@ -597,7 +621,7 @@ class JanelaTk(tk.Tk if tk else object):
             self._mostrar(inicio["avisos_launcher"])
         self.protocol("WM_DELETE_WINDOW", self._ao_fechar)
         self.after(80, self._ler_fila)
-        self.after(300, self.c.janela_pronta)
+        self.after(30, self.c.janela_pronta)       # o launcher espera este sinal para se fechar
         self.c.verificar_tudo()
 
     # ------------------------------------------------------------ montagem
@@ -796,6 +820,13 @@ class JanelaTk(tk.Tk if tk else object):
         self.lbl_pecas = self._rotulo(c, "Clique em \"Ler peças\" para escolher quantas de cada peça (a original "
                                          "conta como uma). Sem ler, cada peça entra uma vez.", wraplength=520)
         self.lbl_pecas.pack(fill="x", pady=(4, 4))
+        self.frm_todas = tk.Frame(c, bg=COR_CARTAO)          # só aparece depois de ler as peças
+        self._rotulo(self.frm_todas, "Quantidade para todas").pack(side="left")
+        self.var_qtd_todas = tk.StringVar(value="1")
+        self._entrada(self.frm_todas, self.var_qtd_todas, 5).pack(side="left", padx=(6, 6))
+        self.btn_aplicar_todas = self._botao(self.frm_todas, "Aplicar a todas", self._aplicar_a_todas)
+        self.btn_aplicar_todas.pack(side="left")
+        self._todas_visivel = False
         self.cv_pecas = tk.Canvas(c, bg=COR_CARTAO, height=1, bd=0, highlightthickness=0)
         self.cv_pecas.pack(fill="x")
         self.frm_pecas = tk.Frame(self.cv_pecas, bg=COR_CARTAO)
@@ -944,6 +975,21 @@ class JanelaTk(tk.Tk if tk else object):
         if not r.get("ok") and r.get("mensagem"):
             self.lbl_pecas.configure(text="⚠ " + r["mensagem"], fg=COR_AVISO)
 
+    def _aplicar_a_todas(self):
+        atuais = {p["chave"]: ("encher" if self._vars_encher[p["chave"]].get() else self._vars_qtd[p["chave"]].get())
+                  for p in self._pecas}
+        r = self.c.aplicar_quantidade_todas(self.var_qtd_todas.get(), atuais)
+        if not r["ok"]:
+            self.lbl_pecas.configure(text="⚠ " + r["mensagem"], fg=COR_AVISO)
+            return
+        for p in self._pecas:
+            chave = p["chave"]
+            nova = r["quantidades"][str(chave)] if str(chave) in r["quantidades"] else r["quantidades"][chave]
+            if nova != "encher":
+                self._vars_qtd[chave].set(str(nova))
+        self.lbl_pecas.configure(text="✅ " + r["mensagem"], fg=COR_OK)
+        self._guardar()
+
     def _agrupar(self):
         self._agrupado = not self._agrupado
         self._ler_pecas(reler=False)
@@ -972,6 +1018,11 @@ class JanelaTk(tk.Tk if tk else object):
         elif not mostrar_agrupar and self._agrupar_visivel:
             self.btn_agrupar.pack_forget()
         self._agrupar_visivel = mostrar_agrupar
+        if self._pecas and not self._todas_visivel:
+            self.frm_todas.pack(fill="x", pady=(0, 4), before=self.cv_pecas)
+        elif not self._pecas and self._todas_visivel:
+            self.frm_todas.pack_forget()
+        self._todas_visivel = bool(self._pecas)
         for linha in self._linhas_pecas:
             linha.destroy()
         self._linhas_pecas = []

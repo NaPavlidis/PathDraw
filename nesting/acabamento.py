@@ -1,0 +1,190 @@
+"""Regras puras (sem COM) das duas funções de acabamento:
+
+1. Organizar adesivo/gravação: contorno externo da peça + conteúdo em bitmap dentro dele (PowerClip).
+2. Pronto para o SVG do PathToMesh: as cores que o PathToMesh entende.
+
+O PathToMesh decide o material pela cor do CONTORNO (stroke), exata (sem diferença de maiúsculas):
+os valores abaixo são os da tabela MAPA_MATERIAIS dele (nucleo.py do PathToMesh; só leitura).
+Coordenadas do Corel: y para cima. Caixa = (esquerda, topo, direita, base).
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any, List, Optional, Sequence, Tuple
+
+from nesting.geometria import ponto_dentro, _ponto_interno
+
+Cor = Tuple[int, int, int]
+
+# ------------------------------------------------------------------ cores do PathToMesh
+HEX_ADESIVO = "#ec268f"       # magenta: ADESIVO / Adesivo_Padrao (contorno do adesivo/gravação)
+HEX_ACRILICO = "#ed3237"      # vermelho: ACRILICO / acrilico_padrão
+HEX_MDF_3 = "#fefefe"         # branco: MDF_3mm
+HEX_MDF_6 = "#e6e7e8"         # 10% preto: MDF_6mm
+
+LIMITE_MDF_6_PADRAO = 320.0   # mm: maior lado acima disso = MDF 6 mm
+DPI_PADRAO = 300
+DPI_MIN, DPI_MAX = 72, 1200
+MODOS_COR = ("auto", "cmyk", "rgb")
+LARGURA_CONTORNO_MM = 0.1     # espessura do contorno colorido (o PathToMesh só precisa que exista)
+TOLERANCIA_POSICAO_MM = 0.3   # quanto o resultado pode diferir da posição original (conferência)
+MARCA_ADESIVO = "PathDraw adesivo"   # nome do objeto criado pela função 1 (a função 2 o reconhece)
+
+
+class ErroAcabamento(ValueError):
+    pass
+
+
+def hex_para_rgb(texto: str) -> Cor:
+    t = texto.strip().lstrip("#").lower()
+    if len(t) == 3:
+        t = "".join(c * 2 for c in t)
+    if len(t) != 6:
+        raise ErroAcabamento("cor inválida: %r" % texto)
+    return int(t[0:2], 16), int(t[2:4], 16), int(t[4:6], 16)
+
+
+def rgb_para_hex(rgb: Sequence[int]) -> str:
+    return "#%02x%02x%02x" % tuple(int(round(max(0, min(255, c)))) for c in rgb)
+
+
+# ------------------------------------------------------------------ opções
+def ler_dpi(valor: Any) -> int:
+    try:
+        n = float(str(valor).strip().replace(",", "."))
+    except (TypeError, ValueError):
+        raise ErroAcabamento("Resolução: use um número (dpi), ex.: 300.")
+    if n != int(n) or not DPI_MIN <= n <= DPI_MAX:
+        raise ErroAcabamento("Resolução: use um número inteiro de %d a %d dpi." % (DPI_MIN, DPI_MAX))
+    return int(n)
+
+
+def ler_limite_mdf6(valor: Any) -> float:
+    try:
+        n = float(str(valor).strip().replace(",", "."))
+    except (TypeError, ValueError):
+        raise ErroAcabamento("Limite do MDF 6 mm: use um número em mm, ex.: 320.")
+    if not 1.0 <= n <= 20000.0:
+        raise ErroAcabamento("Limite do MDF 6 mm: use um valor de 1 a 20000 mm.")
+    return n
+
+
+def ler_modo_cor(valor: Any) -> str:
+    t = str(valor or "auto").strip().lower()
+    if t not in MODOS_COR:
+        raise ErroAcabamento("Modo de cor do bitmap: use auto, cmyk ou rgb.")
+    return t
+
+
+# ------------------------------------------------------------------ cor de um gradiente
+def cor_media_gradiente(paradas: Sequence[Tuple[float, Cor]]) -> Cor:
+    """Cor média (RGB) de um gradiente linear: as paradas (posição 0-100, cor RGB) ligadas em reta e
+    integradas ao longo da posição (cada trecho vale pelo seu comprimento). Uma parada só = a cor dela.
+    Aproximação para gradiente linear; radial/cônico usa a mesma média das paradas (avisado no relatório)."""
+    if not paradas:
+        raise ErroAcabamento("gradiente sem cores")
+    ps = sorted(((float(p), tuple(c)) for p, c in paradas), key=lambda x: x[0])
+    if ps[0][0] > 0:
+        ps.insert(0, (0.0, ps[0][1]))
+    if ps[-1][0] < 100:
+        ps.append((100.0, ps[-1][1]))
+    total = ps[-1][0] - ps[0][0]
+    if total <= 0:
+        return tuple(int(round(v)) for v in ps[0][1])        # type: ignore[return-value]
+    acum = [0.0, 0.0, 0.0]
+    for (p0, c0), (p1, c1) in zip(ps, ps[1:]):
+        d = p1 - p0
+        for k in range(3):
+            acum[k] += d * (c0[k] + c1[k]) / 2.0
+    return tuple(int(round(a / total)) for a in acum)        # type: ignore[return-value]
+
+
+# ------------------------------------------------------------------ cor da peça de fundo
+@dataclass
+class Acabamento:
+    material: str           # 'MDF 3 mm' | 'MDF 6 mm' | 'acrílico'
+    preenchimento: Cor      # RGB do preenchimento
+    contorno: Cor           # RGB do contorno (é ele que o PathToMesh lê)
+    texto: str              # descrição para o relatório
+
+
+def maior_lado(largura: float, altura: float) -> float:
+    return max(float(largura), float(altura))
+
+
+def regra_fundo(largura: float, altura: float, tipo_fill: str, limite: float = LIMITE_MDF_6_PADRAO,
+                cor_gradiente: Optional[Cor] = None) -> Optional[Acabamento]:
+    """A regra do usuário para a peça de fundo. tipo_fill: 'uniforme' | 'gradiente' | outro.
+    - gradiente: preenchimento sólido (cor média) + contorno VERMELHO (acrílico);
+    - cor uniforme: maior lado > limite = 10% preto (MDF 6 mm), senão branco (MDF 3 mm); como o
+      PathToMesh lê o contorno, o contorno recebe a mesma cor do material;
+    - qualquer outro caso: None (não tratado, o usuário ajusta à mão)."""
+    lado = maior_lado(largura, altura)
+    if tipo_fill == "gradiente":
+        if cor_gradiente is None:
+            return None
+        return Acabamento("acrílico", cor_gradiente, hex_para_rgb(HEX_ACRILICO),
+                          "gradiente virou cor chapada %s (média) com contorno vermelho %s (acrílico)"
+                          % (rgb_para_hex(cor_gradiente), HEX_ACRILICO))
+    if tipo_fill == "uniforme":
+        if lado > limite:
+            c = hex_para_rgb(HEX_MDF_6)
+            return Acabamento("MDF 6 mm", c, c, "maior lado %.1f mm > %g mm: 10%% preto %s (MDF 6 mm)"
+                              % (lado, limite, HEX_MDF_6))
+        c = hex_para_rgb(HEX_MDF_3)
+        return Acabamento("MDF 3 mm", c, c, "maior lado %.1f mm <= %g mm: branco %s (MDF 3 mm)"
+                          % (lado, limite, HEX_MDF_3))
+    return None
+
+
+# ------------------------------------------------------------------ contorno externo
+def aneis_externos(aneis: Sequence[Sequence[Tuple[float, float]]]) -> List[int]:
+    """Índices dos anéis que NÃO estão dentro de outro anel: a silhueta externa (furos, e o que está
+    dentro de furos, ficam de fora). Um anel dentro de outro conta como interno."""
+    n = len(aneis)
+    pontos = [_ponto_interno(a) if len(a) >= 3 else None for a in aneis]
+    saida = []
+    for i in range(n):
+        if pontos[i] is None:
+            continue
+        dentro = any(j != i and len(aneis[j]) >= 3 and ponto_dentro(pontos[i], aneis[j]) for j in range(n))
+        if not dentro:
+            saida.append(i)
+    return saida
+
+
+# ------------------------------------------------------------------ posição
+Caixa = Tuple[float, float, float, float]
+
+
+def centro(caixa: Caixa) -> Tuple[float, float]:
+    esq, topo, dir_, base = caixa
+    return (esq + dir_) / 2.0, (topo + base) / 2.0
+
+
+def delta_centralizar(original: Caixa, nova: Caixa) -> Tuple[float, float]:
+    """(dx, dy) para mover a caixa nova até o MESMO centro da original (coordenadas do Corel)."""
+    (ox, oy), (nx, ny) = centro(original), centro(nova)
+    return ox - nx, oy - ny
+
+
+def posicao_igual(original: Caixa, final: Caixa, tol: float = TOLERANCIA_POSICAO_MM) -> bool:
+    """O resultado está no mesmo lugar? Mesmo centro e tamanho parecido (dentro de tol mm)."""
+    (ox, oy), (fx, fy) = centro(original), centro(final)
+    if abs(ox - fx) > tol or abs(oy - fy) > tol:
+        return False
+    ow, oh = original[2] - original[0], original[1] - original[3]
+    fw, fh = final[2] - final[0], final[1] - final[3]
+    return abs(ow - fw) <= 2 * tol + 1e-9 and abs(oh - fh) <= 2 * tol + 1e-9
+
+
+def nome_peca(forma_nome: str, indice: int) -> str:
+    """Como a peça aparece nos relatórios: o nome do objeto ou 'N' (a posição na seleção, de 1)."""
+    return "%d (%s)" % (indice + 1, forma_nome) if forma_nome else str(indice + 1)
+
+
+__all__ = ["HEX_ADESIVO", "HEX_ACRILICO", "HEX_MDF_3", "HEX_MDF_6", "LIMITE_MDF_6_PADRAO", "DPI_PADRAO",
+           "MODOS_COR", "LARGURA_CONTORNO_MM", "MARCA_ADESIVO", "ErroAcabamento", "Acabamento",
+           "hex_para_rgb", "rgb_para_hex", "ler_dpi", "ler_limite_mdf6", "ler_modo_cor",
+           "cor_media_gradiente", "regra_fundo", "maior_lado", "aneis_externos", "delta_centralizar",
+           "posicao_igual", "centro", "nome_peca", "TOLERANCIA_POSICAO_MM"]

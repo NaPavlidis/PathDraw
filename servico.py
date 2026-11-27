@@ -501,3 +501,60 @@ def rodar(op: Dict[str, Any], simular: bool, conectar: Optional[Callable[[], Any
         except (corel.ErroCorel, ErroEncaixe, quantidades.ErroQuantidade) as erro:
             saida["mensagem"] = str(erro)
             return saida
+
+
+# ------------------------------------------------------------------ acabamento (adesivo e SVG do PathToMesh)
+def ler_opcoes_acabamento(dados: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    """Opções das duas funções: dpi (300), modo_cor (auto|cmyk|rgb), limite_mdf6 (320 mm) e pagina_inteira.
+    Valor inválido levanta nesting.acabamento.ErroAcabamento (mensagem em português)."""
+    from nesting import acabamento as ac
+    d = dict(dados or {})
+    return {"dpi": ac.ler_dpi(d.get("dpi", ac.DPI_PADRAO)),
+            "modo_cor": ac.ler_modo_cor(d.get("modo_cor", "auto")),
+            "limite_mdf6": ac.ler_limite_mdf6(d.get("limite_mdf6", ac.LIMITE_MDF_6_PADRAO)),
+            "pagina_inteira": bool(d.get("pagina_inteira", False))}
+
+
+def acabamento(funcao: str, dados: Optional[Dict[str, Any]] = None,
+               conectar: Optional[Callable[[], Any]] = None,
+               progresso: Optional[Progresso] = None) -> Dict[str, Any]:
+    """Roda 'adesivo' (organizar adesivo/gravação) ou 'svg' (pronto para o SVG do PathToMesh) na seleção.
+    Devolve {'ok', 'mensagem', 'linhas' (o relatório, uma por peça), 'avisos'}. Erro de valor/Corel vira ok=False."""
+    import corel_acabamento
+    from nesting import acabamento as ac
+    avisar = progresso or (lambda fracao, texto: None)
+    conectar = conectar or (lambda: corel.conectar(abrir=False))
+    saida: Dict[str, Any] = {"ok": False, "mensagem": "", "linhas": [], "avisos": []}
+    try:
+        op = ler_opcoes_acabamento(dados)
+    except ac.ErroAcabamento as erro:
+        saida["mensagem"] = str(erro)
+        return saida
+    with corel.com_na_thread():
+        try:
+            avisar(0.0, "Conectando ao CorelDRAW...")
+            ponte = corel.PonteCorel(conectar())
+            with ponte.em_milimetros():
+                formas = ponte.ler_formas(pagina_inteira=op["pagina_inteira"])
+                saida["avisos"] = list(ponte.avisos)
+                if not formas:
+                    saida["mensagem"] = MSG_SEM_PECAS_PAGINA if op["pagina_inteira"] else MSG_SEM_PECAS_SELECAO
+                    return saida
+                avisar(0.1, "Trabalhando em %d peça(s)..." % len(formas))
+                if funcao == "adesivo":
+                    r = corel_acabamento.organizar_adesivo(ponte, formas, op["dpi"], op["modo_cor"])
+                    saida["ok"] = r["feitas"] > 0
+                    resumo = "Adesivo: %d peça(s) feita(s), %d com erro (as com erro ficaram como eram)." % (
+                        r["feitas"], r["falhas"])
+                else:
+                    r = corel_acabamento.preparar_svg(ponte, formas, op["limite_mdf6"])
+                    saida["ok"] = r["tratadas"] > 0
+                    resumo = "Pronto para SVG: %d peça(s) pintada(s), %d não tratada(s)." % (
+                        r["tratadas"], r["nao_tratadas"])
+                saida["linhas"] = r["linhas"]
+                saida["mensagem"] = resumo + " " + MSG_DESFAZER
+                avisar(1.0, "Pronto.")
+                return saida
+        except corel.ErroCorel as erro:
+            saida["mensagem"] = str(erro)
+            return saida

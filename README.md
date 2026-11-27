@@ -233,6 +233,56 @@ O PathDraw **lembra** o tamanho e as opções da última vez.
 - Enquanto o PathDraw mexe no Corel, a janela não fecha (para o passo de
   desfazer não ficar pela metade).
 
+### Adesivo e SVG do PathToMesh
+
+O cartão **Adesivo e SVG do PathToMesh** (e a linha de comando `--adesivo` e
+`--pronto-svg`) tem duas funções, que trabalham na seleção do CorelDRAW (ou na
+página inteira, se estiver marcada) e **não mudam o encaixe**. Cada uma é um único
+Ctrl+Z.
+
+**Organizar adesivo/gravação** (para as várias plaquinhas parecidas que depois
+você arranja na página). Para cada peça ou grupo selecionado:
+
+1. cria o **contorno externo** (a silhueta; furos internos não entram): as
+   formas são soldadas e só os contornos de fora ficam;
+2. converte o **conteúdo original em bitmap**: 300 dpi (configurável), fundo
+   transparente, anti-aliasing, em CMYK ou RGB (*Automática* usa o modo do
+   documento; se o PathDraw não conseguir ler o modo, usa CMYK e avisa);
+3. põe o bitmap em **PowerClip** dentro do contorno, **centralizado na posição
+   original**: o resultado é **um só objeto** por peça (nome "PathDraw adesivo",
+   contorno **magenta** `#ec268f`, sem preenchimento), e fica selecionado.
+
+O PathDraw confere que o resultado ficou no mesmo lugar e no mesmo tamanho
+(até 0,3 mm) **antes** de apagar o original. Se algo der errado numa peça, o
+**original fica intacto**, o que foi criado é apagado, a linha
+`peça X: ERRO, o original foi mantido (...)` aparece no relatório e vai para o
+log; as outras peças seguem normalmente.
+
+**Pronto para SVG (PathToMesh)** deixa a peça com as cores que o PathToMesh
+entende (o PathToMesh lê o **contorno** e exige a cor exata da tabela dele):
+
+| Peça | O que o PathDraw faz | Cor |
+| --- | --- | --- |
+| adesivo (o objeto "PathDraw adesivo") | contorno **magenta** | `#ec268f` (Adesivo) |
+| fundo, cor única, **maior lado ≤ 320 mm** | preenchimento e contorno **branco** | `#fefefe` (MDF 3 mm) |
+| fundo, cor única, **maior lado > 320 mm** | preenchimento e contorno **10% preto** | `#e6e7e8` (MDF 6 mm) |
+| fundo com **gradiente** | vira cor **chapada** (a **média** do gradiente, que o relatório mostra) e ganha contorno **vermelho** | `#ed3237` (acrílico) |
+
+- O "maior lado" é o maior entre a largura e a altura da peça; o limite de 320
+  mm é configurável (campo *MDF 6 mm acima de*, ou `--limite-mdf6`) e o
+  relatório diz qual foi usado.
+- Contorno e preenchimento do MDF usam a mesma cor porque o PathToMesh só
+  olha o contorno; o preenchimento é só para você ver na tela.
+- A média do gradiente soma as cores ao longo dele (trechos entre as cores
+  pesam pelo comprimento); vale bem para gradiente linear.
+- **Qualquer outro caso não é tocado**: grupos, peças sem preenchimento,
+  texturas/padrões etc. aparecem no relatório (e no log) como
+  `peça X: caso não tratado`, para você ajustar à mão antes de exportar.
+- Ordem sugerida: **Organizar adesivo**, depois **Pronto para SVG**.
+- O PathDraw **não exporta SVG**. Ao exportar no CorelDRAW (Arquivo > Exportar
+  > SVG), em **Estilos** escolha **Atributos de apresentação** (sem CSS
+  interno), que é o que o PathToMesh lê.
+
 ## Quando o CorelDRAW não conecta
 
 O PathDraw procura o CorelDRAW de qualquer versão (do X7 ao **CorelDRAW 2025**,
@@ -313,7 +363,14 @@ py pathdraw.py --modo retangulo --simular
 py pathdraw.py --quantidade 1=50 --quantidade 2=10 --encher 3
 py pathdraw.py --quantidade 20 --separar-paginas
 py pathdraw.py --quantidade-todas 50 --quantidade 2=10 --encher 3
+py pathdraw.py --adesivo --dpi 300 --modo-cor auto
+py pathdraw.py --pronto-svg --limite-mdf6 320
 ```
+
+`--adesivo` (com `--dpi N`, padrão 300, e `--modo-cor auto|cmyk|rgb`) e
+`--pronto-svg` (com `--limite-mdf6 MM`, padrão 320) rodam no lugar do encaixe e
+imprimem uma linha por peça; use um de cada vez (veja *Adesivo e SVG do
+PathToMesh*).
 
 Opções: `--chapa LxA`, `--espaco MM`, `--margem MM`, `--rotacao 0|90`,
 `--modo contorno|retangulo`, `--precisao rapido|equilibrado|maximo`,
@@ -393,6 +450,8 @@ ui_web/            as telas: launcher.html/.js (launcher), app.html/.js (program
 configuracao.py    tamanhos (A4, página atual, personalizado e os salvos), validação e o config.local.json
 servico.py         ler a lista de peças, simular e encaixar a partir da janela: quantidades,
                    peças iguais, resumo e dados da pré-visualização
+nesting/acabamento.py     regras puras do adesivo e do SVG do PathToMesh (cores, gradiente, contorno externo, posição)
+corel_acabamento.py       a ponte COM fina dessas duas funções (soldar, bitmap, PowerClip, cores)
 registro_erros.py  logs/erro-*.log higienizados; git e subprocessos sem janela de cmd
 tema_janela.py     cores do tema, ícone e barra de título do Windows nas cores da janela
 assets/icones/     ícone do PathDraw (.svg, .png e .ico; provisório)

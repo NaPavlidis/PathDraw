@@ -9,6 +9,9 @@
   todos + PowerClip na cópia; SVG: PowerClip = contorno magenta, sem contorno = branco, sem preenchimento
   = preto, cores existentes ficam; lote robusto: captura única, uma pilha isolada da outra, resumo
   "N pilhas: X ok, Y erro", seleção restaurada, `_limpar_powerclip` esvazia a cópia da base; `PRIMEIRO_ITEM_E_O_TOPO` = ordem de Shapes a confirmar no Corel);
+  velocidade do adesivo: caixas e StaticID lidos UMA vez; TEXTO e GRUPO são unidades opacas (só caixa,
+  `TIPOS_OPACOS`: nunca descem em caracteres/curvas/filhos); só curva/forma comum faz teste de forma, e só se as caixas se cruzam;
+  teste: `/root/co/testes/trace-draw/medir_adesivo_velocidade.py` (chamadas COM por pilha; não depende dos caracteres);
   lógica entre os dois: `servico.py` (`servico.acabamento('adesivo'|'svg', ...)`, opção `regras_antigas`).
 - Entrada: `pathdraw.py` (CLI, `--quantidade-todas`, `--adesivo`, `--pronto-svg`), `pathdraw_app.py`
   (Controlador + janela Tk; `organizar_adesivo` / `preparar_svg`), `app_web.py` + `ui_web/` (janela web),

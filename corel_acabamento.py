@@ -34,6 +34,9 @@ PADROES_ENUM = {
 # troque para False: só isso muda a escolha da base).
 PRIMEIRO_ITEM_E_O_TOPO = True
 
+CDR_TEXTO = 6      # cdrTextShape (texto artístico e de parágrafo)
+TIPOS_OPACOS = (CDR_TEXTO, CDR_GRUPO)
+
 NOMES_TIPO = {1: "Retângulo", 2: "Elipse", 3: "Curva", 4: "Polígono", 5: "Bitmap", 6: "Texto", 7: "Grupo"}
 
 Log = Callable[[str], None]
@@ -87,7 +90,11 @@ def modo_cor_documento(doc: Any, modo: str, log: Log) -> str:
 
 
 def _aneis_externos_forma(forma: Any) -> Optional[List[Any]]:
-    """Os anéis externos (forma) do objeto, para o teste de sobreposição; None se não deu para ler."""
+    """Os anéis externos (forma) do objeto, para o teste de sobreposição; None se não deu para ler.
+    TEXTO e GRUPO são unidades opacas: valem só pela caixa (1 leitura de Type, nunca descem em caracteres,
+    linhas, curvas nem filhos). O texto nunca recebe PowerClip: ele sempre vai para o bitmap da pilha onde está."""
+    if _tentar(lambda: int(forma.Type)) in TIPOS_OPACOS:
+        return None
     try:
         poligonos, _, _, achou = ler_contorno_forma(forma)
     except Exception:
@@ -97,19 +104,23 @@ def _aneis_externos_forma(forma: Any) -> Optional[List[Any]]:
     return [p[0] for p in poligonos]
 
 
-def _ordem_de_baixo_para_cima(ponte: Any, formas: List[Any], reg: Log) -> List[Any]:
+def _ordem_de_baixo_para_cima(ponte: Any, formas: List[Any], reg: Log,
+                              sids: Optional[List[Any]] = None) -> List[Any]:
     """As formas na ordem de empilhamento, da de BAIXO para a de CIMA (lida da coleção Shapes da página).
-    Quem não for achado lá mantém a ordem da seleção, depois dos achados."""
+    Quem não for achado lá mantém a ordem da seleção, depois dos achados.
+    `sids`: os StaticID das `formas` já lidos (evita ler de novo)."""
+    sids = sids if sids is not None else [_sid(f) for f in formas]
     pos: Dict[Any, int] = {}
     colecao = _tentar(lambda: _itens(ponte.pagina.Shapes), []) or []
     n = len(colecao)
     for k, s in enumerate(colecao):
         pos[_sid(s)] = (n - k) if PRIMEIRO_ITEM_E_O_TOPO else (k + 1)    # 1 = a de baixo
-    achadas = [f for f in formas if _sid(f) in pos]
+    achadas = [(s, f) for s, f in zip(sids, formas) if s in pos]
     if len(achadas) < len(formas):
         reg("Aviso: a ordem de empilhamento de %d objeto(s) não pôde ser lida; vale a ordem da seleção." % (
             len(formas) - len(achadas)))
-    return sorted(achadas, key=lambda f: pos[_sid(f)]) + [f for f in formas if _sid(f) not in pos]
+    achadas.sort(key=lambda sf: pos[sf[0]])
+    return [f for _, f in achadas] + [f for s, f in zip(sids, formas) if s not in pos]
 
 
 def _conteudo_powerclip(forma: Any) -> List[Any]:
@@ -220,12 +231,15 @@ def _agrupar(ponte: Any, copias: List[Any], originais: List[Any]) -> Any:
         _tentar(lambda: doc.ClearSelection())
 
 
-def descrever_forma(forma: Any) -> str:
-    """'Nome' (ou o tipo, se não tiver nome) + posição e tamanho em mm: 'Curva @ 10.0,50.0 20.0x30.0'."""
+def descrever_forma(forma: Any, caixa: Optional[ac.Caixa] = None) -> str:
+    """'Nome' (ou o tipo, se não tiver nome) + posição e tamanho em mm: 'Curva @ 10.0,50.0 20.0x30.0'.
+    `caixa` (já lida): evita reler posição e tamanho no Corel."""
     nome = nome_forma(forma)
     if not nome:
         tipo = _tentar(lambda: int(forma.Type))
         nome = NOMES_TIPO.get(tipo, "objeto")
+    if caixa is not None:
+        return "%s @ %.1f,%.1f %.1fx%.1f" % (nome, caixa[0], caixa[1], caixa[2] - caixa[0], caixa[1] - caixa[3])
     try:
         x, y = float(forma.LeftX), float(forma.TopY)
     except Exception:
@@ -237,13 +251,17 @@ def descrever_forma(forma: Any) -> str:
     return "%s @ %.1f,%.1f%s" % (nome, x, y, tam)
 
 
-def _uma_pilha(ponte: Any, pilha: List[Any], dpi: int, modo: str, log: Log, rotulo: str) -> Tuple[str, Any]:
+def _uma_pilha(ponte: Any, pilha: List[Any], dpi: int, modo: str, log: Log, rotulo: str,
+               caixas: Optional[List[ac.Caixa]] = None) -> Tuple[str, Any]:
     """`pilha` vem da de BAIXO (a base) para a de CIMA. Devolve (mensagem, objeto resultante).
-    Não depende da seleção atual nem de índices de Shapes: só das referências recebidas."""
+    Não depende da seleção atual nem de índices de Shapes: só das referências recebidas.
+    `caixas`: as caixas da pilha (na mesma ordem), já lidas no início do lote (sem reler no Corel)."""
     doc = ponte.doc
     base = pilha[0]
-    caixa_pilha = ac.uniao_caixas([_caixa(f) for f in pilha])
-    caixa_base = _caixa(base)
+    if caixas is None:
+        caixas = [_caixa(f) for f in pilha]
+    caixa_pilha = ac.uniao_caixas(caixas)
+    caixa_base = caixas[0]
     criados: List[Any] = []
     try:
         # (a) a cópia da base: só a forma, no mesmo lugar (recipiente do PowerClip)
@@ -282,8 +300,12 @@ def _uma_pilha(ponte: Any, pilha: List[Any], dpi: int, modo: str, log: Log, rotu
         _apagar(list(reversed(criados)))
         raise
     # resultado conferido: agora sim os originais saem e o que sobrou das cópias também
-    manter = {_sid(recipiente), _sid(bmp)}      # o bitmap está dentro do PowerClip: não apagar
-    _apagar([s for s in criados if _sid(s) not in manter])
+    # o resultado e o bitmap (dentro do PowerClip) não se apagam. Compara pela referência (barato); só
+    # alvo/copia_base, que podem ser o MESMO objeto do Corel com outra referência, conferem o StaticID.
+    manter_ref = {id(recipiente), id(bmp)}
+    manter_sid = {_sid(recipiente), _sid(bmp)}
+    _apagar([s for s in criados if id(s) not in manter_ref
+             and not ((s is alvo or s is copia_base) and _sid(s) in manter_sid)])
     for f in pilha:
         _tentar(lambda f=f: f.Delete())
     return ("pilha %s: %d objeto(s) viraram 1 bitmap %d dpi %s em PowerClip dentro da cópia da base" % (
@@ -320,8 +342,11 @@ def organizar_adesivo(ponte: Any, formas: List[Any], dpi: int = ac.DPI_PADRAO, m
         return cache_aneis[i]
 
     pilhas = ac.agrupar_pilhas(caixas, aneis_de, tol_sobreposicao)
-    ordem = _ordem_de_baixo_para_cima(ponte, formas, reg) if any(len(p) > 1 for p in pilhas) else formas
-    ranque = {_sid(f): k for k, f in enumerate(ordem)}
+    if any(len(p) > 1 for p in pilhas):
+        sids = [_sid(f) for f in formas]               # cada StaticID é lido UMA vez
+        pos_ordem = {id(f): k for k, f in enumerate(_ordem_de_baixo_para_cima(ponte, formas, reg, sids))}
+    else:
+        pos_ordem = {id(f): k for k, f in enumerate(formas)}
     reg("%d objeto(s) em %d pilha(s)." % (len(formas), len(pilhas)))
     feitas = falhas = 0
     lista_falhas: List[str] = []
@@ -338,9 +363,10 @@ def organizar_adesivo(ponte: Any, formas: List[Any], dpi: int = ac.DPI_PADRAO, m
         for n, indices in enumerate(pilhas):
             rotulo = "%d" % (n + 1)
             try:
-                membros = sorted((formas[i] for i in indices), key=lambda f: ranque.get(_sid(f), 0))
-                rotulo = "%d (%s)" % (n + 1, "; ".join(descrever_forma(f) for f in membros))
-                msg, resultado = _uma_pilha(ponte, membros, dpi, modo, reg, rotulo)
+                ordenados = sorted(indices, key=lambda i: pos_ordem.get(id(formas[i]), 0))
+                membros = [formas[i] for i in ordenados]
+                rotulo = "%d (%s)" % (n + 1, "; ".join(descrever_forma(formas[i], caixas[i]) for i in ordenados))
+                msg, resultado = _uma_pilha(ponte, membros, dpi, modo, reg, rotulo, [caixas[i] for i in ordenados])
                 reg(msg)
                 resultados.append(resultado)
                 feitas += 1

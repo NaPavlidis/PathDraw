@@ -231,7 +231,10 @@ def agrupar_pilhas(caixas: Sequence[Caixa], aneis: Any = None,
                 break
             if raiz(i) == raiz(j) or not caixas_se_cruzam(caixas[i], caixas[j], tol):
                 continue
-            if se_sobrepoem(caixas[i], caixas[j], pegar(i), pegar(j)):
+            # a forma de i primeiro: se i é opaco (texto/grupo: sem anéis), a caixa decide e a forma de j
+            # nem é lida (cada leitura de forma é cara no Corel)
+            ai = pegar(i)
+            if se_sobrepoem(caixas[i], caixas[j], ai, pegar(j) if ai else None):
                 ri, rj = raiz(i), raiz(j)
                 pai[max(ri, rj)] = min(ri, rj)
     grupos: dict = {}

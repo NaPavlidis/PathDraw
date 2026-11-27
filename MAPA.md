@@ -7,8 +7,9 @@
 - Ponte COM fina: `corel.py`; `corel_acabamento.py` (adesivo: soldar + bitmap + PowerClip; cores do
   PathToMesh); lógica do encaixe entre os dois: `servico.py` (`servico.acabamento('adesivo'|'svg', ...)`).
 - Entrada: `pathdraw.py` (CLI, `--quantidade-todas`, `--adesivo`, `--pronto-svg`), `pathdraw_app.py`
-  (Controlador + janela Tk; `organizar_adesivo` / `preparar_svg`), `app_web.py` + `ui_web/` (janela web,
-  cartão "Adesivo e SVG do PathToMesh"), `launcher.py` + `launcher_web.py` (launcher).
+  (Controlador + janela Tk; `organizar_adesivo` / `preparar_svg`), `app_web.py` + `ui_web/` (janela web),
+  `launcher.py` + `launcher_web.py` (launcher). Botões ADESIVOS e SVG ficam na barra do ENCAIXAR (web e Tk);
+  as opções (dpi, cor, mm) ficam no cartão "Avançado: adesivo e SVG".
 - Cores do PathToMesh (só leitura do repo dele, `nucleo.py` MAPA_MATERIAIS; o material vem do CONTORNO):
   adesivo `#ec268f`, acrílico `#ed3237`, MDF 3 mm `#fefefe`, MDF 6 mm `#e6e7e8`. Se a tabela mudar lá,
   mude `nesting/acabamento.py`.

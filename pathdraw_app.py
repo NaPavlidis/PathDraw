@@ -839,6 +839,11 @@ class JanelaTk(tk.Tk if tk else object):
         self.btn_simular.pack(side="left", ipady=4)
         self.btn_encaixar = self._botao(acoes, "ENCAIXAR", lambda: self._rodar(False), destaque=True, fonte="grande")
         self.btn_encaixar.pack(side="left", fill="x", expand=True, padx=(8, 0), ipady=4)
+        # ADESIVOS e SVG: na mesma barra do ENCAIXAR, mesmo estilo (opções finas: cartão "Avançado")
+        self.btn_adesivo = self._botao(acoes, "ADESIVOS", lambda: self._acabamento(True), fonte="grande")
+        self.btn_adesivo.pack(side="left", padx=(8, 0), ipady=4)
+        self.btn_svg = self._botao(acoes, "SVG", lambda: self._acabamento(False), fonte="grande")
+        self.btn_svg.pack(side="left", padx=(8, 0), ipady=4)
 
         # Peças e quantidades
         c = tk.Frame(direita, bg=COR_CARTAO, padx=14, pady=10)
@@ -876,7 +881,8 @@ class JanelaTk(tk.Tk if tk else object):
         # Adesivo e SVG do PathToMesh
         c = tk.Frame(direita, bg=COR_CARTAO, padx=14, pady=10)
         c.pack(fill="x", pady=(0, 8))
-        self._rotulo(c, "Adesivo e SVG do PathToMesh", COR_DESTAQUE, "cartao").pack(anchor="w")
+        self._rotulo(c, "Avançado: adesivo e SVG do PathToMesh (botões ADESIVOS e SVG, ao lado do ENCAIXAR)",
+                     COR_DESTAQUE, "cartao").pack(anchor="w")
         lin = tk.Frame(c, bg=COR_CARTAO)
         lin.pack(fill="x", pady=(4, 4))
         self.var_dpi = tk.StringVar(value="300")
@@ -888,13 +894,7 @@ class JanelaTk(tk.Tk if tk else object):
         self._entrada(lin, self.var_modo_cor, 6).pack(side="left", padx=(6, 12))
         self._rotulo(lin, "MDF 6 mm acima de (mm)").pack(side="left")
         self._entrada(lin, self.var_limite_mdf6, 6).pack(side="left", padx=(6, 0))
-        lin = tk.Frame(c, bg=COR_CARTAO)
-        lin.pack(fill="x")
-        self.btn_adesivo = self._botao(lin, "Organizar adesivo/gravação", lambda: self._acabamento(True))
-        self.btn_adesivo.pack(side="left")
-        self.btn_svg = self._botao(lin, "Pronto para SVG (PathToMesh)", lambda: self._acabamento(False))
-        self.btn_svg.pack(side="left", padx=(8, 0))
-        self.lbl_acab = self._rotulo(c, "Trabalha nas peças selecionadas no CorelDRAW. Ctrl+Z desfaz.", wraplength=520)
+        self.lbl_acab = self._rotulo(c, "ADESIVOS e SVG trabalham nas peças selecionadas no CorelDRAW. Ctrl+Z desfaz.", wraplength=520)
         self.lbl_acab.pack(fill="x", pady=(4, 0))
 
         # Resultado e pré-visualização
@@ -1136,6 +1136,7 @@ class JanelaTk(tk.Tk if tk else object):
         r = self.c.organizar_adesivo(dados) if adesivo else self.c.preparar_svg(dados)
         if not r.get("ok") and r.get("mensagem"):
             self.lbl_acab.configure(text="⚠ " + r["mensagem"], fg=COR_AVISO)
+            self.lbl_prog.configure(text="⚠ " + r["mensagem"], fg=COR_AVISO)
 
     def _cancelar(self):
         self._mostrar_cancelar(False)
@@ -1212,6 +1213,8 @@ class JanelaTk(tk.Tk if tk else object):
             if d.get("linhas"):
                 texto += "\n" + "\n".join(d["linhas"])
             self.lbl_acab.configure(text=texto, fg=COR_SUAVE if d.get("ok") else COR_AVISO)
+            # o relatório também aparece na área Resultado, como o do ENCAIXAR
+            self.lbl_resultado.configure(text=texto, fg=COR_TEXTO if d.get("ok") else COR_AVISO)
         elif tipo == "erro":
             if messagebox:
                 messagebox.showerror(d.get("titulo", "Erro"), d.get("mensagem", ""), parent=self)

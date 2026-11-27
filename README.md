@@ -235,8 +235,16 @@ O PathDraw **lembra** o tamanho e as opções da última vez.
 
 ### Adesivo e SVG do PathToMesh
 
-O cartão **Adesivo e SVG do PathToMesh** (e a linha de comando `--adesivo` e
-`--pronto-svg`) tem duas funções, que trabalham na seleção do CorelDRAW (ou na
+Os botões **ADESIVOS** e **SVG** ficam **na mesma barra do ENCAIXAR** (ao lado
+dele, na área *Resultado* da janela web e na barra de Simular/ENCAIXAR da janela
+Tkinter), com o mesmo tamanho e estilo; o relatório aparece na área Resultado,
+como o do Encaixar. **ADESIVOS** roda só *Organizar adesivo/gravação* e **SVG**
+roda só *Pronto para SVG (PathToMesh)*. As opções finas (dpi, cor do bitmap, limite
+do MDF 6 mm; padrão 300 dpi, automática, 320 mm) ficam no cartão **Avançado:
+adesivo e SVG**, na barra lateral. Quem abrir o PathDraw e não vir os botões está
+numa versão antiga: o launcher baixa a atualização em segundo plano e ela só vale
+na abertura seguinte (feche e abra de novo). A linha de comando `--adesivo` e
+`--pronto-svg` faz o mesmo. As duas funções trabalham na seleção do CorelDRAW (ou na
 página inteira, se estiver marcada) e **não mudam o encaixe**. Cada uma é um único
 Ctrl+Z.
 

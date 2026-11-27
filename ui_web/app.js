@@ -605,13 +605,15 @@
   // ------------------------------------------------------------------ adesivo e SVG do PathToMesh
   function acabamento(metodo) {
     aviso('st-acab', '', '');
+    aviso('st-acao', '', '');
     $('txt-acab').hidden = true;
+    $('txt-relatorio').hidden = true;
     var dados = { dpi: $('in-dpi').value, modo_cor: $('sel-modo-cor').value,
                   limite_mdf6: $('in-limite-mdf6').value, pagina_inteira: segmento('pagina_inteira') };
     chamar(metodo, dados).then(function (r) {
       if (r.ok) return;
-      if (r.ocupado) aviso('st-acab', 'Aguarde: o PathDraw ainda está terminando a tarefa anterior.', 'aviso');
-      else if (r.mensagem) aviso('st-acab', r.mensagem, 'aviso');
+      var m = r.ocupado ? 'Aguarde: o PathDraw ainda está terminando a tarefa anterior.' : r.mensagem;
+      if (m) { aviso('st-acab', m, 'aviso'); aviso('st-acao', m, 'aviso'); }
     });
   }
 
@@ -620,6 +622,11 @@
     var t = $('txt-acab');
     t.textContent = (d.linhas || []).concat(d.avisos || []).join('\n');
     t.hidden = !t.textContent;
+    // o mesmo relatório na área Resultado, ao lado do ENCAIXAR
+    aviso('st-acao', d.mensagem, d.ok ? 'ok' : 'aviso');
+    var rel = $('txt-relatorio');
+    rel.textContent = t.textContent;
+    rel.hidden = !rel.textContent;
   }
 
   function alternarAgrupar() {

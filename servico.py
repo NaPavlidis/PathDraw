@@ -505,13 +505,15 @@ def rodar(op: Dict[str, Any], simular: bool, conectar: Optional[Callable[[], Any
 
 # ------------------------------------------------------------------ acabamento (adesivo e SVG do PathToMesh)
 def ler_opcoes_acabamento(dados: Optional[Dict[str, Any]]) -> Dict[str, Any]:
-    """Opções das duas funções: dpi (300), modo_cor (auto|cmyk|rgb), limite_mdf6 (320 mm) e pagina_inteira.
+    """Opções das duas funções: dpi (300), modo_cor (auto|cmyk|rgb), pagina_inteira e, só do SVG,
+    regras_antigas (desligada: fundo por tamanho e gradiente) com limite_mdf6 (320 mm; só vale com ela ligada).
     Valor inválido levanta nesting.acabamento.ErroAcabamento (mensagem em português)."""
     from nesting import acabamento as ac
     d = dict(dados or {})
     return {"dpi": ac.ler_dpi(d.get("dpi", ac.DPI_PADRAO)),
             "modo_cor": ac.ler_modo_cor(d.get("modo_cor", "auto")),
             "limite_mdf6": ac.ler_limite_mdf6(d.get("limite_mdf6", ac.LIMITE_MDF_6_PADRAO)),
+            "regras_antigas": d.get("regras_antigas", False) in (True, "true", "True", 1, "1"),
             "pagina_inteira": bool(d.get("pagina_inteira", False))}
 
 
@@ -544,10 +546,11 @@ def acabamento(funcao: str, dados: Optional[Dict[str, Any]] = None,
                 if funcao == "adesivo":
                     r = corel_acabamento.organizar_adesivo(ponte, formas, op["dpi"], op["modo_cor"])
                     saida["ok"] = r["feitas"] > 0
-                    resumo = "Adesivo: %d peça(s) feita(s), %d com erro (as com erro ficaram como eram)." % (
+                    resumo = "Adesivo: %d pilha(s) feita(s), %d com erro (as com erro ficaram como eram)." % (
                         r["feitas"], r["falhas"])
                 else:
-                    r = corel_acabamento.preparar_svg(ponte, formas, op["limite_mdf6"])
+                    r = corel_acabamento.preparar_svg(ponte, formas, op["limite_mdf6"],
+                                                      regras_antigas=op["regras_antigas"])
                     saida["ok"] = r["tratadas"] > 0
                     resumo = "Pronto para SVG: %d peça(s) pintada(s), %d não tratada(s)." % (
                         r["tratadas"], r["nao_tratadas"])

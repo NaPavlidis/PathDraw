@@ -894,6 +894,11 @@ class JanelaTk(tk.Tk if tk else object):
         self._entrada(lin, self.var_modo_cor, 6).pack(side="left", padx=(6, 12))
         self._rotulo(lin, "MDF 6 mm acima de (mm)").pack(side="left")
         self._entrada(lin, self.var_limite_mdf6, 6).pack(side="left", padx=(6, 0))
+        self.var_regras_antigas = tk.BooleanVar(value=False)
+        tk.Checkbutton(c, variable=self.var_regras_antigas, text="SVG: usar também as regras antigas (fundo por "
+                       "tamanho e gradiente; desligado por padrão)", bg=COR_CARTAO, fg=COR_TEXTO,
+                       activebackground=COR_CARTAO, activeforeground=COR_TEXTO, selectcolor=COR_CAMPO,
+                       highlightthickness=0, bd=0, font=self.fontes["suave"], anchor="w").pack(fill="x")
         self.lbl_acab = self._rotulo(c, "ADESIVOS e SVG trabalham nas peças selecionadas no CorelDRAW. Ctrl+Z desfaz.", wraplength=520)
         self.lbl_acab.pack(fill="x", pady=(4, 0))
 
@@ -1132,6 +1137,7 @@ class JanelaTk(tk.Tk if tk else object):
     def _acabamento(self, adesivo):
         dados = {"dpi": self.var_dpi.get(), "modo_cor": self.var_modo_cor.get(),
                  "limite_mdf6": self.var_limite_mdf6.get(),
+                 "regras_antigas": bool(getattr(self, "var_regras_antigas", None) and self.var_regras_antigas.get()),
                  "pagina_inteira": bool(self.opcoes().get("pagina_inteira"))}
         r = self.c.organizar_adesivo(dados) if adesivo else self.c.preparar_svg(dados)
         if not r.get("ok") and r.get("mensagem"):

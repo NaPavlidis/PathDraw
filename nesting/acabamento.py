@@ -1,7 +1,10 @@
 """Regras puras (sem COM) das duas funções de acabamento:
 
-1. Organizar adesivo/gravação: contorno externo da peça + conteúdo em bitmap dentro dele (PowerClip).
-2. Pronto para o SVG do PathToMesh: as cores que o PathToMesh entende.
+1. Organizar adesivo/gravação: agrupa os objetos em PILHAS (um em cima/dentro do outro); cada pilha vira
+   UM bitmap em PowerClip dentro de uma cópia do objeto de baixo (a base).
+2. Pronto para o SVG do PathToMesh: PowerClip = contorno magenta; os demais ganham contorno branco se não
+   tiverem e preenchimento preto se não tiverem (cores existentes ficam). As regras antigas (fundo por
+   tamanho, gradiente) ficam como opção desligada (`regra_fundo`).
 
 O PathToMesh decide o material pela cor do CONTORNO (stroke), exata (sem diferença de maiúsculas):
 os valores abaixo são os da tabela MAPA_MATERIAIS dele (nucleo.py do PathToMesh; só leitura).
@@ -153,8 +156,98 @@ def aneis_externos(aneis: Sequence[Sequence[Tuple[float, float]]]) -> List[int]:
     return saida
 
 
-# ------------------------------------------------------------------ posição
+# ------------------------------------------------------------------ pilhas (objetos um em cima do outro)
 Caixa = Tuple[float, float, float, float]
+Anel = Sequence[Tuple[float, float]]
+
+
+def caixas_se_cruzam(a: Caixa, b: Caixa, tol: float = 1e-6) -> bool:
+    """As duas caixas (esq, topo, dir, base) têm área em comum? Só encostar na borda não conta."""
+    return (min(a[2], b[2]) - max(a[0], b[0]) > tol) and (min(a[1], b[1]) - max(a[3], b[3]) > tol)
+
+
+def _lado(p: Tuple[float, float], q: Tuple[float, float], r: Tuple[float, float]) -> float:
+    return (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0])
+
+
+def _segmentos_se_cruzam(p1, p2, q1, q2) -> bool:
+    d1, d2 = _lado(q1, q2, p1), _lado(q1, q2, p2)
+    d3, d4 = _lado(p1, p2, q1), _lado(p1, p2, q2)
+    return ((d1 > 0) != (d2 > 0)) and ((d3 > 0) != (d4 > 0)) and d1 != 0 and d2 != 0 and d3 != 0 and d4 != 0
+
+
+def aneis_se_tocam(a: Anel, b: Anel) -> bool:
+    """Dois anéis (polígonos) se sobrepõem: um tem ponto dentro do outro, ou as bordas se cruzam."""
+    if len(a) < 3 or len(b) < 3:
+        return True
+    if ponto_dentro(_ponto_interno(a), b) or ponto_dentro(_ponto_interno(b), a):
+        return True
+    if any(ponto_dentro(p, b) for p in a) or any(ponto_dentro(p, a) for p in b):
+        return True
+    na, nb = len(a), len(b)
+    for i in range(na):
+        for j in range(nb):
+            if _segmentos_se_cruzam(a[i], a[(i + 1) % na], b[j], b[(j + 1) % nb]):
+                return True
+    return False
+
+
+def se_sobrepoem(caixa_a: Caixa, caixa_b: Caixa, aneis_a: Optional[Sequence[Anel]] = None,
+                 aneis_b: Optional[Sequence[Anel]] = None) -> bool:
+    """Um objeto está em cima/dentro do outro? Primeiro a caixa; se os dois têm forma (anéis externos),
+    confere a forma também. Sem forma de um dos lados, vale só a caixa."""
+    if not caixas_se_cruzam(caixa_a, caixa_b):
+        return False
+    if not aneis_a or not aneis_b:
+        return True
+    return any(aneis_se_tocam(x, y) for x in aneis_a for y in aneis_b)
+
+
+def agrupar_pilhas(caixas: Sequence[Caixa], aneis: Optional[Sequence[Optional[Sequence[Anel]]]] = None) -> List[List[int]]:
+    """Agrupa os objetos em pilhas: quem se sobrepõe (direta ou por um terceiro) fica na mesma pilha.
+    Devolve listas de índices (pilhas na ordem do primeiro objeto de cada uma; índices em ordem crescente).
+    `aneis[i]` = anéis externos do objeto i (opcional)."""
+    n = len(caixas)
+    pai = list(range(n))
+
+    def raiz(i: int) -> int:
+        while pai[i] != i:
+            pai[i] = pai[pai[i]]
+            i = pai[i]
+        return i
+
+    for i in range(n):
+        for j in range(i + 1, n):
+            if raiz(i) == raiz(j):
+                continue
+            if se_sobrepoem(caixas[i], caixas[j], aneis[i] if aneis else None, aneis[j] if aneis else None):
+                pai[raiz(j)] = raiz(i)
+    grupos: dict = {}
+    for i in range(n):
+        grupos.setdefault(raiz(i), []).append(i)
+    return sorted(grupos.values(), key=lambda g: g[0])
+
+
+def uniao_caixas(caixas: Sequence[Caixa]) -> Caixa:
+    return (min(c[0] for c in caixas), max(c[1] for c in caixas), max(c[2] for c in caixas), min(c[3] for c in caixas))
+
+
+# ------------------------------------------------------------------ regras do SVG (padrão)
+HEX_CONTORNO_PADRAO = HEX_MDF_3     # contorno que faltava: branco que o PathToMesh entende (MDF 3 mm)
+HEX_PREENCHIMENTO_PADRAO = "#000000"  # preenchimento que faltava: preto
+
+
+def decidir_svg(powerclip: bool, tem_contorno: bool, tem_preenchimento: bool) -> dict:
+    """Regra nova do SVG. Devolve {'contorno': rgb|None, 'preenchimento': rgb|None} = o que PÔR (None = não mexer).
+    - PowerClip: só o contorno vira MAGENTA (preenchimento e conteúdo ficam como estão);
+    - os demais: sem contorno -> branco; sem preenchimento -> preto; o que já existe não muda."""
+    if powerclip:
+        return {"contorno": hex_para_rgb(HEX_ADESIVO), "preenchimento": None}
+    return {"contorno": None if tem_contorno else hex_para_rgb(HEX_CONTORNO_PADRAO),
+            "preenchimento": None if tem_preenchimento else hex_para_rgb(HEX_PREENCHIMENTO_PADRAO)}
+
+
+# ------------------------------------------------------------------ posição
 
 
 def centro(caixa: Caixa) -> Tuple[float, float]:
@@ -187,4 +280,6 @@ __all__ = ["HEX_ADESIVO", "HEX_ACRILICO", "HEX_MDF_3", "HEX_MDF_6", "LIMITE_MDF_
            "MODOS_COR", "LARGURA_CONTORNO_MM", "MARCA_ADESIVO", "ErroAcabamento", "Acabamento",
            "hex_para_rgb", "rgb_para_hex", "ler_dpi", "ler_limite_mdf6", "ler_modo_cor",
            "cor_media_gradiente", "regra_fundo", "maior_lado", "aneis_externos", "delta_centralizar",
-           "posicao_igual", "centro", "nome_peca", "TOLERANCIA_POSICAO_MM"]
+           "posicao_igual", "centro", "nome_peca", "TOLERANCIA_POSICAO_MM", "agrupar_pilhas", "se_sobrepoem",
+           "caixas_se_cruzam", "aneis_se_tocam", "uniao_caixas", "decidir_svg", "HEX_CONTORNO_PADRAO",
+           "HEX_PREENCHIMENTO_PADRAO"]

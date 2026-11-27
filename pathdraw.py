@@ -162,18 +162,20 @@ def criar_parser() -> argparse.ArgumentParser:
     p.add_argument("--manter-pagina", action="store_true",
                    help="não muda o tamanho da página atual para o da chapa")
     p.add_argument("--adesivo", action="store_true",
-                   help="em vez de encaixar: para cada peça selecionada, cria o contorno externo, converte o "
-                   "conteúdo em bitmap e põe o bitmap em PowerClip no contorno (sem mudar de lugar)")
+                   help="em vez de encaixar: agrupa os objetos em pilhas (um em cima do outro); cada pilha "
+                   "vira um bitmap em PowerClip dentro da cópia do objeto de baixo (sem mudar de lugar)")
     p.add_argument("--dpi", default=None, metavar="N",
                    help="resolução do bitmap do --adesivo (padrão: 300)")
     p.add_argument("--modo-cor", choices=("auto", "cmyk", "rgb"), default="auto",
                    help="cor do bitmap do --adesivo (auto = a do documento; padrão: auto)")
     p.add_argument("--pronto-svg", action="store_true",
-                   help="em vez de encaixar: deixa as peças com as cores do PathToMesh (adesivo = contorno "
-                   "magenta; fundo branco = MDF 3 mm ou 10%% preto = MDF 6 mm; gradiente = cor chapada + "
-                   "contorno vermelho)")
+                   help="em vez de encaixar: deixa as peças com as cores do PathToMesh (PowerClip = contorno "
+                   "magenta; sem contorno = branco; sem preenchimento = preto; cores existentes ficam)")
+    p.add_argument("--regras-antigas", action="store_true",
+                   help="no --pronto-svg: liga também as regras antigas (maior lado acima do limite = 10%% "
+                   "preto; gradiente = chapada + contorno vermelho). Desligadas por padrão")
     p.add_argument("--limite-mdf6", default=None, metavar="MM",
-                   help="no --pronto-svg: maior lado acima disso = MDF 6 mm (padrão: 320)")
+                   help="no --pronto-svg com --regras-antigas: maior lado acima disso = MDF 6 mm (padrão: 320)")
     p.add_argument("--simular", action="store_true",
                    help="só calcula e mostra o relatório, sem mexer no desenho")
     p.add_argument("--perguntar", action="store_true",
@@ -224,7 +226,8 @@ def executar_acabamento(args: argparse.Namespace, conectar: Optional[Callable] =
     import servico
 
     funcao = "adesivo" if args.adesivo else "svg"
-    dados = {"modo_cor": args.modo_cor, "pagina_inteira": args.pagina_inteira}
+    dados = {"modo_cor": args.modo_cor, "pagina_inteira": args.pagina_inteira,
+             "regras_antigas": bool(getattr(args, "regras_antigas", False))}
     if args.dpi is not None:
         dados["dpi"] = args.dpi
     if args.limite_mdf6 is not None:

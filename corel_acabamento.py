@@ -1,11 +1,13 @@
 """Ponte COM fina das duas funções de acabamento (a lógica pura está em nesting/acabamento.py):
 
-1. organizar_adesivo: para cada peça selecionada, cria o CONTORNO EXTERNO (silhueta, sem furos),
-   converte o conteúdo em bitmap (fundo transparente) e põe o bitmap em PowerClip no contorno, no
-   mesmo lugar. O original só é apagado depois de o resultado ser conferido; se algo falhar, o
-   original fica intacto e o que foi criado é apagado.
-2. preparar_svg: cores do PathToMesh (contorno magenta no adesivo; a peça de fundo por tamanho e
-   gradiente). Casos fora da regra não são tocados: 'peça X: caso não tratado'.
+1. organizar_adesivo: agrupa os objetos em PILHAS (um em cima/dentro do outro; objetos separados formam
+   pilhas separadas). Em cada pilha: copia a peça de BAIXO (a base, só a forma, no mesmo lugar), converte
+   TODOS os objetos da pilha num só bitmap (fundo transparente) e põe esse bitmap em PowerClip dentro da
+   cópia da base, sem deslocar nada. Resultado: um objeto por pilha. Os originais só são apagados depois
+   de o resultado ser conferido; se algo falhar, o original fica intacto e o que foi criado é apagado.
+2. preparar_svg: cores do PathToMesh. PowerClip: só o contorno vira MAGENTA. Os demais: sem contorno ->
+   contorno branco; sem preenchimento -> preenchimento preto; cores que já existem não mudam. As regras
+   antigas (fundo por tamanho, gradiente) ficam disponíveis como opção desligada (`regras_antigas`).
 
 Tudo dentro de um BeginCommandGroup/EndCommandGroup (um Ctrl+Z desfaz). Chamar dentro de
 PonteCorel.em_milimetros(). Os números das enumerações do Corel são lidos de win32com.client.constants
@@ -15,7 +17,7 @@ from __future__ import annotations
 
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-from corel import CDR_GRUPO, _itens, _tentar, ler_curva, nome_forma
+from corel import CDR_GRUPO, _filhos_do_grupo, _itens, _tentar, ler_contorno_forma, nome_forma
 from nesting import acabamento as ac
 
 NOME_DESFAZER_ADESIVO = "PathDraw: organizar adesivo"
@@ -28,11 +30,15 @@ PADROES_ENUM = {
     "cdrOutline": 1, "cdrNoOutline": 0, "cdrTriggerNone": 0,
 }
 
+# Na coleção Shapes da página, o item 1 é o objeto de CIMA (a confirmar no Windows; se for o contrário,
+# troque para False: só isso muda a escolha da base).
+PRIMEIRO_ITEM_E_O_TOPO = True
+
 Log = Callable[[str], None]
 
 
 class ErroPeca(RuntimeError):
-    """Falha numa peça: o original fica intacto."""
+    """Falha numa peça/pilha: o original fica intacto."""
 
 
 def _enum(nome: str) -> int:
@@ -49,18 +55,6 @@ def _caixa(forma: Any) -> ac.Caixa:
     return esq, topo, esq + float(forma.SizeWidth), topo - float(forma.SizeHeight)
 
 
-class _Um:
-    """Faz um único SubPath parecer a coleção que ler_curva espera (curva.SubPaths)."""
-
-    def __init__(self, sp: Any):
-        self.SubPaths = self
-        self._sp = sp
-        self.Count = 1
-
-    def Item(self, i: int) -> Any:
-        return self._sp
-
-
 def _apagar(formas: List[Any]) -> None:
     for s in formas:
         _tentar(lambda s=s: s.Delete())
@@ -68,6 +62,10 @@ def _apagar(formas: List[Any]) -> None:
 
 def _sid(forma: Any) -> Any:
     return _tentar(lambda: int(forma.StaticID), id(forma))
+
+
+def _e_powerclip(forma: Any) -> bool:
+    return _tentar(lambda: forma.PowerClip) is not None
 
 
 # ------------------------------------------------------------------ função 1: adesivo
@@ -86,109 +84,105 @@ def modo_cor_documento(doc: Any, modo: str, log: Log) -> str:
     return "cmyk"
 
 
-def _folhas(forma: Any, criados: List[Any]) -> List[Any]:
-    if _tentar(lambda: int(forma.Type)) == CDR_GRUPO:
-        folhas = _itens(forma.UngroupAll())
-    else:
-        folhas = [forma]
+def _aneis_externos_forma(forma: Any) -> Optional[List[Any]]:
+    """Os anéis externos (forma) do objeto, para o teste de sobreposição; None se não deu para ler."""
+    try:
+        poligonos, _, _, achou = ler_contorno_forma(forma)
+    except Exception:
+        return None
+    if not achou or not poligonos:
+        return None
+    return [p[0] for p in poligonos]
+
+
+def _ordem_de_baixo_para_cima(ponte: Any, formas: List[Any], reg: Log) -> List[Any]:
+    """As formas na ordem de empilhamento, da de BAIXO para a de CIMA (lida da coleção Shapes da página).
+    Quem não for achado lá mantém a ordem da seleção, depois dos achados."""
+    pos: Dict[Any, int] = {}
+    colecao = _tentar(lambda: _itens(ponte.pagina.Shapes), []) or []
+    n = len(colecao)
+    for k, s in enumerate(colecao):
+        pos[_sid(s)] = (n - k) if PRIMEIRO_ITEM_E_O_TOPO else (k + 1)    # 1 = a de baixo
+    achadas = [f for f in formas if _sid(f) in pos]
+    if len(achadas) < len(formas):
+        reg("Aviso: a ordem de empilhamento de %d objeto(s) não pôde ser lida; vale a ordem da seleção." % (
+            len(formas) - len(achadas)))
+    return sorted(achadas, key=lambda f: pos[_sid(f)]) + [f for f in formas if _sid(f) not in pos]
+
+
+def _forma_unica(copia: Any, criados: List[Any], log: Log, rotulo: str) -> Any:
+    """A cópia da base como UM objeto (o recipiente do PowerClip). Grupo: as partes são soldadas."""
+    if _tentar(lambda: int(copia.Type)) != CDR_GRUPO:
+        return copia
+    folhas = _itens(copia.UngroupAll())
     criados.extend(folhas)
-    return folhas
-
-
-def contorno_externo(ponte: Any, forma: Any, criados: List[Any], log: Log, rotulo: str) -> Any:
-    """Cria (numa cópia) a silhueta externa da peça: formas soldadas e sem furos. Devolve a forma
-    do contorno. Tudo o que for criado entra em `criados` (para apagar em caso de erro)."""
-    dup = forma.Duplicate(0, 0)
-    criados.append(dup)
-    folhas = _folhas(dup, criados)
-    util: List[Any] = []
-    for f in folhas:
-        if _tentar(lambda f=f: int(f.Type)) == _enum("cdrBitmapShape"):
-            esq, topo, dir_, base = _caixa(f)
-            r = f.Layer.CreateRectangle(esq, topo, dir_, base)
-            criados.append(r)
-            util.append(r)
-            continue
-        _tentar(lambda f=f: f.ConvertToCurves())
-        try:
-            aneis, _ = ler_curva(f.Curve)
-        except Exception:
-            aneis = []
-        if not aneis:
-            log("Aviso: %s: uma parte aberta/sem área não entra no contorno." % rotulo)
-            continue
-        util.append(f)
-    if not util:
-        raise ErroPeca("nenhuma parte fechada para formar o contorno")
-    res = util[0]
-    for outra in util[1:]:
+    res = folhas[0]
+    for outra in folhas[1:]:
         novo = outra.Weld(res, False, False)
         if novo is None:
-            raise ErroPeca("não consegui unir (soldar) as formas do contorno")
+            raise ErroPeca("não consegui unir (soldar) as partes da base")
         criados.append(novo)
         res = novo
-    # só a silhueta externa: apaga os subcaminhos que estão dentro de outro (furos)
-    sps = _itens(res.Curve.SubPaths)
-    aneis_sp: List[Optional[List[Tuple[float, float]]]] = []
-    for sp in sps:
-        try:
-            a, _ = ler_curva(_Um(sp))
-        except Exception:
-            a = []
-        aneis_sp.append(a[0] if a else None)
-    com_anel = [i for i, a in enumerate(aneis_sp) if a]
-    externos = {com_anel[k] for k in ac.aneis_externos([aneis_sp[i] for i in com_anel])}
-    if not externos:
-        raise ErroPeca("o contorno externo ficou vazio")
-    for i in range(len(sps) - 1, -1, -1):
-        if i not in externos:
-            sps[i].Delete()
+    log("Aviso: %s: a base é um grupo; a cópia dela virou uma forma só (partes soldadas)." % rotulo)
     return res
 
 
-def _um_adesivo(ponte: Any, forma: Any, dpi: int, modo: str, log: Log, rotulo: str) -> str:
-    doc, app = ponte.doc, ponte.app
-    original = _caixa(forma)
+def _uma_pilha(ponte: Any, pilha: List[Any], dpi: int, modo: str, log: Log, rotulo: str) -> str:
+    """`pilha` vem da de BAIXO (a base) para a de CIMA."""
+    doc = ponte.doc
+    base = pilha[0]
+    caixa_pilha = ac.uniao_caixas([_caixa(f) for f in pilha])
+    caixa_base = _caixa(base)
     criados: List[Any] = []
     try:
-        # (a) conteúdo em bitmap, numa cópia, fundo transparente, com anti-aliasing
-        copia = forma.Duplicate(0, 0)
-        criados.append(copia)
+        # (a) a cópia da base: só a forma, no mesmo lugar (recipiente do PowerClip)
+        copia_base = base.Duplicate(0, 0)
+        criados.append(copia_base)
+        recipiente = _forma_unica(copia_base, criados, log, rotulo)
+        # (b) cópias de TODOS os objetos da pilha (da base ao topo, para manter a ordem) viram UM bitmap
+        copias = []
+        for f in pilha:
+            c = f.Duplicate(0, 0)
+            criados.append(c)
+            copias.append(c)
+        if len(copias) > 1:
+            faixa = doc.CreateShapeRange()
+            for c in copias:
+                faixa.Add(c)
+            alvo = faixa.Group()
+            criados.append(alvo)
+        else:
+            alvo = copias[0]
         tipo = _enum("cdrCMYKColorImage" if modo == "cmyk" else "cdrRGBColorImage")
-        bmp = copia.ConvertToBitmapEx(tipo, False, True, dpi, _enum("cdrNormalAntiAliasing"), False, False, 100)
-        bmp = bmp if bmp is not None else copia
+        bmp = alvo.ConvertToBitmapEx(tipo, False, True, dpi, _enum("cdrNormalAntiAliasing"), False, False, 100)
+        bmp = bmp if bmp is not None else alvo
         criados.append(bmp)
-        dx, dy = ac.delta_centralizar(original, _caixa(bmp))
+        dx, dy = ac.delta_centralizar(caixa_pilha, _caixa(bmp))
         if abs(dx) > 1e-4 or abs(dy) > 1e-4:
             bmp.Move(dx, dy)
-        # (b) contorno externo
-        cont = contorno_externo(ponte, forma, criados, log, rotulo)
-        _tentar(lambda: cont.Fill.ApplyNoFill())
-        # (c) bitmap em PowerClip dentro do contorno
-        bmp.AddToPowerClip(cont, _enum("cdrTriggerNone"))
-        final = _caixa(cont)
-        if not ac.posicao_igual(original, final):
+        # (c) o bitmap em PowerClip dentro da cópia da base
+        bmp.AddToPowerClip(recipiente, _enum("cdrTriggerNone"))
+        final = _caixa(recipiente)
+        if not ac.posicao_igual(caixa_base, final):
             raise ErroPeca("o resultado ficou fora da posição original (%s -> %s)" % (
-                tuple(round(v, 2) for v in original), tuple(round(v, 2) for v in final)))
-        cont.Outline.Type = _enum("cdrOutline")
-        cont.Outline.Width = ac.LARGURA_CONTORNO_MM
-        cont.Outline.Color.RGBAssign(*ac.hex_para_rgb(ac.HEX_ADESIVO))
-        cont.Name = ac.MARCA_ADESIVO
+                tuple(round(v, 2) for v in caixa_base), tuple(round(v, 2) for v in final)))
+        recipiente.Name = ac.MARCA_ADESIVO
     except Exception:
         _apagar(list(reversed(criados)))
         raise
-    # resultado conferido: agora sim o original sai e o que sobrou das cópias também
-    manter = {_sid(cont), _sid(bmp), _sid(copia)}      # o bitmap está dentro do PowerClip: não apagar
+    # resultado conferido: agora sim os originais saem e o que sobrou das cópias também
+    manter = {_sid(recipiente), _sid(bmp)}      # o bitmap está dentro do PowerClip: não apagar
     _apagar([s for s in criados if _sid(s) not in manter])
-    forma.Delete()
-    _tentar(lambda: cont.AddToSelection())
-    return "peça %s: adesivo criado (contorno magenta %s, bitmap %d dpi %s em PowerClip)" % (
-        rotulo, ac.HEX_ADESIVO, dpi, modo.upper())
+    for f in pilha:
+        _tentar(lambda f=f: f.Delete())
+    _tentar(lambda: recipiente.AddToSelection())
+    return "pilha %s: %d objeto(s) viraram 1 bitmap %d dpi %s em PowerClip dentro da cópia da base" % (
+        rotulo, len(pilha), dpi, modo.upper())
 
 
 def organizar_adesivo(ponte: Any, formas: List[Any], dpi: int = ac.DPI_PADRAO, modo_cor: str = "auto",
                       log: Optional[Log] = None) -> Dict[str, Any]:
-    """Função 1. Devolve {'feitas', 'falhas', 'linhas'}. Um passo de desfazer."""
+    """Função 1. Devolve {'feitas' (pilhas), 'falhas' (pilhas), 'linhas'}. Um passo de desfazer."""
     linhas: List[str] = []
 
     def reg(t: str) -> None:
@@ -198,19 +192,28 @@ def organizar_adesivo(ponte: Any, formas: List[Any], dpi: int = ac.DPI_PADRAO, m
 
     doc = ponte.doc
     modo = modo_cor_documento(doc, ac.ler_modo_cor(modo_cor), reg)
+    formas = list(formas)
+    caixas = [_caixa(f) for f in formas]
+    aneis = [_aneis_externos_forma(f) for f in formas]
+    pilhas = ac.agrupar_pilhas(caixas, aneis)
+    ordem = _ordem_de_baixo_para_cima(ponte, formas, reg) if any(len(p) > 1 for p in pilhas) else formas
+    ranque = {_sid(f): k for k, f in enumerate(ordem)}
+    reg("%d objeto(s) em %d pilha(s)." % (len(formas), len(pilhas)))
     feitas = falhas = 0
     app = ponte.app
     otimizacao = _tentar(lambda: app.Optimization)
     doc.BeginCommandGroup(NOME_DESFAZER_ADESIVO)
     try:
-        for i, forma in enumerate(list(formas)):
-            rotulo = ac.nome_peca(nome_forma(forma), i)
+        for n, indices in enumerate(pilhas):
+            membros = sorted((formas[i] for i in indices), key=lambda f: ranque.get(_sid(f), 0))
+            nomes = ", ".join(nome_forma(f) or "?" for f in membros)
+            rotulo = "%d (%s)" % (n + 1, nomes)
             try:
-                reg(_um_adesivo(ponte, forma, dpi, modo, reg, rotulo))
+                reg(_uma_pilha(ponte, membros, dpi, modo, reg, rotulo))
                 feitas += 1
             except Exception as e:
                 falhas += 1
-                reg("peça %s: ERRO, o original foi mantido (%s: %s)" % (rotulo, type(e).__name__, e))
+                reg("pilha %s: ERRO, o original foi mantido (%s: %s)" % (rotulo, type(e).__name__, e))
     finally:
         _tentar(lambda: setattr(app, "Optimization", otimizacao if otimizacao is not None else False))
         doc.EndCommandGroup()
@@ -237,6 +240,7 @@ def _paradas(app: Any, fill: Any) -> List[Tuple[float, ac.Cor]]:
 
 
 def _pintar(app: Any, forma: Any, ab: ac.Acabamento, tem_gradiente: bool) -> None:
+    """Regra ANTIGA (fundo por tamanho / gradiente): pinta preenchimento e contorno."""
     if tem_gradiente:
         forma.Fill.ApplyUniformFill(app.CreateRGBColor(*ab.preenchimento))
     else:
@@ -251,9 +255,60 @@ def _contorno(forma: Any, rgb: ac.Cor) -> None:
     forma.Outline.Color.RGBAssign(*rgb)
 
 
+def _tem_contorno(forma: Any) -> bool:
+    tipo = _tentar(lambda: int(forma.Outline.Type))
+    if tipo is None or tipo == _enum("cdrNoOutline"):
+        return False
+    return (_tentar(lambda: float(forma.Outline.Width), 0.0) or 0.0) > 0
+
+
+def _tem_preenchimento(forma: Any) -> bool:
+    tipo = _tentar(lambda: int(forma.Fill.Type))
+    return tipo is not None and tipo != _enum("cdrNoFill")
+
+
+def _tratar_svg(app: Any, forma: Any, rotulo: str, regras_antigas: bool, limite: float, reg: Log) -> Tuple[int, int]:
+    """Devolve (tratadas, não tratadas) contando as formas de verdade (grupo = as partes dele)."""
+    if _e_powerclip(forma):
+        _contorno(forma, ac.hex_para_rgb(ac.HEX_ADESIVO))
+        reg("peça %s: PowerClip, contorno MAGENTA %s (preenchimento e conteúdo intactos)" % (rotulo, ac.HEX_ADESIVO))
+        return 1, 0
+    if _tentar(lambda: int(forma.Type)) == CDR_GRUPO:
+        t = n = 0
+        for k, f in enumerate(_filhos_do_grupo(forma)):
+            a, b = _tratar_svg(app, f, "%s > %d" % (rotulo, k + 1), regras_antigas, limite, reg)
+            t, n = t + a, n + b
+        return t, n
+    notas: List[str] = []
+    if regras_antigas:
+        tipo = _tentar(lambda: int(forma.Fill.Type))
+        ab = None
+        if tipo == _enum("cdrUniformFill"):
+            ab = ac.regra_fundo(float(forma.SizeWidth), float(forma.SizeHeight), "uniforme", limite)
+            gradiente = False
+        elif tipo == _enum("cdrFountainFill"):
+            ab = ac.regra_fundo(float(forma.SizeWidth), float(forma.SizeHeight), "gradiente", limite,
+                                ac.cor_media_gradiente(_paradas(app, forma.Fill)))
+            gradiente = True
+        if ab is not None:
+            _pintar(app, forma, ab, gradiente)
+            reg("peça %s: [regra antiga] %s" % (rotulo, ab.texto))
+            return 1, 0
+    decisao = ac.decidir_svg(False, _tem_contorno(forma), _tem_preenchimento(forma))
+    if decisao["contorno"] is not None:
+        _contorno(forma, decisao["contorno"])
+        notas.append("sem contorno: contorno BRANCO %s" % ac.HEX_CONTORNO_PADRAO)
+    if decisao["preenchimento"] is not None:
+        forma.Fill.ApplyUniformFill(app.CreateRGBColor(*decisao["preenchimento"]))
+        notas.append("sem preenchimento: preenchimento PRETO %s" % ac.HEX_PREENCHIMENTO_PADRAO)
+    reg("peça %s: %s" % (rotulo, "; ".join(notas) if notas else "já tem contorno e preenchimento, cores mantidas"))
+    return 1, 0
+
+
 def preparar_svg(ponte: Any, formas: List[Any], limite: float = ac.LIMITE_MDF_6_PADRAO,
-                 log: Optional[Log] = None) -> Dict[str, Any]:
-    """Função 2. Devolve {'tratadas', 'nao_tratadas', 'linhas'}. Um passo de desfazer."""
+                 log: Optional[Log] = None, regras_antigas: bool = False) -> Dict[str, Any]:
+    """Função 2. Devolve {'tratadas', 'nao_tratadas', 'linhas'}. Um passo de desfazer.
+    `regras_antigas` (desligada por padrão) liga o fundo por tamanho (`limite`) e o gradiente."""
     linhas: List[str] = []
 
     def reg(t: str) -> None:
@@ -261,38 +316,20 @@ def preparar_svg(ponte: Any, formas: List[Any], limite: float = ac.LIMITE_MDF_6_
         if log:
             log(t)
 
-    doc, app = ponte.doc, ponte.app
+    app = ponte.app
     tratadas = nao = 0
-    doc.BeginCommandGroup(NOME_DESFAZER_SVG)
+    ponte.doc.BeginCommandGroup(NOME_DESFAZER_SVG)
     try:
         for i, forma in enumerate(list(formas)):
-            nome = nome_forma(forma)
-            rotulo = ac.nome_peca(nome, i)
+            rotulo = ac.nome_peca(nome_forma(forma), i)
             try:
-                if nome.startswith(ac.MARCA_ADESIVO):
-                    _contorno(forma, ac.hex_para_rgb(ac.HEX_ADESIVO))
-                    reg("peça %s: adesivo, contorno MAGENTA %s" % (rotulo, ac.HEX_ADESIVO))
-                    tratadas += 1
-                    continue
-                if _tentar(lambda: int(forma.Type)) == CDR_GRUPO:
-                    raise ErroPeca("grupo")
-                tipo = _tentar(lambda: int(forma.Fill.Type))
-                if tipo == _enum("cdrUniformFill"):
-                    tipo_fill, cor = "uniforme", None
-                elif tipo == _enum("cdrFountainFill"):
-                    tipo_fill, cor = "gradiente", ac.cor_media_gradiente(_paradas(app, forma.Fill))
-                else:
-                    raise ErroPeca("preenchimento não suportado")
-                ab = ac.regra_fundo(float(forma.SizeWidth), float(forma.SizeHeight), tipo_fill, limite, cor)
-                if ab is None:
-                    raise ErroPeca("sem regra")
-                _pintar(app, forma, ab, tipo_fill == "gradiente")
-                reg("peça %s: %s" % (rotulo, ab.texto))
-                tratadas += 1
+                a, b = _tratar_svg(app, forma, rotulo, regras_antigas, limite, reg)
+                tratadas += a
+                nao += b
             except Exception as e:
                 nao += 1
                 reg("peça %s: caso não tratado (%s)" % (rotulo, e))
     finally:
-        doc.EndCommandGroup()
+        ponte.doc.EndCommandGroup()
         _tentar(lambda: app.Refresh())
     return {"tratadas": tratadas, "nao_tratadas": nao, "linhas": linhas}

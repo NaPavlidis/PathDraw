@@ -115,8 +115,9 @@
               <label class="campo-rotulado"><span class="label-md suave">Cor do bitmap</span>
                 <select id="sel-modo-cor" class="campo" title="Auto = o modo do documento (CMYK se não der para ler)"><option value="auto">Automática</option><option value="cmyk">CMYK</option><option value="rgb">RGB</option></select></label>
               <label class="campo-rotulado"><span class="label-md suave">MDF 6 mm acima de (mm)</span>
-                <input id="in-limite-mdf6" class="campo campo-num" inputmode="decimal" value="320" autocomplete="off" title="Maior lado (largura ou altura) acima disso = 10% preto (MDF 6 mm); senão branco (MDF 3 mm)"></label>
+                <input id="in-limite-mdf6" class="campo campo-num" inputmode="decimal" value="320" autocomplete="off" title="Só vale com as regras antigas ligadas: maior lado (largura ou altura) acima disso = 10% preto (MDF 6 mm); senão branco (MDF 3 mm)"></label>
             </div>
+            <label class="marcador"><input id="ck-regras-antigas" type="checkbox"><span>SVG: usar também as regras antigas (maior que o limite = 10% preto; gradiente = cor chapada + contorno vermelho). Desligado: PowerClip = contorno magenta; sem contorno = branco; sem preenchimento = preto</span></label>
             <p id="st-acab" class="body-sm suave"></p>
             <pre id="txt-acab" class="mono-sm mensagens" hidden></pre>
             </div>

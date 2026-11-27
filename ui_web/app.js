@@ -609,7 +609,8 @@
     $('txt-acab').hidden = true;
     $('txt-relatorio').hidden = true;
     var dados = { dpi: $('in-dpi').value, modo_cor: $('sel-modo-cor').value,
-                  limite_mdf6: $('in-limite-mdf6').value, pagina_inteira: segmento('pagina_inteira') };
+                  limite_mdf6: $('in-limite-mdf6').value, regras_antigas: $('ck-regras-antigas').checked,
+                  pagina_inteira: segmento('pagina_inteira') };
     chamar(metodo, dados).then(function (r) {
       if (r.ok) return;
       var m = r.ocupado ? 'Aguarde: o PathDraw ainda está terminando a tarefa anterior.' : r.mensagem;

@@ -11,7 +11,9 @@
   "N pilhas: X ok, Y erro", seleção restaurada, `_limpar_powerclip` esvazia a cópia da base; `PRIMEIRO_ITEM_E_O_TOPO` = ordem de Shapes a confirmar no Corel);
   símbolos no adesivo: `reverter_simbolos` (Type = cdrSymbolShape, `Symbol.RevertToShapes`, desce em grupo,
   repete nos aninhados) roda dentro do BeginCommandGroup, antes das pilhas; falha = pilha pulada;
-  teste `teste_adesivo_simbolos.py`;
+  cdrSymbolShape = 21 (17 é conector); todas as reversões primeiro, por StaticID (`_Renovador` pega a referência
+  de novo na página), lista recapturada depois; erro de pilha diz a etapa e o Type de cada objeto;
+  testes `teste_adesivo_simbolos.py` e `teste_adesivo_placas_simbolo.py`;
   velocidade do adesivo: caixas e StaticID lidos UMA vez; pilhas só por caixas (sem teste de forma; o
   simulador conta `doc.leituras_forma` e o teste exige 0);
   teste: `/root/co/testes/trace-draw/medir_adesivo_velocidade.py` (chamadas COM por pilha; não depende dos caracteres);

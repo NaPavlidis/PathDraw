@@ -112,12 +112,65 @@ def _ordem_de_baixo_para_cima(ponte: Any, formas: List[Any], reg: Log) -> List[A
     return sorted(achadas, key=lambda f: pos[_sid(f)]) + [f for f in formas if _sid(f) not in pos]
 
 
+def _conteudo_powerclip(forma: Any) -> List[Any]:
+    """Os objetos dentro do PowerClip da forma ([] se não for recipiente ou estiver vazio)."""
+    pc = _tentar(lambda: forma.PowerClip)
+    if pc is None:
+        return []
+    return _tentar(lambda: _itens(pc.Shapes), None) or _tentar(lambda: _itens(pc), []) or []
+
+
+def _limpar_powerclip(forma: Any, log: Log, rotulo: str, rodadas: int = 6) -> int:
+    """Apaga TODO o conteúdo de PowerClip da CÓPIA da base (inclusive PowerClip aninhado e conteúdo
+    travado), para ela receber só o bitmap novo. Devolve quantos objetos foram apagados. Se sobrar
+    conteúdo, levanta ErroPeca (a pilha falha e o original fica intacto: melhor que um adesivo com lixo
+    dentro). Nunca mexe no original: só é chamada na cópia."""
+    total = 0
+    for _ in range(rodadas):
+        pc = _tentar(lambda: forma.PowerClip)
+        antes = _conteudo_powerclip(forma)
+        if pc is None or not antes:
+            break
+        # conteúdo travado: destrava (o nome da propriedade varia entre versões)
+        for nome in ("ContentsLocked", "ContentLocked", "Locked"):
+            _tentar(lambda nome=nome: setattr(pc, nome, False))
+        for s in antes:
+            _tentar(lambda s=s: setattr(s, "Locked", False))
+        # 1) tira o conteúdo do recipiente e apaga o que saiu (o que saiu pode ser PowerClip também:
+        #    apagar o recipiente aninhado leva o conteúdo dele junto)
+        saiu = _tentar(lambda: _itens(pc.ExtractShapes()), None)
+        if saiu:
+            _apagar(saiu)
+        # 2) o que ainda ficou: tenta ClearContents e, por fim, apagar os itens um a um
+        if _conteudo_powerclip(forma):
+            _tentar(lambda: pc.ClearContents())
+        resto = _conteudo_powerclip(forma)
+        if resto:
+            _apagar(resto)
+        depois = _conteudo_powerclip(forma)
+        total += len(antes) - len(depois)
+        if len(depois) >= len(antes):
+            break                                  # nada mudou: não adianta repetir
+    if _conteudo_powerclip(forma):
+        log("Aviso: %s: não consegui apagar o conteúdo antigo do PowerClip da cópia da base "
+            "(travado ou formato não tratado)." % rotulo)
+        raise ErroPeca("o PowerClip da base tem conteúdo antigo que não pôde ser apagado")
+    if total:
+        log("Aviso: %s: a base tinha PowerClip; %d objeto(s) antigo(s) foram tirados da CÓPIA "
+            "(o bitmap já os inclui; o original da base não foi tocado)." % (rotulo, total))
+    return total
+
+
 def _forma_unica(copia: Any, criados: List[Any], log: Log, rotulo: str) -> Any:
-    """A cópia da base como UM objeto (o recipiente do PowerClip). Grupo: as partes são soldadas."""
+    """A cópia da base como UM objeto (o recipiente do PowerClip), SEM conteúdo de PowerClip antigo.
+    Grupo: as partes são soldadas."""
     if _tentar(lambda: int(copia.Type)) != CDR_GRUPO:
+        _limpar_powerclip(copia, log, rotulo)
         return copia
     folhas = _itens(copia.UngroupAll())
     criados.extend(folhas)
+    for fl in folhas:
+        _limpar_powerclip(fl, log, rotulo)
     res = folhas[0]
     for outra in folhas[1:]:
         novo = outra.Weld(res, False, False)
@@ -141,9 +194,8 @@ def _agrupar(ponte: Any, copias: List[Any], originais: List[Any]) -> Any:
         return faixa.Group()
     except Exception:
         pass
-    antes = _tentar(lambda: _itens(app.ActiveSelectionRange), None)
-    if antes is None:
-        antes = _tentar(lambda: _itens(doc.SelectionRange), []) or []
+    # A seleção do usuário foi guardada UMA vez no início do lote e é restaurada no fim (organizar_adesivo):
+    # aqui só se usa a seleção como ferramenta, sempre começando do zero, e se deixa limpa.
     try:
         _tentar(lambda: doc.ClearSelection())
         for c in copias:
@@ -151,8 +203,6 @@ def _agrupar(ponte: Any, copias: List[Any], originais: List[Any]) -> Any:
         return app.ActiveSelectionRange.Group()
     finally:
         _tentar(lambda: doc.ClearSelection())
-        for s in antes:
-            _tentar(lambda s=s: s.AddToSelection())
 
 
 def descrever_forma(forma: Any) -> str:
@@ -172,8 +222,9 @@ def descrever_forma(forma: Any) -> str:
     return "%s @ %.1f,%.1f%s" % (nome, x, y, tam)
 
 
-def _uma_pilha(ponte: Any, pilha: List[Any], dpi: int, modo: str, log: Log, rotulo: str) -> str:
-    """`pilha` vem da de BAIXO (a base) para a de CIMA."""
+def _uma_pilha(ponte: Any, pilha: List[Any], dpi: int, modo: str, log: Log, rotulo: str) -> Tuple[str, Any]:
+    """`pilha` vem da de BAIXO (a base) para a de CIMA. Devolve (mensagem, objeto resultante).
+    Não depende da seleção atual nem de índices de Shapes: só das referências recebidas."""
     doc = ponte.doc
     base = pilha[0]
     caixa_pilha = ac.uniao_caixas([_caixa(f) for f in pilha])
@@ -220,14 +271,21 @@ def _uma_pilha(ponte: Any, pilha: List[Any], dpi: int, modo: str, log: Log, rotu
     _apagar([s for s in criados if _sid(s) not in manter])
     for f in pilha:
         _tentar(lambda f=f: f.Delete())
-    _tentar(lambda: recipiente.AddToSelection())
-    return "pilha %s: %d objeto(s) viraram 1 bitmap %d dpi %s em PowerClip dentro da cópia da base" % (
-        rotulo, len(pilha), dpi, modo.upper())
+    return ("pilha %s: %d objeto(s) viraram 1 bitmap %d dpi %s em PowerClip dentro da cópia da base" % (
+        rotulo, len(pilha), dpi, modo.upper())), recipiente
 
 
 def organizar_adesivo(ponte: Any, formas: List[Any], dpi: int = ac.DPI_PADRAO, modo_cor: str = "auto",
-                      log: Optional[Log] = None) -> Dict[str, Any]:
-    """Função 1. Devolve {'feitas' (pilhas), 'falhas' (pilhas), 'linhas'}. Um passo de desfazer."""
+                      log: Optional[Log] = None,
+                      tol_sobreposicao: float = ac.TOLERANCIA_SOBREPOSICAO_MM) -> Dict[str, Any]:
+    """Função 1, em LOTE robusto. Devolve {'feitas' (pilhas), 'falhas' (pilhas), 'falhas_lista' (rótulos das
+    pilhas com erro), 'linhas'}. Um passo de desfazer.
+    - A lista de formas, as caixas e as pilhas são capturadas UMA vez, no início (referências, não índices
+      de Shapes); cada pilha é processada isolada, sem ler a seleção atual nem a coleção Shapes.
+    - Falha numa pilha: o que ela criou é apagado, o original fica e as outras seguem.
+    - Optimization/EventsEnabled/ScreenUpdating ficam desligados no lote e são religados num finally.
+    - No fim a seleção é restaurada: os resultados novos + os originais das pilhas que falharam.
+    - `tol_sobreposicao` (mm): só conta como sobreposição quem invade mais que isso; encostar não junta."""
     linhas: List[str] = []
 
     def reg(t: str) -> None:
@@ -235,35 +293,60 @@ def organizar_adesivo(ponte: Any, formas: List[Any], dpi: int = ac.DPI_PADRAO, m
         if log:
             log(t)
 
-    doc = ponte.doc
+    app, doc = ponte.app, ponte.doc
     modo = modo_cor_documento(doc, ac.ler_modo_cor(modo_cor), reg)
-    formas = list(formas)
+    formas = list(formas)                              # captura única: nada novo entra nesta lista
     caixas = [_caixa(f) for f in formas]
-    aneis = [_aneis_externos_forma(f) for f in formas]
-    pilhas = ac.agrupar_pilhas(caixas, aneis)
+    cache_aneis: Dict[int, Any] = {}
+
+    def aneis_de(i: int) -> Any:                       # só lê o contorno dos que têm caixa cruzando
+        if i not in cache_aneis:
+            cache_aneis[i] = _aneis_externos_forma(formas[i])
+        return cache_aneis[i]
+
+    pilhas = ac.agrupar_pilhas(caixas, aneis_de, tol_sobreposicao)
     ordem = _ordem_de_baixo_para_cima(ponte, formas, reg) if any(len(p) > 1 for p in pilhas) else formas
     ranque = {_sid(f): k for k, f in enumerate(ordem)}
     reg("%d objeto(s) em %d pilha(s)." % (len(formas), len(pilhas)))
     feitas = falhas = 0
-    app = ponte.app
-    otimizacao = _tentar(lambda: app.Optimization)
+    lista_falhas: List[str] = []
+    resultados: List[Any] = []
+    intactos: List[Any] = []
+    # o estado do Corel que o lote muda: lido agora, religado no finally
+    estado = {nome: _tentar(lambda nome=nome: getattr(app, nome)) for nome in
+              ("Optimization", "EventsEnabled", "ScreenUpdating")}
     doc.BeginCommandGroup(NOME_DESFAZER_ADESIVO)
     try:
+        for nome, valor in (("Optimization", True), ("EventsEnabled", False), ("ScreenUpdating", False)):
+            if estado[nome] is not None:               # só mexe no que existe nesta versão
+                _tentar(lambda nome=nome, valor=valor: setattr(app, nome, valor))
         for n, indices in enumerate(pilhas):
-            membros = sorted((formas[i] for i in indices), key=lambda f: ranque.get(_sid(f), 0))
-            nomes = "; ".join(descrever_forma(f) for f in membros)
-            rotulo = "%d (%s)" % (n + 1, nomes)
+            rotulo = "%d" % (n + 1)
             try:
-                reg(_uma_pilha(ponte, membros, dpi, modo, reg, rotulo))
+                membros = sorted((formas[i] for i in indices), key=lambda f: ranque.get(_sid(f), 0))
+                rotulo = "%d (%s)" % (n + 1, "; ".join(descrever_forma(f) for f in membros))
+                msg, resultado = _uma_pilha(ponte, membros, dpi, modo, reg, rotulo)
+                reg(msg)
+                resultados.append(resultado)
                 feitas += 1
             except Exception as e:
                 falhas += 1
+                lista_falhas.append(rotulo)
+                intactos.extend(formas[i] for i in indices)
                 reg("pilha %s: ERRO, o original foi mantido (%s: %s)" % (rotulo, type(e).__name__, e))
     finally:
-        _tentar(lambda: setattr(app, "Optimization", otimizacao if otimizacao is not None else False))
+        for nome, valor in estado.items():
+            if valor is not None:
+                _tentar(lambda nome=nome, valor=valor: setattr(app, nome, valor))
+        # restaura a seleção (uma vez só, depois do lote): resultados + originais das pilhas com erro
+        _tentar(lambda: doc.ClearSelection())
+        for s in resultados + intactos:
+            _tentar(lambda s=s: s.AddToSelection())
         doc.EndCommandGroup()
         _tentar(lambda: app.Refresh())
-    return {"feitas": feitas, "falhas": falhas, "linhas": linhas}
+    reg("%d pilha(s): %d ok, %d erro%s" % (len(pilhas), feitas, falhas,
+                                           " (com erro: %s)" % "; ".join(lista_falhas) if lista_falhas else ""))
+    return {"feitas": feitas, "falhas": falhas, "falhas_lista": lista_falhas, "linhas": linhas}
 
 
 # ------------------------------------------------------------------ função 2: cores do PathToMesh

@@ -31,6 +31,7 @@ DPI_MIN, DPI_MAX = 72, 1200
 MODOS_COR = ("auto", "cmyk", "rgb")
 LARGURA_CONTORNO_MM = 0.1     # espessura do contorno colorido (o PathToMesh só precisa que exista)
 TOLERANCIA_POSICAO_MM = 0.3   # quanto o resultado pode diferir da posição original (conferência)
+TOLERANCIA_SOBREPOSICAO_MM = 0.01    # invadir menos que isso (ou só encostar) não junta duas pilhas
 MARCA_ADESIVO = "PathDraw adesivo"   # nome do objeto criado pela função 1 (a função 2 o reconhece)
 
 
@@ -203,12 +204,17 @@ def se_sobrepoem(caixa_a: Caixa, caixa_b: Caixa, aneis_a: Optional[Sequence[Anel
     return any(aneis_se_tocam(x, y) for x in aneis_a for y in aneis_b)
 
 
-def agrupar_pilhas(caixas: Sequence[Caixa], aneis: Optional[Sequence[Optional[Sequence[Anel]]]] = None) -> List[List[int]]:
+def agrupar_pilhas(caixas: Sequence[Caixa], aneis: Any = None,
+                   tol: float = TOLERANCIA_SOBREPOSICAO_MM) -> List[List[int]]:
     """Agrupa os objetos em pilhas: quem se sobrepõe (direta ou por um terceiro) fica na mesma pilha.
     Devolve listas de índices (pilhas na ordem do primeiro objeto de cada uma; índices em ordem crescente).
-    `aneis[i]` = anéis externos do objeto i (opcional)."""
+    `aneis`: anéis externos dos objetos (opcional): uma sequência (aneis[i]) ou uma função i -> anéis
+    (chamada só para os objetos cujas caixas se cruzam). Sobrepor = área em comum maior que `tol` mm
+    nos dois eixos (só encostar, ou invadir menos que `tol`, não funde as pilhas).
+    Varredura pela borda esquerda: só compara caixas vizinhas em x (rápido para centenas de objetos)."""
     n = len(caixas)
     pai = list(range(n))
+    pegar = aneis if callable(aneis) else ((lambda i: aneis[i]) if aneis else (lambda i: None))
 
     def raiz(i: int) -> int:
         while pai[i] != i:
@@ -216,12 +222,18 @@ def agrupar_pilhas(caixas: Sequence[Caixa], aneis: Optional[Sequence[Optional[Se
             i = pai[i]
         return i
 
-    for i in range(n):
-        for j in range(i + 1, n):
-            if raiz(i) == raiz(j):
+    ordem = sorted(range(n), key=lambda i: caixas[i][0])
+    for a, i in enumerate(ordem):
+        limite = caixas[i][2] - tol            # quem começa além disso não invade mais que tol
+        for b in range(a + 1, n):
+            j = ordem[b]
+            if caixas[j][0] >= limite:
+                break
+            if raiz(i) == raiz(j) or not caixas_se_cruzam(caixas[i], caixas[j], tol):
                 continue
-            if se_sobrepoem(caixas[i], caixas[j], aneis[i] if aneis else None, aneis[j] if aneis else None):
-                pai[raiz(j)] = raiz(i)
+            if se_sobrepoem(caixas[i], caixas[j], pegar(i), pegar(j)):
+                ri, rj = raiz(i), raiz(j)
+                pai[max(ri, rj)] = min(ri, rj)
     grupos: dict = {}
     for i in range(n):
         grupos.setdefault(raiz(i), []).append(i)
@@ -282,4 +294,4 @@ __all__ = ["HEX_ADESIVO", "HEX_ACRILICO", "HEX_MDF_3", "HEX_MDF_6", "LIMITE_MDF_
            "cor_media_gradiente", "regra_fundo", "maior_lado", "aneis_externos", "delta_centralizar",
            "posicao_igual", "centro", "nome_peca", "TOLERANCIA_POSICAO_MM", "agrupar_pilhas", "se_sobrepoem",
            "caixas_se_cruzam", "aneis_se_tocam", "uniao_caixas", "decidir_svg", "HEX_CONTORNO_PADRAO",
-           "HEX_PREENCHIMENTO_PADRAO"]
+           "HEX_PREENCHIMENTO_PADRAO", "TOLERANCIA_SOBREPOSICAO_MM"]

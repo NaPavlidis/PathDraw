@@ -11,7 +11,10 @@
   "N pilhas: X ok, Y erro", seleção restaurada, `_limpar_powerclip` esvazia a cópia da base; `PRIMEIRO_ITEM_E_O_TOPO` = ordem de Shapes a confirmar no Corel);
   símbolos no adesivo: `reverter_simbolos` (Type = cdrSymbolShape, `Symbol.RevertToShapes`, desce em grupo,
   repete nos aninhados) roda dentro do BeginCommandGroup, antes das pilhas; falha = pilha pulada;
-  cdrSymbolShape = 21 (17 é conector); todas as reversões primeiro, por StaticID (`_Renovador` pega a referência
+  detecção `_e_simbolo`: Type 23 (confirmado no Corel do usuário) e 21 aceitos, constante do typelib se existir,
+  senão UMA sondagem de `shape.Symbol` por tipo desconhecido (fora de 1-7), em cache no lote; proteção
+  `_desfazer_simbolo` reverte a cópia da base antes/depois de E_FAIL no PowerClip; `NOMES_TIPO` só com 6/7/23;
+  modo de cor tenta ColorMode/PrimaryColorMode/ColorSpace/ColorContext; todas as reversões primeiro, por StaticID (`_Renovador` pega a referência
   de novo na página), lista recapturada depois; erro de pilha diz a etapa e o Type de cada objeto;
   testes `teste_adesivo_simbolos.py` e `teste_adesivo_placas_simbolo.py`;
   velocidade do adesivo: caixas e StaticID lidos UMA vez; pilhas só por caixas (sem teste de forma; o

@@ -27,7 +27,6 @@ NOME_DESFAZER_SVG = "PathDraw: pronto para SVG"
 PADROES_ENUM = {
     "cdrCMYKColorImage": 5, "cdrRGBColorImage": 4, "cdrNormalAntiAliasing": 1,
     "cdrBitmapShape": 5, "cdrNoFill": 0, "cdrUniformFill": 1, "cdrFountainFill": 2,
-    "cdrSymbolShape": 21,    # cdrShapeType: 17 é cdrConnectorShape, 21 é cdrSymbolShape
     "cdrOutline": 1, "cdrNoOutline": 0, "cdrTriggerNone": 0,
 }
 
@@ -39,9 +38,14 @@ CDR_TEXTO = 6      # cdrTextShape (texto artístico e de parágrafo)
 TIPOS_OPACOS = (CDR_TEXTO, CDR_GRUPO)
 MAX_ANINHAMENTO_SIMBOLO = 20    # símbolo dentro de símbolo/grupo: limite de segurança contra laço
 
-NOMES_TIPO = {1: "Retângulo", 2: "Elipse", 3: "Curva", 4: "Polígono", 5: "Bitmap", 6: "Texto", 7: "Grupo",
-              10: "Mistura", 11: "Extrusão", 12: "OLE", 13: "Contorno", 17: "Conector", 21: "Símbolo",
-              24: "Forma perfeita"}
+# Só os valores CONFIRMADOS no CorelDRAW do usuário; qualquer outro vira "Tipo N" no rótulo.
+NOMES_TIPO = {6: "Texto", 7: "Grupo", 23: "Símbolo"}
+
+# Tipos de objeto comuns (1..7: retângulo, elipse, curva, polígono, bitmap, texto, grupo): nunca são símbolo
+# e não gastam a sondagem. 23 = símbolo confirmado no Corel do usuário; 21 também é aceito (pedido).
+TIPOS_COMUNS = (1, 2, 3, 4, 5, 6, 7)
+_TIPOS_SIMBOLO = {23, 21}       # cache do lote: tipos descobertos/aceitos como instância de símbolo
+_TIPOS_NAO_SIMBOLO: set = set()  # cache: tipos sondados cujo shape.Symbol veio vazio
 
 Log = Callable[[str], None]
 
@@ -74,8 +78,38 @@ def _sid(forma: Any) -> Any:
 
 
 def _e_simbolo(forma: Any) -> bool:
-    """Instância de símbolo? UMA leitura (Shape.Type); não lê curvas."""
-    return _tentar(lambda: int(forma.Type)) == _enum("cdrSymbolShape")
+    """Instância de símbolo? Lê Shape.Type (uma chamada; não lê curvas). Tipo 1-7: não. Tipo já aceito
+    (23, 21, a constante do typelib ou descoberto antes): sim. Tipo desconhecido: UMA sondagem de
+    shape.Symbol (existe e não é None => símbolo), guardada em cache para o resto do lote."""
+    tipo = _tentar(lambda: int(forma.Type))
+    if tipo is None or tipo in TIPOS_COMUNS:
+        return False
+    if tipo in _TIPOS_SIMBOLO:
+        return True
+    if tipo in _TIPOS_NAO_SIMBOLO:
+        return False
+    try:
+        from win32com.client import constants
+        if tipo == int(constants.cdrSymbolShape):
+            _TIPOS_SIMBOLO.add(tipo)
+            return True
+    except Exception:
+        pass
+    try:
+        simb = forma.Symbol
+    except Exception:
+        return False              # sem Symbol (ou falha de leitura): não é símbolo; sem cache negativo
+    if simb is not None:
+        _TIPOS_SIMBOLO.add(tipo)
+        return True
+    _TIPOS_NAO_SIMBOLO.add(tipo)
+    return False
+
+
+def reiniciar_cache_tipos() -> None:
+    """Esquece o que foi descoberto por sondagem (o aceito de fábrica, 23 e 21, fica)."""
+    _TIPOS_SIMBOLO.intersection_update({23, 21})
+    _TIPOS_NAO_SIMBOLO.clear()
 
 
 def _reverter_uma(forma: Any) -> List[Any]:
@@ -143,7 +177,7 @@ def _reverter_arvore(ren: _Renovador, sid: Any, reserva: Any, log: Log, falhos: 
         log("Aviso: símbolo aninhado fundo demais; o objeto foi deixado como estava.")
         return [(sid, forma)]
     tipo = _tentar(lambda: int(forma.Type))
-    if tipo == _enum("cdrSymbolShape"):
+    if _e_simbolo(forma):
         try:
             novos = _reverter_uma(forma)
             # os StaticID dos novos são lidos já, antes de qualquer outra reversão
@@ -201,12 +235,29 @@ def modo_cor_documento(doc: Any, modo: str, log: Log) -> str:
     """'cmyk' ou 'rgb': o pedido, ou (auto) o do documento; se não der para ler, CMYK (com aviso)."""
     if modo in ("cmyk", "rgb"):
         return modo
-    for nome in ("ColorMode", "PrimaryColorMode", "ColorSpace"):
-        v = _tentar(lambda nome=nome: str(getattr(doc, nome)).lower())
-        if v and "rgb" in v:
+    # o nome muda conforme a versão do Corel: tenta cada um (e, no ColorContext, seus campos) com try
+    candidatos = [(doc, "ColorMode"), (doc, "PrimaryColorMode"), (doc, "ColorSpace"), (doc, "ColorContext")]
+    ctx = _tentar(lambda: doc.ColorContext)
+    if ctx is not None:
+        candidatos += [(ctx, n) for n in ("ColorSpace", "ColorMode", "PrimaryColorMode", "Type", "Name")]
+    for obj, nome in candidatos:
+        bruto = _tentar(lambda obj=obj, nome=nome: getattr(obj, nome))
+        if bruto is None:
+            continue
+        v = str(bruto).lower()
+        if "rgb" in v:
             return "rgb"
-        if v and "cmyk" in v:
+        if "cmyk" in v:
             return "cmyk"
+        try:                                      # valor numérico: compara com as constantes do typelib
+            from win32com.client import constants
+            n = int(bruto)
+            for cn, r in (("cdrColorRGB", "rgb"), ("cdrColorCMYK", "cmyk"),
+                          ("cdrRGBColorImage", "rgb"), ("cdrCMYKColorImage", "cmyk")):
+                if n == int(getattr(constants, cn)):
+                    return r
+        except Exception:
+            pass
     log("Aviso: o modo de cor do documento não pôde ser lido; o bitmap sai em CMYK "
         "(use o modo de cor 'rgb' se o documento for RGB).")
     return "cmyk"
@@ -359,6 +410,29 @@ def descrever_forma(forma: Any, caixa: Optional[ac.Caixa] = None) -> str:
     return "%s @ %.1f,%.1f%s" % (nome, x, y, tam)
 
 
+def _desfazer_simbolo(recipiente: Any, criados: List[Any], log: Log, rotulo: str) -> Any:
+    """Se a cópia da base ainda é uma instância de símbolo, reverte-a e devolve a forma única comum
+    (várias partes são soldadas). Se já é comum, devolve o mesmo objeto."""
+    if not _e_simbolo(recipiente):
+        return recipiente
+    novos = _reverter_uma(recipiente)
+    criados.extend(novos)
+    log("Aviso: %s: a cópia da base ainda era símbolo; foi revertida antes do PowerClip." % rotulo)
+    if len(novos) == 1:
+        unico = novos[0]
+        if _e_simbolo(unico):
+            return _desfazer_simbolo(unico, criados, log, rotulo)
+        return _forma_unica(unico, criados, log, rotulo)
+    res = novos[0]
+    for outra in novos[1:]:
+        novo = outra.Weld(res, False, False)
+        if novo is None:
+            raise ErroPeca("não consegui unir (soldar) as partes da base revertida")
+        criados.append(novo)
+        res = novo
+    return res
+
+
 def _uma_pilha(ponte: Any, pilha: List[Any], dpi: int, modo: str, log: Log, rotulo: str,
                caixas: Optional[List[ac.Caixa]] = None) -> Tuple[str, Any]:
     """`pilha` vem da de BAIXO (a base) para a de CIMA. Devolve (mensagem, objeto resultante).
@@ -377,6 +451,7 @@ def _uma_pilha(ponte: Any, pilha: List[Any], dpi: int, modo: str, log: Log, rotu
         copia_base = base.Duplicate(0, 0)
         criados.append(copia_base)
         recipiente = _forma_unica(copia_base, criados, log, rotulo)
+        recipiente = _desfazer_simbolo(recipiente, criados, log, rotulo)
         # (b) cópias de TODOS os objetos da pilha (da base ao topo, para manter a ordem) viram UM bitmap
         etapa = "copiando objetos"
         copias = []
@@ -403,7 +478,14 @@ def _uma_pilha(ponte: Any, pilha: List[Any], dpi: int, modo: str, log: Log, rotu
             bmp.Move(dx, dy)
         # (c) o bitmap em PowerClip dentro da cópia da base
         etapa = "powerclip"
-        bmp.AddToPowerClip(recipiente, _enum("cdrTriggerNone"))
+        try:
+            bmp.AddToPowerClip(recipiente, _enum("cdrTriggerNone"))
+        except Exception:
+            # E_FAIL com a base ainda símbolo: reverte a cópia e tenta UMA vez de novo
+            if not _e_simbolo(recipiente):
+                raise
+            recipiente = _desfazer_simbolo(recipiente, criados, log, rotulo)
+            bmp.AddToPowerClip(recipiente, _enum("cdrTriggerNone"))
         final = _caixa(recipiente)
         if not ac.posicao_igual(caixa_base, final):
             raise ErroPeca("o resultado ficou fora da posição original (%s -> %s)" % (
@@ -446,6 +528,7 @@ def organizar_adesivo(ponte: Any, formas: List[Any], dpi: int = ac.DPI_PADRAO, m
             log(t)
 
     app, doc = ponte.app, ponte.doc
+    reiniciar_cache_tipos()
     modo = modo_cor_documento(doc, ac.ler_modo_cor(modo_cor), reg)
     formas = list(formas)                              # captura única: nada novo entra nesta lista
     estado = {nome: _tentar(lambda nome=nome: getattr(app, nome)) for nome in

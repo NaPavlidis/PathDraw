@@ -2,7 +2,7 @@
 
 1. organizar_adesivo: agrupa os objetos em PILHAS (um em cima/dentro do outro; objetos separados formam
    pilhas separadas). Em cada pilha: copia a peça de BAIXO (a base, só a forma, no mesmo lugar), converte
-   TODOS os objetos da pilha num só bitmap (fundo transparente) e põe esse bitmap em PowerClip dentro da
+   TODOS os objetos da pilha num só bitmap (fundo opaco, sem transparência: o PowerClip já recorta) e põe esse bitmap em PowerClip dentro da
    cópia da base, sem deslocar nada. Resultado: um objeto por pilha. Os originais só são apagados depois
    de o resultado ser conferido; se algo falhar, o original fica intacto e o que foi criado é apagado.
 2. preparar_svg: cores do PathToMesh. PowerClip: só o contorno vira MAGENTA. Os demais: sem contorno ->
@@ -265,7 +265,7 @@ def _uma_pilha(ponte: Any, pilha: List[Any], dpi: int, modo: str, log: Log, rotu
         else:
             alvo = copias[0]
         tipo = _enum("cdrCMYKColorImage" if modo == "cmyk" else "cdrRGBColorImage")
-        bmp = alvo.ConvertToBitmapEx(tipo, False, True, dpi, _enum("cdrNormalAntiAliasing"), False, False, 100)
+        bmp = alvo.ConvertToBitmapEx(tipo, False, False, dpi, _enum("cdrNormalAntiAliasing"), False, False, 100)
         bmp = bmp if bmp is not None else alvo
         criados.append(bmp)
         dx, dy = ac.delta_centralizar(caixa_pilha, _caixa(bmp))

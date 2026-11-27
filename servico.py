@@ -285,7 +285,10 @@ def calcular(ponte: "corel.PonteCorel", formas: List[Any], op: Dict[str, Any], l
         extra: Dict[str, Any] = {}
     else:
         cfg = contorno.precisao(op.get("precisao"))
-        todas = {p.id: p for p in ponte.pecas_de_lidas(formas, lote.lidas, pode_girar=op["rotacao"])}
+        todas = {p.id: p for p in ponte.pecas_de_lidas(formas, lote.lidas, pode_girar=op["rotacao"],
+                                                   # espaço 0 = peças encostadas (guilhotina): a espessura do
+                                                   # contorno não conta, como no modo retângulo
+                                                   contar_espessura=op["espaco"] > 0)}
         pecas = [todas[i] for i in lote.ids]
         texto = "Encaixando pelo contorno %s (precisão %s)..." % (descricao, cfg.nome)
         funcao = contorno.encaixar_contorno

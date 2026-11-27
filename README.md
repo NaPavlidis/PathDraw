@@ -165,8 +165,8 @@ São só 3 opções:
 | Encaixe | **Pelo contorno (economiza mais):** usa o desenho real de cada peça; peças entram nos furos e vãos das outras. **Por retângulo (rápido):** usa a caixa de cada peça (a versão 1). | pelo contorno |
 | Precisão (só pelo contorno) | **Rápido:** curvas mais simplificadas, giros de 90° e uma tentativa. **Equilibrado:** bom resultado em pouco tempo (giros de 90°, algumas tentativas). **Máximo:** curvas mais fiéis, giros de 45° em 45° e várias tentativas até o limite de tempo. | equilibrado |
 | Limite de tempo (só pelo contorno) | Quanto tempo (segundos) o PathDraw pode gastar procurando um encaixe melhor. A primeira tentativa sempre termina; se o tempo acabar no meio dela, as últimas peças vão no modo rápido (aparece um aviso). | 60 |
-| Espaço entre peças | Distância mínima entre as peças (mm), medida entre os contornos (pelo contorno) ou entre as caixas (por retângulo). | 3 |
-| Margem da chapa | Faixa livre na borda da chapa (mm). | 5 |
+| Espaço entre peças | Distância mínima entre as peças (mm), medida entre os contornos (pelo contorno) ou entre as caixas (por retângulo). **Aceita 0**: as peças ficam encostadas, borda com borda, sem sobreposição nem fresta (adesivos cortados na guilhotina). Com 0 a espessura do contorno não conta (o tamanho é o da forma, `SizeWidth`/`SizeHeight`); com valor maior que 0, continua contando como antes. | 3 |
+| Margem da chapa | Faixa livre na borda da chapa (mm). **Aceita 0** (peças encostam na borda da chapa). | 5 |
 | Pode girar as peças | Pelo contorno: gira 0°, 90°, 180° e 270° (no Máximo, de 45° em 45°). Por retângulo: 0° ou 90°. Desligado: nenhuma peça gira (útil para veio da madeira ou estampa). | ligado |
 | Separar as partes dos grupos | Desligado: um grupo é uma peça só (as partes ficam juntas). Ligado: cada parte de um grupo vira uma peça. | desligado |
 | Separar cada peça em páginas próprias | Cada peça distinta, com as cópias dela, vai para as **suas próprias páginas novas**, com o nome da peça (*Suporte*; se precisar de mais de uma, *Suporte (1/2)*, *Suporte (2/2)*). A página atual não muda. Desligado: as peças se misturam nas chapas, o que economiza mais. | desligado |
@@ -264,7 +264,8 @@ e a opção da página inteira estiver marcada, como no Encaixar):
    base for um grupo, a cópia vira uma forma só (partes soldadas) e o relatório
    avisa;
 3. converte **todos os objetos da pilha** (a base original também) em **um
-   só bitmap**: 300 dpi (configurável), fundo transparente, anti-aliasing, em
+   só bitmap**: 300 dpi (configurável), **fundo opaco, sem transparência** (o PowerClip já
+   recorta pelo contorno da base; sem alfa o arquivo fica mais leve), anti-aliasing, em
    CMYK ou RGB (*Automática* usa o modo do documento; se o PathDraw não
    conseguir ler o modo, usa CMYK e avisa);
 4. põe esse bitmap em **PowerClip** dentro da cópia da base, **sem deslocar

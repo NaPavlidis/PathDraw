@@ -25,7 +25,7 @@ NOME_DESFAZER_SVG = "PathDraw: pronto para SVG"
 
 # reserva das enumerações do Corel (a confirmar no Windows; as constantes do win32com têm prioridade)
 PADROES_ENUM = {
-    "cdrCMYKColorImage": 6, "cdrRGBColorImage": 5, "cdrNormalAntiAliasing": 1,
+    "cdrCMYKColorImage": 5, "cdrRGBColorImage": 4, "cdrNormalAntiAliasing": 1,
     "cdrBitmapShape": 5, "cdrNoFill": 0, "cdrUniformFill": 1, "cdrFountainFill": 2,
     "cdrOutline": 1, "cdrNoOutline": 0, "cdrTriggerNone": 0,
 }
@@ -33,6 +33,8 @@ PADROES_ENUM = {
 # Na coleção Shapes da página, o item 1 é o objeto de CIMA (a confirmar no Windows; se for o contrário,
 # troque para False: só isso muda a escolha da base).
 PRIMEIRO_ITEM_E_O_TOPO = True
+
+NOMES_TIPO = {1: "Retângulo", 2: "Elipse", 3: "Curva", 4: "Polígono", 5: "Bitmap", 6: "Texto", 7: "Grupo"}
 
 Log = Callable[[str], None]
 
@@ -127,6 +129,49 @@ def _forma_unica(copia: Any, criados: List[Any], log: Log, rotulo: str) -> Any:
     return res
 
 
+def _agrupar(ponte: Any, copias: List[Any], originais: List[Any]) -> Any:
+    """Agrupa as cópias num objeto só. CreateShapeRange é do objeto Application (NÃO do Document/Page).
+    Se ele não existir/falhar, usa a seleção: seleciona só as cópias e agrupa ActiveSelectionRange;
+    no fim restaura a seleção de antes."""
+    app, doc = ponte.app, ponte.doc
+    try:
+        faixa = app.CreateShapeRange()
+        for c in copias:
+            faixa.Add(c)
+        return faixa.Group()
+    except Exception:
+        pass
+    antes = _tentar(lambda: _itens(app.ActiveSelectionRange), None)
+    if antes is None:
+        antes = _tentar(lambda: _itens(doc.SelectionRange), []) or []
+    try:
+        _tentar(lambda: doc.ClearSelection())
+        for c in copias:
+            c.AddToSelection()
+        return app.ActiveSelectionRange.Group()
+    finally:
+        _tentar(lambda: doc.ClearSelection())
+        for s in antes:
+            _tentar(lambda s=s: s.AddToSelection())
+
+
+def descrever_forma(forma: Any) -> str:
+    """'Nome' (ou o tipo, se não tiver nome) + posição e tamanho em mm: 'Curva @ 10.0,50.0 20.0x30.0'."""
+    nome = nome_forma(forma)
+    if not nome:
+        tipo = _tentar(lambda: int(forma.Type))
+        nome = NOMES_TIPO.get(tipo, "objeto")
+    try:
+        x, y = float(forma.LeftX), float(forma.TopY)
+    except Exception:
+        try:
+            x, y = float(forma.PositionX), float(forma.PositionY)
+        except Exception:
+            return nome
+    tam = _tentar(lambda: " %.1fx%.1f" % (float(forma.SizeWidth), float(forma.SizeHeight)), "") or ""
+    return "%s @ %.1f,%.1f%s" % (nome, x, y, tam)
+
+
 def _uma_pilha(ponte: Any, pilha: List[Any], dpi: int, modo: str, log: Log, rotulo: str) -> str:
     """`pilha` vem da de BAIXO (a base) para a de CIMA."""
     doc = ponte.doc
@@ -145,11 +190,11 @@ def _uma_pilha(ponte: Any, pilha: List[Any], dpi: int, modo: str, log: Log, rotu
             c = f.Duplicate(0, 0)
             criados.append(c)
             copias.append(c)
+            # a cópia vai para a frente, uma a uma, da base ao topo: a ordem do grupo fica igual à da pilha
+            # (não dependemos de onde o Duplicate põe a cópia)
+            _tentar(lambda c=c: c.OrderToFront())
         if len(copias) > 1:
-            faixa = doc.CreateShapeRange()
-            for c in copias:
-                faixa.Add(c)
-            alvo = faixa.Group()
+            alvo = _agrupar(ponte, copias, pilha)
             criados.append(alvo)
         else:
             alvo = copias[0]
@@ -206,7 +251,7 @@ def organizar_adesivo(ponte: Any, formas: List[Any], dpi: int = ac.DPI_PADRAO, m
     try:
         for n, indices in enumerate(pilhas):
             membros = sorted((formas[i] for i in indices), key=lambda f: ranque.get(_sid(f), 0))
-            nomes = ", ".join(nome_forma(f) or "?" for f in membros)
+            nomes = "; ".join(descrever_forma(f) for f in membros)
             rotulo = "%d (%s)" % (n + 1, nomes)
             try:
                 reg(_uma_pilha(ponte, membros, dpi, modo, reg, rotulo))

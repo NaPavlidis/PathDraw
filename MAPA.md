@@ -9,6 +9,9 @@
   todos + PowerClip na cópia; SVG: PowerClip = contorno magenta, sem contorno = branco, sem preenchimento
   = preto, cores existentes ficam; lote robusto: captura única, uma pilha isolada da outra, resumo
   "N pilhas: X ok, Y erro", seleção restaurada, `_limpar_powerclip` esvazia a cópia da base; `PRIMEIRO_ITEM_E_O_TOPO` = ordem de Shapes a confirmar no Corel);
+  símbolos no adesivo: `reverter_simbolos` (Type = cdrSymbolShape, `Symbol.RevertToShapes`, desce em grupo,
+  repete nos aninhados) roda dentro do BeginCommandGroup, antes das pilhas; falha = pilha pulada;
+  teste `teste_adesivo_simbolos.py`;
   velocidade do adesivo: caixas e StaticID lidos UMA vez; pilhas só por caixas (sem teste de forma; o
   simulador conta `doc.leituras_forma` e o teste exige 0);
   teste: `/root/co/testes/trace-draw/medir_adesivo_velocidade.py` (chamadas COM por pilha; não depende dos caracteres);

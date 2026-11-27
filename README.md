@@ -303,6 +303,16 @@ varredura pela borda esquerda, então 500 objetos não ficam lentos.
 
 #### Como o ADESIVOS lê os objetos
 
+0. **Símbolos primeiro:** se algum objeto da seleção for uma **instância de símbolo** do CorelDRAW (tipo
+   "símbolo", descoberto só pelo tipo, uma leitura por objeto), ela é **revertida para objetos comuns** antes
+   de tudo (`Shape.Symbol.RevertToShapes()`). Vale também para símbolo **dentro de grupo** (o PathDraw desce
+   no grupo só para achar símbolos) e símbolo **dentro de símbolo** (repete até não sobrar nenhum). Só as
+   instâncias da seleção são revertidas: a definição na biblioteca de símbolos e as outras instâncias do
+   desenho não mudam. Os objetos resultantes ficam no lugar da instância (mesma posição e ordem de
+   empilhamento) e seguem o fluxo normal abaixo; se a instância era a base, a base passa a ser o objeto de
+   baixo da reversão. Se a reversão falhar, a pilha daquele símbolo é **pulada** (o original fica como
+   estava) e aparece no resumo ("N pilhas: X ok, Y erro"). Tudo no mesmo desfazer (um Ctrl+Z).
+   *(No Windows: confirmar o número do tipo "símbolo" e o nome `Symbol.RevertToShapes`.)*
 1. **O que lê de cada objeto:** só a **caixa** (o retângulo que o envolve: esquerda, topo, direita, base),
    o tipo (para saber se é grupo) e a posição na ordem de empilhamento. **Não lê** contorno, curva, nós nem
    letras do texto: a forma do objeto não importa.

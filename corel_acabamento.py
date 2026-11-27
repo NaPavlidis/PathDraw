@@ -27,6 +27,7 @@ NOME_DESFAZER_SVG = "PathDraw: pronto para SVG"
 PADROES_ENUM = {
     "cdrCMYKColorImage": 5, "cdrRGBColorImage": 4, "cdrNormalAntiAliasing": 1,
     "cdrBitmapShape": 5, "cdrNoFill": 0, "cdrUniformFill": 1, "cdrFountainFill": 2,
+    "cdrSymbolShape": 17,    # a confirmar no Windows
     "cdrOutline": 1, "cdrNoOutline": 0, "cdrTriggerNone": 0,
 }
 
@@ -36,6 +37,7 @@ PRIMEIRO_ITEM_E_O_TOPO = True
 
 CDR_TEXTO = 6      # cdrTextShape (texto artístico e de parágrafo)
 TIPOS_OPACOS = (CDR_TEXTO, CDR_GRUPO)
+MAX_ANINHAMENTO_SIMBOLO = 20    # símbolo dentro de símbolo/grupo: limite de segurança contra laço
 
 NOMES_TIPO = {1: "Retângulo", 2: "Elipse", 3: "Curva", 4: "Polígono", 5: "Bitmap", 6: "Texto", 7: "Grupo"}
 
@@ -67,6 +69,76 @@ def _apagar(formas: List[Any]) -> None:
 
 def _sid(forma: Any) -> Any:
     return _tentar(lambda: int(forma.StaticID), id(forma))
+
+
+def _e_simbolo(forma: Any) -> bool:
+    """Instância de símbolo? UMA leitura (Shape.Type); não lê curvas."""
+    return _tentar(lambda: int(forma.Type)) == _enum("cdrSymbolShape")
+
+
+def _reverter_uma(forma: Any) -> List[Any]:
+    """Reverte UMA instância de símbolo em objetos comuns (a definição na biblioteca do documento e as
+    outras instâncias não são tocadas) e devolve as shapes resultantes, no lugar da instância.
+    Shape.Symbol.RevertToShapes() é o nome pedido; se esta versão não o tiver, tenta Shape.RevertToShapes()."""
+    try:
+        res = forma.Symbol.RevertToShapes()
+    except Exception:
+        res = forma.RevertToShapes()
+    if res is None:
+        raise ErroPeca("a reversão do símbolo não devolveu objetos")
+    if hasattr(res, "Count") and hasattr(res, "Item"):
+        itens = _itens(res)
+    else:
+        itens = [res]
+    if not itens:
+        raise ErroPeca("a reversão do símbolo não devolveu objetos")
+    return itens
+
+
+def _reverter_arvore(forma: Any, log: Log, falhos: List[Any], profundidade: int = 0,
+                     feitos: Optional[List[int]] = None) -> List[Any]:
+    """Devolve o que fica no lugar de `forma`: ela mesma (comum ou grupo, com os símbolos de dentro já
+    revertidos no lugar) ou as shapes da reversão (revertidas de novo se forem símbolo: aninhado).
+    Só o Type é lido (uma vez por objeto). Se a reversão falhar, devolve a própria forma e a anota em
+    `falhos` (o original fica intacto)."""
+    if profundidade > MAX_ANINHAMENTO_SIMBOLO:
+        falhos.append(forma)
+        log("Aviso: símbolo aninhado fundo demais; o objeto foi deixado como estava.")
+        return [forma]
+    tipo = _tentar(lambda: int(forma.Type))
+    if tipo == _enum("cdrSymbolShape"):
+        try:
+            novos = _reverter_uma(forma)
+        except Exception as e:
+            falhos.append(forma)
+            log("Aviso: não consegui reverter um símbolo (%s: %s); a pilha dele será pulada." % (
+                type(e).__name__, e))
+            return [forma]
+        if feitos is not None:
+            feitos[0] += 1
+        saida: List[Any] = []
+        for n in novos:
+            saida.extend(_reverter_arvore(n, log, falhos, profundidade + 1, feitos))
+        return saida
+    if tipo == CDR_GRUPO:
+        # desce só para achar símbolos; os filhos revertidos continuam dentro do grupo
+        antes = len(falhos)
+        for fi in _filhos_do_grupo(forma):
+            _reverter_arvore(fi, log, falhos, profundidade + 1, feitos)
+        if len(falhos) > antes:
+            falhos.append(forma)
+    return [forma]
+
+
+def reverter_simbolos(formas: List[Any], log: Log) -> Tuple[List[Any], List[Any], int]:
+    """Troca cada instância de símbolo da seleção pelos objetos comuns (mesma posição e ordem), mantendo a
+    ordem da lista. Devolve (nova lista, instâncias que falharam, quantas foram revertidas)."""
+    falhos: List[Any] = []
+    nova: List[Any] = []
+    feitos = [0]
+    for f in formas:
+        nova.extend(_reverter_arvore(f, log, falhos, 0, feitos))
+    return nova, falhos, feitos[0]
 
 
 def _e_powerclip(forma: Any) -> bool:
@@ -318,32 +390,50 @@ def organizar_adesivo(ponte: Any, formas: List[Any], dpi: int = ac.DPI_PADRAO, m
     app, doc = ponte.app, ponte.doc
     modo = modo_cor_documento(doc, ac.ler_modo_cor(modo_cor), reg)
     formas = list(formas)                              # captura única: nada novo entra nesta lista
-    caixas = [_caixa(f) for f in formas]
-    pilhas = ac.agrupar_pilhas(caixas, tol_sobreposicao)    # SÓ caixas: nenhuma curva/contorno é lida aqui
-    if any(len(p) > 1 for p in pilhas):
-        sids = [_sid(f) for f in formas]               # cada StaticID é lido UMA vez
-        pos_ordem = {id(f): k for k, f in enumerate(_ordem_de_baixo_para_cima(ponte, formas, reg, sids))}
-    else:
-        pos_ordem = {id(f): k for k, f in enumerate(formas)}
-    reg("%d objeto(s) em %d pilha(s)." % (len(formas), len(pilhas)))
+    estado = {nome: _tentar(lambda nome=nome: getattr(app, nome)) for nome in
+              ("Optimization", "EventsEnabled", "ScreenUpdating")}
+    # o desfazer começa ANTES da reversão dos símbolos: tudo fica num passo só
+    doc.BeginCommandGroup(NOME_DESFAZER_ADESIVO)
+    try:
+        return _organizar(ponte, formas, dpi, modo, reg, linhas, estado, tol_sobreposicao)
+    finally:
+        doc.EndCommandGroup()
+        _tentar(lambda: app.Refresh())
+
+
+def _organizar(ponte: Any, formas: List[Any], dpi: int, modo: str, reg: Log, linhas: List[str],
+               estado: Dict[str, Any], tol_sobreposicao: float) -> Dict[str, Any]:
+    app, doc = ponte.app, ponte.doc
+    for nome, valor in (("Optimization", True), ("EventsEnabled", False), ("ScreenUpdating", False)):
+        if estado[nome] is not None:               # só mexe no que existe nesta versão
+            _tentar(lambda nome=nome, valor=valor: setattr(app, nome, valor))
     feitas = falhas = 0
     lista_falhas: List[str] = []
     resultados: List[Any] = []
     intactos: List[Any] = []
-    # o estado do Corel que o lote muda: lido agora, religado no finally
-    estado = {nome: _tentar(lambda nome=nome: getattr(app, nome)) for nome in
-              ("Optimization", "EventsEnabled", "ScreenUpdating")}
-    doc.BeginCommandGroup(NOME_DESFAZER_ADESIVO)
     try:
-        for nome, valor in (("Optimization", True), ("EventsEnabled", False), ("ScreenUpdating", False)):
-            if estado[nome] is not None:               # só mexe no que existe nesta versão
-                _tentar(lambda nome=nome, valor=valor: setattr(app, nome, valor))
+        # símbolos da seleção viram objetos comuns (só instâncias da seleção; a definição fica)
+        formas, simbolos_falhos, n_rev = reverter_simbolos(formas, reg)
+        if n_rev or simbolos_falhos:
+            reg("%d símbolo(s) revertido(s) em objetos comuns%s." % (
+                n_rev, "; %d não reverteu" % len(simbolos_falhos) if simbolos_falhos else ""))
+        ids_falhos = {id(f) for f in simbolos_falhos}
+        caixas = [_caixa(f) for f in formas]
+        pilhas = ac.agrupar_pilhas(caixas, tol_sobreposicao)    # SÓ caixas: nenhuma curva/contorno é lida aqui
+        if any(len(p) > 1 for p in pilhas):
+            sids = [_sid(f) for f in formas]               # cada StaticID é lido UMA vez
+            pos_ordem = {id(f): k for k, f in enumerate(_ordem_de_baixo_para_cima(ponte, formas, reg, sids))}
+        else:
+            pos_ordem = {id(f): k for k, f in enumerate(formas)}
+        reg("%d objeto(s) em %d pilha(s)." % (len(formas), len(pilhas)))
         for n, indices in enumerate(pilhas):
             rotulo = "%d" % (n + 1)
             try:
                 ordenados = sorted(indices, key=lambda i: pos_ordem.get(id(formas[i]), 0))
                 membros = [formas[i] for i in ordenados]
                 rotulo = "%d (%s)" % (n + 1, "; ".join(descrever_forma(formas[i], caixas[i]) for i in ordenados))
+                if any(id(formas[i]) in ids_falhos for i in indices):
+                    raise ErroPeca("um símbolo da pilha não pôde ser revertido")
                 msg, resultado = _uma_pilha(ponte, membros, dpi, modo, reg, rotulo, [caixas[i] for i in ordenados])
                 reg(msg)
                 resultados.append(resultado)
@@ -357,13 +447,10 @@ def organizar_adesivo(ponte: Any, formas: List[Any], dpi: int = ac.DPI_PADRAO, m
         for nome, valor in estado.items():
             if valor is not None:
                 _tentar(lambda nome=nome, valor=valor: setattr(app, nome, valor))
-        # restaura a seleção (uma vez só, depois do lote): resultados + originais das pilhas com erro
         _tentar(lambda: doc.ClearSelection())
         for s in resultados + intactos:
             _tentar(lambda s=s: s.AddToSelection())
-        doc.EndCommandGroup()
-        _tentar(lambda: app.Refresh())
-    reg("%d pilha(s): %d ok, %d erro%s" % (len(pilhas), feitas, falhas,
+    reg("%d pilha(s): %d ok, %d erro%s" % (feitas + falhas, feitas, falhas,
                                            " (com erro: %s)" % "; ".join(lista_falhas) if lista_falhas else ""))
     return {"feitas": feitas, "falhas": falhas, "falhas_lista": lista_falhas, "linhas": linhas}
 

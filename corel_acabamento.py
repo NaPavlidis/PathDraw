@@ -27,7 +27,7 @@ NOME_DESFAZER_SVG = "PathDraw: pronto para SVG"
 PADROES_ENUM = {
     "cdrCMYKColorImage": 5, "cdrRGBColorImage": 4, "cdrNormalAntiAliasing": 1,
     "cdrBitmapShape": 5, "cdrNoFill": 0, "cdrUniformFill": 1, "cdrFountainFill": 2,
-    "cdrSymbolShape": 17,    # a confirmar no Windows
+    "cdrSymbolShape": 21,    # cdrShapeType: 17 é cdrConnectorShape, 21 é cdrSymbolShape
     "cdrOutline": 1, "cdrNoOutline": 0, "cdrTriggerNone": 0,
 }
 
@@ -39,7 +39,9 @@ CDR_TEXTO = 6      # cdrTextShape (texto artístico e de parágrafo)
 TIPOS_OPACOS = (CDR_TEXTO, CDR_GRUPO)
 MAX_ANINHAMENTO_SIMBOLO = 20    # símbolo dentro de símbolo/grupo: limite de segurança contra laço
 
-NOMES_TIPO = {1: "Retângulo", 2: "Elipse", 3: "Curva", 4: "Polígono", 5: "Bitmap", 6: "Texto", 7: "Grupo"}
+NOMES_TIPO = {1: "Retângulo", 2: "Elipse", 3: "Curva", 4: "Polígono", 5: "Bitmap", 6: "Texto", 7: "Grupo",
+              10: "Mistura", 11: "Extrusão", 12: "OLE", 13: "Contorno", 17: "Conector", 21: "Símbolo",
+              24: "Forma perfeita"}
 
 Log = Callable[[str], None]
 
@@ -95,50 +97,99 @@ def _reverter_uma(forma: Any) -> List[Any]:
     return itens
 
 
-def _reverter_arvore(forma: Any, log: Log, falhos: List[Any], profundidade: int = 0,
-                     feitos: Optional[List[int]] = None) -> List[Any]:
-    """Devolve o que fica no lugar de `forma`: ela mesma (comum ou grupo, com os símbolos de dentro já
-    revertidos no lugar) ou as shapes da reversão (revertidas de novo se forem símbolo: aninhado).
-    Só o Type é lido (uma vez por objeto). Se a reversão falhar, devolve a própria forma e a anota em
-    `falhos` (o original fica intacto)."""
+class _Renovador:
+    """Depois que uma instância é revertida, as referências COM capturadas antes podem ficar inválidas
+    (E_FAIL). Por isso tudo é guardado por StaticID e a referência é PEGA DE NOVO na página (varredura
+    única, refeita só depois de cada reversão e só quando alguém precisa dela)."""
+
+    def __init__(self, ponte: Any) -> None:
+        self.ponte = ponte
+        self.mapa: Optional[Dict[Any, Any]] = None
+        self.houve_reversao = False
+
+    def revertido(self) -> None:
+        self.houve_reversao = True
+        self.mapa = None
+
+    def _varrer(self) -> Dict[Any, Any]:
+        mapa: Dict[Any, Any] = {}
+
+        def desce(lista: List[Any], prof: int) -> None:
+            for s in lista:
+                mapa[_sid(s)] = s
+                if prof < MAX_ANINHAMENTO_SIMBOLO:
+                    desce(_filhos_do_grupo(s), prof + 1)
+        desce(_tentar(lambda: _itens(self.ponte.pagina.Shapes), []) or [], 0)
+        return mapa
+
+    def achar(self, sid: Any, reserva: Any) -> Any:
+        """A referência atual da forma de StaticID `sid` (a `reserva` se não houve reversão ou não achou)."""
+        if not self.houve_reversao:
+            return reserva
+        if self.mapa is None:
+            self.mapa = self._varrer()
+        return self.mapa.get(sid, reserva)
+
+
+def _reverter_arvore(ren: _Renovador, sid: Any, reserva: Any, log: Log, falhos: List[Any], profundidade: int,
+                     feitos: List[int]) -> List[Tuple[Any, Any]]:
+    """Devolve [(StaticID, referência)] do que fica no lugar da forma: ela mesma (comum ou grupo, com os
+    símbolos de dentro já revertidos) ou as shapes da reversão (revertidas de novo se forem símbolo).
+    Cada forma é achada de novo pelo StaticID antes de ser usada. Se a reversão falhar, devolve a própria
+    forma e anota o StaticID em `falhos` (o original fica intacto)."""
+    forma = ren.achar(sid, reserva)
     if profundidade > MAX_ANINHAMENTO_SIMBOLO:
-        falhos.append(forma)
+        falhos.append(sid)
         log("Aviso: símbolo aninhado fundo demais; o objeto foi deixado como estava.")
-        return [forma]
+        return [(sid, forma)]
     tipo = _tentar(lambda: int(forma.Type))
     if tipo == _enum("cdrSymbolShape"):
         try:
             novos = _reverter_uma(forma)
+            # os StaticID dos novos são lidos já, antes de qualquer outra reversão
+            ids_novos = [_sid(n) for n in novos]
         except Exception as e:
-            falhos.append(forma)
-            log("Aviso: não consegui reverter um símbolo (%s: %s); a pilha dele será pulada." % (
+            falhos.append(sid)
+            log("Aviso: etapa 'revertendo símbolo' falhou (%s: %s); a pilha dele será pulada." % (
                 type(e).__name__, e))
-            return [forma]
-        if feitos is not None:
-            feitos[0] += 1
-        saida: List[Any] = []
-        for n in novos:
-            saida.extend(_reverter_arvore(n, log, falhos, profundidade + 1, feitos))
+            return [(sid, forma)]
+        ren.revertido()
+        feitos[0] += 1
+        saida: List[Tuple[Any, Any]] = []
+        for n, i in zip(novos, ids_novos):
+            saida.extend(_reverter_arvore(ren, i, n, log, falhos, profundidade + 1, feitos))
         return saida
     if tipo == CDR_GRUPO:
         # desce só para achar símbolos; os filhos revertidos continuam dentro do grupo
         antes = len(falhos)
-        for fi in _filhos_do_grupo(forma):
-            _reverter_arvore(fi, log, falhos, profundidade + 1, feitos)
+        filhos = _filhos_do_grupo(forma)
+        ids_filhos = [_sid(c) for c in filhos]               # antes de reverter qualquer filho
+        for c, i in zip(filhos, ids_filhos):
+            _reverter_arvore(ren, i, c, log, falhos, profundidade + 1, feitos)
         if len(falhos) > antes:
-            falhos.append(forma)
-    return [forma]
+            falhos.append(sid)
+    return [(sid, forma)]
 
 
-def reverter_simbolos(formas: List[Any], log: Log) -> Tuple[List[Any], List[Any], int]:
+def reverter_simbolos(formas: List[Any], log: Log, ponte: Any = None) -> Tuple[List[Any], List[Any], int]:
     """Troca cada instância de símbolo da seleção pelos objetos comuns (mesma posição e ordem), mantendo a
-    ordem da lista. Devolve (nova lista, instâncias que falharam, quantas foram revertidas)."""
+    ordem da lista. Primeiro TODAS as reversões (por StaticID, pegando a referência de novo a cada uma);
+    só depois a lista final é recapturada. Devolve (nova lista, instâncias que falharam, quantas foram
+    revertidas). `ponte` None: sem recaptura (referências usadas como vieram)."""
+    ren = _Renovador(ponte)
+    if ponte is None:
+        ren.achar = lambda sid, reserva: reserva          # type: ignore[assignment]
+    sids = [_sid(f) for f in formas]                       # todos lidos ANTES da primeira reversão
     falhos: List[Any] = []
-    nova: List[Any] = []
     feitos = [0]
-    for f in formas:
-        nova.extend(_reverter_arvore(f, log, falhos, 0, feitos))
-    return nova, falhos, feitos[0]
+    ordem: List[Tuple[Any, Any]] = []
+    for f, s in zip(formas, sids):
+        ordem.extend(_reverter_arvore(ren, s, f, log, falhos, 0, feitos))
+    if not feitos[0]:
+        return [f for _, f in ordem], [f for s, f in ordem if s in falhos], 0
+    # recaptura final: referências novas de tudo o que fica na lista
+    nova = [ren.achar(s, f) for s, f in ordem] if ponte is not None else [f for _, f in ordem]
+    return nova, [ren.achar(s, f) for s, f in ordem if s in falhos], feitos[0]
 
 
 def _e_powerclip(forma: Any) -> bool:
@@ -294,7 +345,7 @@ def descrever_forma(forma: Any, caixa: Optional[ac.Caixa] = None) -> str:
     nome = nome_forma(forma)
     if not nome:
         tipo = _tentar(lambda: int(forma.Type))
-        nome = NOMES_TIPO.get(tipo, "objeto")
+        nome = NOMES_TIPO.get(tipo) or ("Tipo %d" % tipo if tipo is not None else "objeto")
     if caixa is not None:
         return "%s @ %.1f,%.1f %.1fx%.1f" % (nome, caixa[0], caixa[1], caixa[2] - caixa[0], caixa[1] - caixa[3])
     try:
@@ -320,12 +371,14 @@ def _uma_pilha(ponte: Any, pilha: List[Any], dpi: int, modo: str, log: Log, rotu
     caixa_pilha = ac.uniao_caixas(caixas)
     caixa_base = caixas[0]
     criados: List[Any] = []
+    etapa = "copiando base"
     try:
         # (a) a cópia da base: só a forma, no mesmo lugar (recipiente do PowerClip)
         copia_base = base.Duplicate(0, 0)
         criados.append(copia_base)
         recipiente = _forma_unica(copia_base, criados, log, rotulo)
         # (b) cópias de TODOS os objetos da pilha (da base ao topo, para manter a ordem) viram UM bitmap
+        etapa = "copiando objetos"
         copias = []
         for f in pilha:
             c = f.Duplicate(0, 0)
@@ -335,10 +388,12 @@ def _uma_pilha(ponte: Any, pilha: List[Any], dpi: int, modo: str, log: Log, rotu
             # (não dependemos de onde o Duplicate põe a cópia)
             _tentar(lambda c=c: c.OrderToFront())
         if len(copias) > 1:
+            etapa = "agrupando"
             alvo = _agrupar(ponte, copias, pilha)
             criados.append(alvo)
         else:
             alvo = copias[0]
+        etapa = "convertendo bitmap"
         tipo = _enum("cdrCMYKColorImage" if modo == "cmyk" else "cdrRGBColorImage")
         bmp = alvo.ConvertToBitmapEx(tipo, False, False, dpi, _enum("cdrNormalAntiAliasing"), False, False, 100)
         bmp = bmp if bmp is not None else alvo
@@ -347,15 +402,18 @@ def _uma_pilha(ponte: Any, pilha: List[Any], dpi: int, modo: str, log: Log, rotu
         if abs(dx) > 1e-4 or abs(dy) > 1e-4:
             bmp.Move(dx, dy)
         # (c) o bitmap em PowerClip dentro da cópia da base
+        etapa = "powerclip"
         bmp.AddToPowerClip(recipiente, _enum("cdrTriggerNone"))
         final = _caixa(recipiente)
         if not ac.posicao_igual(caixa_base, final):
             raise ErroPeca("o resultado ficou fora da posição original (%s -> %s)" % (
                 tuple(round(v, 2) for v in caixa_base), tuple(round(v, 2) for v in final)))
         recipiente.Name = ac.MARCA_ADESIVO
-    except Exception:
+    except Exception as e:
         _apagar(list(reversed(criados)))
-        raise
+        tipos = [_tentar(lambda f=f: int(f.Type)) for f in pilha]
+        raise ErroPeca("etapa '%s': %s: %s [Type dos objetos: %s]" % (
+            etapa, type(e).__name__, e, ", ".join("?" if t is None else str(t) for t in tipos))) from e
     # resultado conferido: agora sim os originais saem e o que sobrou das cópias também
     # o resultado e o bitmap (dentro do PowerClip) não se apagam. Compara pela referência (barato); só
     # alvo/copia_base, que podem ser o MESMO objeto do Corel com outra referência, conferem o StaticID.
@@ -413,7 +471,7 @@ def _organizar(ponte: Any, formas: List[Any], dpi: int, modo: str, reg: Log, lin
     intactos: List[Any] = []
     try:
         # símbolos da seleção viram objetos comuns (só instâncias da seleção; a definição fica)
-        formas, simbolos_falhos, n_rev = reverter_simbolos(formas, reg)
+        formas, simbolos_falhos, n_rev = reverter_simbolos(formas, reg, ponte)
         if n_rev or simbolos_falhos:
             reg("%d símbolo(s) revertido(s) em objetos comuns%s." % (
                 n_rev, "; %d não reverteu" % len(simbolos_falhos) if simbolos_falhos else ""))
@@ -433,7 +491,7 @@ def _organizar(ponte: Any, formas: List[Any], dpi: int, modo: str, reg: Log, lin
                 membros = [formas[i] for i in ordenados]
                 rotulo = "%d (%s)" % (n + 1, "; ".join(descrever_forma(formas[i], caixas[i]) for i in ordenados))
                 if any(id(formas[i]) in ids_falhos for i in indices):
-                    raise ErroPeca("um símbolo da pilha não pôde ser revertido")
+                    raise ErroPeca("etapa 'revertendo símbolo': um símbolo da pilha não pôde ser revertido")
                 msg, resultado = _uma_pilha(ponte, membros, dpi, modo, reg, rotulo, [caixas[i] for i in ordenados])
                 reg(msg)
                 resultados.append(resultado)

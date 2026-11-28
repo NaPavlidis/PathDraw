@@ -1,0 +1,35 @@
+PathDraw - registro de erro
+Data: 2026-11-26 22:25:34
+Origem: janela
+Versão: 8b7d6a6 (2026-11-26)
+Sistema: Windows 11 (10.0.26200), Python 3.14.7
+Resumo: com_error: (-2147352567, 'Exceção.', (0, 'Shape', 'O objeto mencionado não existe mais', None, 0, -2147467259), None)
+
+Traceback (most recent call last):
+  File "<CAMINHO>/pathdraw_app.py", line 210, in rodar
+    tarefa()
+    ~~~~~~^^
+  File "<CAMINHO>/pathdraw_app.py", line 368, in tarefa
+    saida = self._f["rodar"](op, simular, progresso=self._progresso, cancelar=self._cancelar.is_set)
+  File "<CAMINHO>/pathdraw_app.py", line 154, in <lambda>
+    rodar=lambda op, simular, progresso=None, cancelar=None: servico.rodar(
+                                                             ~~~~~~~~~~~~~^
+        op, simular, progresso=progresso, cancelar=cancelar, cache=self.cache),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<CAMINHO>/servico.py", line 460, in rodar
+    res, problemas, avisos, lote = calcular(ponte, formas, op, largura, altura, avisar,
+                                   ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                            0.04, leitura - 0.04 + fatia_calculo, cancelar,
+                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                            cache=cache)
+                                            ^^^^^^^^^^^^
+  File "<CAMINHO>/servico.py", line 288, in calcular
+    todas = {p.id: p for p in ponte.pecas_de_lidas(formas, lote.lidas, pode_girar=op["rotacao"])}
+                              ~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<CAMINHO>/corel.py", line 729, in pecas_de_lidas
+    self.referencias[lida.indice] = (ref[0] - float(s.LeftX), -ref[1] - float(s.TopY))
+                                                    ^^^^^^^
+  File "<CAMINHO>/dynamic.py", line 620, in __getattr__
+    ret = self._oleobj_.Invoke(retEntry.dispid, 0, invoke_type, 1)
+pywintypes.com_error: (-2147352567, 'Exceção.', (0, 'Shape', 'O objeto mencionado não existe mais', None, 0, -2147467259), None)
+

@@ -412,6 +412,35 @@ _LEIAME_LOGS = (
 )
 
 
+_TRAVA_ENVIO = threading.Lock()
+
+
+def enviar_em_segundo_plano(pasta=PASTA_PROJETO, funcao=None):
+    """Envio silencioso (o programa chama depois de gravar um log de erro): roda enviar_logs - a
+    MESMA função que o launcher usa - numa thread de fundo, sem travar a tela e sem pedir login
+    (sem credencial o push falha em silêncio e o log fica para o próximo envio). Um envio de cada
+    vez: se já há um em andamento, não faz nada (o log novo vai junto no próximo).
+    Devolve a thread (ou None se já havia envio em andamento)."""
+    if not _TRAVA_ENVIO.acquire(blocking=False):
+        return None
+
+    def rodar():
+        try:
+            (funcao or enviar_logs)(pasta)
+        except Exception:
+            pass
+        finally:
+            _TRAVA_ENVIO.release()
+
+    t = threading.Thread(target=rodar, name="envio-logs", daemon=True)
+    try:
+        t.start()
+    except RuntimeError:
+        _TRAVA_ENVIO.release()
+        return None
+    return t
+
+
 def enviar_logs(pasta=PASTA_PROJETO, remoto="origin", ramo=RAMO_LOGS):
     """Envia os logs pendentes para a branch de logs. Devolve (enviados, erro)."""
     pasta_logs = os.path.join(pasta, "logs")

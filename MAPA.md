@@ -34,6 +34,11 @@
   PathDraw é privado, então sem clone git o launcher manda rodar o `instalar.bat`), `proteger_config`, reinício do
   launcher quando `ARQUIVOS_LAUNCHER` mudam. `--preparar-config` (instalador; `--info-instalador` é o nome antigo).
   CSS: `ui_web/estilo.css` (compartilhado com o programa), `launcher.css` (só o layout do launcher).
+- Logs do programa: `Controlador._registrar_acao` (pathdraw_app.py) grava `logs/erro-*.log` (ação, relatório,
+  versão do Corel; exceção via `gravar_excecao`) quando encaixar/simular/ADESIVOS/SVG têm ERRO, aviso ou
+  exceção (sem erro só com o arquivo `logs/registrar-tudo` ou `PATHDRAW_REGISTRAR_TUDO=1`) e chama
+  `registro_erros.enviar_em_segundo_plano` (thread, trava única, mesma `enviar_logs` do launcher, sem login);
+  teste `teste_logs_programa.py`.
 - Testes: `/root/co/testes/trace-draw/` (`teste_launcher_web.py`, `teste_reinicio_launcher.py`,
   `teste_abrir_programa.py`, `teste_atualizacao_logs.py`, `teste_launcher.py`, `teste_tk.py`,
   `checar_instalador.py`; `teste_acabamento.py` + `corel_falso_acabamento.py`,

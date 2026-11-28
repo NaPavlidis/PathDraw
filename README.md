@@ -441,7 +441,22 @@ erro numa caixa e grava o log.
 Se algo der errado, o PathDraw grava um arquivo `logs/erro-*.log` na pasta
 do programa (botão **Logs** abre a pasta). Os logs são **higienizados**: não
 têm caminhos do seu PC, nome de usuário, e-mail, senhas nem os nomes dos seus
-tamanhos salvos. Eles ficam só no seu PC.
+tamanhos salvos.
+
+**Erros dentro do programa.** Toda vez que ENCAIXAR, Simular, ADESIVOS ou SVG
+terminam com **ERRO, aviso ou exceção** (por exemplo `pilha 3: ERRO ... com_error`),
+o programa grava sozinho um `logs/erro-AAAAMMDD-HHMMSS.log` com: a ação, o
+relatório completo que apareceu na tela, o traceback (se houve exceção), a versão
+do PathDraw (sha) e a versão do CorelDRAW. Caminhos e usuário viram
+`<CAMINHO>`/`<USUARIO>`, como nos logs do launcher. Execuções **sem** erro não
+gravam nada; para gravar também essas, crie um arquivo vazio chamado
+`registrar-tudo` dentro da pasta `logs` (ou use a variável de ambiente
+`PATHDRAW_REGISTRAR_TUDO=1`). Apague o arquivo para desligar.
+Depois de gravar, o programa envia os logs novos para a branch `logs` do GitHub
+**em silêncio**, em segundo plano (a mesma função do launcher, sem travar a tela
+e sem pedir login): se não houver login, o log fica na pasta e vai no próximo
+envio (ao abrir o launcher ou em *Enviar agora*). Você não precisa mais copiar
+e colar o erro.
 
 ## Janela nova e janela clássica
 

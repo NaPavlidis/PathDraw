@@ -159,7 +159,8 @@ class Controlador:
                            funcao, dados, progresso=progresso),
                        versao_atual=reg.versao_atual,
                        abrir_pasta=abrir_pasta, copiar=copiar_texto, gravar_log=reg.gravar_log,
-                       gravar_excecao=reg.gravar_excecao)
+                       gravar_excecao=reg.gravar_excecao,
+                       enviar_fundo=reg.enviar_em_segundo_plano)
         self._f.update(funcoes or {})
         self._trava = threading.Lock()
         self._ocupado = {f: False for f in self.FAIXAS}
@@ -187,6 +188,34 @@ class Controlador:
         except Exception:
             return None
 
+    def _registrar_tudo(self):
+        """Opção 'registrar tudo' (desligada por padrão): grava log também das execuções sem erro.
+        Liga criando o arquivo vazio logs/registrar-tudo (ou com PATHDRAW_REGISTRAR_TUDO=1). Não fica
+        no config.local.json porque o configuracao.normalizar descarta chaves que não conhece."""
+        return (bool(self.cfg.get("registrar_tudo")) or os.environ.get("PATHDRAW_REGISTRAR_TUDO") == "1"
+                or os.path.exists(os.path.join(self.pasta, "logs", "registrar-tudo")))
+
+    def _registrar_acao(self, acao, relatorio, tb="", problema=True):
+        """Grava logs/erro-AAAAMMDD-HHMMSS.log com a ação, o relatório completo mostrado ao usuário,
+        o traceback (se houver) e a versão do CorelDRAW (a versão do programa e a higienização de
+        caminhos/usuário são do gravar_log). Sem problema, só grava com 'registrar tudo'. Gravou:
+        dispara o envio silencioso em segundo plano (mesma função do launcher; sem credencial, fica
+        para o próximo envio). Nunca levanta erro."""
+        try:
+            if not problema and not self._registrar_tudo():
+                return None
+            corel_v = (self.estado_corel or {}).get("versao_nome") or "desconhecida"
+            texto = f"Ação: {acao}\nCorelDRAW: {corel_v}\n\nRelatório:\n{str(relatorio).rstrip()}\n"
+            if tb:
+                texto += f"\nTraceback:\n{str(tb).rstrip()}\n"
+            caminho = self._f["gravar_log"](f"janela ({acao})", f"{acao}: "
+                                            + ("ERRO/aviso/exceção" if problema else "sem erro"), texto)
+            if caminho:
+                self._f["enviar_fundo"]()
+            return caminho
+        except Exception:
+            return None
+
     def ocupado(self, faixa="corel"):
         return self._ocupado.get(faixa, False)
 
@@ -195,7 +224,7 @@ class Controlador:
         self._threads.append(t)
         t.start()
 
-    def _em_segundo_plano(self, faixa, tarefa, texto="Trabalhando..."):
+    def _em_segundo_plano(self, faixa, tarefa, texto="Trabalhando...", acao="tarefa"):
         with self._trava:
             if self._ocupado[faixa] or self.fechando:
                 ocupado = True
@@ -211,9 +240,14 @@ class Controlador:
             try:
                 tarefa()
             except Exception as e:
+                # log com a ação (e a versão do Corel) na origem, mais o traceback; envio silencioso
                 caminho = None
                 try:
-                    caminho = self._f["gravar_excecao"]("janela", type(e), e, e.__traceback__)
+                    corel_v = (self.estado_corel or {}).get("versao_nome") or "desconhecida"
+                    caminho = self._f["gravar_excecao"](f"janela ({acao}; CorelDRAW: {corel_v})",
+                                                        type(e), e, e.__traceback__)
+                    if caminho:
+                        self._f["enviar_fundo"]()
                 except Exception:
                     pass
                 detalhe = f"\nDetalhes em {caminho}" if caminho else ""
@@ -315,7 +349,7 @@ class Controlador:
         return estado
 
     def atualizar_corel(self):
-        return self._em_segundo_plano("corel", self._ler_corel, "Conferindo o CorelDRAW...")
+        return self._em_segundo_plano("corel", self._ler_corel, "Conferindo o CorelDRAW...", acao="conferir Corel")
 
     def diagnostico(self):
         e = self.estado_corel or {}
@@ -371,14 +405,17 @@ class Controlador:
             self._pagina_lida(saida.get("pagina"))
             saida["tipo"] = "resultado"
             self.emitir(saida)
-            if (not saida["ok"] and saida["mensagem"] and saida.get("n_pecas_lidas", 0) and not simular
-                    and not saida.get("cancelado")):
-                self._log("encaixe não aplicado", saida["mensagem"])
+            falhou = (not saida["ok"] and saida["mensagem"] and saida.get("n_pecas_lidas", 0)
+                      and not saida.get("cancelado"))
+            if falhou or (saida.get("avisos") and not saida.get("cancelado")) or self._registrar_tudo():
+                relatorio = "\n".join([str(saida.get("mensagem", ""))] + linhas_resultado(saida))
+                self._registrar_acao("simular" if simular else "encaixar", relatorio,
+                                     problema=bool(falhou or saida.get("avisos")))
             if not simular:
                 self._ler_corel()        # o número de peças e o tamanho da página podem ter mudado
 
         texto = "Simulando..." if simular else "Encaixando..."
-        return self._em_segundo_plano("corel", tarefa, texto)
+        return self._em_segundo_plano("corel", tarefa, texto, acao="simular" if simular else "encaixar")
 
     def ler_pecas(self, dados=None):
         """Botão "Ler peças": lê a seleção (ou a página), mostra as peças distintas com a
@@ -403,7 +440,7 @@ class Controlador:
             saida["tipo"] = "pecas"
             self.emitir(saida)
 
-        return self._em_segundo_plano("corel", tarefa, "Lendo as peças...")
+        return self._em_segundo_plano("corel", tarefa, "Lendo as peças...", acao="ler peças")
 
     def aplicar_quantidade_todas(self, valor, atuais=None):
         """'Aplicar a todas': a mesma quantidade em todas as peças da lista (atuais = {chave: quantidade
@@ -446,11 +483,14 @@ class Controlador:
             saida["funcao"] = funcao
             self.emitir(saida)
             ruins = [x for x in saida.get("linhas", []) if "ERRO" in x or "não tratado" in x or x.startswith("Aviso")]
-            if ruins:
-                self._log("acabamento (%s)" % funcao, "\n".join(ruins))
+            if ruins or saida.get("avisos") or self._registrar_tudo():
+                relatorio = "\n".join([str(saida.get("mensagem", ""))] + list(saida.get("linhas", []))
+                                      + ["⚠ " + a for a in saida.get("avisos", [])])
+                self._registrar_acao("adesivo" if funcao == "adesivo" else "svg", relatorio,
+                                     problema=bool(ruins or saida.get("avisos")))
             self._ler_corel()
 
-        return self._em_segundo_plano("corel", tarefa, texto)
+        return self._em_segundo_plano("corel", tarefa, texto, acao="adesivo" if funcao == "adesivo" else "svg")
 
     def organizar_adesivo(self, dados=None):
         """Botão "Organizar adesivo/gravação": contorno externo + bitmap em PowerClip, na seleção."""

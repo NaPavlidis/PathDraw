@@ -15,9 +15,10 @@
 #      janela abre na versão clássica e/ou o encaixe é por retângulo. Por fim, o
 #      requirements-opcional.txt, se existir (o PathDraw hoje não tem): se falhar, só avisa e segue;
 #   4. prepara a configuração (cria o config.local.json, se houver de onde) e confere o CorelDRAW e o
-#      pywin32 (o mesmo passo "Configuração e Blender" do PathToMesh, com o CorelDRAW no lugar);
+#      pywin32 (mesmo passo e mesma ordem do instalador do outro programa da família, com o
+#      CorelDRAW no lugar do Blender);
 #   5. cria os atalhos do launcher na Área de Trabalho e no Menu Iniciar (com o ícone do PathDraw; os
-#      atalhos "Trace-Draw" que apontam para a mesma pasta são trocados) e mostra um resumo.
+#      atalhos do nome antigo que apontam para a mesma pasta são trocados) e mostra um resumo.
 #
 # Parâmetros (usados pelo instalar.bat): -Pasta <pasta> (não pergunta a pasta) e -JaBaixado (a
 # pasta acabou de ser clonada: não precisa atualizar).
@@ -140,7 +141,7 @@ function Achar-Git {
 function Proteger-Config($pasta) {
     # Mesma proteção do launcher: os valores do usuário no config.json antigo nunca se perdem,
     # e o git pull não trava por causa dele. (O PathDraw não tem config.json: só o config.local.json,
-    # que está no .gitignore e o git não toca. Fica aqui para o instalador ser igual ao do PathToMesh.)
+    # que está no .gitignore e o git não toca. Fica aqui para o instalador seguir os mesmos passos.)
     $base = Join-Path $pasta 'config.json'
     $local = Join-Path $pasta 'config.local.json'
     if ((Test-Path -LiteralPath $base) -and -not (Test-Path -LiteralPath $local)) {

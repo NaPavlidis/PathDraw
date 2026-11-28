@@ -243,8 +243,8 @@ roda só *Pronto para SVG (PathToMesh)*. As opções finas (dpi e cor do bitmap;
 padrão 300 dpi, automática; e, desligadas por padrão, as regras antigas do SVG com o
 limite do MDF 6 mm, 320 mm) ficam no cartão **Avançado:
 adesivo e SVG**, na barra lateral. Quem abrir o PathDraw e não vir os botões está
-numa versão antiga: o launcher baixa a atualização em segundo plano e ela só vale
-na abertura seguinte (feche e abra de novo). A linha de comando `--adesivo` e
+numa versão antiga: clique em **Atualizar agora** no launcher e abra o programa de
+novo. A linha de comando `--adesivo` e
 `--pronto-svg` faz o mesmo. As duas funções trabalham na seleção do CorelDRAW (ou na
 página inteira, se estiver marcada) e **não mudam o encaixe**. Cada uma é um único
 Ctrl+Z.
@@ -396,33 +396,45 @@ administrador. Cole esse texto para quem está ajudando. As causas mais comuns:
 
 ## Launcher e atualização
 
-O atalho abre o **launcher** (uma janela pequena, com o mesmo visual), que faz
-tudo sozinho, sem janelas de console:
+O atalho abre o **launcher**: um painel pequeno, com o mesmo visual do programa
+e **igual ao do PathToMesh**. Ele **não abre o programa sozinho**: mostra os
+cartões abaixo e o programa só abre quando você clica no botão grande
+**▶ Abrir o app** (o launcher se fecha em seguida). Ao abrir, ele confere tudo
+em segundo plano, sem janelas de console:
 
-1. procura atualização no GitHub (pelo `git`, com o login guardado na
-   instalação) **em paralelo**, sem prender a abertura: se a resposta vier em
-   até meio segundo e houver atualização, instala (`git pull`); se a rede
-   demorar (ou estiver sem internet; o `git fetch` desiste em 10 s), o programa
-   abre mesmo assim e a atualização termina num processo à parte, sem janela
-   (vale na próxima abertura). Os seus tamanhos e opções não mudam. Se a
-   atualização mudou o próprio launcher, ele mostra
-   **Atualizado, reiniciando…** e se abre de novo (no máximo 1 vez por
-   atualização);
-2. confere as dependências: o `pip` só roda na primeira vez e quando o
-   `requirements*.txt` ou o Python mudam (o selo fica em `logs/dependencias.ok`);
-   nas outras aberturas isso é instantâneo;
-3. abre o **programa** (`pathdraw_app.py`, a janela de encaixe) como um
-   processo separado e se fecha assim que a janela do programa aparece (confere
-   o sinal a cada 0,1 s e fecha em 0,15 s).
+- **Versão** (botões *Atualizar agora* e *Procurar de novo*): procura atualização
+  no GitHub. Numa pasta instalada pelo `instalar.bat` (clone `git`, com o login
+  guardado na instalação) usa o `git`; "Atualizar agora" pergunta (**Sim / Não**)
+  e faz o `git pull --ff-only`, protegendo antes o `config.json` antigo (se
+  existir) para nada se perder; o `config.local.json`, com os seus tamanhos e
+  opções, nunca é mudado. Se a atualização mudou o próprio launcher, ele mostra
+  **Atualizado, reiniciando…** e se abre de novo (no máximo 1 vez por
+  atualização). Depois da atualização ele confere as dependências de novo.
+  Numa pasta que não é um clone git, o launcher tentaria a API do GitHub e o
+  download em zip, mas isso só funciona com repositório **público**: o PathDraw
+  é privado, então ele avisa para rodar o `instalar.bat` (no PathToMesh, que é
+  público, o zip funciona);
+- **Dependências** (*Instalar de novo*): roda o `pip` (primeiro o
+  `requirements-base.txt`, com o pywin32; depois o `requirements.txt`, com o
+  pywebview e o shapely). Se só os extras falharem, avisa e o programa abre
+  mesmo assim (janela clássica e/ou encaixe por retângulo). O `pip` roda a cada
+  abertura do launcher e no botão (não há mais o selo `dependencias.ok`);
+- **CorelDRAW** (*Conferir de novo*): confere se o CorelDRAW está instalado
+  (registro do Windows) e se o pywin32 (a ponte com ele) carrega;
+- **Logs de erro** (*Abrir pasta de logs* e *Enviar agora*): envia os logs novos,
+  já higienizados, para a branch `logs` do GitHub (se houver login); senão, ficam
+  só no PC.
 
-Se o programa não abrir, o launcher fica aberto e mostra o erro, com **Tentar
-de novo** e **Logs**. Se o pywin32 não instalar, ele para e oferece **Tentar de
-novo** ou **Abrir mesmo assim**. Avisos que não impedem de abrir (sem internet,
-atualização que falhou) aparecem nos detalhes do programa.
+Enquanto trabalha, aparece um bloco de **detalhes** (com *Ocultar*) que some sozinho
+se não houver mensagem. Se o programa não abrir, o launcher fica aberto, mostra o
+erro numa caixa e grava o log.
 
 - Se a atualização disser que não tem acesso, o login do GitHub pode ter
   expirado: rode o `instalar.bat` de novo e faça o login.
 - A atualização automática só funciona na branch `main`.
+- Os atalhos antigos (`launcher.pyw`, `pathdraw.bat`, `trace_draw.bat`) continuam
+  funcionando. O instalador (`instalar.ps1`) segue os mesmos 6 passos do
+  PathToMesh (Python, Git, pasta, dependências, configuração e CorelDRAW, atalhos).
 
 ## Erros
 
@@ -530,13 +542,14 @@ instalar.bat       instalador (o que você baixa): Git, clone do repositório pr
 instalar.ps1       instalador completo: Python, Git, programa, pip em 2 etapas, atalhos e resumo
 launcher.pyw       abre o launcher sem console (é o que o atalho usa)
 launcher.bat       abre o launcher com console (para ver erros); aceita --tk
-launcher.py        o launcher: atualização (git), dependências (pip), reinício depois de atualizar
-                   e abrir o programa (processo separado); ControladorLauncher e a janela Tkinter
-launcher_web.py    a janela nova do launcher (pywebview): a Api que a tela chama
+launcher.py        o launcher (igual ao do PathToMesh): atualização (git ou zip), dependências (pip),
+                   CorelDRAW, logs, reinício depois de atualizar, abrir_app (só no clique) e a
+                   janela Tkinter de reserva
+launcher_web.py    a janela nova do launcher (pywebview): a ApiLauncher que a tela chama
 pathdraw_app.py    o programa: Controlador (Corel, tamanhos, simular, encaixar) e a janela Tkinter
 app_web.py         a janela nova do programa (pywebview): a Api que a tela chama
-ui_web/            as telas: launcher.html/.js (launcher), app.html/.js (programa); o mesmo
-                   visual (launcher.css e tema.css)
+ui_web/            as telas: launcher.html/.js/.css (launcher), app.html/.js (programa); o mesmo
+                   visual (tema.css e estilo.css)
 configuracao.py    tamanhos (A4, página atual, personalizado e os salvos), validação e o config.local.json
 servico.py         ler a lista de peças, simular e encaixar a partir da janela: quantidades,
                    peças iguais, resumo e dados da pré-visualização

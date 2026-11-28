@@ -28,7 +28,13 @@
 - Cores do PathToMesh (só leitura do repo dele, `nucleo.py` MAPA_MATERIAIS; o material vem do CONTORNO):
   adesivo `#ec268f`, acrílico `#ed3237`, MDF 3 mm `#fefefe`, MDF 6 mm `#e6e7e8`. Se a tabela mudar lá,
   mude `nesting/acabamento.py`.
-- Launcher: a atualização roda em paralelo (espera até `ESPERA_ATUALIZACAO`, senão termina num processo
-  `--atualizar-em-segundo-plano`); o pip só roda sem o selo `logs/dependencias.ok`; sinal do app a cada 0,1 s.
-- Testes: `/root/co/testes/trace-draw/` (`teste_acabamento.py` + `corel_falso_acabamento.py`,
+- Launcher IGUAL ao do PathToMesh (mesmos nomes de arquivo e funções; só muda o do projeto: nome, repo,
+  `verificar_corel` no lugar de `verificar_blender`, `abrir_app` abre `pathdraw_app.py`). NÃO abre o programa
+  sozinho: só no botão "▶ Abrir o app". Atualização pelo botão: git, ou API+zip (só serve a repo público; o
+  PathDraw é privado, então sem clone git o launcher manda rodar o `instalar.bat`), `proteger_config`, reinício do
+  launcher quando `ARQUIVOS_LAUNCHER` mudam. `--preparar-config` (instalador; `--info-instalador` é o nome antigo).
+  CSS: `ui_web/estilo.css` (compartilhado com o programa), `launcher.css` (só o layout do launcher).
+- Testes: `/root/co/testes/trace-draw/` (`teste_launcher_web.py`, `teste_reinicio_launcher.py`,
+  `teste_abrir_programa.py`, `teste_atualizacao_logs.py`, `teste_launcher.py`, `teste_tk.py`,
+  `checar_instalador.py`; `teste_acabamento.py` + `corel_falso_acabamento.py`,
   `teste_quantidade_todas.py`, `medir_launcher.py`, ...).

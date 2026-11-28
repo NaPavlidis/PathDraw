@@ -51,7 +51,7 @@ except ImportError:     # permite importar a lógica sem Tkinter (testes)
     messagebox = None
 
 PASTA = reg.PASTA_PROJETO
-# Repositório renomeado de Trace-Draw para PathDraw: o GitHub redireciona o nome antigo
+# Repositório renomeado (nome antigo -> PathDraw): o GitHub redireciona o nome antigo
 # (clones antigos, com o origin no endereço antigo, continuam atualizando)
 REPO = "NaPavlidis/PathDraw"
 RAMO = "main"
@@ -1060,9 +1060,16 @@ def abrir_launcher_tk():
     Launcher().mainloop()
 
 
-def motivo_sem_web(importar=None, webview2_instalado=None):
-    """None se a janela web pode ser tentada; senão, (motivo, detalhes) para o log."""
+# a detecção do WebView2 fica no tema_janela (o programa usa a mesma)
+webview2_instalado = tema_janela.webview2_instalado
+_CHAVE_WEBVIEW2 = tema_janela._CHAVE_WEBVIEW2
+
+
+def motivo_sem_web(importar=None, webview2_instalado=None, webview2=None):
+    """None se a janela web pode ser tentada; senão, (motivo, detalhes) para o log.
+    (webview2 é o nome antigo de webview2_instalado: os dois valem.)"""
     importar = importar or __import__
+    webview2_instalado = webview2_instalado or webview2
     try:
         importar("webview")
     except Exception as e:

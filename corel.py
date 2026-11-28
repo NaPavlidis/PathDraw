@@ -523,12 +523,17 @@ class PecaLida:
     """O que foi lido de uma forma: o contorno em mm (y para baixo, posição atual no documento),
     as linhas abertas, a espessura do contorno e se a curva foi achada."""
 
-    __slots__ = ("indice", "chave", "nome", "poligonos", "linhas", "espessura", "achou", "do_cache")
+    __slots__ = ("indice", "chave", "nome", "poligonos", "linhas", "espessura", "achou", "do_cache",
+                 "esq", "topo")
 
-    def __init__(self, indice, chave, nome, poligonos, linhas, espessura, achou, do_cache=False):
+    def __init__(self, indice, chave, nome, poligonos, linhas, espessura, achou, do_cache=False,
+                 esq=0.0, topo=0.0):
         self.indice, self.chave, self.nome = indice, chave, nome
         self.poligonos, self.linhas, self.espessura, self.achou = poligonos, linhas, espessura, achou
         self.do_cache = do_cache
+        # LeftX/TopY da forma no momento da leitura (o contorno está nessa posição). Guardados
+        # aqui para não ler o COM de novo depois: a forma pode ter sido apagada no meio.
+        self.esq, self.topo = esq, topo
 
     def caixa(self) -> Tuple[float, float, float, float]:
         pontos = [p for e, _f in self.poligonos for p in e] + [p for l in self.linhas for p in l]
@@ -722,11 +727,11 @@ class PonteCorel:
         self.referencias = {}
         saida: List[Any] = []
         for lida in lidas:
-            s = formas[lida.indice]
             x0, y0, x1, y1 = lida.caixa()
             ref = ((x0 + x1) / 2.0, (y0 + y1) / 2.0)
             # ponto de referência no Corel (y para cima) menos o canto superior esquerdo da forma
-            self.referencias[lida.indice] = (ref[0] - float(s.LeftX), -ref[1] - float(s.TopY))
+            # (da leitura: sem tocar no COM aqui, a forma pode já ter sido apagada)
+            self.referencias[lida.indice] = (ref[0] - lida.esq, -ref[1] - lida.topo)
             saida.append(PecaContorno(id=lida.indice, poligonos=lida.poligonos, linhas=lida.linhas,
                                       pode_girar=pode_girar,
                                       folga=lida.espessura / 2.0 if contar_espessura else 0.0, referencia=ref))
@@ -763,7 +768,8 @@ class PonteCorel:
                 sem_curva += 1
                 poligonos = [(_retangulo_forma(s), [])]
                 linhas = []
-            saida.append(PecaLida(i, chave, nome_forma(s), poligonos, linhas, espessura, achou, do_cache))
+            saida.append(PecaLida(i, chave, nome_forma(s), poligonos, linhas, espessura, achou, do_cache,
+                                  esq=float(s.LeftX), topo=float(s.TopY)))
             if progresso is not None:
                 _tentar(lambda: progresso(i + 1, total))
         if sem_curva:

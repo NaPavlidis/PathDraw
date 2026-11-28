@@ -4,7 +4,7 @@ Faz o mesmo que a janela Tkinter do pathdraw_app.py: as duas usam o mesmo
 pathdraw_app.Controlador (estado do CorelDRAW, tamanhos, simular e encaixar). Aqui fica só a
 ponte com a tela: a classe Api (js_api) e o envio dos eventos para o app.js.
 
-A tela fica em ui_web/app.html (+ app.js, launcher.css e tema.css, os mesmos estilos do
+A tela fica em ui_web/app.html (+ app.js, estilo.css e tema.css, os mesmos estilos do
 launcher). O pywebview só é importado dentro de iniciar(): a Api pode ser usada (e testada) sem
 janela. Se o pywebview faltar ou a janela falhar, o pathdraw_app.py abre a janela Tkinter.
 """

@@ -1,34 +1,43 @@
-"""PathDraw: o launcher (Windows). Os atalhos do instalador abrem este launcher.
+"""Launcher do PathDraw (Windows). Os atalhos do instalador abrem este launcher.
 
-Ele só prepara e abre o programa, em ordem, sozinho:
-  1. procura atualização no GitHub pelo git (o repositório é privado: só o git, com o login
-     guardado pelo Git Credential Manager na instalação; não há download por zip) e, se houver,
-     instala (git pull --ff-only). Se a atualização mudou o próprio launcher (ARQUIVOS_LAUNCHER),
-     ele mostra "Atualizado, reiniciando…", abre uma nova instância (mesmo Python, mesmos
-     argumentos, sem janela de cmd, com --reiniciado=<sha>: no máximo 1 reinício por atualização)
-     e fecha esta;
-  2. instala as dependências (pip: primeiro o requirements-base.txt, com o pywin32; depois o
-     requirements.txt, que acrescenta o pywebview);
-  3. abre o programa (pathdraw_app.py) num processo separado, sem janela de cmd, e espera o
-     sinal de que a janela dele apareceu; aí o launcher se fecha.
-Se o programa não abrir (fechou logo ao abrir, por exemplo), o launcher fica aberto e mostra o
-erro, com "Tentar de novo". Se o pip não instalar o pywin32 (e ele não estiver instalado), o
-launcher para e oferece "Tentar de novo" ou "Abrir mesmo assim". Os avisos que não impedem de
-abrir (sem internet, atualização que falhou, só a janela nova sem instalar) seguem para o
-programa, que os mostra nos detalhes.
+Ao abrir:
+  1. procura atualização no GitHub (git, se a pasta for um clone; senão a API e o zip da main);
+  2. instala as dependências (pip: primeiro o requirements-base.txt, com o pywin32, depois o
+     requirements.txt, que acrescenta o pywebview e o shapely; se só esses extras falharem, avisa e
+     o programa abre na janela clássica e/ou encaixando por retângulo; por fim o
+     requirements-opcional.txt, se existir: se ele falhar, só grava o log e segue);
+  3. confere se o CorelDRAW está instalado e se o pywin32 (a ponte com ele) carrega;
+  4. envia os logs de erro novos para a branch 'logs' (se houver git com credencial).
+Se uma atualização ("Atualizar agora") mudar arquivos do próprio launcher (ARQUIVOS_LAUNCHER: o
+código, o tema, as telas e os ícones), ele mostra "Atualizado, reiniciando…" por ~1 s, abre uma
+nova instância (mesmo Python, mesmos argumentos, sem janela de cmd) e fecha esta. A nova recebe
+--reiniciado=<sha>: no máximo 1 reinício por atualização.
+Depois é só clicar em "Abrir o app": o programa (pathdraw_app.py) abre como um processo
+independente e o launcher se fecha sozinho. Se ele não abrir, o launcher fica aberto, mostra o erro
+e grava o log. O launcher NÃO abre o programa sozinho.
 
-Janela: o visual novo (launcher_web.py, pywebview), o mesmo do programa; se o pywebview faltar
-(a 1ª vez, antes do pip) ou a janela web falhar, a janela Tkinter daqui. Com --tk, Tkinter (e o
-programa também abre com --tk). A lógica fica no ControladorLauncher (sem janela), testável.
+O repositório é PRIVADO: o git usa o login que o Git Credential Manager guardou na instalação. O
+download por zip (API do GitHub) só serve para repositório público; aqui, sem login, ele recebe
+404 e o launcher avisa que é preciso a pasta ser um clone git (instalar.bat).
+
+Janela: o visual novo (launcher_web.py, pywebview, o mesmo estilo do programa); se o pywebview não
+estiver instalado (a 1ª vez: é o próprio launcher que o instala) ou a janela web falhar, a janela
+Tkinter daqui, com as mesmas funções. Com --tk, abre direto a Tkinter.
+
+A lógica fica em funções sem Tkinter, para poder ser testada sem janela.
 """
+import io
 import json
 import os
 import queue
 import subprocess
 import sys
+import tempfile
 import threading
-import time
 import traceback
+import urllib.error
+import urllib.request
+import zipfile
 
 import registro_erros as reg
 import tema_janela
@@ -36,62 +45,76 @@ from tema_janela import TEMA
 
 try:
     import tkinter as tk
+    from tkinter import messagebox
 except ImportError:     # permite importar a lógica sem Tkinter (testes)
     tk = None
+    messagebox = None
 
 PASTA = reg.PASTA_PROJETO
-REPO = "NaPavlidis/PathDraw"            # era NaPavlidis/Trace-Draw (o GitHub redireciona o nome antigo)
+# Repositório renomeado de Trace-Draw para PathDraw: o GitHub redireciona o nome antigo
+# (clones antigos, com o origin no endereço antigo, continuam atualizando)
+REPO = "NaPavlidis/PathDraw"
 RAMO = "main"
 URL_REPO = f"https://github.com/{REPO}.git"
-VERSAO_APP = "1.0"
+URL_API_COMMIT = f"https://api.github.com/repos/{REPO}/commits/{RAMO}"
+URL_ZIP = "https://codeload.github.com/" + REPO + "/zip/{sha}"
 ARQUIVO_PROGRAMA = "pathdraw_app.py"
-FLAG_SINAL = "--sinal"                  # o mesmo do pathdraw_app.FLAG_SINAL
-VAR_AVISOS = "PATHDRAW_AVISOS"          # o mesmo do pathdraw_app.VAR_AVISOS
-ESPERA_PROGRAMA = 60.0                  # segundos esperando a janela do programa aparecer
-ESPERA_FECHAR = 0.15                    # o launcher mostra "Aberto" um instante antes de fechar
-INTERVALO_SINAL = 0.1                   # de quanto em quanto tempo olha se o programa já abriu
-TIMEOUT_FETCH = 10                      # segundos do 'git fetch' (sem internet não prende a abertura)
-TIMEOUT_PULL = 60
-ESPERA_ATUALIZACAO = 0.5               # o quanto a abertura espera a checagem de atualização (em paralelo)
-FLAG_ATUALIZAR_DEPOIS = "--atualizar-em-segundo-plano"
-ARQUIVO_DEPENDENCIAS_OK = "dependencias.ok"      # em logs/: o selo de 'pip já rodou com estes requirements'
 
+# Configuração do usuário (no .gitignore), config.json antigo (só para a migração; o PathDraw
+# não tem), modelo versionado (idem) e cópia de segurança do config.json antigo
+CONFIG_LOCAL = reg.ARQUIVO_CONFIG_LOCAL
+CONFIG_BASE = reg.ARQUIVO_CONFIG_BASE
+CONFIG_EXEMPLO = reg.ARQUIVO_CONFIG_EXEMPLO
+CONFIG_BACKUP = "config.json.bak"
+# Na atualização pelo zip estes nunca são sobrescritos (o zip da main não tem o config.json)
+PRESERVAR = {CONFIG_BASE}
+IGNORAR_NO_ZIP = {".git", "logs", ".venv", "venv", "__pycache__", reg.ARQUIVO_VERSAO,
+                  CONFIG_LOCAL, CONFIG_BACKUP}
+
+# Mesma paleta do programa (tema_janela.TEMA, a mesma do ui_web/tema.css)
 COR_FUNDO = TEMA['fundo']
 COR_BARRA = TEMA['barra']
-COR_CARTAO = TEMA['superficie_opaca']
+COR_CARTAO = TEMA['superficie_opaca']   # meio-termo entre a superfície e a barra
 COR_CAMPO = TEMA['campo']
 COR_BOTAO = TEMA['elevado']
 COR_BOTAO_HOVER = TEMA['elevado_hover']
 COR_DESTAQUE = TEMA['destaque']
 COR_SOBRE_DESTAQUE = TEMA['sobre_destaque']
-COR_MARCA = TEMA['marca']
-COR_SOBRE_MARCA = TEMA['sobre_marca']
+COR_TITULO = TEMA['marca']
+COR_SOBRE_TITULO = TEMA['sobre_marca']
 COR_OK = TEMA['sucesso']
 COR_AVISO = TEMA['aviso']
-COR_ERRO = TEMA['erro']
 COR_TEXTO = TEMA['texto']
 COR_SUAVE = TEMA['texto_suave']
 COR_APAGADO = TEMA['texto_apagado']
 
-# a detecção da janela web fica no tema_janela (o programa usa a mesma)
-webview2_instalado = tema_janela.webview2_instalado
-motivo_sem_web = tema_janela.motivo_sem_web
-_CHAVE_WEBVIEW2 = tema_janela._CHAVE_WEBVIEW2
+
+def misturar(cor_a, cor_b, t):
+    """Cor entre cor_a (t=0) e cor_b (t=1), em '#RRGGBB' (para o degradê embaixo do cabeçalho)."""
+    t = max(0.0, min(1.0, float(t)))
+    a = [int(cor_a.lstrip("#")[i:i + 2], 16) for i in (0, 2, 4)]
+    b = [int(cor_b.lstrip("#")[i:i + 2], 16) for i in (0, 2, 4)]
+    return "#" + "".join(f"{round(x + (y - x) * t):02X}" for x, y in zip(a, b))
 
 
-# ---------------------------------------------------------------- versões (só git)
+# ---------------------------------------------------------------- versões
+
+def comparar_shas(local, remoto):
+    """Compara o commit instalado com o da main. 'atualizado', 'disponivel' ou 'erro'."""
+    remoto = (remoto or "").strip().lower()
+    local = (local or "").strip().lower()
+    if not remoto:
+        return "erro"
+    if len(local) >= 7 and (remoto.startswith(local) or local.startswith(remoto)):
+        return "atualizado"
+    return "disponivel"
+
 
 def comparar_contagens(a_frente, atras):
-    """Resultado do 'git rev-list --left-right --count HEAD...<remoto>'."""
+    """Resultado do 'git rev-list --left-right --count HEAD...main'."""
     if atras == 0:
         return "a_frente" if a_frente > 0 else "atualizado"
     return "divergente" if a_frente > 0 else "disponivel"
-
-
-MSG_SEM_GIT = ("Esta pasta não é um clone do git (ou o git não está instalado): a atualização "
-               "automática não funciona. Rode o instalar.bat para instalar do jeito certo.")
-MSG_SEM_ACESSO = ("Não deu para procurar atualização (sem internet ou sem o login do GitHub). "
-                  "O repositório é privado: se o login expirou, rode o instalar.bat de novo.")
 
 
 def _remoto_git(pasta):
@@ -99,95 +122,83 @@ def _remoto_git(pasta):
     return "origin" if codigo == 0 else URL_REPO
 
 
+MSG_SEM_ACESSO_ZIP = ("Não deu para procurar atualização: o repositório é privado e esta pasta não é um "
+                      "clone do git (sem o login do GitHub não há como baixar). Rode o instalar.bat "
+                      "para instalar do jeito certo.")
+
+
+def consultar_api(timeout=15):
+    """Último commit da main pela API do GitHub: {'sha', 'data', 'mensagem'}."""
+    pedido = urllib.request.Request(URL_API_COMMIT, headers={
+        "User-Agent": "PathDraw-launcher", "Accept": "application/vnd.github+json"})
+    with urllib.request.urlopen(pedido, timeout=timeout) as r:
+        dados = json.loads(r.read().decode("utf-8"))
+    commit = dados.get("commit", {})
+    return {"sha": dados["sha"],
+            "data": (commit.get("committer", {}).get("date") or "")[:10],
+            "mensagem": (commit.get("message") or "").splitlines()[0] if commit.get("message") else ""}
+
+
 def verificar_atualizacao(pasta=PASTA):
-    """Devolve um dict com 'status', 'mensagem', 'local' e os dados do commit remoto."""
+    """Devolve um dict com 'modo' (git/zip), 'status', 'mensagem' e os dados do commit remoto."""
     local = reg.versao_atual(pasta)
-    info = {"local": local, "remoto_sha": "", "remoto_data": "", "remoto_msg": "", "atras": 0, "modo": "git"}
-    if not reg.eh_clone_git(pasta):
-        info.update(status="sem_git", mensagem=MSG_SEM_GIT)
-        return info
-    _, ramo, _ = reg.git(pasta, "rev-parse", "--abbrev-ref", "HEAD")
-    info["ramo"] = ramo
-    codigo, _, _ = reg.git(pasta, "fetch", "-q", "--no-tags", _remoto_git(pasta), RAMO, timeout=TIMEOUT_FETCH)
-    if codigo != 0:
-        info.update(status="erro", mensagem=MSG_SEM_ACESSO)
-        return info
-    _, sha, _ = reg.git(pasta, "rev-parse", "FETCH_HEAD")
-    _, linha, _ = reg.git(pasta, "log", "-1", "--format=%cs%x09%s", sha)
-    data, _, msg = linha.partition("\t")
-    info.update(remoto_sha=sha, remoto_data=data, remoto_msg=msg)
-    _, contagem, _ = reg.git(pasta, "rev-list", "--left-right", "--count", f"HEAD...{sha}")
-    try:
-        a_frente, atras = (int(x) for x in contagem.split())
-    except ValueError:
-        info.update(status="erro", mensagem="Não deu para comparar as versões.")
-        return info
-    info["atras"] = atras
-    status = comparar_contagens(a_frente, atras)
-    if ramo != RAMO and status != "atualizado":
-        info.update(status="outra_branch",
-                    mensagem=f"Você está na branch '{ramo}'. A atualização automática só funciona na main.")
-        return info
+    info = {"local": local, "remoto_sha": "", "remoto_data": "", "remoto_msg": "", "atras": 0}
+
+    if reg.eh_clone_git(pasta):
+        info["modo"] = "git"
+        _, ramo, _ = reg.git(pasta, "rev-parse", "--abbrev-ref", "HEAD")
+        info["ramo"] = ramo
+        codigo, _, erro = reg.git(pasta, "fetch", "-q", "--no-tags", _remoto_git(pasta), RAMO, timeout=120)
+        if codigo != 0:
+            info.update(status="erro", mensagem="Não deu para procurar atualização (sem internet ou sem o login do GitHub?).")
+            return info
+        _, sha, _ = reg.git(pasta, "rev-parse", "FETCH_HEAD")
+        _, linha, _ = reg.git(pasta, "log", "-1", "--format=%cs%x09%s", sha)
+        data, _, msg = linha.partition("\t")
+        info.update(remoto_sha=sha, remoto_data=data, remoto_msg=msg)
+        codigo, contagem, _ = reg.git(pasta, "rev-list", "--left-right", "--count", f"HEAD...{sha}")
+        try:
+            a_frente, atras = (int(x) for x in contagem.split())
+        except ValueError:
+            info.update(status="erro", mensagem="Não deu para comparar as versões.")
+            return info
+        info["atras"] = atras
+        status = comparar_contagens(a_frente, atras)
+        if ramo != RAMO and status != "atualizado":
+            info.update(status="outra_branch",
+                        mensagem=f"Você está na branch '{ramo}'. A atualização automática só funciona na main.")
+            return info
+        info["status"] = status
+    else:
+        info["modo"] = "zip"
+        try:
+            remoto = consultar_api()
+        except urllib.error.HTTPError as e:
+            if e.code in (401, 403, 404):       # repositório privado: sem login a API não o enxerga
+                info.update(status="erro", mensagem=MSG_SEM_ACESSO_ZIP)
+            else:
+                info.update(status="erro", mensagem=f"Não deu para procurar atualização (sem internet?): {e}")
+            return info
+        except (urllib.error.URLError, OSError, ValueError, KeyError) as e:
+            info.update(status="erro", mensagem=f"Não deu para procurar atualização (sem internet?): {e}")
+            return info
+        info.update(remoto_sha=remoto["sha"], remoto_data=remoto["data"], remoto_msg=remoto["mensagem"])
+        info["status"] = comparar_shas(local["sha"], remoto["sha"])
+
     mensagens = {
         "atualizado": "Você está na versão mais nova.",
-        "disponivel": "Há uma atualização: " + (msg or sha[:7]),
+        "disponivel": "Há uma atualização: " + (info["remoto_msg"] or info["remoto_sha"][:7]),
         "a_frente": "A sua cópia tem commits que ainda não estão no GitHub.",
         "divergente": "A sua cópia e o GitHub têm mudanças diferentes. Atualize pelo git (pull) manualmente.",
+        "erro": "Não deu para comparar as versões.",
     }
-    info["status"] = status
-    info["mensagem"] = mensagens[status]
-    if status == "disponivel" and atras:
-        info["mensagem"] += f" ({atras} commit(s) novo(s))"
+    info["mensagem"] = mensagens[info["status"]]
+    if info["status"] == "disponivel" and info["atras"]:
+        info["mensagem"] += f" ({info['atras']} commit(s) novo(s))"
     return info
 
 
-def atualizar_git(info=None, pasta=PASTA):
-    """git pull --ff-only. O config.local.json e os logs estão no .gitignore: não mudam.
-    Devolve (ok, mensagem)."""
-    codigo, saida, erro = reg.git(pasta, "pull", "--ff-only", "--no-rebase", _remoto_git(pasta), RAMO, timeout=TIMEOUT_PULL)
-    if codigo != 0:
-        return False, "O git não conseguiu atualizar:\n" + (erro or saida)
-    return True, "Atualizado pelo git."
-
-
-def atualizar_em_segundo_plano(pasta=PASTA, verificar=None, atualizar=None):
-    """O que roda no processo à parte (--atualizar-em-segundo-plano): confere e, se houver, instala a
-    atualização sem janela e sem ninguém esperando. Vale na próxima abertura. Devolve o status."""
-    info = (verificar or verificar_atualizacao)(pasta)
-    if info.get("status") == "disponivel":
-        ok, msg = (atualizar or atualizar_git)(info, pasta)
-        if not ok:
-            reg.gravar_log("launcher", "atualização em segundo plano falhou", msg)
-            return "falhou"
-        return "atualizado"
-    return info.get("status", "")
-
-
-def iniciar_atualizacao_depois(pasta=PASTA, popen=None):
-    """Abre o processo independente que termina a atualização (a checagem em paralelo demorou mais
-    que ESPERA_ATUALIZACAO). Devolve True se abriu."""
-    popen = popen or subprocess.Popen
-    comando = [python_janela(), os.path.join(pasta, "launcher.py"), FLAG_ATUALIZAR_DEPOIS]
-    try:
-        popen(comando, cwd=pasta, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-              stderr=subprocess.DEVNULL, close_fds=True, **opcoes_independente())
-    except (OSError, ValueError, subprocess.SubprocessError):
-        return False
-    return True
-
-
-# ---------------------------------------------------------------- reiniciar depois de atualizar
-# Só os arquivos do próprio launcher: se o programa mudou, ele já abre na versão nova (é um
-# processo novo); se o launcher mudou, a janela aberta ficou velha e se reinicia sozinha.
-ARQUIVOS_LAUNCHER = ("launcher.py", "launcher.pyw", "launcher_web.py", "registro_erros.py", "tema_janela.py",
-                     "ui_web/launcher.html", "ui_web/launcher.js", "ui_web/launcher.css", "ui_web/tema.css")
-PASTAS_LAUNCHER = ("assets/icones",)
-FLAG_REINICIADO = "--reiniciado"
-TEXTO_REINICIANDO = "Atualizado, reiniciando…"
-ESPERA_REINICIAR = 1.0
-ARGV = []                       # argumentos com que o launcher foi aberto (o reinício repete)
-MSG_REABRIR = "O launcher foi atualizado: feche e abra o PathDraw de novo para usar a versão nova dele."
-
+# ---------------------------------------------------------------- atualizar
 
 def _ler_bytes(caminho):
     try:
@@ -197,8 +208,152 @@ def _ler_bytes(caminho):
         return None
 
 
+def proteger_config(pasta=PASTA):
+    """Antes do git pull: tira do caminho as mudanças locais do config.json sem perder nada.
+
+    - config.json sem mudanças locais: não faz nada.
+    - config.local.json ainda não existe: copia o config.json (os valores do usuário) para ele.
+    - config.local.json já existe e o config.json tem outro conteúdo: guarda o config.json em
+      config.json.bak, para nada se perder.
+    Depois descarta a mudança local do config.json (volta à versão do commit). Assim o git pull
+    funciona também quando o GitHub apagou o config.json: o pull só apaga o config.json sem
+    mudanças, e os valores do usuário já estão a salvo.
+    No PathDraw o config.json nem existe (só o config.local.json): então não há nada a proteger.
+    Devolve (ok, lista de avisos).
+    """
+    codigo, saida, _ = reg.git(pasta, "ls-tree", "--name-only", "HEAD", "--", CONFIG_BASE)
+    if codigo != 0 or not saida.strip():
+        return True, []                      # config.json não está no commit atual: nada a proteger
+    codigo, _, _ = reg.git(pasta, "diff", "--quiet", "HEAD", "--", CONFIG_BASE)
+    if codigo == 0:
+        return True, []                      # sem mudanças locais
+    avisos = []
+    caminho_base = os.path.join(pasta, CONFIG_BASE)
+    try:
+        existia_base = os.path.isfile(caminho_base)
+        local, criado = reg.garantir_config_local(pasta)
+        if criado and existia_base:
+            avisos.append(f"Os seus valores do {CONFIG_BASE} foram copiados para o {CONFIG_LOCAL}.")
+        elif criado:
+            avisos.append(f"O {CONFIG_LOCAL} foi criado a partir do {CONFIG_EXEMPLO}.")
+        else:
+            atual = _ler_bytes(caminho_base)
+            if atual is not None and atual != _ler_bytes(local):
+                with open(os.path.join(pasta, CONFIG_BACKUP), "wb") as f:
+                    f.write(atual)
+                avisos.append(f"O {CONFIG_BASE} alterado foi guardado em {CONFIG_BACKUP} "
+                              f"(a configuração usada é a do {CONFIG_LOCAL}).")
+    except OSError as e:
+        return False, [f"Não deu para guardar o {CONFIG_BASE} antes de atualizar: {e}"]
+    codigo, saida, erro = reg.git(pasta, "checkout", "HEAD", "--", CONFIG_BASE)
+    if codigo != 0:
+        return False, [f"Não deu para descartar a mudança local do {CONFIG_BASE}:\n" + (erro or saida)]
+    return True, avisos
+
+
+def atualizar_git(pasta=PASTA):
+    """git pull --ff-only, protegendo antes o config do usuário. Devolve (ok, mensagem)."""
+    ok, avisos = proteger_config(pasta)
+    if not ok:
+        return False, "\n".join(avisos)
+    try:
+        # config.json sem mudanças locais: o config.local.json nasce dele (ou do exemplo) antes do pull
+        origem = reg.origem_config(pasta)
+        if reg.garantir_config_local(pasta)[1]:
+            avisos.append(f"O {CONFIG_LOCAL} foi criado a partir do {os.path.basename(origem)}.")
+    except OSError as e:
+        return False, f"Não deu para criar o {CONFIG_LOCAL} antes de atualizar: {e}"
+    codigo, saida, erro = reg.git(pasta, "pull", "--ff-only", "--no-rebase", _remoto_git(pasta), RAMO, timeout=180)
+    if codigo != 0:
+        return False, "\n".join(avisos + ["O git não conseguiu atualizar:\n" + (erro or saida)])
+    return True, "\n".join(avisos + ["Atualizado pelo git."])
+
+
+def _caminho_seguro(nome_no_zip):
+    """Tira a pasta de topo do zip e recusa caminhos absolutos ou com '..'."""
+    partes = nome_no_zip.replace("\\", "/").split("/")[1:]
+    if not partes or partes[-1] == "":
+        return None
+    if any(p in ("", ".", "..") or ":" in p for p in partes):
+        return None
+    if partes[0] in IGNORAR_NO_ZIP or partes[-1] == "__pycache__":
+        return None
+    return partes
+
+
+def aplicar_zip(dados_zip, pasta=PASTA):
+    """Copia o conteúdo do zip da main para a pasta. Devolve a lista de arquivos alterados."""
+    alterados = []
+    with zipfile.ZipFile(io.BytesIO(dados_zip)) as z:
+        for item in z.infolist():
+            if item.is_dir():
+                continue
+            partes = _caminho_seguro(item.filename)
+            if partes is None:
+                continue
+            relativo = "/".join(partes)
+            destino = os.path.join(pasta, *partes)
+            if relativo in PRESERVAR and os.path.exists(destino):
+                continue
+            conteudo = z.read(item)
+            if os.path.isfile(destino):
+                with open(destino, "rb") as f:
+                    if f.read() == conteudo:
+                        continue        # igual: não regrava (evita mexer no .bat aberto)
+            os.makedirs(os.path.dirname(destino), exist_ok=True)
+            temporario = destino + ".novo"
+            with open(temporario, "wb") as f:
+                f.write(conteudo)
+            os.replace(temporario, destino)
+            alterados.append(relativo)
+    return alterados
+
+
+def gravar_versao_zip(sha, data, pasta=PASTA):
+    with open(os.path.join(pasta, reg.ARQUIVO_VERSAO), "w", encoding="utf-8") as f:
+        json.dump({"sha": sha, "data": data}, f)
+
+
+def atualizar_zip(info, pasta=PASTA, timeout=60):
+    pedido = urllib.request.Request(URL_ZIP.format(sha=info["remoto_sha"]),
+                                    headers={"User-Agent": "PathDraw-launcher"})
+    try:
+        with urllib.request.urlopen(pedido, timeout=timeout) as r:
+            dados = r.read()
+    except (urllib.error.URLError, OSError) as e:
+        return False, f"Não deu para baixar a atualização: {e}"
+    try:
+        reg.garantir_config_local(pasta)     # os valores do usuário saem do config.json antes
+    except OSError as e:
+        return False, f"Não deu para criar o {CONFIG_LOCAL} antes de atualizar: {e}"
+    alterados = aplicar_zip(dados, pasta)
+    gravar_versao_zip(info["remoto_sha"], info["remoto_data"], pasta)
+    return True, f"Atualizado pelo zip ({len(alterados)} arquivo(s) novo(s) ou alterado(s))."
+
+
+def atualizar(info, pasta=PASTA):
+    if info.get("modo") == "git":
+        return atualizar_git(pasta)
+    return atualizar_zip(info, pasta)
+
+
+# ---------------------------------------------------------------- reiniciar depois de atualizar
+# Arquivos que o próprio launcher carrega (código, tema, telas e ícones). Se a atualização mudar
+# algum deles, o launcher que está aberto ficou velho: ele se reinicia sozinho.
+ARQUIVOS_LAUNCHER = ("launcher.py", "launcher.pyw", "launcher_web.py", "registro_erros.py", "tema_janela.py",
+                     "ui_web/launcher.html", "ui_web/launcher.js", "ui_web/launcher.css",
+                     "ui_web/tema.css", "ui_web/estilo.css")
+PASTAS_LAUNCHER = ("assets/icones",)
+FLAG_REINICIADO = "--reiniciado"
+TEXTO_REINICIANDO = "Atualizado, reiniciando…"
+ESPERA_REINICIAR = 1.0          # segundos mostrando TEXTO_REINICIANDO antes de reiniciar
+# argumentos com que o launcher foi aberto (main guarda; o reinício repete os mesmos)
+ARGV = []
+
+
 def assinatura_launcher(pasta=PASTA):
-    """{caminho relativo: sha1 do conteúdo} dos arquivos do launcher (None se não existe)."""
+    """{caminho relativo: sha1 do conteúdo} dos arquivos do launcher (None se o arquivo não existe).
+    Tirada antes e depois da atualização: vale igual para o git pull e para o zip."""
     import hashlib
     nomes = list(ARQUIVOS_LAUNCHER)
     for sub in PASTAS_LAUNCHER:
@@ -207,8 +362,7 @@ def assinatura_launcher(pasta=PASTA):
             for raiz, pastas, arquivos in os.walk(base):
                 pastas[:] = [p for p in pastas if p != "__pycache__"]
                 for a in arquivos:
-                    if not a.endswith((".pyc", ".pyo")):
-                        nomes.append(os.path.relpath(os.path.join(raiz, a), pasta).replace("\\", "/"))
+                    nomes.append(os.path.relpath(os.path.join(raiz, a), pasta).replace("\\", "/"))
     resultado = {}
     for nome in sorted(set(nomes)):
         conteudo = _ler_bytes(os.path.join(pasta, *nome.split("/")))
@@ -217,6 +371,7 @@ def assinatura_launcher(pasta=PASTA):
 
 
 def arquivos_launcher_mudados(antes, depois):
+    """Arquivos do launcher que a atualização criou, mudou ou apagou."""
     return sorted(n for n in set(antes) | set(depois) if antes.get(n) != depois.get(n))
 
 
@@ -231,7 +386,8 @@ def valor_reiniciado(argv=None):
 
 
 def pode_reiniciar(sha, argv=None):
-    """No máximo 1 reinício por atualização."""
+    """No máximo 1 reinício por atualização: um launcher aberto pelo reinício da atualização
+    <sha> (--reiniciado=<sha>) não se reinicia de novo para ela; com '--reiniciado' sem sha, nunca."""
     feito = valor_reiniciado(argv)
     if feito is None:
         return True
@@ -242,53 +398,20 @@ def pode_reiniciar(sha, argv=None):
     return not (sha.startswith(feito) or feito.startswith(sha))
 
 
-def decidir_reinicio(antes, depois, sha, argv=None):
-    """('reiniciar', mudados), ('bloqueado', mudados) ou ('nada', [])."""
-    mudados = arquivos_launcher_mudados(antes, depois)
-    if not mudados:
-        return "nada", []
-    return ("reiniciar" if pode_reiniciar(sha, argv) else "bloqueado"), mudados
-
-
-def python_janela():
-    """pythonw.exe (sem janela de console) ao lado do Python atual, se existir."""
-    exe = sys.executable
-    pasta, nome = os.path.split(exe)
-    if os.name == "nt" and nome.lower() == "python.exe" and os.path.isfile(os.path.join(pasta, "pythonw.exe")):
-        return os.path.join(pasta, "pythonw.exe")
-    return exe
-
-
-def python_console():
-    """python.exe no lugar do pythonw.exe (o pip precisa de console, que fica escondido)."""
-    exe = sys.executable
-    pasta, nome = os.path.split(exe)
-    if nome.lower() == "pythonw.exe" and os.path.isfile(os.path.join(pasta, "python.exe")):
-        return os.path.join(pasta, "python.exe")
-    return exe
-
-
-def opcoes_independente():
-    """Opções do Popen para o novo processo seguir rodando depois que este fechar (sem console)."""
-    if os.name == "nt":
-        return {"creationflags": getattr(subprocess, "DETACHED_PROCESS", 0x00000008)
-                | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0x00000200)}
-    return {"start_new_session": True}
-
-
 def comando_reinicio(sha, argv=None, executavel=None, script=None, pasta=PASTA):
-    """Mesmo interpretador (sem console) e mesmos argumentos, com --reiniciado=<sha>."""
+    """Mesmo interpretador e mesmos argumentos, sem a flag antiga e com --reiniciado=<sha>."""
     argv = list(ARGV if argv is None else argv)
     script = script or (sys.argv[0] if sys.argv and sys.argv[0] else "")
-    if not script or not os.path.isfile(script) or os.path.basename(script).startswith(("pathdraw", "trace_draw")):
+    if not script or not os.path.isfile(script):
         script = os.path.join(pasta, "launcher.py")
     resto = [a for a in argv if a != FLAG_REINICIADO and not a.startswith(FLAG_REINICIADO + "=")]
     flag = f"{FLAG_REINICIADO}={sha[:12]}" if sha else FLAG_REINICIADO
-    return [executavel or python_janela(), os.path.abspath(script)] + resto + [flag]
+    return [executavel or sys.executable, os.path.abspath(script)] + resto + [flag]
 
 
 def reiniciar_launcher(sha, argv=None, popen=None, pasta=PASTA):
-    """Abre uma nova instância (processo independente, sem janela de cmd). Devolve (ok, mensagem)."""
+    """Abre uma nova instância do launcher (processo independente, sem janela de cmd). Quem
+    chamou fecha a janela dele depois. Devolve (ok, mensagem)."""
     popen = popen or subprocess.Popen
     comando = comando_reinicio(sha, argv, pasta=pasta)
     try:
@@ -299,7 +422,28 @@ def reiniciar_launcher(sha, argv=None, popen=None, pasta=PASTA):
     return True, "Launcher reiniciado."
 
 
-# ---------------------------------------------------------------- dependências
+def decidir_reinicio(antes, depois, sha, argv=None):
+    """Depois de uma atualização: ('reiniciar', mudados), ('bloqueado', mudados) ou ('nada', [])."""
+    mudados = arquivos_launcher_mudados(antes, depois)
+    if not mudados:
+        return "nada", []
+    return ("reiniciar" if pode_reiniciar(sha, argv) else "bloqueado"), mudados
+
+
+MSG_SEM_MUDANCA = "Pronto. O launcher não mudou nesta atualização; a versão nova já vale para o app."
+MSG_REABRIR = "Pronto. Feche e abra o launcher de novo para usar a versão nova dele."
+
+
+# ---------------------------------------------------------------- dependências e CorelDRAW
+
+def python_console():
+    """python.exe no lugar do pythonw.exe (o pip precisa de console, que fica escondido)."""
+    exe = sys.executable
+    pasta, nome = os.path.split(exe)
+    if nome.lower() == "pythonw.exe" and os.path.isfile(os.path.join(pasta, "python.exe")):
+        return os.path.join(pasta, "python.exe")
+    return exe
+
 
 AVISO_INTERFACE = ("Um extra não pôde ser instalado (pywebview: a janela nova; shapely: o encaixe pelo "
                    "contorno). O PathDraw abre mesmo assim: sem o pywebview, na versão clássica; sem o "
@@ -307,9 +451,10 @@ AVISO_INTERFACE = ("Um extra não pôde ser instalado (pywebview: a janela nova;
 
 
 def _pip(requisitos, pasta, executar):
-    """Roda 'pip install -r <requisitos>' sem janela de cmd. None se deu certo, ou o texto do erro."""
+    """Roda 'pip install -r <requisitos>'. Devolve None se deu certo, ou o texto do erro."""
     comando = [python_console(), "-m", "pip", "install", "--disable-pip-version-check", "-r", requisitos]
     try:
+        # stdin fechado: sem console (pythonw), um pip que esperasse entrada travaria para sempre
         r = executar(comando, capture_output=True, text=True, encoding="utf-8", errors="replace",
                      timeout=900, cwd=pasta, stdin=subprocess.DEVNULL, **reg.opcoes_sem_janela())
     except (OSError, subprocess.SubprocessError) as e:
@@ -319,77 +464,52 @@ def _pip(requisitos, pasta, executar):
     return None
 
 
-def instalar_dependencias(pasta=PASTA, executar=subprocess.run):
-    """Primeiro as essenciais (requirements-base.txt: o pywin32), depois o requirements.txt (o
-    pywebview, da janela nova, e o shapely, do encaixe pelo contorno). Se só os extras falharem,
-    avisa e segue (a janela Tkinter faz o mesmo; sem o shapely, o encaixe é por retângulo).
-    Devolve (ok, mensagem)."""
+AVISO_OPCIONAL = "Um pacote opcional não foi instalado (requirements-opcional.txt): o PathDraw funciona sem ele."
+
+
+def _instalar_opcionais(pasta, executar, registrar):
+    """Instala o requirements-opcional.txt (se existir; o PathDraw hoje não tem). Se falhar, só
+    grava o log e segue. Devolve o aviso para a mensagem, ou '' se deu certo."""
+    opcional = os.path.join(pasta, "requirements-opcional.txt")
+    if not os.path.isfile(opcional):
+        return ""
+    erro = _pip(opcional, pasta, executar)
+    if erro is None:
+        return ""
+    try:
+        (registrar or reg.gravar_log)("launcher", "pip install do opcional falhou", AVISO_OPCIONAL + "\n" + erro)
+    except Exception:
+        pass
+    return AVISO_OPCIONAL
+
+
+def instalar_dependencias(pasta=PASTA, executar=subprocess.run, registrar=None):
+    """Instala primeiro as dependências essenciais (requirements-base.txt: o pywin32), depois o
+    resto do requirements.txt (o pywebview, da janela nova, e o shapely, do encaixe pelo contorno)
+    e por fim o requirements-opcional.txt (se existir). Se só os extras falharem, avisa e segue: o
+    programa abre na Tkinter e/ou encaixando por retângulo. Se só o opcional falhar, grava o log
+    (registrar, por padrão o registro_erros.gravar_log) e segue sem erro."""
     base = os.path.join(pasta, "requirements-base.txt")
     completo = os.path.join(pasta, "requirements.txt")
-    if dependencias_em_dia(pasta):
-        return True, "Dependências em dia."
-    ok, msg = _instalar(pasta, executar, base, completo)
-    if ok and msg == "Dependências instaladas.":
-        _gravar_selo_dependencias(pasta)
-    return ok, msg
-
-
-def _assinatura_dependencias(pasta):
-    """Selo: o conteúdo dos requirements + o Python. Muda quando um deles muda."""
-    import hashlib
-    h = hashlib.sha1(sys.version.encode("utf-8") + sys.executable.encode("utf-8", "replace"))
-    for nome in ("requirements-base.txt", "requirements.txt"):
-        h.update(_ler_bytes(os.path.join(pasta, nome)) or b"-")
-    return h.hexdigest()
-
-
-def _modulos_dependencias(pasta):
-    """Os módulos que o pip instalaria (pywin32 só no Windows)."""
-    modulos = ["win32com"] if os.name == "nt" else []
-    texto = (_ler_bytes(os.path.join(pasta, "requirements.txt")) or b"").decode("utf-8", "replace").lower()
-    if "pywebview" in texto:
-        modulos.append("webview")
-    if "shapely" in texto:
-        modulos.append("shapely")
-    return modulos
-
-
-def dependencias_em_dia(pasta=PASTA):
-    """True se o pip já rodou com sucesso para estes requirements e este Python e os módulos ainda
-    carregam: aí o pip (vários segundos a cada abertura) não precisa rodar de novo."""
-    import importlib.util
-    selo = (_ler_bytes(os.path.join(pasta, "logs", ARQUIVO_DEPENDENCIAS_OK)) or b"").decode("ascii", "ignore").strip()
-    if not selo or selo != _assinatura_dependencias(pasta):
-        return False
-    try:
-        return all(importlib.util.find_spec(m) is not None for m in _modulos_dependencias(pasta))
-    except (ImportError, ValueError):
-        return False
-
-
-def _gravar_selo_dependencias(pasta):
-    try:
-        os.makedirs(os.path.join(pasta, "logs"), exist_ok=True)
-        with open(os.path.join(pasta, "logs", ARQUIVO_DEPENDENCIAS_OK), "w", encoding="ascii") as f:
-            f.write(_assinatura_dependencias(pasta))
-    except OSError:
-        pass
-
-
-def _instalar(pasta, executar, base, completo):
     if os.path.isfile(base):
         erro = _pip(base, pasta, executar)
         if erro is not None:
             return False, "O pip não instalou as dependências essenciais (pywin32):\n" + erro
     if not os.path.isfile(completo):
-        return True, ("Dependências instaladas." if os.path.isfile(base) else "Sem requirements.txt: nada para instalar.")
+        if os.path.isfile(base):
+            aviso = _instalar_opcionais(pasta, executar, registrar)
+            return True, "Dependências instaladas." + (f"\n{aviso}" if aviso else "")
+        return True, "Sem requirements.txt: nada para instalar."
     erro = _pip(completo, pasta, executar)
     if erro is not None:
         if os.path.isfile(base):
+            aviso = _instalar_opcionais(pasta, executar, registrar)
             return False, (AVISO_INTERFACE + "\nAs dependências essenciais foram instaladas. "
-                           "Erro do pip nos extras (pywebview/shapely):\n" + erro)
+                           + (f"{aviso} " if aviso else "")
+                           + "Erro do pip nos extras (pywebview/shapely):\n" + erro)
         return False, "O pip falhou:\n" + erro
-    return True, "Dependências instaladas."
+    aviso = _instalar_opcionais(pasta, executar, registrar)
+    return True, "Dependências instaladas." + (f"\n{aviso}" if aviso else "")
 
 
 def pywin32_carrega():
@@ -404,455 +524,77 @@ def pywin32_carrega():
         return False
 
 
-def abrir_pasta(caminho):
-    os.makedirs(caminho, exist_ok=True)
-    if hasattr(os, "startfile"):
-        os.startfile(caminho)
+def _registro_corel():
+    import corel
+    return corel.ler_registro()
 
 
-# ---------------------------------------------------------------- abrir o programa
+def verificar_corel(pasta=PASTA, registro=None, pywin32=None):
+    """Confere o CorelDRAW (o registro do Windows) e o pywin32. Devolve (ok, mensagem)."""
+    if not (pywin32 or pywin32_carrega)():
+        return False, ("O pywin32 (a ponte com o CorelDRAW) não carregou. Use \"Instalar de novo\" "
+                       "no cartão Dependências.")
+    try:
+        achado = (registro or _registro_corel)()
+    except Exception as e:
+        return False, f"Não deu para conferir o CorelDRAW: {e}"
+    if not achado.get("disponivel"):
+        return False, f"Não deu para conferir o CorelDRAW: {achado.get('erro') or 'sem acesso ao registro do Windows'}."
+    progids = achado.get("progids") or []
+    if not progids:
+        return False, ("O CorelDRAW não foi encontrado neste PC (nenhum 'CorelDRAW.Application' no registro). "
+                       "Instale o CorelDRAW para usar o PathDraw.")
+    versao = progids[0].get("versao") or ()
+    try:
+        import corel
+        nome = corel.nome_versao(versao[0]) if versao else "CorelDRAW"
+    except Exception:
+        nome = "CorelDRAW"
+    return True, f"{nome} encontrado. O pywin32 (a ponte com ele) carregou."
 
-def comando_programa(sinal, argv=None, executavel=None, pasta=PASTA):
-    """[pythonw, pathdraw_app.py, --sinal=<arquivo>] (+ --tk se o launcher abriu com --tk)."""
-    argv = list(ARGV if argv is None else argv)
-    extras = [a for a in argv if a == "--tk"]
-    return [executavel or python_janela(), os.path.join(pasta, ARQUIVO_PROGRAMA), f"{FLAG_SINAL}={sinal}"] + extras
+
+# Segundos esperando o programa: se ele ainda estiver aberto depois disso, abriu bem
+ESPERA_ABRIR = 4.0
+# Saída do programa (prints e erros do Python antes de a janela abrir), para mostrar se ele falhar
+ARQUIVO_SAIDA_APP = os.path.join(tempfile.gettempdir(), "pathdraw-app-saida.txt")
 
 
-def _final_do_arquivo(caminho, limite=3000):
+def python_janela():
+    """pythonw.exe (sem a janela preta do console) ao lado do Python atual, se existir."""
+    exe = sys.executable
+    pasta, nome = os.path.split(exe)
+    if os.name == "nt" and nome.lower() == "python.exe" and os.path.isfile(os.path.join(pasta, "pythonw.exe")):
+        return os.path.join(pasta, "pythonw.exe")
+    return exe
+
+
+def opcoes_independente():
+    """Opções do Popen para o programa seguir rodando depois que o launcher fechar."""
+    if os.name == "nt":
+        return {"creationflags": getattr(subprocess, "DETACHED_PROCESS", 0x00000008)
+                | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0x00000200)}
+    return {"start_new_session": True}
+
+
+def _ler_saida(caminho, limite=3000):
     try:
         with open(caminho, "r", encoding="utf-8", errors="replace") as f:
-            texto = f.read()
+            return f.read()[-limite:].strip()
     except OSError:
         return ""
-    return texto[-limite:].strip()
 
 
-def abrir_programa(avisos="", pasta=PASTA, popen=None, argv=None, timeout=ESPERA_PROGRAMA, intervalo=INTERVALO_SINAL,
-                   relogio=time.monotonic, dormir=time.sleep, executavel=None):
-    # intervalo curto: percebe o sinal do programa em até 100 ms
-    """Abre o programa num processo separado (sem janela de cmd) e espera a janela dele aparecer.
-
-    O programa grava o arquivo de sinal (--sinal) quando a janela aparece. Se ele fechar antes
-    disso, devolve (False, erro com o fim da saída dele, gravada em logs/programa-saida.txt). Se
-    passar do tempo e ele ainda estiver rodando, considera aberto. Devolve (ok, mensagem)."""
-    popen = popen or subprocess.Popen
-    pasta_logs = os.path.join(pasta, "logs")
+def preparar_config(pasta=PASTA):
+    """Usado pelo instalador (--preparar-config): cria o config.local.json, se houver de onde (o
+    PathDraw não tem config.json nem config.exemplo.json: o programa grava o dele ao salvar os
+    tamanhos), e diz o pythonw para o atalho e se o pywin32, o pywebview e o CorelDRAW estão ok.
+    Devolve um dict com o resultado."""
+    resultado = {"config": reg.caminho_config_local(pasta), "criado": False, "corel_ok": False, "corel": "",
+                 "erro": "", "pythonw": python_janela(), "pywin32": False, "pywebview": False}
     try:
-        os.makedirs(pasta_logs, exist_ok=True)
+        _, resultado["criado"] = reg.garantir_config_local(pasta)
     except OSError as e:
-        return False, f"Não deu para criar a pasta de logs: {e}"
-    sinal = os.path.join(pasta_logs, "programa-aberto.sinal")
-    saida = os.path.join(pasta_logs, "programa-saida.txt")
-    try:
-        if os.path.exists(sinal):
-            os.remove(sinal)
-    except OSError:
-        pass
-    env = os.environ.copy()
-    env.pop(VAR_AVISOS, None)
-    env.pop("TRACE_DRAW_AVISOS", None)     # o nome antigo, para não chegar um aviso velho
-    if avisos:
-        env[VAR_AVISOS] = avisos
-    env.setdefault("PYTHONIOENCODING", "utf-8")
-    comando = comando_programa(sinal, argv, executavel, pasta)
-    try:
-        with open(saida, "w", encoding="utf-8") as arquivo_saida:
-            processo = popen(comando, cwd=pasta, stdin=subprocess.DEVNULL, stdout=arquivo_saida,
-                             stderr=arquivo_saida, close_fds=True, env=env, **opcoes_independente())
-    except (OSError, ValueError, subprocess.SubprocessError) as e:
-        return False, f"Não deu para abrir o PathDraw: {e}"
-    inicio = relogio()
-    while True:
-        if os.path.exists(sinal):
-            return True, "O PathDraw abriu."
-        codigo = processo.poll()
-        if codigo is not None:
-            if os.path.exists(sinal):
-                return True, "O PathDraw abriu."
-            detalhe = _final_do_arquivo(saida)
-            return False, (f"O PathDraw fechou logo ao abrir (código {codigo})."
-                           + (f"\n\nO que ele mostrou:\n{detalhe}" if detalhe else
-                              "\nEle não mostrou nenhuma mensagem. Veja a pasta de logs."))
-        if relogio() - inicio >= timeout:
-            return True, "O PathDraw está abrindo (a janela demorou para aparecer)."
-        dormir(intervalo)
-
-
-# ---------------------------------------------------------------- controlador do launcher (sem janela)
-
-ETAPAS = (("atualizacao", "Atualização"), ("dependencias", "Dependências"), ("programa", "PathDraw"))
-
-
-class ControladorLauncher:
-    """A sequência do launcher, igual na web e na Tkinter. A tela recebe por emitir({...}):
-    etapa (etapa, texto, estado: andamento|ok|aviso|erro), versao, mensagem, botoes (visivel,
-    abrir) e fechar. A sequência roda numa thread; uma de cada vez."""
-
-    def __init__(self, emitir, funcoes=None, pasta=PASTA, argv=None):
-        self._emitir_fn = emitir
-        self.pasta = pasta
-        self.argv = argv
-        self._f = dict(verificar_atualizacao=verificar_atualizacao, atualizar=atualizar_git,
-                       instalar_dependencias=instalar_dependencias, assinatura=assinatura_launcher,
-                       reiniciar=reiniciar_launcher, abrir_programa=abrir_programa, pywin32_ok=pywin32_carrega,
-                       abrir_pasta=abrir_pasta, gravar_log=reg.gravar_log, gravar_excecao=reg.gravar_excecao,
-                       dormir=time.sleep, atualizar_depois=lambda: iniciar_atualizacao_depois(self.pasta))
-        self._f.update(funcoes or {})
-        self._trava = threading.Lock()
-        self.rodando = False
-        self._threads = []
-        self.avisos = []
-        self.espera_reiniciar = ESPERA_REINICIAR
-        self.espera_fechar = ESPERA_FECHAR
-        self.espera_atualizacao = ESPERA_ATUALIZACAO
-
-    # ------------------------------------------------------------ eventos
-    def emitir(self, dados):
-        try:
-            self._emitir_fn(dados)
-        except Exception:
-            pass
-
-    def _etapa(self, etapa, texto, estado="andamento"):
-        self.emitir({"tipo": "etapa", "etapa": etapa, "texto": texto, "estado": estado})
-
-    def _mostrar(self, texto):
-        self.emitir({"tipo": "mensagem", "texto": str(texto).rstrip()})
-
-    def _botoes(self, visivel, abrir=False):
-        self.emitir({"tipo": "botoes", "visivel": bool(visivel), "abrir": bool(abrir)})
-
-    def _log(self, resumo, detalhes):
-        try:
-            return self._f["gravar_log"]("launcher", resumo, detalhes)
-        except Exception:
-            return None
-
-    def _avisar(self, texto):
-        if texto not in self.avisos:
-            self.avisos.append(texto)
-
-    def estado_inicial(self):
-        return {"nome_app": tema_janela.NOME_APP, "versao_app": VERSAO_APP, "icone": tema_janela.icone_data_uri(),
-                "etapas": [{"id": i, "nome": n} for i, n in ETAPAS]}
-
-    # ------------------------------------------------------------ threads
-    def _em_segundo_plano(self, tarefa):
-        with self._trava:
-            if self.rodando:
-                return {"ok": False, "ocupado": True}
-            self.rodando = True
-        self._botoes(False)
-
-        def rodar():
-            try:
-                tarefa()
-            except Exception as e:
-                caminho = None
-                try:
-                    caminho = self._f["gravar_excecao"]("launcher", type(e), e, e.__traceback__)
-                except Exception:
-                    pass
-                self._mostrar(f"Erro inesperado: {e}" + (f"\nDetalhes em {caminho}" if caminho else ""))
-                self._botoes(True, abrir=True)
-            finally:
-                with self._trava:
-                    self.rodando = False
-
-        t = threading.Thread(target=rodar, name="launcher", daemon=True)
-        self._threads.append(t)
-        t.start()
-        return {"ok": True}
-
-    def esperar(self, timeout=20):
-        """Testes: espera a thread terminar."""
-        for t in list(self._threads):
-            t.join(timeout)
-
-    def iniciar(self):
-        """Começa a sequência: atualização, dependências e abrir o programa."""
-        return self._em_segundo_plano(self._sequencia)
-
-    def tentar_de_novo(self):
-        return self.iniciar()
-
-    def abrir_mesmo_assim(self):
-        return self._em_segundo_plano(self._abrir)
-
-    def abrir_pasta_logs(self):
-        try:
-            self._f["abrir_pasta"](reg.PASTA_LOGS)
-            return {"ok": True}
-        except OSError as e:
-            self._mostrar(f"Não deu para abrir a pasta de logs: {e}")
-            return {"ok": False}
-
-    def fechar(self):
-        self.emitir({"tipo": "fechar"})
-        return {"ok": True}
-
-    def registrar_erro(self, resumo, detalhes=""):
-        caminho = self._log("(tela) " + str(resumo)[:500], str(detalhes)[:20000])
-        return {"ok": bool(caminho)}
-
-    # ------------------------------------------------------------ sequência
-    def _sequencia(self):
-        self.avisos = []
-        self._etapa("atualizacao", "Procurando atualização no GitHub...")
-        # a checagem roda em paralelo (thread daemon) e a abertura só espera um instante por ela;
-        # se a rede demorar, o programa abre e a atualização termina num processo à parte
-        thread, caixa = self._checar_em_paralelo()
-        thread.join(self.espera_atualizacao)
-        if thread.is_alive():
-            self._f["atualizar_depois"]()
-            self._etapa("atualizacao", "Conferindo a atualização em segundo plano (vale na próxima abertura).", "ok")
-        else:
-            if "erro" in caixa:
-                raise caixa["erro"]
-            if self._atualizacao(caixa["info"]) == "reiniciou":
-                return
-        if not self._dependencias():
-            self._etapa("programa", "Não abri: falta a dependência essencial (veja os detalhes).", "erro")
-            self._botoes(True, abrir=True)
-            return
-        self._abrir()
-
-    def _checar_em_paralelo(self):
-        caixa = {}
-
-        def alvo():
-            try:
-                caixa["info"] = self._f["verificar_atualizacao"]()
-            except BaseException as e:      # volta para a sequência, que mostra o erro
-                caixa["erro"] = e
-
-        t = threading.Thread(target=alvo, name="atualizacao", daemon=True)
-        t.start()
-        return t, caixa
-
-    def _atualizacao(self, info):
-        local = info.get("local") or {}
-        if local:
-            self.emitir({"tipo": "versao", "texto": f"v{VERSAO_APP} · {reg.texto_versao(local)}"})
-        status = info.get("status")
-        if status in ("atualizado", "a_frente"):
-            self._etapa("atualizacao", info["mensagem"], "ok")
-            return "seguir"
-        if status != "disponivel":
-            self._etapa("atualizacao", info["mensagem"], "aviso")
-            self._avisar("Atualização: " + info["mensagem"])
-            return "seguir"
-        self._etapa("atualizacao", "Instalando a atualização...")
-        antes = self._f["assinatura"]()
-        ok, msg = self._f["atualizar"](info)
-        if not ok:
-            caminho = self._log("atualização falhou", msg)
-            self._etapa("atualizacao", "A atualização falhou; vou abrir a versão que já está instalada.", "aviso")
-            self._mostrar(msg + (f"\nDetalhes em {caminho}" if caminho else ""))
-            self._avisar("A atualização falhou (o PathDraw abriu na versão que já estava instalada).")
-            return "seguir"
-        sha = info.get("remoto_sha", "")
-        decisao, mudados = decidir_reinicio(antes, self._f["assinatura"](), sha, self.argv)
-        if decisao == "reiniciar":
-            self._etapa("atualizacao", TEXTO_REINICIANDO, "ok")
-            self._mostrar(f"{TEXTO_REINICIANDO} ({len(mudados)} arquivo(s) do launcher mudaram)")
-            self._f["dormir"](self.espera_reiniciar)
-            ok, msg = self._f["reiniciar"](sha)
-            if ok:
-                self.emitir({"tipo": "fechar"})
-                return "reiniciou"
-            self._log("reinício depois da atualização falhou", msg)
-            self._mostrar(msg)
-            self._avisar(MSG_REABRIR)
-        elif decisao == "bloqueado":
-            self._avisar(MSG_REABRIR)
-        self._etapa("atualizacao", "Atualizado: " + (info.get("remoto_msg") or sha[:7] or "versão nova"), "ok")
-        return "seguir"
-
-    def _dependencias(self):
-        self._etapa("dependencias", "Instalando/conferindo (pip)...")
-        ok, msg = self._f["instalar_dependencias"]()
-        if ok:
-            self._etapa("dependencias", msg.splitlines()[0], "ok")
-            return True
-        caminho = self._log("pip install falhou", msg)
-        detalhe = f"\nDetalhes em {caminho}" if caminho else ""
-        if msg.startswith(AVISO_INTERFACE):
-            self._etapa("dependencias", AVISO_INTERFACE, "aviso")
-            self._mostrar(msg + detalhe)
-            self._avisar(AVISO_INTERFACE)
-            return True
-        if self._f["pywin32_ok"]():
-            texto = "O pip falhou, mas o pywin32 já está instalado: sigo com ele."
-            self._etapa("dependencias", texto, "aviso")
-            self._mostrar(msg + detalhe)
-            self._avisar("Dependências: " + texto)
-            return True
-        self._etapa("dependencias", msg.splitlines()[0], "erro")
-        self._mostrar(msg + detalhe)
-        return False
-
-    def _abrir(self):
-        self._etapa("programa", "Abrindo o PathDraw...")
-        ok, msg = self._f["abrir_programa"]("\n".join(self.avisos))
-        if ok:
-            self._etapa("programa", msg, "ok")
-            self._f["dormir"](self.espera_fechar)
-            self.emitir({"tipo": "fechar"})
-            return True
-        caminho = self._log("o programa não abriu", msg)
-        self._etapa("programa", "O PathDraw não abriu. Veja o erro abaixo.", "erro")
-        self._mostrar(msg + (f"\nDetalhes em {caminho}" if caminho else ""))
-        self._botoes(True, abrir=False)
-        return False
-
-
-# ---------------------------------------------------------------- janela Tkinter (reserva)
-
-CORES_ESTADO = {"andamento": COR_DESTAQUE, "ok": COR_OK, "aviso": COR_AVISO, "erro": COR_ERRO}
-
-
-class LauncherTk(tk.Tk if tk else object):
-    """A janela clássica do launcher (a 1ª vez abre nela, antes de o pip instalar o pywebview)."""
-
-    TAMANHO = (620, 460)
-
-    def __init__(self, controlador=None):
-        super().__init__()
-        self.title(f"{tema_janela.NOME_APP} - abrindo")
-        self.geometry(f"{self.TAMANHO[0]}x{self.TAMANHO[1]}")
-        self.minsize(480, 360)
-        self.configure(bg=COR_FUNDO)
-        self.report_callback_exception = reg.gancho_tk("launcher tk")
-        titulo, corpo, mono = tema_janela.familias_fontes(self)
-        self.fontes = {"marca": (titulo, -17, "bold"), "cartao": (corpo, -13, "bold"), "suave": (corpo, -13),
-                       "botao": (corpo, -13, "bold"), "mono": (mono, -12), "selo": (mono, -11), "luz": (corpo, -14)}
-        tema_janela.preparar_janela(self)
-        self.fila = queue.Queue()
-        self.c = controlador or ControladorLauncher(self.fila.put, argv=ARGV)
-        self._montar(self.c.estado_inicial())
-        self.protocol("WM_DELETE_WINDOW", self.destroy)
-        self.after(80, self._ler_fila)
-        self.after(120, self.c.iniciar)
-
-    def _botao(self, pai, texto, comando, destaque=False):
-        normal = (COR_DESTAQUE, COR_SOBRE_DESTAQUE) if destaque else (COR_BOTAO, COR_TEXTO)
-        hover = (COR_MARCA, COR_SOBRE_MARCA) if destaque else (COR_BOTAO_HOVER, COR_TEXTO)
-        b = tk.Button(pai, text=texto, bg=normal[0], fg=normal[1], activebackground=hover[0],
-                      activeforeground=hover[1], disabledforeground=COR_APAGADO, bd=0, relief="flat",
-                      cursor="hand2", padx=12, pady=5, highlightthickness=0, font=self.fontes["botao"], command=comando)
-        b.bind("<Enter>", lambda _e: b.configure(bg=hover[0], fg=hover[1]))
-        b.bind("<Leave>", lambda _e: b.configure(bg=normal[0], fg=normal[1]))
-        return b
-
-    def _montar(self, inicio):
-        f = self.fontes
-        barra = tk.Frame(self, bg=COR_BARRA, height=56, padx=20)
-        barra.pack(fill="x")
-        barra.pack_propagate(False)
-        self._img_logo = tema_janela.imagem_cabecalho(self, 30)
-        if self._img_logo is not None:
-            tk.Label(barra, image=self._img_logo, bg=COR_BARRA).pack(side="left", padx=(0, 10))
-        tk.Label(barra, text=tema_janela.NOME_APP, fg=COR_DESTAQUE, bg=COR_BARRA, font=f["marca"]).pack(side="left")
-        tk.Label(barra, text="LAUNCHER", fg=COR_SUAVE, bg=COR_BOTAO, font=f["selo"], padx=8, pady=2).pack(side="left", padx=(12, 0))
-        self.lbl_versao = tk.Label(barra, text="", fg=COR_SUAVE, bg=COR_BARRA, font=f["mono"])
-        self.lbl_versao.pack(side="right")
-        linha = tk.Canvas(self, height=1, bg=COR_FUNDO, bd=0, highlightthickness=0)
-        linha.pack(fill="x")
-        linha.bind("<Configure>", lambda e: tema_janela.degrade_tk(linha, e.width))
-
-        corpo = tk.Frame(self, bg=COR_FUNDO, padx=16, pady=12)
-        corpo.pack(fill="both", expand=True)
-        cartao = tk.Frame(corpo, bg=COR_CARTAO, padx=14, pady=10)
-        cartao.pack(fill="x")
-        self.luzes, self.rotulos = {}, {}
-        for etapa in inicio["etapas"]:
-            lin = tk.Frame(cartao, bg=COR_CARTAO)
-            lin.pack(fill="x", pady=3)
-            self.luzes[etapa["id"]] = tk.Label(lin, text="●", fg=COR_APAGADO, bg=COR_CARTAO, font=f["luz"])
-            self.luzes[etapa["id"]].pack(side="left", anchor="n")
-            tk.Label(lin, text=etapa["nome"], fg=COR_DESTAQUE, bg=COR_CARTAO, font=f["cartao"], width=13,
-                     anchor="w").pack(side="left", anchor="n", padx=(6, 0))
-            self.rotulos[etapa["id"]] = tk.Label(lin, text="Aguarde...", fg=COR_SUAVE, bg=COR_CARTAO, font=f["suave"],
-                                                 anchor="w", justify="left", wraplength=380)
-            self.rotulos[etapa["id"]].pack(side="left", fill="x", expand=True)
-
-        self.botoes = tk.Frame(corpo, bg=COR_FUNDO)
-        self.btn_tentar = self._botao(self.botoes, "Tentar de novo", self.c.tentar_de_novo, destaque=True)
-        self.btn_tentar.pack(side="left")
-        self.btn_abrir = self._botao(self.botoes, "Abrir mesmo assim", self.c.abrir_mesmo_assim)
-        self.btn_abrir.pack(side="left", padx=(6, 0))
-        self._botao(self.botoes, "Fechar", self.destroy).pack(side="right")
-        self._botao(self.botoes, "Pasta de logs", self.c.abrir_pasta_logs).pack(side="right", padx=(0, 6))
-        self._botoes_visiveis = False
-        self.txt = tk.Text(corpo, height=8, bg=COR_CAMPO, fg=COR_SUAVE, font=f["mono"], bd=0, padx=8, pady=4,
-                           wrap="word", highlightthickness=0)
-        self.txt.configure(state="disabled")
-        self._txt_visivel = False
-
-    def _ler_fila(self):
-        try:
-            while True:
-                d = self.fila.get_nowait()
-                if d.get("tipo") == "fechar":
-                    self.destroy()
-                    return
-                self.tratar(d)
-        except queue.Empty:
-            pass
-        self.after(80, self._ler_fila)
-
-    def tratar(self, d):
-        """Mostra na janela um evento do ControladorLauncher (só na thread do Tk)."""
-        tipo = d.get("tipo")
-        if tipo == "etapa":
-            cor = CORES_ESTADO.get(d["estado"], COR_SUAVE)
-            self.luzes[d["etapa"]].configure(fg=cor)
-            self.rotulos[d["etapa"]].configure(text=d["texto"], fg=COR_SUAVE if d["estado"] == "andamento" else cor)
-        elif tipo == "versao":
-            self.lbl_versao.configure(text=d["texto"])
-        elif tipo == "mensagem":
-            self._mostrar(d["texto"])
-        elif tipo == "botoes":
-            if d["visivel"] and not self._botoes_visiveis:
-                self.botoes.pack(fill="x", pady=(10, 0))
-            elif not d["visivel"] and self._botoes_visiveis:
-                self.botoes.pack_forget()
-            self._botoes_visiveis = d["visivel"]
-            self.btn_abrir.configure(state="normal" if d.get("abrir") else "disabled")
-        elif tipo == "fechar":
-            self.destroy()
-
-    def _mostrar(self, texto):
-        if not self._txt_visivel:
-            self.txt.pack(fill="both", expand=True, pady=(10, 0))
-            self._txt_visivel = True
-        self.txt.configure(state="normal")
-        self.txt.insert("end", str(texto).rstrip() + "\n")
-        self.txt.see("end")
-        self.txt.configure(state="disabled")
-
-
-# ---------------------------------------------------------------- abrir
-
-def abrir_web():
-    """Janela do launcher no visual novo (launcher_web.py, pywebview). Levanta exceção se não der."""
-    import launcher_web
-    launcher_web.iniciar()
-
-
-def abrir_tk():
-    """Janela Tkinter do launcher (a reserva; a 1ª vez, antes do pip, é ela)."""
-    if tk is None:
-        print("O Tkinter não está instalado neste Python.")
-        sys.exit(1)
-    LauncherTk().mainloop()
-
-
-def info_instalador():
-    """Usado pelo instalar.ps1: o pythonw para o atalho e se o pywin32/pywebview carregam."""
-    resultado = {"pythonw": python_janela(), "pywin32": False, "pywebview": False}
+        resultado["erro"] = f"Não deu para criar o {CONFIG_LOCAL}: {e}"
     try:
         import corel
         corel._importar_win32com()
@@ -864,22 +606,485 @@ def info_instalador():
         resultado["pywebview"] = True
     except Exception:
         pass
+    ok, msg = verificar_corel(pasta)
+    resultado.update(corel_ok=ok, corel=msg)
     return resultado
 
 
-def main(argv=None, abrir_web=abrir_web, abrir_tk=abrir_tk, sem_web=None):
-    """Abre a janela do launcher: a web (pywebview) ou, se ela faltar ou falhar, a Tkinter.
-    Devolve 'web', 'tk' ou 'info' (--info-instalador)."""
+def abrir_app(pasta=PASTA, espera=ESPERA_ABRIR, comando=None, arquivo_saida=None):
+    """Abre o programa como um processo independente e confere se ele abriu.
+
+    Espera alguns segundos: se o programa ainda estiver rodando (ou fechou sem erro), deu certo.
+    Se não deu para iniciar, ou se ele fechou com erro logo no começo, devolve a mensagem de
+    erro com a saída dele. Devolve (ok, mensagem).
+    """
+    arquivo_saida = arquivo_saida or ARQUIVO_SAIDA_APP
+    if comando is None:
+        # pathdraw_app.py abre a janela web (pywebview) e cai sozinho na Tkinter se ela falhar
+        script = os.path.join(pasta, ARQUIVO_PROGRAMA)
+        if not os.path.isfile(script):
+            return False, f"Não achei o {ARQUIVO_PROGRAMA} na pasta do programa. Rode o instalador de novo."
+        comando = [python_janela(), script] + [a for a in ARGV if a == "--tk"]
+    try:
+        saida = open(arquivo_saida, "wb")
+    except OSError:
+        saida = None
+    try:
+        try:
+            processo = subprocess.Popen(comando, cwd=pasta, stdin=subprocess.DEVNULL,
+                                        stdout=saida or subprocess.DEVNULL,
+                                        stderr=subprocess.STDOUT if saida else subprocess.DEVNULL,
+                                        close_fds=True, **opcoes_independente())
+        except (OSError, ValueError, subprocess.SubprocessError) as e:
+            return False, f"Não deu para iniciar o app: {e}"
+        try:
+            codigo = processo.wait(timeout=espera)
+        except subprocess.TimeoutExpired:
+            return True, "App aberto."
+    finally:
+        if saida:
+            saida.close()
+    if codigo == 0:
+        return True, "O app abriu e já foi fechado."
+    texto = _ler_saida(arquivo_saida)
+    return False, (f"O app fechou logo ao abrir (código {codigo})."
+                   + (f"\n\nMensagem do app:\n{texto}" if texto else ""))
+
+
+def abrir_pasta(caminho):
+    os.makedirs(caminho, exist_ok=True)
+    if hasattr(os, "startfile"):
+        os.startfile(caminho)
+
+
+# ---------------------------------------------------------------- janela
+
+class Launcher(tk.Tk if tk else object):
+    TEXTO_ABRIR = "▶  Abrir o app"
+    TAMANHO = (560, 400)            # área da janela (o Tk não conta a barra de título)
+    TAMANHO_MINIMO = (420, 320)
+    ESPERA_SUMIR_MS = 1200          # depois de terminar sem mensagem, o bloco de detalhes some
+
+    def __init__(self):
+        super().__init__()
+        self.title(f"{tema_janela.NOME_APP} - Launcher")
+        # do tamanho do conteúdo (como o launcher web); o bloco de detalhes só aparece trabalhando
+        self.geometry(f"{self.TAMANHO[0]}x{self.TAMANHO[1]}")
+        self.minsize(*self.TAMANHO_MINIMO)
+        self.configure(bg=COR_FUNDO)
+        self.report_callback_exception = reg.gancho_tk("launcher")
+        titulo, corpo, mono = tema_janela.familias_fontes(self)
+        # Mesmas fontes do programa (tamanhos em pixels, como no modelo)
+        self.fontes = {"marca": (titulo, -16, "bold"), "cartao": (corpo, -12, "bold"),
+                       "texto": (corpo, -14), "suave": (corpo, -13), "botao": (corpo, -14, "bold"),
+                       "abrir": (titulo, -16, "bold"), "mono": (mono, -12), "selo": (mono, -12),
+                       "icone": (corpo, -16)}
+        # Ícone (vale também para as mensagens) e barra de título nas cores do tema
+        tema_janela.preparar_janela(self)
+        self.fila = queue.Queue()
+        self.info_atualizacao = None
+        self.ocupado = False
+        self.abrindo = False
+        self._msgs_na_tarefa = False      # a tarefa atual escreveu mensagem: o bloco fica na tela
+        self._sumir = None
+        self._detalhes_visiveis = False
+        self._txt_visivel = False         # a caixa de texto só entra no bloco com a 1ª mensagem
+        self._montar()
+        self.after(100, self._ler_fila)
+        self._em_segundo_plano(self._verificar_tudo)
+
+    # ---- montagem
+    def _montar(self):
+        f = self.fontes
+        # Faixa de 56 px igual à do programa, com a cor do fundo da página (sem barra separada):
+        # logo (o ícone) e nome, selo e a versão à direita
+        barra = tk.Frame(self, bg=COR_BARRA, height=56, padx=20)
+        barra.pack(fill="x")
+        barra.pack_propagate(False)
+        self._img_logo = tema_janela.imagem_cabecalho(self, 30)
+        if self._img_logo is not None:
+            tk.Label(barra, image=self._img_logo, bg=COR_BARRA).pack(side="left", padx=(0, 10))
+        tk.Label(barra, text=tema_janela.NOME_APP, fg=COR_DESTAQUE, bg=COR_BARRA, font=f["marca"]).pack(side="left")
+        tk.Label(barra, text="LAUNCHER", fg=COR_SUAVE, bg=COR_BOTAO, font=f["selo"], padx=8, pady=2).pack(side="left", padx=(12, 0))
+        self.lbl_versao = tk.Label(barra, text="", fg=COR_SUAVE, bg=COR_BARRA, font=f["mono"], anchor="e")
+        self.lbl_versao.pack(side="right")
+        # linha embaixo da faixa: degradê que some no meio (no centro tem a cor do fundo)
+        self.linha_topo = tk.Canvas(self, height=1, bg=COR_FUNDO, bd=0, highlightthickness=0)
+        self.linha_topo.pack(fill="x")
+        self.linha_topo.bind("<Configure>", self._desenhar_linha_topo)
+
+        corpo = tk.Frame(self, bg=COR_FUNDO, padx=20, pady=12)
+        corpo.pack(fill="both", expand=True)
+        self.corpo = corpo
+
+        self.lbl_atualizacao, linha = self._cartao(corpo, "⬆ Versão")
+        self.btn_atualizar = self._botao(linha, "Atualizar agora", self._clicar_atualizar, destaque=True)
+        self.btn_atualizar.configure(state="disabled")
+        self._botao(linha, "Procurar de novo", lambda: self._em_segundo_plano(self._verificar_versao))
+
+        self.lbl_dependencias, linha = self._cartao(corpo, "📦 Dependências")
+        self._botao(linha, "Instalar de novo", lambda: self._em_segundo_plano(self._verificar_dependencias))
+
+        self.lbl_corel, linha = self._cartao(corpo, "🎨 CorelDRAW")
+        self._botao(linha, "Conferir de novo", lambda: self._em_segundo_plano(self._verificar_corel))
+
+        self.lbl_logs, linha = self._cartao(corpo, "📝 Logs de erro")
+        self._botao(linha, "Abrir pasta de logs", lambda: abrir_pasta(reg.PASTA_LOGS))
+        self._botao(linha, "Enviar agora", lambda: self._em_segundo_plano(self._enviar_logs))
+
+        # Ação principal: botão azul (primary) que escurece no hover, como o "Próximo" do programa.
+        # Responsivo: largura proporcional à janela (com mínimo e máximo) e fonte que acompanha.
+        self.acao = tk.Frame(corpo, bg=COR_FUNDO, height=48)
+        self.acao.pack(fill="x", pady=(6, 0))
+        self.acao.pack_propagate(False)
+        self.btn_abrir = tk.Button(self.acao, text=self.TEXTO_ABRIR, bg=COR_DESTAQUE, fg=COR_SOBRE_DESTAQUE,
+                                   activebackground=COR_TITULO, activeforeground=COR_SOBRE_TITULO,
+                                   disabledforeground=COR_APAGADO, bd=0, relief="flat", cursor="hand2",
+                                   highlightthickness=0, font=f["abrir"], command=self._clicar_abrir)
+        self.btn_abrir.place(relx=0.5, rely=0, anchor="n", relheight=1, width=self.medidas_abrir(self.TAMANHO[0])[0])
+        self._hover(self.btn_abrir, (COR_DESTAQUE, COR_SOBRE_DESTAQUE), (COR_TITULO, COR_SOBRE_TITULO))
+        corpo.bind("<Configure>", self._ajustar_layout)
+
+        # Detalhes (log de atualização/pip): só aparece enquanto o launcher trabalha (pack/pack_forget)
+        self.detalhes = tk.Frame(corpo, bg=COR_CAMPO, padx=12, pady=8)
+        cab = tk.Frame(self.detalhes, bg=COR_CAMPO)
+        cab.pack(fill="x")
+        self.lbl_tarefa = tk.Label(cab, text="Trabalhando...", fg=COR_SUAVE, bg=COR_CAMPO, font=f["cartao"], anchor="w")
+        self.lbl_tarefa.pack(side="left", fill="x", expand=True)
+        self.btn_ocultar = tk.Label(cab, text="Ocultar", fg=COR_TEXTO, bg=COR_BOTAO, font=f["selo"], padx=10, pady=1,
+                                    cursor="hand2")
+        self.btn_ocultar.bind("<Button-1>", lambda _e: self._ocultar_detalhes())
+        self.txt = tk.Text(self.detalhes, height=5, bg=COR_CAMPO, fg=COR_SUAVE, font=f["mono"], bd=0,
+                           padx=0, pady=4, wrap="word", highlightthickness=0,
+                           selectbackground=COR_TITULO, selectforeground=COR_SOBRE_TITULO)
+        self.txt.configure(state="disabled")
+
+    @staticmethod
+    def medidas_abrir(largura):
+        """(largura do botão, tamanho da fonte em px) para a janela com 'largura' px: 70% da
+        largura, entre 220 e 560 px; a fonte vai de 16 a 22 px (como o clamp() do launcher.css)."""
+        botao = int(max(220, min(560, largura * 0.7)))
+        fonte = int(round(max(16, min(22, 12 + largura * 0.014))))
+        return botao, fonte
+
+    def _ajustar_layout(self, evento=None):
+        largura = getattr(evento, "width", 0) or self.TAMANHO[0]
+        botao, fonte = self.medidas_abrir(largura)
+        self.btn_abrir.place_configure(width=min(botao, max(1, largura - 40)))
+        titulo = self.fontes["abrir"][0]
+        self.btn_abrir.configure(font=(titulo, -fonte, "bold"))
+        self.acao.configure(height=fonte + 26)
+        for rotulo in (self.lbl_atualizacao, self.lbl_dependencias, self.lbl_corel, self.lbl_logs):
+            rotulo.configure(wraplength=max(160, largura - 300))
+
+    def _desenhar_linha_topo(self, evento=None):
+        """Degradê de 1 px: surface-container-high nas pontas e a cor do fundo no centro."""
+        c = self.linha_topo
+        largura = getattr(evento, "width", 0) or 0
+        c.delete("all")
+        if largura <= 0:
+            return
+        passos = 48
+        for i in range(passos):
+            t = abs((i + 0.5) / passos - 0.5) * 2          # 1 nas pontas, 0 no meio
+            c.create_rectangle(largura * i / passos, 0, largura * (i + 1) / passos + 1, 1,
+                               fill=misturar(COR_FUNDO, COR_BOTAO, t), width=0)
+
+    def _cartao(self, pai, titulo):
+        # Cartão compacto como o do launcher web: fundo surface-container-low, sem contorno;
+        # título e estado à esquerda, botões à direita
+        f = self.fontes
+        cartao = tk.Frame(pai, bg=COR_CARTAO, padx=14, pady=8, highlightthickness=0)
+        cartao.pack(fill="x", pady=(0, 6))
+        linha = tk.Frame(cartao, bg=COR_CARTAO)
+        linha.pack(side="right", padx=(12, 0))
+        textos = tk.Frame(cartao, bg=COR_CARTAO)
+        textos.pack(side="left", fill="x", expand=True)
+        tk.Label(textos, text=titulo, fg=COR_DESTAQUE, bg=COR_CARTAO, font=f["cartao"]).pack(anchor="w")
+        estado = tk.Label(textos, text="Aguarde...", fg=COR_SUAVE, bg=COR_CARTAO, font=f["suave"],
+                          anchor="w", justify="left", wraplength=260)
+        estado.pack(fill="x", pady=(2, 0))
+        return estado, linha
+
+    def _botao(self, pai, texto, comando, destaque=False):
+        # destaque: botão principal (primary); senão, secundário (surface-container-high), sem contorno
+        normal = (COR_DESTAQUE, COR_SOBRE_DESTAQUE) if destaque else (COR_BOTAO, COR_TEXTO)
+        hover = (COR_TITULO, COR_SOBRE_TITULO) if destaque else (COR_BOTAO_HOVER, COR_TEXTO)
+        b = tk.Button(pai, text=texto, bg=normal[0], fg=normal[1],
+                      activebackground=hover[0], activeforeground=hover[1],
+                      disabledforeground=COR_APAGADO, bd=0, relief="flat", cursor="hand2", padx=12, pady=4,
+                      highlightthickness=0, font=self.fontes["botao"], command=comando)
+        b.pack(side="left", padx=(6, 0))
+        self._hover(b, normal, hover)
+        return b
+
+    @staticmethod
+    def _hover(botao, normal, hover):
+        """Troca as cores com o mouse em cima (como os botões do programa); desativado, não muda."""
+        def entrar(_evento):
+            if str(botao.cget("state")) != "disabled":
+                botao.configure(bg=hover[0], fg=hover[1])
+
+        def sair(_evento):
+            botao.configure(bg=normal[0], fg=normal[1])
+
+        botao.bind("<Enter>", entrar)
+        botao.bind("<Leave>", sair)
+
+    # ---- comunicação com as threads (Tkinter só na thread principal)
+    def _ui(self, funcao, *args):
+        self.fila.put((funcao, args))
+
+    def _ler_fila(self):
+        try:
+            while True:
+                funcao, args = self.fila.get_nowait()
+                funcao(*args)
+        except queue.Empty:
+            pass
+        self.after(100, self._ler_fila)
+
+    def _em_segundo_plano(self, tarefa):
+        if self.ocupado:
+            self._mostrar("Aguarde: ainda estou terminando a tarefa anterior.")
+            return
+        self.ocupado = True
+        self._inicio_tarefa()           # chamado na thread do Tk (botões e começo)
+
+        def rodar():
+            try:
+                tarefa()
+            except Exception as e:
+                caminho = reg.gravar_excecao("launcher", type(e), e, e.__traceback__)
+                self._ui(self._mostrar, f"Erro inesperado: {e}" + (f"\nDetalhes em {caminho}" if caminho else ""))
+            finally:
+                self._ui(self._fim_tarefa)
+                self.ocupado = False
+
+        threading.Thread(target=rodar, daemon=True).start()
+
+    # ---- bloco de detalhes: aparece enquanto trabalha; com mensagem nova, fica até "Ocultar"
+    def _mostrar_detalhes(self):
+        if self._sumir is not None:
+            try:
+                self.after_cancel(self._sumir)
+            except Exception:
+                pass
+            self._sumir = None
+        if not self._detalhes_visiveis:
+            self.detalhes.pack(fill="x", pady=(10, 0))
+            self._detalhes_visiveis = True
+
+    def _ocultar_detalhes(self):
+        self._sumir = None
+        if self._detalhes_visiveis:
+            self.detalhes.pack_forget()
+            self._detalhes_visiveis = False
+
+    def _inicio_tarefa(self):
+        self._msgs_na_tarefa = False
+        self.lbl_tarefa.configure(text="Trabalhando...")
+        self.btn_ocultar.pack_forget()
+        self._mostrar_detalhes()
+
+    def _fim_tarefa(self):
+        self.lbl_tarefa.configure(text="Concluído." if not self._msgs_na_tarefa else "Detalhes")
+        self.btn_ocultar.pack(side="right")
+        if not self._msgs_na_tarefa:
+            self._sumir = self.after(self.ESPERA_SUMIR_MS, self._ocultar_detalhes)
+
+    def _mostrar(self, texto):
+        self._msgs_na_tarefa = True
+        if not self._txt_visivel:
+            self.txt.pack(fill="both", expand=True)
+            self._txt_visivel = True
+        self._mostrar_detalhes()
+        if not self.ocupado:
+            self.btn_ocultar.pack(side="right")
+        self.txt.configure(state="normal")
+        self.txt.insert("end", texto.rstrip() + "\n")
+        self.txt.see("end")
+        self.txt.configure(state="disabled")
+
+    def _status(self, rotulo, texto, ok=None):
+        cor = COR_SUAVE if ok is None else (COR_OK if ok else COR_AVISO)
+        icone = "" if ok is None else ("✅ " if ok else "⚠ ")
+        rotulo.configure(text=icone + texto, fg=cor)
+        if ok is None and self.ocupado:
+            self.lbl_tarefa.configure(text=texto)          # o que está fazendo agora
+
+    # ---- tarefas
+    def _verificar_tudo(self):
+        self._verificar_versao()
+        self._verificar_dependencias()
+        self._verificar_corel()
+        self._enviar_logs()
+
+    def _verificar_versao(self):
+        self._ui(self.btn_atualizar.configure, {"state": "disabled"})
+        self._ui(self._status, self.lbl_atualizacao, "Procurando atualização no GitHub...")
+        info = verificar_atualizacao()
+        self.info_atualizacao = info
+        local = info["local"]
+        origem = {"git": "clone git", "zip": "baixada em zip"}.get(local["fonte"], "sem informação de versão")
+        self._ui(self.lbl_versao.configure, {"text": f"Versão atual: {reg.texto_versao(local)}  ·  {origem}"})
+        ok = info["status"] in ("atualizado", "a_frente")
+        self._ui(self._status, self.lbl_atualizacao, info["mensagem"], ok)
+        if info["status"] == "disponivel":
+            self._ui(self.btn_atualizar.configure, {"state": "normal"})
+
+    def _verificar_dependencias(self):
+        self._ui(self._status, self.lbl_dependencias, "Instalando/conferindo (pip)...")
+        ok, msg = instalar_dependencias()
+        self._ui(self._status, self.lbl_dependencias, msg.splitlines()[0], ok)
+        if not ok:
+            caminho = reg.gravar_log("launcher", "pip install falhou", msg)
+            self._ui(self._mostrar, msg + (f"\nDetalhes em {caminho}" if caminho else ""))
+
+    def _verificar_corel(self):
+        ok, msg = verificar_corel()
+        self._ui(self._status, self.lbl_corel, msg, ok)
+
+    def _enviar_logs(self):
+        pendentes = reg.logs_pendentes()
+        if not reg.logs_locais():
+            self._ui(self._status, self.lbl_logs, "Nenhum erro registrado.", True)
+            return
+        if not pendentes:
+            self._ui(self._status, self.lbl_logs, "Nenhum erro novo. Os anteriores já foram enviados.", True)
+            return
+        self._ui(self._status, self.lbl_logs, f"Enviando {len(pendentes)} log(s) de erro para o GitHub...")
+        enviados, erro = reg.enviar_logs()
+        if enviados:
+            self._ui(self._status, self.lbl_logs,
+                     f"{len(enviados)} log(s) de erro enviado(s) para o GitHub (branch '{reg.RAMO_LOGS}').", True)
+        else:
+            self._ui(self._status, self.lbl_logs,
+                     f"{len(pendentes)} log(s) de erro guardado(s) neste PC, em:\n{reg.PASTA_LOGS}\n"
+                     f"Não foram enviados: {erro}.", False)
+
+    # ---- botões
+    def _clicar_atualizar(self):
+        info = self.info_atualizacao
+        if not info or info.get("status") != "disponivel":
+            return
+        if not messagebox.askyesno("Atualizar", "Baixar a versão nova do GitHub agora?\nA sua configuração (config.local.json) não será mudada."):
+            return
+
+        def tarefa():
+            self._ui(self._status, self.lbl_atualizacao, "Atualizando...")
+            antes = assinatura_launcher()
+            ok, msg = atualizar(info)
+            self._ui(self._mostrar, msg)
+            if not ok:
+                caminho = reg.gravar_log("launcher", "atualização falhou", msg)
+                self._ui(self._status, self.lbl_atualizacao, "A atualização falhou. Veja os detalhes abaixo.", False)
+                if caminho:
+                    self._ui(self._mostrar, f"Detalhes em {caminho}")
+                return
+            self._verificar_versao()
+            self._verificar_dependencias()
+            decisao, mudados = decidir_reinicio(antes, assinatura_launcher(), info.get("remoto_sha"))
+            if decisao == "reiniciar":
+                self._ui(self._reiniciar, info.get("remoto_sha"), mudados)
+            else:
+                self._ui(self._mostrar, MSG_REABRIR if decisao == "bloqueado" else MSG_SEM_MUDANCA)
+
+        self._em_segundo_plano(tarefa)
+
+    def _reiniciar(self, sha, mudados):
+        """A atualização mudou o launcher: mostra o aviso por ~1 s, abre a nova instância e fecha esta."""
+        self._mostrar(f"{TEXTO_REINICIANDO} ({len(mudados)} arquivo(s) do launcher mudaram)")
+        self._status(self.lbl_atualizacao, TEXTO_REINICIANDO, True)
+
+        def agora():
+            ok, msg = reiniciar_launcher(sha)
+            if not ok:
+                reg.gravar_log("launcher", "reinício depois da atualização falhou", msg)
+                self._mostrar(msg + "\n" + MSG_REABRIR)
+                return
+            self._fechar_quando_livre(True)
+
+        self.after(int(ESPERA_REINICIAR * 1000), agora)
+
+    def _clicar_abrir(self):
+        """Abre o app; se ele abrir, o launcher se fecha sozinho. Se não, fica aberto com o erro."""
+        if self.abrindo:
+            return
+        self.abrindo = True
+        self.btn_abrir.configure(state="disabled", text="Abrindo o app...")
+        self._mostrar("Abrindo o app...")
+
+        def tarefa():
+            try:
+                ok, msg = abrir_app()
+            except Exception as e:
+                ok, msg = False, f"Erro inesperado ao abrir o app: {e}\n\n{traceback.format_exc()}"
+            self._ui(self._resultado_abrir, ok, msg)
+
+        threading.Thread(target=tarefa, daemon=True).start()
+
+    def _resultado_abrir(self, ok, msg):
+        self.abrindo = False
+        if ok:
+            self._mostrar(msg + " Fechando o launcher...")
+            self._fechar_quando_livre()
+            return
+        self.btn_abrir.configure(state="normal", text=self.TEXTO_ABRIR)
+        caminho = reg.gravar_log("launcher", "o app não abriu", msg)
+        detalhe = f"\n\nDetalhes em {caminho}" if caminho else ""
+        self._mostrar("O app não abriu:\n" + msg + detalhe)
+        messagebox.showerror("O app não abriu", "Não deu para abrir o app:\n\n" + msg[-1500:] + detalhe, parent=self)
+
+    def _fechar_quando_livre(self, avisou=False):
+        """Fecha o launcher; se ainda houver uma tarefa rodando (pip, atualização), espera ela acabar."""
+        if self.ocupado:
+            if not avisou:
+                self._mostrar("O launcher fecha quando terminar a tarefa em andamento.")
+            self.after(500, self._fechar_quando_livre, True)
+            return
+        self.destroy()
+
+
+def abrir_launcher_web():
+    """Janela no visual novo (launcher_web.py, pywebview). Levanta exceção se não der."""
+    import launcher_web
+    launcher_web.iniciar()
+
+
+def abrir_launcher_tk():
+    """Janela Tkinter (a de sempre): reserva obrigatória, porque é o launcher que instala o pywebview."""
+    if tk is None:
+        print("O Tkinter não está instalado neste Python.")
+        sys.exit(1)
+    Launcher().mainloop()
+
+
+def motivo_sem_web(importar=None, webview2_instalado=None):
+    """None se a janela web pode ser tentada; senão, (motivo, detalhes) para o log."""
+    importar = importar or __import__
+    try:
+        importar("webview")
+    except Exception as e:
+        return (f"o pywebview não está instalado ou não carregou ({type(e).__name__}: {e})", traceback.format_exc())
+    if webview2_instalado is None:
+        webview2_instalado = tema_janela.webview2_instalado
+    if not webview2_instalado():
+        return ("o WebView2 (motor do Edge usado pela janela) não está instalado neste Windows",
+                "Instale o 'Microsoft Edge WebView2 Runtime' (gratuito, da Microsoft).")
+    return None
+
+
+def main(argv=None, abrir_web=abrir_launcher_web, abrir_tk=abrir_launcher_tk, sem_web=motivo_sem_web):
+    """Abre o launcher: o visual novo (pywebview) ou, se ele faltar ou falhar, a janela Tkinter.
+    Devolve 'web', 'tk' ou 'config' (--preparar-config)."""
     argv = sys.argv[1:] if argv is None else argv
-    ARGV[:] = list(argv)
-    if FLAG_ATUALIZAR_DEPOIS in argv:       # processo à parte, sem janela
-        atualizar_em_segundo_plano()
-        return "atualizacao"
-    if "--info-instalador" in argv:
-        # resposta em JSON só com ASCII, para o PowerShell ler sem problema de acentos
-        print(json.dumps(info_instalador(), ensure_ascii=True))
-        return "info"
-    sem_web = sem_web or motivo_sem_web
+    ARGV[:] = list(argv)            # para o reinício depois de uma atualização (mesmos argumentos)
+    if "--preparar-config" in argv or "--info-instalador" in argv:
+        # Chamado pelo instalador (instalar.ps1): resposta em JSON só com ASCII, para o PowerShell ler
+        # sem problema de acentos. O --info-instalador é o nome que o instalador antigo usava.
+        print(json.dumps(preparar_config(), ensure_ascii=True))
+        return "config"
     reg.instalar_ganchos("launcher")
     os.chdir(PASTA)
     if "--tk" not in argv:
@@ -889,10 +1094,10 @@ def main(argv=None, abrir_web=abrir_web, abrir_tk=abrir_tk, sem_web=None):
                 abrir_web()
                 return "web"
             except Exception as e:
-                problema = (f"a janela web não abriu ({type(e).__name__}: {e})", traceback.format_exc())
+                problema = (f"a janela web do launcher não abriu ({type(e).__name__}: {e})", traceback.format_exc())
         # Sem o pywebview (ainda não instalado) é o caminho normal da 1ª vez: sem log de erro
         if not problema[0].startswith("o pywebview não está instalado"):
-            reg.gravar_log("launcher", "Janela web indisponível: " + problema[0],
+            reg.gravar_log("launcher", "Launcher web indisponível: " + problema[0],
                            "O launcher abriu a janela Tkinter (reserva).\n\n" + problema[1])
     abrir_tk()
     return "tk"

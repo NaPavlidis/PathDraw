@@ -25,10 +25,31 @@ import traceback
 
 PASTA_PROJETO = os.path.dirname(os.path.abspath(__file__))
 PASTA_LOGS = os.path.join(PASTA_PROJETO, "logs")
-ARQUIVO_CONFIG_LOCAL = "config.local.json"
+ARQUIVO_VERSAO = ".versao"          # gravado pelo launcher quando atualiza sem git (zip)
+ARQUIVO_ENVIADOS = ".enviados"      # dentro de logs/: nomes dos logs já enviados
+RAMO_LOGS = "logs"
 
-# Sem pergunta de senha no terminal (não há terminal: a janela roda sem console)
+# Configuração: o programa e o launcher leem e gravam só o config.local.json (no .gitignore, nunca
+# vai para o GitHub). Os outros dois nomes existem para o mesmo fluxo de atualização do PathToMesh
+# (migração de um config.json antigo e modelo versionado); o PathDraw não tem nenhum dos dois, e
+# então o config.local.json nasce do próprio programa, ao salvar os tamanhos e opções.
+ARQUIVO_CONFIG_LOCAL = "config.local.json"
+ARQUIVO_CONFIG_BASE = "config.json"
+ARQUIVO_CONFIG_EXEMPLO = "config.exemplo.json"
+
+# Identidade neutra para os commits de log (não expõe o nome nem o e-mail do usuário)
+_AUTOR_LOGS = {
+    "GIT_AUTHOR_NAME": "Launcher PathDraw",
+    "GIT_AUTHOR_EMAIL": "launcher@pathdraw.invalid",
+    "GIT_COMMITTER_NAME": "Launcher PathDraw",
+    "GIT_COMMITTER_EMAIL": "launcher@pathdraw.invalid",
+}
+
+# Sem pergunta de senha no terminal (não há terminal: a janela roda sem console). O Git Credential
+# Manager ainda pode abrir a janela de login dele: o repositório é privado e é ele que guarda o login.
 _SEM_PERGUNTA = {"GIT_TERMINAL_PROMPT": "0"}
+# Só no envio dos logs (tarefa de fundo, sem ninguém esperando): sem janela de login, o push só falha
+_SEM_LOGIN = {"GCM_INTERACTIVE": "never"}
 
 CREATE_NO_WINDOW = 0x08000000      # processo de console sem janela de console (Windows)
 SW_HIDE = 0
@@ -60,10 +81,12 @@ def tem_git():
     return shutil.which("git") is not None
 
 
-def git(pasta, *args, entrada=None, timeout=60):
+def git(pasta, *args, entrada=None, env_extra=None, timeout=60):
     """Roda git na pasta. Devolve (código, stdout, stderr) em texto."""
     env = os.environ.copy()
     env.update(_SEM_PERGUNTA)
+    if env_extra:
+        env.update(env_extra)
     try:
         r = subprocess.run(["git", "-C", pasta] + list(args), input=entrada, capture_output=True,
                            timeout=timeout, env=env, stdin=None if entrada is not None else subprocess.DEVNULL,
@@ -90,17 +113,63 @@ def eh_clone_git(pasta=PASTA_PROJETO):
 # ---------------------------------------------------------------- versão
 
 def versao_atual(pasta=PASTA_PROJETO):
-    """Versão instalada: {'sha', 'curto', 'data', 'fonte'} (fonte: git ou desconhecida)."""
+    """Versão instalada: {'sha', 'curto', 'data', 'fonte'} (fonte: git, zip ou desconhecida)."""
     if eh_clone_git(pasta):
         codigo, saida, _ = git(pasta, "log", "-1", "--format=%H%x09%cs")
         if codigo == 0 and "\t" in saida:
             sha, data = saida.split("\t", 1)
             return {"sha": sha, "curto": sha[:7], "data": data, "fonte": "git"}
+    try:
+        with open(os.path.join(pasta, ARQUIVO_VERSAO), "r", encoding="utf-8") as f:
+            dados = json.load(f)
+        sha = str(dados.get("sha", ""))
+        if re.fullmatch(r"[0-9a-f]{7,40}", sha):
+            return {"sha": sha, "curto": sha[:7], "data": str(dados.get("data", "")), "fonte": "zip"}
+    except (OSError, ValueError, AttributeError):
+        pass
     return {"sha": "", "curto": "desconhecida", "data": "", "fonte": "desconhecida"}
 
 
 def texto_versao(v):
     return f"{v['curto']} ({v['data']})" if v.get("data") else v["curto"]
+
+
+# ---------------------------------------------------------------- configuração
+
+def caminho_config_local(pasta=PASTA_PROJETO):
+    return os.path.join(pasta, ARQUIVO_CONFIG_LOCAL)
+
+
+def origem_config(pasta=PASTA_PROJETO):
+    """De onde o config.local.json nasce: o config.json antigo (valores do usuário), se existir;
+    senão o config.exemplo.json. None se nenhum dos dois existir (é o caso do PathDraw)."""
+    for nome in (ARQUIVO_CONFIG_BASE, ARQUIVO_CONFIG_EXEMPLO):
+        caminho = os.path.join(pasta, nome)
+        if os.path.isfile(caminho):
+            return caminho
+    return None
+
+
+def garantir_config_local(pasta=PASTA_PROJETO):
+    """Cria o config.local.json, se ainda não existir, copiando o config.json antigo (se houver)
+    ou o config.exemplo.json. Nunca sobrescreve. Sem nenhum dos dois, não cria nada.
+
+    Devolve (caminho do config.local.json, True se acabou de ser criado).
+    """
+    local = caminho_config_local(pasta)
+    if os.path.exists(local):
+        return local, False
+    base = origem_config(pasta)
+    if base is None:
+        return local, False
+    with open(base, "rb") as f:
+        conteudo = f.read()
+    try:
+        with open(local, "xb") as f:      # "x": se outro processo criou antes, não sobrescreve
+            f.write(conteudo)
+    except FileExistsError:
+        return local, False
+    return local, True
 
 
 # ---------------------------------------------------------------- higienização
@@ -274,8 +343,142 @@ def gancho_tk(origem, pasta=PASTA_PROJETO):
     return relatar
 
 
+# ---------------------------------------------------------------- enviar
+# Envia os logs novos para a branch 'logs' do GitHub (nunca a main), sem mexer na branch de
+# trabalho, no índice nem nos arquivos do usuário: monta o commit com os comandos internos do git
+# (hash-object, mktree, commit-tree) e faz push direto para refs/heads/logs.
+
 def logs_locais(pasta_logs=PASTA_LOGS):
     try:
         return sorted(n for n in os.listdir(pasta_logs) if n.startswith("erro-") and n.endswith(".log"))
     except OSError:
         return []
+
+
+def _ja_enviados(pasta_logs):
+    try:
+        with open(os.path.join(pasta_logs, ARQUIVO_ENVIADOS), "r", encoding="utf-8") as f:
+            return {linha.strip() for linha in f if linha.strip()}
+    except OSError:
+        return set()
+
+
+def logs_pendentes(pasta_logs=PASTA_LOGS):
+    enviados = _ja_enviados(pasta_logs)
+    return [n for n in logs_locais(pasta_logs) if n not in enviados]
+
+
+def _marcar_enviados(pasta_logs, nomes):
+    with open(os.path.join(pasta_logs, ARQUIVO_ENVIADOS), "a", encoding="utf-8") as f:
+        for n in nomes:
+            f.write(n + "\n")
+
+
+def _ler_arvore(pasta, ref):
+    """Entradas de uma árvore: lista de (modo, tipo, sha, nome)."""
+    codigo, saida, erro = git(pasta, "ls-tree", "-z", ref)
+    if codigo != 0:
+        raise RuntimeError(erro or "git ls-tree falhou")
+    entradas = []
+    for item in saida.split("\0"):
+        if not item.strip():
+            continue
+        cabeca, nome = item.split("\t", 1)
+        modo, tipo, sha = cabeca.split()
+        entradas.append((modo, tipo, sha, nome))
+    return entradas
+
+
+def _criar_arvore(pasta, entradas):
+    entrada = "".join(f"{m} {t} {s}\t{n}\0" for m, t, s, n in entradas).encode("utf-8")
+    codigo, sha, erro = git(pasta, "mktree", "-z", entrada=entrada)
+    if codigo != 0:
+        raise RuntimeError(erro or "git mktree falhou")
+    return sha
+
+
+def _criar_blob(pasta, conteudo_bytes):
+    codigo, sha, erro = git(pasta, "hash-object", "-w", "--stdin", entrada=conteudo_bytes)
+    if codigo != 0:
+        raise RuntimeError(erro or "git hash-object falhou")
+    return sha
+
+
+_LEIAME_LOGS = (
+    "# Logs de erro\n\n"
+    "Branch só com os logs de erro enviados pelo launcher do PathDraw (pasta `logs/`).\n"
+    "Os logs são higienizados (sem caminhos do PC, nomes de usuário nem a configuração).\n"
+    "Não faça merge desta branch na main.\n"
+)
+
+
+def enviar_logs(pasta=PASTA_PROJETO, remoto="origin", ramo=RAMO_LOGS):
+    """Envia os logs pendentes para a branch de logs. Devolve (enviados, erro)."""
+    pasta_logs = os.path.join(pasta, "logs")
+    pendentes = logs_pendentes(pasta_logs)
+    if not pendentes:
+        return [], None
+    if not eh_clone_git(pasta):
+        return [], "sem git (ou a pasta não é um clone do repositório)"
+    codigo, _, _ = git(pasta, "remote", "get-url", remoto)
+    if codigo != 0:
+        return [], f"o clone não tem o remoto '{remoto}'"
+
+    try:
+        for tentativa in range(2):
+            codigo, saida, erro = git(pasta, "ls-remote", "--heads", remoto, ramo, env_extra=_SEM_LOGIN, timeout=60)
+            if codigo != 0:
+                return [], "não deu para falar com o GitHub: " + higienizar(erro, pasta)
+            pai = None
+            if saida.strip():
+                codigo, _, erro = git(pasta, "fetch", "-q", "--no-tags", remoto, f"refs/heads/{ramo}",
+                                      env_extra=_SEM_LOGIN, timeout=120)
+                if codigo != 0:
+                    return [], "não deu para baixar a branch de logs: " + higienizar(erro, pasta)
+                _, pai, _ = git(pasta, "rev-parse", "FETCH_HEAD")
+
+            raiz = _ler_arvore(pasta, pai) if pai else []
+            entradas_logs = []
+            for modo, tipo, sha, nome in raiz:
+                if nome == "logs" and tipo == "tree":
+                    entradas_logs = _ler_arvore(pasta, sha)
+            nomes_remotos = {e[3] for e in entradas_logs}
+
+            enviados = []
+            for nome in pendentes:
+                with open(os.path.join(pasta_logs, nome), "r", encoding="utf-8", errors="replace") as f:
+                    conteudo = higienizar(f.read(), pasta)        # higieniza de novo, por segurança
+                destino, n = nome, 2
+                while destino in nomes_remotos:
+                    destino = nome[:-4] + f"-{n}.log"
+                    n += 1
+                nomes_remotos.add(destino)
+                blob = _criar_blob(pasta, conteudo.encode("utf-8"))
+                entradas_logs.append(("100644", "blob", blob, destino))
+                enviados.append(nome)
+
+            arvore_logs = _criar_arvore(pasta, entradas_logs)
+            nova_raiz = [e for e in raiz if e[3] != "logs"]
+            nova_raiz.append(("040000", "tree", arvore_logs, "logs"))
+            if not any(e[3] == "README.md" for e in nova_raiz):
+                nova_raiz.append(("100644", "blob", _criar_blob(pasta, _LEIAME_LOGS.encode("utf-8")), "README.md"))
+            arvore = _criar_arvore(pasta, nova_raiz)
+
+            args = ["commit-tree", arvore, "-m", f"Logs de erro: {len(enviados)} novo(s)"]
+            if pai:
+                args += ["-p", pai]
+            codigo, commit, erro = git(pasta, *args, env_extra=_AUTOR_LOGS)
+            if codigo != 0:
+                return [], "não deu para montar o commit de logs: " + higienizar(erro, pasta)
+
+            codigo, _, erro = git(pasta, "push", "-q", "--no-verify", remoto, f"{commit}:refs/heads/{ramo}",
+                                  env_extra=_SEM_LOGIN, timeout=180)
+            if codigo == 0:
+                _marcar_enviados(pasta_logs, enviados)
+                return enviados, None
+            if tentativa == 0 and ("rejected" in erro or "fetch first" in erro or "non-fast-forward" in erro):
+                continue        # alguém enviou logs ao mesmo tempo: tenta de novo por cima
+            return [], "o GitHub recusou o envio (sem credencial ou sem permissão): " + higienizar(erro, pasta)
+        return [], "o GitHub recusou o envio"
+    except (OSError, RuntimeError, ValueError) as e:
+        return [], "erro ao preparar o envio: " + higienizar(str(e), pasta)

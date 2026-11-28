@@ -12,10 +12,12 @@
 #   3. instala as dependências em duas partes: primeiro as essenciais (requirements-base.txt: o
 #      pywin32, que conversa com o CorelDRAW), depois o requirements.txt (acrescenta o pywebview, a
 #      janela nova, e o shapely, o encaixe pelo contorno). Se só um extra falhar, avisa e segue: a
-#      janela abre na versão clássica e/ou o encaixe é por retângulo;
-#   4. cria o atalho "PathDraw" na Área de Trabalho e no Menu Iniciar (com o ícone do programa) e
-#      apaga o atalho antigo "Trace-Draw" que apontava para a mesma pasta;
-#   5. mostra um resumo e oferece abrir o programa.
+#      janela abre na versão clássica e/ou o encaixe é por retângulo. Por fim, o
+#      requirements-opcional.txt, se existir (o PathDraw hoje não tem): se falhar, só avisa e segue;
+#   4. prepara a configuração (cria o config.local.json, se houver de onde) e confere o CorelDRAW e o
+#      pywin32 (o mesmo passo "Configuração e Blender" do PathToMesh, com o CorelDRAW no lugar);
+#   5. cria os atalhos do launcher na Área de Trabalho e no Menu Iniciar (com o ícone do PathDraw; os
+#      atalhos "Trace-Draw" que apontam para a mesma pasta são trocados) e mostra um resumo.
 #
 # Parâmetros (usados pelo instalar.bat): -Pasta <pasta> (não pergunta a pasta) e -JaBaixado (a
 # pasta acabou de ser clonada: não precisa atualizar).
@@ -133,6 +135,31 @@ function Achar-Git {
     return $null
 }
 
+# ---------------------------------------------------------------- configuração antes do git pull
+
+function Proteger-Config($pasta) {
+    # Mesma proteção do launcher: os valores do usuário no config.json antigo nunca se perdem,
+    # e o git pull não trava por causa dele. (O PathDraw não tem config.json: só o config.local.json,
+    # que está no .gitignore e o git não toca. Fica aqui para o instalador ser igual ao do PathToMesh.)
+    $base = Join-Path $pasta 'config.json'
+    $local = Join-Path $pasta 'config.local.json'
+    if ((Test-Path -LiteralPath $base) -and -not (Test-Path -LiteralPath $local)) {
+        Copy-Item -LiteralPath $base -Destination $local
+        Certo 'Os seus valores do config.json foram copiados para o config.local.json.'
+    }
+    & git -C $pasta ls-files --error-unmatch -- config.json *> $null
+    if ($LASTEXITCODE -ne 0) { return }          # config.json não é versionado: nada a fazer
+    & git -C $pasta diff --quiet HEAD -- config.json *> $null
+    if ($LASTEXITCODE -eq 0) { return }          # sem mudanças locais
+    if ((Test-Path -LiteralPath $base) -and (Test-Path -LiteralPath $local)) {
+        if ((Get-FileHash -LiteralPath $base).Hash -ne (Get-FileHash -LiteralPath $local).Hash) {
+            Copy-Item -LiteralPath $base -Destination (Join-Path $pasta 'config.json.bak') -Force
+            Certo 'O config.json alterado foi guardado em config.json.bak.'
+        }
+    }
+    & git -C $pasta checkout HEAD -- config.json *> $null
+}
+
 # ---------------------------------------------------------------- programa
 
 function Parece-OPrograma($p) {
@@ -152,6 +179,7 @@ function Clonar-OuAtualizar($p) {
             $script:Resumo.Add("Programa: não atualizado (branch '$ramo')")
             return
         }
+        Proteger-Config $p
         & git -C $p pull --ff-only origin main
         if ($LASTEXITCODE -ne 0) {
             Avisar 'O git não conseguiu atualizar o programa (veja a mensagem acima). Continuei com a versão que já estava na pasta.'
@@ -163,7 +191,24 @@ function Clonar-OuAtualizar($p) {
         return
     }
     if ((Test-Path -LiteralPath $p) -and -not (Pasta-Vazia $p)) {
-        Parar "A pasta '$p' já existe e tem outros arquivos. Rode o instalador de novo e escolha outra pasta."
+        # Instalado antes sem git (zip): vira um clone, mantendo config.local.json, logs etc.
+        if (-not (Parece-OPrograma $p)) {
+            Parar "A pasta '$p' já existe e tem outros arquivos. Rode o instalador de novo e escolha outra pasta."
+        }
+        Write-Host '   A pasta já tem o programa (sem git). Vou ligá-la ao GitHub e atualizar.'
+        Write-Host '   O repositório é privado: se o GitHub pedir, faça o login na janela que abrir.' -ForegroundColor Yellow
+        Proteger-Config $p
+        & git -C $p init -q
+        & git -C $p remote remove origin *> $null
+        & git -C $p remote add origin $RepoUrl
+        & git -C $p fetch origin main
+        if ($LASTEXITCODE -ne 0) { Parar 'Não deu para baixar o programa do GitHub. Confira a internet e se o login do GitHub foi feito com a conta que tem acesso ao repositório.' }
+        & git -C $p checkout -f -B main origin/main
+        if ($LASTEXITCODE -ne 0) { Parar 'Não deu para atualizar os arquivos do programa na pasta.' }
+        & git -C $p branch --set-upstream-to=origin/main main *> $null
+        Certo 'Programa atualizado.'
+        $script:Resumo.Add('Programa: atualizado (a pasta agora é atualizada pelo git)')
+        return
     }
     Write-Host "   Baixando o programa do GitHub para $p ..."
     Write-Host '   O repositório é privado: se o GitHub pedir, faça o login na janela que abrir' -ForegroundColor Yellow
@@ -207,12 +252,13 @@ function Apagar-AtalhoAntigo($arquivo, $p) {
 # ================================================================ início
 
 try {
+    Clear-Host
     Write-Host '=============================================' -ForegroundColor Cyan
     Write-Host '   Instalador do PathDraw' -ForegroundColor Cyan
     Write-Host '=============================================' -ForegroundColor Cyan
 
     # 1. Python
-    Titulo '1/5  Python 3'
+    Titulo '1/6  Python 3'
     $py = Achar-Python
     if (-not $py) {
         Instalar-ComWinget $PythonWinget 'Python 3' 'https://www.python.org/downloads/'
@@ -225,7 +271,7 @@ try {
     $Resumo.Add("Python: $versaoPy")
 
     # 2. Git
-    Titulo '2/5  Git'
+    Titulo '2/6  Git'
     $git = Achar-Git
     if (-not $git) {
         Instalar-ComWinget 'Git.Git' 'Git' 'https://git-scm.com/download/win'
@@ -237,7 +283,7 @@ try {
     $Resumo.Add("Git: $versaoGit")
 
     # 3. Pasta e programa
-    Titulo '3/5  Pasta e programa'
+    Titulo '3/6  Pasta de instalação'
     if ($Pasta) {
         $destino = $Pasta
     } else {
@@ -278,7 +324,7 @@ try {
     $Resumo.Insert(0, "Pasta: $destino")
 
     # 4. Dependências: primeiro as essenciais (pywin32), depois os extras (pywebview e shapely)
-    Titulo '4/5  Dependências (pip)'
+    Titulo '4/6  Dependências (pip)'
     $requisitosBase = Join-Path $destino 'requirements-base.txt'
     $requisitos = Join-Path $destino 'requirements.txt'
     $baseOk = $true
@@ -302,17 +348,48 @@ try {
             $Resumo.Add('Dependências: instaladas')
         }
     }
-    $pythonw = ''
-    $linhas = & $py.Exe @pyArgs (Join-Path $destino 'launcher.py') --info-instalador 2>$null
-    $json = @($linhas) | Where-Object { "$_".Trim().StartsWith('{') } | Select-Object -Last 1
-    if ($json) {
-        $info = $json | ConvertFrom-Json
-        $pythonw = $info.pythonw
-        if (-not $info.pywin32) { Avisar 'O pywin32 não carregou. Abra o PathDraw: ele tenta instalar de novo (cartão Dependências).' }
+    # Opcional (requirements-opcional.txt, se existir). Se falhar, só avisa e segue.
+    $requisitosOpcional = Join-Path $destino 'requirements-opcional.txt'
+    if ($baseOk -and (Test-Path -LiteralPath $requisitosOpcional)) {
+        & $py.Exe @pyArgs -m pip install --disable-pip-version-check -r $requisitosOpcional
+        if ($LASTEXITCODE -ne 0) {
+            Avisar 'Um pacote opcional não foi instalado; o PathDraw funciona sem ele. O launcher tenta de novo quando abrir.'
+            $Resumo.Add('Opcional: não instalado (o PathDraw funciona sem ele)')
+        } else {
+            Certo 'Pacote opcional instalado.'
+        }
     }
 
-    # 5. Atalhos
-    Titulo '5/5  Atalhos'
+    # 5. Configuração e CorelDRAW
+    Titulo '5/6  Configuração e CorelDRAW'
+    $pythonw = ''
+    $linhas = & $py.Exe @pyArgs (Join-Path $destino 'launcher.py') --preparar-config 2>$null
+    $json = @($linhas) | Where-Object { "$_".Trim().StartsWith('{') } | Select-Object -Last 1
+    if (-not $json) {
+        Avisar 'Não deu para preparar a configuração. Abra o PathDraw: o launcher confere tudo de novo.'
+        $Resumo.Add('Configuração: com problema (o launcher confere ao abrir)')
+    } else {
+        $cfg = $json | ConvertFrom-Json
+        $pythonw = $cfg.pythonw
+        if ($cfg.erro) {
+            Avisar $cfg.erro
+            $Resumo.Add('Configuração: com problema')
+        } else {
+            if ($cfg.criado) { Certo 'config.local.json criado.' } else { Certo 'Configuração: o config.local.json é criado pelo programa ao salvar os tamanhos e opções.' }
+            $Resumo.Add('Configuração: ' + $(if ($cfg.criado) { 'config.local.json criado' } else { 'config.local.json mantido' }))
+        }
+        if (-not $cfg.pywin32) { Avisar 'O pywin32 não carregou. Abra o launcher: o cartão Dependências tenta instalar de novo.' }
+        if ($cfg.corel_ok) {
+            Certo "CorelDRAW: $($cfg.corel)"
+            $Resumo.Add("CorelDRAW: $($cfg.corel)")
+        } else {
+            Avisar "CorelDRAW: $($cfg.corel)"
+            $Resumo.Add('CorelDRAW: não conferido (veja o cartão CorelDRAW do launcher)')
+        }
+    }
+
+    # 6. Atalhos
+    Titulo '6/6  Atalhos'
     $pyw = Join-Path $destino 'launcher.pyw'
     if ($pythonw -and (Test-Path -LiteralPath $pythonw)) {
         $alvo = $pythonw
@@ -355,22 +432,9 @@ try {
         foreach ($a in $Avisos) { Write-Host "   - $a" -ForegroundColor Yellow }
     }
     Write-Host ''
-    Write-Host "   Para usar: abra o CorelDRAW, selecione as peças e dê dois cliques no atalho '$NomeApp'."
-    Write-Host '   Para atualizar no futuro, use o botão "Atualizar agora" da janela (ou rode este instalador de novo).'
-    Write-Host ''
-    $abrir = Read-Host '   Abrir o PathDraw agora? (S/n)'
-    if ([string]::IsNullOrWhiteSpace($abrir) -or $abrir.Trim().ToLower().StartsWith('s')) {
-        try {
-            if ($argumentos) {
-                Start-Process -FilePath $alvo -ArgumentList $argumentos -WorkingDirectory $destino
-            } else {
-                Start-Process -FilePath $alvo -WorkingDirectory $destino
-            }
-        } catch {
-            Avisar 'Não deu para abrir agora. Use o atalho na Área de Trabalho.'
-        }
-    }
-    exit 0
+    Write-Host "   Para abrir o programa, dê dois cliques no atalho '$NomeApp' na Área de Trabalho (com o CorelDRAW aberto e as peças selecionadas)."
+    Write-Host '   Para atualizar no futuro, use o botão "Atualizar agora" do launcher (ou rode este instalador de novo).'
+    Fechar 0
 } catch {
     Write-Host ''
     Write-Host "ERRO inesperado: $($_.Exception.Message)" -ForegroundColor Red

@@ -1,11 +1,20 @@
-"""Janela do launcher do PathDraw no visual novo (pywebview + WebView2), o mesmo do programa.
+"""Launcher do PathDraw no visual novo (pywebview + WebView2, o mesmo estilo de ui_web/).
 
-Faz o mesmo que a janela Tkinter do launcher.py: as duas usam o mesmo
-launcher.ControladorLauncher (atualização, dependências e abrir o programa). Aqui fica só a ponte
-com a tela: a classe Api (js_api) e o envio dos eventos para o ui_web/launcher.js.
+Faz o mesmo que a janela Tkinter do launcher.py, com as mesmas funções de lá:
+  1. procura atualização no GitHub (e atualiza, depois de confirmar; se a atualização mudou o
+     próprio launcher, ele se reinicia sozinho: veja launcher.decidir_reinicio);
+  2. instala as dependências (pip: requirements-base.txt, com o pywin32, o requirements.txt, com o
+     pywebview e o shapely, e o requirements-opcional.txt, se existir, que só grava o log se falhar);
+  3. confere o CorelDRAW e o pywin32;
+  4. envia os logs de erro novos para a branch 'logs';
+e "Abrir o app" abre o programa como um processo independente e fecha o launcher sozinho (se ele
+não abrir, o launcher fica aberto, mostra o erro e grava o log). O launcher NÃO abre o programa
+sozinho: só no clique.
 
-O pywebview só é importado dentro de iniciar(): a Api pode ser usada (e testada) sem janela. Se o
-pywebview faltar ou a janela falhar, o launcher.py abre a janela Tkinter.
+A tela fica em ui_web/launcher.html (+ launcher.js, launcher.css e o tema.css/estilo.css do programa). O
+pywebview só é importado dentro de iniciar(): a ApiLauncher pode ser usada (e testada) sem janela.
+Se o pywebview faltar ou a janela falhar, o launcher.py abre a janela Tkinter (reserva obrigatória:
+é o launcher que instala o pywebview).
 """
 import json
 import os
@@ -19,25 +28,52 @@ import tema_janela
 
 PASTA_WEB = os.path.join(reg.PASTA_PROJETO, "ui_web")
 PAGINA = os.path.join(PASTA_WEB, "launcher.html")
-TAMANHO_JANELA = (640, 500)
-TAMANHO_MINIMO = (480, 380)
+ORIGEM = "launcher"
+
+TEXTO_ABRIR = launcher.Launcher.TEXTO_ABRIR
+TEXTO_ABRINDO = "Abrindo o app..."
+PERGUNTA_ATUALIZAR = ("Baixar a versão nova do GitHub agora?\n"
+                      "A sua configuração (config.local.json) não será mudada.")
+LARGURA_LOGO_LARGO = 1200          # px: o PathDraw só tem um ícone, igual nas duas larguras
+# Janela do tamanho do conteúdo (cabeçalho, 4 cartões compactos e o botão); o bloco de detalhes
+# só aparece enquanto o launcher trabalha. A tela é responsiva: pode aumentar ou diminuir.
+TAMANHO_JANELA = (560, 440)
+TAMANHO_MINIMO = (420, 360)
 
 
-class Api:
-    """Métodos chamados pelo launcher.js (window.pywebview.api.<método>). Os eventos chegam à
-    tela por window.pathDraw.evento({...}). Só os métodos públicos ficam visíveis para o JS."""
+class ApiLauncher:
+    """Métodos chamados pelo launcher.js (window.pywebview.api.<método>). As tarefas demoradas
+    rodam numa thread; o resultado chega à tela por window.pdLauncher.evento({...})."""
 
-    def __init__(self, funcoes=None, pasta=None, argv=None):
+    def __init__(self, tarefas=None, abrir_pasta=None):
         self._janela = None
         self._fila = queue.Queue()
         self._eventos = []                 # sem janela (testes), os eventos ficam aqui
-        self._fechada = False
-        kw = {"pasta": pasta} if pasta else {}
-        self._c = launcher.ControladorLauncher(self._fila.put, funcoes, argv=launcher.ARGV if argv is None else argv, **kw)
+        self._ocupado = False
+        self._abrindo = False
+        self._fechar_pedido = False
+        self._info_atualizacao = None
+        self._threads = []
+        # funções do launcher.py (os testes trocam por funções de mentira)
+        self._f = dict(verificar_atualizacao=launcher.verificar_atualizacao,
+                       instalar_dependencias=launcher.instalar_dependencias,
+                       verificar_corel=launcher.verificar_corel,
+                       atualizar=launcher.atualizar, abrir_app=launcher.abrir_app,
+                       logs_locais=reg.logs_locais, logs_pendentes=reg.logs_pendentes,
+                       enviar_logs=reg.enviar_logs, assinatura=launcher.assinatura_launcher,
+                       reiniciar=launcher.reiniciar_launcher)
+        self._espera_reiniciar = launcher.ESPERA_REINICIAR
+        self._fechada = False              # depois do "fechar", os eventos que sobram são descartados
+        self._f.update(tarefas or {})
+        self._abrir_pasta = abrir_pasta or launcher.abrir_pasta
         threading.Thread(target=self._enviar_fila, name="eventos-launcher", daemon=True).start()
 
+    # ------------------------------------------------------------ janela e eventos
     def _ligar_janela(self, janela):
         self._janela = janela
+
+    def _enviar(self, dados):
+        self._fila.put(dados)
 
     def _enviar_fila(self):
         while True:
@@ -58,14 +94,15 @@ class Api:
                     pass
                 continue
             try:
-                janela.evaluate_js("window.pathDraw && window.pathDraw.evento(%s)"
+                janela.evaluate_js("window.pdLauncher && window.pdLauncher.evento(%s)"
                                    % json.dumps(dados, ensure_ascii=False))
             except Exception as e:
-                reg.gravar_log("launcher web", f"Não deu para atualizar a tela: {e}", traceback.format_exc())
+                reg.gravar_log(f"{ORIGEM} (interface web)", f"Não deu para atualizar a tela: {e}", traceback.format_exc())
 
-    def _esperar(self, timeout=20):
-        """Testes: espera a sequência e a fila terminarem e devolve os eventos."""
-        self._c.esperar(timeout)
+    def _esperar(self, timeout=10):
+        """Testes: espera as tarefas e a fila terminarem e devolve os eventos."""
+        for t in list(self._threads):
+            t.join(timeout)
         self._fila.put({"tipo": "_fim"})
         for _ in range(int(timeout * 100)):
             if self._eventos and self._eventos[-1].get("tipo") == "_fim":
@@ -74,27 +111,212 @@ class Api:
             threading.Event().wait(0.01)
         return list(self._eventos)
 
-    # ------------------------------------------------------------ chamadas da tela
+    def _status(self, cartao, texto, ok=None):
+        self._enviar({"tipo": "status", "cartao": cartao, "texto": texto, "ok": ok})
+
+    def _mostrar(self, texto):
+        self._enviar({"tipo": "mensagem", "texto": texto.rstrip()})
+
+    def _botao(self, botao, ativo, texto=None):
+        dados = {"tipo": "botao", "botao": botao, "ativo": bool(ativo)}
+        if texto is not None:
+            dados["texto"] = texto
+        self._enviar(dados)
+
+    def _em_segundo_plano(self, tarefa):
+        """Como o _em_segundo_plano da janela Tk: uma tarefa por vez, erros viram log."""
+        if self._ocupado:
+            self._mostrar("Aguarde: ainda estou terminando a tarefa anterior.")
+            return {"ok": False, "ocupado": True}
+        self._ocupado = True
+        # a tela mostra o bloco de detalhes só enquanto há uma tarefa rodando (evento "ocupado")
+        self._enviar({"tipo": "ocupado", "ativo": True})
+
+        def rodar():
+            try:
+                tarefa()
+            except Exception as e:
+                caminho = reg.gravar_excecao(ORIGEM, type(e), e, e.__traceback__)
+                self._mostrar(f"Erro inesperado: {e}" + (f"\nDetalhes em {caminho}" if caminho else ""))
+            finally:
+                self._enviar({"tipo": "ocupado", "ativo": False})   # antes de liberar: o "fechar" vem depois
+                self._ocupado = False
+
+        t = threading.Thread(target=rodar, name="tarefa-launcher", daemon=True)
+        self._threads.append(t)
+        t.start()
+        return {"ok": True}
+
+    # ------------------------------------------------------------ começo
     def estado_inicial(self):
-        return self._c.estado_inicial()
+        icone = tema_janela.icone_data_uri()
+        return {"nome_app": tema_janela.NOME_APP,
+                "logos": {"normal": icone, "largo": icone},
+                "limite_logo": LARGURA_LOGO_LARGO,
+                "texto_abrir": TEXTO_ABRIR,
+                "pergunta_atualizar": PERGUNTA_ATUALIZAR}
 
-    def iniciar(self):
-        return self._c.iniciar()
+    def verificar_tudo(self):
+        return self._em_segundo_plano(self._verificar_tudo)
 
-    def tentar_de_novo(self):
-        return self._c.tentar_de_novo()
+    # ------------------------------------------------------------ tarefas (as mesmas da janela Tk)
+    def _verificar_tudo(self):
+        self._verificar_versao()
+        self._verificar_dependencias()
+        self._verificar_corel()
+        self._enviar_logs()
 
-    def abrir_mesmo_assim(self):
-        return self._c.abrir_mesmo_assim()
+    def _verificar_versao(self):
+        self._botao("atualizar", False)
+        self._status("atualizacao", "Procurando atualização no GitHub...")
+        info = self._f["verificar_atualizacao"]()
+        self._info_atualizacao = info
+        local = info["local"]
+        origem = {"git": "clone git", "zip": "baixada em zip"}.get(local["fonte"], "sem informação de versão")
+        self._enviar({"tipo": "versao", "texto": f"Versão atual: {reg.texto_versao(local)}  ·  {origem}"})
+        ok = info["status"] in ("atualizado", "a_frente")
+        self._status("atualizacao", info["mensagem"], ok)
+        if info["status"] == "disponivel":
+            self._botao("atualizar", True)
+
+    def _verificar_dependencias(self):
+        self._status("dependencias", "Instalando/conferindo (pip)...")
+        ok, msg = self._f["instalar_dependencias"]()
+        self._status("dependencias", msg.splitlines()[0], ok)
+        if not ok:
+            caminho = reg.gravar_log(ORIGEM, "pip install falhou", msg)
+            self._mostrar(msg + (f"\nDetalhes em {caminho}" if caminho else ""))
+
+    def _verificar_corel(self):
+        ok, msg = self._f["verificar_corel"]()
+        self._status("corel", msg, ok)
+
+    def _enviar_logs(self):
+        pendentes = self._f["logs_pendentes"]()
+        if not self._f["logs_locais"]():
+            self._status("logs", "Nenhum erro registrado.", True)
+            return
+        if not pendentes:
+            self._status("logs", "Nenhum erro novo. Os anteriores já foram enviados.", True)
+            return
+        self._status("logs", f"Enviando {len(pendentes)} log(s) de erro para o GitHub...")
+        enviados, erro = self._f["enviar_logs"]()
+        if enviados:
+            self._status("logs", f"{len(enviados)} log(s) de erro enviado(s) para o GitHub (branch '{reg.RAMO_LOGS}').", True)
+        else:
+            self._status("logs", f"{len(pendentes)} log(s) de erro guardado(s) neste PC, em:\n{reg.PASTA_LOGS}\n"
+                                 f"Não foram enviados: {erro}.", False)
+
+    # ------------------------------------------------------------ botões
+    def procurar_atualizacao(self):
+        return self._em_segundo_plano(self._verificar_versao)
+
+    def instalar_dependencias(self):
+        return self._em_segundo_plano(self._verificar_dependencias)
+
+    def conferir_corel(self):
+        return self._em_segundo_plano(self._verificar_corel)
+
+    def enviar_logs(self):
+        return self._em_segundo_plano(self._enviar_logs)
 
     def abrir_pasta_logs(self):
-        return self._c.abrir_pasta_logs()
+        try:
+            self._abrir_pasta(reg.PASTA_LOGS)
+            return {"ok": True}
+        except OSError as e:
+            self._mostrar(f"Não deu para abrir a pasta de logs: {e}")
+            return {"ok": False}
 
-    def fechar(self):
-        return self._c.fechar()
+    def pode_atualizar(self):
+        """O JS pergunta antes de abrir a confirmação (só com atualização disponível)."""
+        info = self._info_atualizacao
+        return {"ok": bool(info and info.get("status") == "disponivel")}
 
+    def atualizar(self):
+        """Chamado depois que o usuário confirmou no modal da tela."""
+        info = self._info_atualizacao
+        if not info or info.get("status") != "disponivel":
+            return {"ok": False}
+
+        def tarefa():
+            self._status("atualizacao", "Atualizando...")
+            antes = self._f["assinatura"]()
+            ok, msg = self._f["atualizar"](info)
+            self._mostrar(msg)
+            if not ok:
+                caminho = reg.gravar_log(ORIGEM, "atualização falhou", msg)
+                self._status("atualizacao", "A atualização falhou. Veja os detalhes abaixo.", False)
+                if caminho:
+                    self._mostrar(f"Detalhes em {caminho}")
+                return
+            self._verificar_versao()
+            self._verificar_dependencias()
+            sha = info.get("remoto_sha")
+            decisao, mudados = launcher.decidir_reinicio(antes, self._f["assinatura"](), sha)
+            if decisao != "reiniciar":
+                self._mostrar(launcher.MSG_REABRIR if decisao == "bloqueado" else launcher.MSG_SEM_MUDANCA)
+                return
+            # a atualização mudou o próprio launcher: aviso por ~1 s, nova instância e fecha esta
+            self._status("atualizacao", launcher.TEXTO_REINICIANDO, True)
+            self._mostrar(f"{launcher.TEXTO_REINICIANDO} ({len(mudados)} arquivo(s) do launcher mudaram)")
+            threading.Event().wait(self._espera_reiniciar)
+            ok, msg = self._f["reiniciar"](sha)
+            if not ok:
+                reg.gravar_log(ORIGEM, "reinício depois da atualização falhou", msg)
+                self._mostrar(msg + "\n" + launcher.MSG_REABRIR)
+                return
+            self._fechar_pedido = True
+            self._enviar({"tipo": "fechar"})
+
+        return self._em_segundo_plano(tarefa)
+
+    def abrir_app(self):
+        """Abre o programa; se ele abrir, o launcher se fecha sozinho. Se não, fica aberto com o erro."""
+        if self._abrindo:
+            return {"ok": False}
+        self._abrindo = True
+        self._botao("abrir", False, TEXTO_ABRINDO)
+        self._mostrar("Abrindo o app...")
+
+        def tarefa():
+            try:
+                ok, msg = self._f["abrir_app"]()
+            except Exception as e:
+                ok, msg = False, f"Erro inesperado ao abrir o app: {e}\n\n{traceback.format_exc()}"
+            self._resultado_abrir(ok, msg)
+
+        t = threading.Thread(target=tarefa, name="abrir-app", daemon=True)
+        self._threads.append(t)
+        t.start()
+        return {"ok": True}
+
+    def _resultado_abrir(self, ok, msg):
+        self._abrindo = False
+        if ok:
+            self._mostrar(msg + " Fechando o launcher...")
+            self._fechar_quando_livre()
+            return
+        self._botao("abrir", True, TEXTO_ABRIR)
+        caminho = reg.gravar_log(ORIGEM, "o app não abriu", msg)
+        detalhe = f"\n\nDetalhes em {caminho}" if caminho else ""
+        self._mostrar("O app não abriu:\n" + msg + detalhe)
+        self._enviar({"tipo": "erro", "titulo": "O app não abriu",
+                      "mensagem": "Não deu para abrir o app:\n\n" + msg[-1500:] + detalhe})
+
+    def _fechar_quando_livre(self, intervalo=0.5):
+        """Fecha o launcher; se ainda houver uma tarefa rodando (pip, atualização), espera ela acabar."""
+        if self._ocupado:
+            self._mostrar("O launcher fecha quando terminar a tarefa em andamento.")
+            while self._ocupado:
+                threading.Event().wait(intervalo)
+        self._fechar_pedido = True
+        self._enviar({"tipo": "fechar"})
+
+    # ------------------------------------------------------------ erros do JavaScript
     def registrar_erro(self, resumo, detalhes=""):
-        return self._c.registrar_erro(resumo, detalhes)
+        caminho = reg.gravar_log(f"{ORIGEM} (interface web)", str(resumo)[:500], str(detalhes)[:20000])
+        return {"ok": bool(caminho)}
 
 
 class InterfaceIndisponivel(RuntimeError):
@@ -102,16 +324,17 @@ class InterfaceIndisponivel(RuntimeError):
 
 
 def iniciar(api=None, webview=None):
-    """Abre a janela (bloqueia até ela fechar). Levanta exceção se o pywebview ou o WebView2 não
-    funcionarem, para o launcher.py abrir a janela Tkinter."""
+    """Abre a janela do launcher (bloqueia até ela fechar). Levanta exceção se o pywebview ou o
+    WebView2 não funcionarem, para o launcher.py abrir a janela Tkinter."""
     if webview is None:
         import webview
     if not os.path.isfile(PAGINA):
-        raise InterfaceIndisponivel(f"não achei a tela ({os.path.relpath(PAGINA, reg.PASTA_PROJETO)})")
-    api = api or Api()
+        raise InterfaceIndisponivel(f"não achei a tela do launcher ({os.path.relpath(PAGINA, reg.PASTA_PROJETO)})")
+    api = api or ApiLauncher()
     largura, altura = TAMANHO_JANELA
-    janela = webview.create_window(tema_janela.NOME_APP, url=PAGINA, js_api=api, width=largura, height=altura,
-                                   min_size=TAMANHO_MINIMO, background_color=tema_janela.TEMA["fundo"])
+    janela = webview.create_window(f"{tema_janela.NOME_APP} - Launcher", url=PAGINA, js_api=api,
+                                   width=largura, height=altura, min_size=TAMANHO_MINIMO,
+                                   background_color=tema_janela.TEMA["fundo"])
     api._ligar_janela(janela)
     problema = []
 

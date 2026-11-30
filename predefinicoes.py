@@ -247,6 +247,149 @@ def excluir(estado: Dict[str, Any], nome: Any) -> str:
     return "Predefinição \"%s\" excluída." % p["nome"]
 
 
+# ------------------------------------------------------------------ exportar / importar
+FORMATO_ARQUIVO = "PathDraw-predefinicoes"
+NOME_SUGERIDO = "PathDraw-predefinicoes.json"
+MAX_BYTES_IMPORTAR = 1024 * 1024
+ACOES_CONFLITO = ("substituir", "manter", "pular")
+
+
+def exportar_dados(estado: Dict[str, Any], nome: Any = None) -> Dict[str, Any]:
+    """O conteúdo do arquivo de exportação: todas as predefinições, ou só a 'nome'. Só opções
+    (nada de caminhos do PC, nem a 'última usada')."""
+    if nome is None:
+        itens = estado["predefinicoes"]
+    else:
+        p = _achar(estado, nome)
+        if p is None:
+            raise ErroPredefinicao("Essa predefinição não existe mais.")
+        itens = [p]
+    if not itens:
+        raise ErroPredefinicao("Não há predefinições para exportar.")
+    return {"formato": FORMATO_ARQUIVO, "versao": VERSAO,
+            "predefinicoes": [{"nome": p["nome"], "valores": copy.deepcopy(p["valores"])} for p in itens]}
+
+
+def texto_exportacao(dados: Dict[str, Any]) -> str:
+    return json.dumps(dados, indent=2, ensure_ascii=False) + "\n"
+
+
+def gravar_exportacao(estado: Dict[str, Any], destino: str, nome: Any = None) -> str:
+    """Grava o .json legível em 'destino' (troca atômica). Devolve a mensagem de sucesso."""
+    dados = exportar_dados(estado, nome)
+    tmp = destino + ".novo"
+    try:
+        with open(tmp, "w", encoding="utf-8", newline="\n") as f:
+            f.write(texto_exportacao(dados))
+        os.replace(tmp, destino)
+    except OSError as erro:
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+        raise ErroPredefinicao("Não deu para gravar o arquivo: %s" % (erro.strerror or erro))
+    n = len(dados["predefinicoes"])
+    return "%d predefinição(ões) exportada(s)." % n if n != 1 else "Predefinição \"%s\" exportada." % dados["predefinicoes"][0]["nome"]
+
+
+def ler_importacao(texto: Any) -> List[Dict[str, Any]]:
+    """Valida o conteúdo de um arquivo de predefinições e devolve [{nome, valores}] já normalizados
+    (campos desconhecidos ignorados, faltantes no padrão). Arquivo inválido: ErroPredefinicao,
+    sem alterar nada."""
+    try:
+        dados = json.loads(texto)
+    except (ValueError, TypeError):
+        raise ErroPredefinicao("Esse arquivo não é um arquivo de predefinições do PathDraw (não é um JSON válido).")
+    if not isinstance(dados, dict) or dados.get("formato") != FORMATO_ARQUIVO:
+        raise ErroPredefinicao("Esse arquivo não é um arquivo de predefinições do PathDraw.")
+    versao = dados.get("versao")
+    if isinstance(versao, bool) or not isinstance(versao, int) or versao < 1:
+        raise ErroPredefinicao("O arquivo de predefinições tem uma versão que não consigo ler.")
+    lista = dados.get("predefinicoes")
+    if not isinstance(lista, list):
+        raise ErroPredefinicao("O arquivo de predefinições está incompleto (sem a lista de predefinições).")
+    itens: List[Dict[str, Any]] = []
+    vistos = set()
+    for item in lista:
+        if not isinstance(item, dict):
+            continue
+        try:
+            nome = limpar_nome(item.get("nome"))
+        except ErroPredefinicao:
+            continue
+        if nome.casefold() in vistos:
+            continue
+        vistos.add(nome.casefold())
+        itens.append({"nome": nome, "valores": normalizar_valores(item.get("valores"))})
+    if not itens:
+        raise ErroPredefinicao("O arquivo não tem nenhuma predefinição para importar.")
+    return itens
+
+
+def ler_arquivo_importacao(caminho_arquivo: str) -> List[Dict[str, Any]]:
+    try:
+        if os.path.getsize(caminho_arquivo) > MAX_BYTES_IMPORTAR:
+            raise ErroPredefinicao("Esse arquivo é grande demais para ser um arquivo de predefinições.")
+        with open(caminho_arquivo, "r", encoding="utf-8-sig") as f:
+            texto = f.read()
+    except UnicodeDecodeError:
+        raise ErroPredefinicao("Esse arquivo não é um arquivo de predefinições do PathDraw.")
+    except OSError as erro:
+        raise ErroPredefinicao("Não deu para abrir o arquivo: %s" % (erro.strerror or erro))
+    return ler_importacao(texto)
+
+
+def conflitos(estado: Dict[str, Any], itens: List[Dict[str, Any]]) -> List[str]:
+    """Nomes do arquivo que já existem na lista (sem diferenciar maiúsculas)."""
+    return [i["nome"] for i in itens if _achar(estado, i["nome"]) is not None]
+
+
+def _nome_livre(estado: Dict[str, Any], nome: str) -> str:
+    n = 2
+    while True:
+        sufixo = " (%d)" % n
+        candidato = nome[:MAX_NOME - len(sufixo)].rstrip() + sufixo
+        if _achar(estado, candidato) is None:
+            return candidato
+        n += 1
+
+
+def importar(estado: Dict[str, Any], itens: List[Dict[str, Any]], decisoes: Optional[Dict[str, str]] = None) -> str:
+    """Põe as predefinições lidas na lista. 'decisoes' diz, para cada nome repetido, 'substituir',
+    'manter' (a nova vira 'Nome (2)') ou 'pular'. Tudo ou nada: se não couber, nada muda."""
+    decisoes = {str(k).casefold(): v for k, v in (decisoes or {}).items()}
+    plano = []
+    for item in itens:
+        existe = _achar(estado, item["nome"]) is not None
+        acao = decisoes.get(item["nome"].casefold()) if existe else "novo"
+        if existe and acao not in ACOES_CONFLITO:
+            raise ErroPredefinicao("Falta decidir o que fazer com \"%s\"." % item["nome"])
+        plano.append((item, acao))
+    novas = sum(1 for _, a in plano if a in ("novo", "manter"))
+    if len(estado["predefinicoes"]) + novas > MAX_PREDEFINICOES:
+        raise ErroPredefinicao("A lista passaria de %d predefinições. Exclua alguma antes de importar." % MAX_PREDEFINICOES)
+    n_novas = n_subst = n_puladas = 0
+    for item, acao in plano:
+        valores = copy.deepcopy(item["valores"])
+        if acao == "pular":
+            n_puladas += 1
+        elif acao == "substituir":
+            _achar(estado, item["nome"])["valores"] = valores
+            n_subst += 1
+        else:
+            nome = item["nome"] if acao == "novo" else _nome_livre(estado, item["nome"])
+            estado["predefinicoes"].append({"nome": nome, "valores": valores})
+            n_novas += 1
+    partes = []
+    if n_novas:
+        partes.append("%d nova(s)" % n_novas)
+    if n_subst:
+        partes.append("%d substituída(s)" % n_subst)
+    if n_puladas:
+        partes.append("%d pulada(s)" % n_puladas)
+    return "Importação concluída: " + ", ".join(partes) + "."
+
+
 def alterada(estado: Dict[str, Any], valores_atuais: Dict[str, Any]) -> bool:
     """True se os valores atuais diferem dos da predefinição selecionada (False sem seleção)."""
     p = _achar(estado, estado.get("atual"))

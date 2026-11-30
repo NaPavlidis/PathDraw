@@ -64,6 +64,11 @@
           <div class="predef-linha">
             <button id="btn-predef-renomear" type="button" class="botao botao-secundario botao-mini" disabled>Renomear</button>
             <button id="btn-predef-excluir" type="button" class="botao botao-secundario botao-mini" disabled>Excluir</button>
+            <button id="btn-predef-exportar" type="button" class="botao botao-secundario botao-mini" title="Salva as predefinições num arquivo .json para levar a outro PC">Exportar</button>
+            <button id="btn-predef-importar" type="button" class="botao botao-secundario botao-mini" title="Traz predefinições de um arquivo .json exportado pelo PathDraw">Importar</button>
+          </div>
+          <div class="predef-linha">
+
             <p id="st-predef" class="body-sm suave predef-msg" aria-live="polite"></p>
           </div>
         </div>
@@ -317,6 +322,15 @@
         <button id="btn-nome-cancelar" type="button" class="botao botao-secundario">Cancelar</button>
         <button id="btn-nome-ok" type="button" class="botao botao-principal">OK</button>
       </footer>
+    </div>
+  </div>
+
+  <!-- Pergunta com 2 ou 3 caminhos (Exportar: todas/só esta; Importar: nome repetido) -->
+  <div id="janela-escolha" class="fundo-modal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="escolha-titulo" aria-describedby="escolha-mensagem">
+      <header class="aviso-cab"><h2 id="escolha-titulo" class="headline-md">Escolha</h2></header>
+      <p id="escolha-mensagem" class="body-md aviso-mensagem"></p>
+      <footer id="escolha-botoes" class="modal-rodape"></footer>
     </div>
   </div>
 

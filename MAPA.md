@@ -11,6 +11,12 @@
   Controlador: `predefinicao_*` (+ `alterada` na resposta de `guardar_opcoes`), ponte em `app_web.Api`;
   tela: bloco `#predef` fixo no topo da barra lateral + modal `#janela-nome` (app.html/app.js/estilo.css).
   Só na janela web. Teste: `teste_predefinicoes.py`.
+  Exportar/importar: no núcleo `exportar_dados`/`gravar_exportacao` e `ler_importacao`/`conflitos`/`importar`
+  (arquivo `{"formato": "PathDraw-predefinicoes", "versao": 1, "predefinicoes": [...]}`, sem caminhos; campos
+  desconhecidos ignorados, faltantes no padrão; tudo ou nada). Diálogos de arquivo só em `app_web.Api`
+  (`_dialogo_arquivo`, trocável em teste); Controlador: `predefinicoes_exportar`, `predefinicoes_importar_ler`
+  (valida sem alterar) e `predefinicoes_importar_aplicar(decisoes)`. Tela: botões Exportar/Importar + modal
+  genérico `#janela-escolha` (`escolha()` em app.js). Teste: `teste_predefinicoes_importar.py`.
 - Ponte COM fina: `corel.py`; `corel_acabamento.py` (adesivo: por pilha, cópia da base + UM bitmap de
   todos + PowerClip na cópia; SVG: PowerClip = contorno magenta, sem contorno = branco, sem preenchimento
   = preto, cores existentes ficam; lote robusto: captura única, uma pilha isolada da outra, resumo

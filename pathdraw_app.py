@@ -630,6 +630,40 @@ class Controlador:
         erro = self._predef_gravar()
         return self._predef_resposta(erro is None, erro or msg)
 
+    def predefinicoes_exportar(self, destino, nome=None):
+        """Grava as predefinições (todas, ou só 'nome') no arquivo 'destino' que a janela escolheu."""
+        try:
+            msg = predefinicoes.gravar_exportacao(self.predef, destino, nome)
+        except predefinicoes.ErroPredefinicao as e:
+            return self._predef_resposta(False, str(e))
+        return self._predef_resposta(True, msg)
+
+    def predefinicoes_importar_ler(self, origem):
+        """1º passo: lê e valida o arquivo (sem alterar nada) e diz quais nomes já existem."""
+        self._importacao = None
+        try:
+            itens = predefinicoes.ler_arquivo_importacao(origem)
+        except predefinicoes.ErroPredefinicao as e:
+            return self._predef_resposta(False, str(e))
+        self._importacao = itens
+        r = self._predef_resposta(True, "")
+        r["total"] = len(itens)
+        r["conflitos"] = predefinicoes.conflitos(self.predef, itens)
+        return r
+
+    def predefinicoes_importar_aplicar(self, decisoes=None):
+        """2º passo: importa o que foi lido, com a decisão do usuário para cada nome repetido."""
+        itens = getattr(self, "_importacao", None)
+        if not itens:
+            return self._predef_resposta(False, "Não há nada para importar. Escolha o arquivo de novo.")
+        try:
+            msg = predefinicoes.importar(self.predef, itens, decisoes if isinstance(decisoes, dict) else {})
+        except predefinicoes.ErroPredefinicao as e:
+            return self._predef_resposta(False, str(e))
+        self._importacao = None
+        erro = self._predef_gravar()
+        return self._predef_resposta(erro is None, erro or msg)
+
     def pode_fechar(self):
         """False (e um aviso na tela) enquanto o Corel está sendo mexido: fechar no meio deixaria
         o passo de desfazer do CorelDRAW aberto."""

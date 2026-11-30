@@ -554,6 +554,78 @@
     });
   }
 
+  // Exportar / Importar: levar as predefinições de um PC para outro (arquivo .json)
+  var escolhaAtual = null;
+  function escolha(titulo, texto, opcoes, aoEscolher) {
+    escolhaAtual = aoEscolher;
+    $('escolha-titulo').textContent = titulo;
+    $('escolha-mensagem').textContent = texto;
+    var rodape = $('escolha-botoes');
+    rodape.textContent = '';
+    opcoes.forEach(function (o) {
+      var b = el('button', 'botao ' + (o.principal ? 'botao-principal' : 'botao-secundario'), o.rotulo);
+      b.type = 'button';
+      b.addEventListener('click', function () { fecharEscolha(o.valor); });
+      rodape.appendChild(b);
+    });
+    $('janela-escolha').hidden = false;
+    var primeiro = rodape.querySelector('.botao-principal') || rodape.firstChild;
+    if (primeiro) primeiro.focus();
+  }
+  function fecharEscolha(valor) {
+    var f = escolhaAtual;
+    escolhaAtual = null;
+    $('janela-escolha').hidden = true;
+    if (f) f(valor);
+  }
+  function exportarPredef() {
+    var atual = estado.predef.atual;
+    function exportar(nome) {
+      chamar('predefinicoes_exportar', nome || '').then(function (r) {
+        receberPredef(r);
+        if (r.cancelado) return;
+        avisoPredef(r);
+      });
+    }
+    if (!atual) { exportar(''); return; }
+    escolha('Exportar predefinições', 'Exportar todas as predefinições ou só a selecionada ("' + atual + '")?', [
+      { rotulo: 'Todas', valor: 'todas', principal: true },
+      { rotulo: 'Só a selecionada', valor: 'uma' },
+      { rotulo: 'Cancelar', valor: null }
+    ], function (v) {
+      if (v === 'todas') exportar('');
+      else if (v === 'uma') exportar(atual);
+    });
+  }
+  function importarPredef() {
+    chamar('predefinicoes_importar_escolher').then(function (r) {
+      if (r.cancelado) return;
+      if (!r.ok) { receberPredef(r); avisoPredef(r); modal('Não deu para importar', r.mensagem, 'erro'); return; }
+      var pendentes = (r.conflitos || []).slice(), decisoes = {};
+      function proximo() {
+        if (!pendentes.length) {
+          chamar('predefinicoes_importar_aplicar', decisoes).then(function (x) {
+            receberPredef(x); avisoPredef(x); guardar();
+            if (!x.ok) modal('Não deu para importar', x.mensagem, 'erro');
+          });
+          return;
+        }
+        var nome = pendentes.shift();
+        escolha('Nome repetido', 'Já existe uma predefinição chamada "' + nome + '". O que fazer com a que vem no arquivo?', [
+          { rotulo: 'Substituir', valor: 'substituir', principal: true },
+          { rotulo: 'Manter as duas', valor: 'manter' },
+          { rotulo: 'Pular', valor: 'pular' },
+          { rotulo: 'Cancelar importação', valor: null }
+        ], function (v) {
+          if (v === null) { aviso('st-predef', 'Importação cancelada. Nada foi alterado.', ''); return; }
+          decisoes[nome] = v;
+          proximo();
+        });
+      }
+      proximo();
+    });
+  }
+
   // ------------------------------------------------------------------ peças e quantidades
   function quantidadesAtuais() {
     var q = {};
@@ -1048,7 +1120,9 @@
     ligar('btn-predef-como', salvarPredefComo);
     ligar('btn-predef-renomear', renomearPredef);
     ligar('btn-predef-excluir', excluirPredef);
-    ligar('btn-nome-ok', function () { fecharNome(true); });
+    ligar('btn-predef-exportar', exportarPredef);
+    ligar('btn-predef-importar', importarPredef);
+    ligar('btn-nome-ok',function () { fecharNome(true); });
     ligar('btn-nome-cancelar', function () { fecharNome(false); });
     ['in-dpi', 'in-limite-mdf6'].forEach(function (id) { $(id).addEventListener('input', guardar); });
     ['sel-modo-cor', 'ck-regras-antigas'].forEach(function (id) { $(id).addEventListener('change', guardar); });
@@ -1090,6 +1164,10 @@
     }
     mostrarBarra();
     document.addEventListener('keydown', function (ev) {
+      if (!$('janela-escolha').hidden) {
+        if (ev.key === 'Escape') { ev.preventDefault(); fecharEscolha(null); }
+        return;
+      }
       if (!$('janela-nome').hidden) {
         if (ev.key === 'Escape') fecharNome(false);
         else if (ev.key === 'Enter') { ev.preventDefault(); fecharNome(true); }

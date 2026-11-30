@@ -141,6 +141,50 @@ class Api:
     def predefinicao_excluir(self, nome):
         return self._c.predefinicao_excluir(nome)
 
+    def _dialogo_arquivo(self, salvar, nome_sugerido=""):
+        """Abre o diálogo de salvar/abrir do Windows e devolve o caminho (ou None se cancelou).
+        Os testes trocam esta função."""
+        import webview
+        tipos = ("Predefinições do PathDraw (*.json)", "Todos os arquivos (*.*)")
+        if self._janela is None:
+            return None
+        enum = getattr(webview, "FileDialog", None)
+        tipo = (enum.SAVE if salvar else enum.OPEN) if enum else (webview.SAVE_DIALOG if salvar else webview.OPEN_DIALOG)
+        r = self._janela.create_file_dialog(tipo, save_filename=nome_sugerido, file_types=tipos) if salvar \
+            else self._janela.create_file_dialog(tipo, allow_multiple=False, file_types=tipos)
+        if not r:
+            return None
+        return r if isinstance(r, str) else r[0]
+
+    def predefinicoes_exportar(self, nome=None):
+        """'Exportar': todas (nome vazio) ou só a 'nome'; pergunta onde salvar no diálogo do Windows."""
+        import predefinicoes
+        nome = nome or None
+        try:                                     # confere antes de abrir o diálogo
+            predefinicoes.exportar_dados(self._c.predef, nome)
+        except predefinicoes.ErroPredefinicao as e:
+            return self._c._predef_resposta(False, str(e))
+        destino = self._dialogo_arquivo(True, predefinicoes.NOME_SUGERIDO)
+        if not destino:
+            r = self._c._predef_resposta(True, "")
+            r["cancelado"] = True
+            return r
+        if not os.path.splitext(destino)[1]:
+            destino += ".json"
+        return self._c.predefinicoes_exportar(destino, nome)
+
+    def predefinicoes_importar_escolher(self):
+        """'Importar', 1º passo: diálogo de abrir, valida e devolve os nomes que já existem."""
+        origem = self._dialogo_arquivo(False)
+        if not origem:
+            r = self._c._predef_resposta(True, "")
+            r["cancelado"] = True
+            return r
+        return self._c.predefinicoes_importar_ler(origem)
+
+    def predefinicoes_importar_aplicar(self, decisoes=None):
+        return self._c.predefinicoes_importar_aplicar(decisoes)
+
     def ler_pecas(self, opcoes):
         return self._c.ler_pecas(opcoes)
 

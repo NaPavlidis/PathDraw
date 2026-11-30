@@ -99,6 +99,13 @@ páginas e as opções do ADESIVOS e do SVG. Escolher uma aplica tudo na hora.
 - Ficam no `predefinicoes.local.json` (ao lado do `config.local.json`, fora do git: sobrevivem às
   atualizações). O programa lembra a última usada. Quem não usa predefinições segue como antes
   ("Nenhuma (opções atuais)").
+- **Exportar** abre o diálogo de salvar do Windows e grava um arquivo `.json` legível
+  (`PathDraw-predefinicoes.json`) com todas as predefinições, ou só a selecionada (o programa pergunta na
+  hora). **Importar** abre o diálogo de abrir e confere o arquivo: se não for um arquivo de predefinições do
+  PathDraw, mostra uma mensagem clara e não muda nada. Se já existir uma predefinição com o mesmo nome,
+  pergunta: **Substituir**, **Manter as duas** (a nova vira "Nome (2)") ou **Pular**. Serve para levar as
+  predefinições de um PC para outro, mesmo com versões diferentes do PathDraw: campo que a sua versão não
+  conhece é ignorado e campo que falta usa o padrão. O arquivo só tem opções, nunca caminhos do PC.
 - Só na janela nova (web); a janela clássica (Tk) não tem o seletor.
 
 ### Peças e quantidades
@@ -582,7 +589,7 @@ app_web.py         a janela nova do programa (pywebview): a Api que a tela chama
 ui_web/            as telas: launcher.html/.js/.css (launcher), app.html/.js (programa); o mesmo
                    visual (tema.css e estilo.css)
 configuracao.py    tamanhos (A4, página atual, personalizado e os salvos), validação e o config.local.json
-predefinicoes.py   predefinições (Adesivo, MDF e as suas): aplicar, salvar, renomear, excluir, predefinicoes.local.json
+predefinicoes.py   predefinições (Adesivo, MDF e as suas): aplicar, salvar, renomear, excluir, exportar/importar (.json), predefinicoes.local.json
 servico.py         ler a lista de peças, simular e encaixar a partir da janela: quantidades,
                    peças iguais, resumo e dados da pré-visualização
 nesting/acabamento.py     regras puras do adesivo e do SVG do PathToMesh (pilhas, regra de cores, regras antigas, posição)

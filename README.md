@@ -85,6 +85,22 @@ baixou ou o que está dentro da pasta do programa).
 7. Não gostou? Aperte **Ctrl+Z uma vez** no CorelDRAW: tudo volta como
    estava (inclusive as cópias, as páginas criadas e o tamanho da página).
 
+### Predefinições
+
+No topo da barra lateral (sempre visível) fica o seletor **Predefinição**. Cada predefinição é um
+conjunto completo de opções: chapa, espaçamento e margem (inclusive 0), rotação, modo, precisão, sobra,
+páginas e as opções do ADESIVOS e do SVG. Escolher uma aplica tudo na hora.
+
+- Vêm duas: **Adesivo** (margem 0 no encaixe) e **MDF** (os padrões do programa). Ajuste e salve.
+- **Salvar** grava as opções atuais na predefinição escolhida (sobrescreve). **Salvar como…** pede só
+  um nome e cria outra. **Renomear** e **Excluir** (com confirmação) mexem na escolhida.
+- Mexeu em qualquer opção depois de escolher: aparece **(alterada)** (e um • no nome da lista) até você
+  salvar ou escolher de novo. A predefinição nunca é mudada sozinha: só o botão Salvar a sobrescreve.
+- Ficam no `predefinicoes.local.json` (ao lado do `config.local.json`, fora do git: sobrevivem às
+  atualizações). O programa lembra a última usada. Quem não usa predefinições segue como antes
+  ("Nenhuma (opções atuais)").
+- Só na janela nova (web); a janela clássica (Tk) não tem o seletor.
+
 ### Peças e quantidades
 
 - **Ler peças** lê a seleção (ou a página inteira) e mostra uma linha por
@@ -566,6 +582,7 @@ app_web.py         a janela nova do programa (pywebview): a Api que a tela chama
 ui_web/            as telas: launcher.html/.js/.css (launcher), app.html/.js (programa); o mesmo
                    visual (tema.css e estilo.css)
 configuracao.py    tamanhos (A4, página atual, personalizado e os salvos), validação e o config.local.json
+predefinicoes.py   predefinições (Adesivo, MDF e as suas): aplicar, salvar, renomear, excluir, predefinicoes.local.json
 servico.py         ler a lista de peças, simular e encaixar a partir da janela: quantidades,
                    peças iguais, resumo e dados da pré-visualização
 nesting/acabamento.py     regras puras do adesivo e do SVG do PathToMesh (pilhas, regra de cores, regras antigas, posição)

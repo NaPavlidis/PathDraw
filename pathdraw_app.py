@@ -28,6 +28,7 @@ import traceback
 
 import configuracao
 import corel
+import predefinicoes
 import registro_erros as reg
 import servico
 import tema_janela
@@ -166,6 +167,9 @@ class Controlador:
         self._ocupado = {f: False for f in self.FAIXAS}
         self._threads = []
         self.cfg, self.aviso_config = configuracao.carregar(pasta)
+        self.predef, aviso_predef = predefinicoes.carregar(pasta)
+        if aviso_predef:
+            self.aviso_config = (self.aviso_config + "\n" if self.aviso_config else "") + aviso_predef
         self.estado_corel = None
         self.fechando = False
         self._ultimo_progresso = (-1.0, "")
@@ -310,6 +314,7 @@ class Controlador:
                  "cores_pecas": list(tema_janela.CORES_PECAS), "aviso_config": self.aviso_config or "",
                  "avisos_launcher": self.avisos_launcher()}
         dados.update(self.tamanhos())
+        dados["predefinicoes"] = predefinicoes.resumo(self.predef)
         return dados
 
     def _emitir_versao(self):
@@ -545,7 +550,85 @@ class Controlador:
         mudados = configuracao.guardar_campos(self.cfg, dados)
         if mudados:
             self._gravar()
-        return {"ok": True, "mudados": mudados}
+        return {"ok": True, "mudados": mudados, "alterada": self._predef_alterada(dados)}
+
+    # ------------------------------------------------------------ predefinições
+    def _predef_alterada(self, dados):
+        """True se as opções da tela diferem da predefinição selecionada (a tela mostra '(alterada)')."""
+        try:
+            return predefinicoes.alterada(self.predef, predefinicoes.capturar(dados, self.cfg))
+        except Exception:
+            return False
+
+    def _predef_resposta(self, ok, msg, dados=None, aplicar=None):
+        r = {"ok": ok, "mensagem": msg}
+        r.update(predefinicoes.resumo(self.predef))
+        r["alterada"] = self._predef_alterada(dados) if (dados is not None and ok) else False
+        if aplicar is not None:
+            r["opcoes"] = predefinicoes.para_tela(self.cfg, aplicar)
+            r.update(self.tamanhos())
+        return r
+
+    def _predef_gravar(self):
+        erro = predefinicoes.gravar(self.predef, self.pasta)
+        if erro:
+            self._mostrar(erro)
+        return erro
+
+    def predefinicoes(self):
+        """A lista de nomes e a selecionada (a última usada); a tela chama ao abrir."""
+        return self._predef_resposta(True, "")
+
+    def predefinicao_aplicar(self, nome):
+        """Escolheu uma predefinição: TODAS as opções dela valem na hora (configuração gravada)."""
+        try:
+            valores = predefinicoes.escolher(self.predef, nome)
+        except predefinicoes.ErroPredefinicao as e:
+            return self._predef_resposta(False, str(e))
+        predefinicoes.aplicar_na_config(self.cfg, valores)
+        self._gravar()
+        erro = self._predef_gravar()
+        return self._predef_resposta(erro is None, erro or "Predefinição \"%s\" aplicada." % nome, aplicar=valores)
+
+    def predefinicao_nenhuma(self):
+        """Voltou para 'sem predefinição': as opções atuais ficam como estão."""
+        predefinicoes.desmarcar(self.predef)
+        erro = self._predef_gravar()
+        return self._predef_resposta(erro is None, erro or "")
+
+    def predefinicao_salvar(self, nome, dados):
+        """'Salvar': grava as opções atuais na predefinição (sobrescreve)."""
+        try:
+            msg = predefinicoes.salvar(self.predef, nome, predefinicoes.capturar(dados, self.cfg))
+        except predefinicoes.ErroPredefinicao as e:
+            return self._predef_resposta(False, str(e))
+        erro = self._predef_gravar()
+        return self._predef_resposta(erro is None, erro or msg, dados)
+
+    def predefinicao_salvar_como(self, nome, dados):
+        """'Salvar como…': cria uma predefinição nova (só pede o nome) e a deixa selecionada."""
+        try:
+            msg = predefinicoes.salvar_como(self.predef, nome, predefinicoes.capturar(dados, self.cfg))
+        except predefinicoes.ErroPredefinicao as e:
+            return self._predef_resposta(False, str(e))
+        erro = self._predef_gravar()
+        return self._predef_resposta(erro is None, erro or msg, dados)
+
+    def predefinicao_renomear(self, nome, novo, dados=None):
+        try:
+            msg = predefinicoes.renomear(self.predef, nome, novo)
+        except predefinicoes.ErroPredefinicao as e:
+            return self._predef_resposta(False, str(e))
+        erro = self._predef_gravar()
+        return self._predef_resposta(erro is None, erro or msg, dados)
+
+    def predefinicao_excluir(self, nome):
+        try:
+            msg = predefinicoes.excluir(self.predef, nome)
+        except predefinicoes.ErroPredefinicao as e:
+            return self._predef_resposta(False, str(e))
+        erro = self._predef_gravar()
+        return self._predef_resposta(erro is None, erro or msg)
 
     def pode_fechar(self):
         """False (e um aviso na tela) enquanto o Corel está sendo mexido: fechar no meio deixaria

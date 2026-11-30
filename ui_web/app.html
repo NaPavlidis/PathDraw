@@ -50,6 +50,23 @@
          barra vira um painel que abre por cima da pré-visualização. -->
     <div id="corpo-app" class="corpo-app">
       <aside id="barra-lateral" class="barra-lateral" aria-label="Opções">
+        <!-- Predefinições: sempre visíveis no topo da barra (fora da rolagem) -->
+        <div id="predef" class="predef" role="group" aria-label="Predefinições">
+          <div class="predef-linha">
+            <label class="label-md suave" for="sel-predef">Predefinição</label>
+            <span id="predef-alterada" class="predef-alterada" hidden>(alterada)</span>
+          </div>
+          <div class="predef-linha">
+            <select id="sel-predef" class="campo predef-sel" title="Troca de uma vez todas as opções do encaixe, do adesivo e do SVG"></select>
+            <button id="btn-predef-salvar" type="button" class="botao botao-principal botao-mini" title="Grava as opções atuais nesta predefinição (sobrescreve)" disabled>Salvar</button>
+            <button id="btn-predef-como" type="button" class="botao botao-secundario botao-mini" title="Cria uma predefinição nova com as opções atuais">Salvar como…</button>
+          </div>
+          <div class="predef-linha">
+            <button id="btn-predef-renomear" type="button" class="botao botao-secundario botao-mini" disabled>Renomear</button>
+            <button id="btn-predef-excluir" type="button" class="botao botao-secundario botao-mini" disabled>Excluir</button>
+            <p id="st-predef" class="body-sm suave predef-msg" aria-live="polite"></p>
+          </div>
+        </div>
         <div class="barra-rolagem">
           <section class="cartao secao entra" id="cartao-corel" data-secao="corel">
             <div class="cartao-cab">
@@ -284,6 +301,21 @@
       <footer class="modal-rodape">
         <button id="btn-aviso-nao" type="button" class="botao botao-secundario" hidden>Não</button>
         <button id="btn-aviso-ok" type="button" class="botao botao-principal">OK</button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- Nome da predefinição (Salvar como… e Renomear) -->
+  <div id="janela-nome" class="fundo-modal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="nome-titulo">
+      <header class="aviso-cab"><h2 id="nome-titulo" class="headline-md">Nome</h2></header>
+      <div class="aviso-mensagem">
+        <input id="in-predef-nome" class="campo" maxlength="40" autocomplete="off" placeholder="Nome da predefinição" aria-label="Nome da predefinição">
+        <p id="st-nome" class="body-sm suave"></p>
+      </div>
+      <footer class="modal-rodape">
+        <button id="btn-nome-cancelar" type="button" class="botao botao-secundario">Cancelar</button>
+        <button id="btn-nome-ok" type="button" class="botao botao-principal">OK</button>
       </footer>
     </div>
   </div>

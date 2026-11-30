@@ -5,6 +5,12 @@
   adesivo e do SVG do PathToMesh: cores hex exatas, PILHAS (`agrupar_pilhas`: SÓ caixas, nunca lê curva/contorno), regra nova do
   SVG (`decidir_svg`), regras antigas (`regra_fundo`, cor média do gradiente; opção desligada) e
   conferência de posição).
+- Predefinições (núcleo, sem COM): `predefinicoes.py` (valores = opções do encaixe + dpi/cor/limite/regras
+  antigas do adesivo/SVG; iniciais "Adesivo" margem 0 e "MDF" padrões; salvar/salvar como/renomear/excluir,
+  `alterada`, `predefinicoes.local.json` ao lado do config.local.json, no .gitignore, lembra a última).
+  Controlador: `predefinicao_*` (+ `alterada` na resposta de `guardar_opcoes`), ponte em `app_web.Api`;
+  tela: bloco `#predef` fixo no topo da barra lateral + modal `#janela-nome` (app.html/app.js/estilo.css).
+  Só na janela web. Teste: `teste_predefinicoes.py`.
 - Ponte COM fina: `corel.py`; `corel_acabamento.py` (adesivo: por pilha, cópia da base + UM bitmap de
   todos + PowerClip na cópia; SVG: PowerClip = contorno magenta, sem contorno = branco, sem preenchimento
   = preto, cores existentes ficam; lote robusto: captura única, uma pilha isolada da outra, resumo

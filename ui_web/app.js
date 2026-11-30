@@ -14,6 +14,7 @@
     opcoesTamanho: [],    // as 3 opções: A4, página atual do Corel, Personalizado
     salvos: [],           // os tamanhos salvos pelo usuário (dentro de Personalizado)
     selecionado: 'pagina', corel: null, ocupadoCorel: false,
+    predef: { nomes: [], atual: null, alterada: false }, nomeAoOk: null,
     barraRecolhida: false, // barra lateral recolhida (janela larga; lembrado entre as execuções)
     painelAberto: false,   // janela estreita: a barra aberta por cima da pré-visualização
     cores: ['#93CCFF', '#34D399', '#FFB875', '#ABCAE9', '#C9B6FF', '#FDE68A'],
@@ -451,8 +452,106 @@
       lado_sobra: escolha('lado_sobra', 'direita'),
       marcar_sobra: $('ck-marcar-sobra').checked,
       agrupar_iguais: estado.agrupado,
+      dpi: $('in-dpi').value, modo_cor: $('sel-modo-cor').value,
+      limite_mdf6: $('in-limite-mdf6').value, regras_antigas: $('ck-regras-antigas').checked,
       quantidades: quantidadesAtuais()
     };
+  }
+
+  // ------------------------------------------------------------------ predefinições
+  // Um conjunto de opções (encaixe + adesivo + SVG) que se troca de uma vez. O Python guarda no
+  // predefinicoes.local.json; aqui só o seletor, os botões e o aviso "(alterada)".
+  function desenharPredef() {
+    var p = estado.predef, sel = $('sel-predef');
+    sel.textContent = '';
+    var nenhuma = el('option', '', 'Nenhuma (opções atuais)');
+    nenhuma.value = '';
+    sel.appendChild(nenhuma);
+    p.nomes.forEach(function (n) {
+      var o = el('option', '', n + (n === p.atual && p.alterada ? ' •' : ''));
+      o.value = n;
+      sel.appendChild(o);
+    });
+    sel.value = p.atual || '';
+    var tem = !!p.atual;
+    $('predef-alterada').hidden = !(tem && p.alterada);
+    ['btn-predef-salvar', 'btn-predef-renomear', 'btn-predef-excluir'].forEach(function (id) { $(id).disabled = !tem; });
+    $('predef').classList.toggle('alterada', tem && !!p.alterada);
+  }
+  function receberPredef(r) {
+    estado.predef = { nomes: r.nomes || [], atual: r.atual || null, alterada: !!r.alterada };
+    desenharPredef();
+  }
+  function avisoPredef(r) { aviso('st-predef', r.mensagem || '', r.ok ? 'ok' : 'aviso'); }
+  function aplicarPredef() {
+    var nome = $('sel-predef').value;
+    if (!nome) {
+      chamar('predefinicao_nenhuma').then(function (r) { receberPredef(r); avisoPredef(r); });
+      return;
+    }
+    chamar('predefinicao_aplicar', nome).then(function (r) {
+      receberPredef(r);
+      avisoPredef(r);
+      if (!r.ok || !r.opcoes) return;
+      var op = r.opcoes;
+      carregarOpcoes(op);
+      $('in-dpi').value = op.dpi;
+      $('sel-modo-cor').value = op.modo_cor;
+      $('in-limite-mdf6').value = op.limite_mdf6;
+      $('ck-regras-antigas').checked = !!op.regras_antigas;
+      estado.selecionado = op.tamanho;
+      receberTamanhos(r, op.tamanho);
+      var t = itemTamanho(estado.selecionado);
+      if (t && t.tipo === 'personalizado') { $('in-largura').value = fmt(t.largura); $('in-altura').value = fmt(t.altura); }
+      ['in-largura', 'in-altura'].forEach(function (id) { $(id).classList.remove('invalido'); });
+      marcarSelecionado();
+      aviso('st-tamanho', textoTamanho(), '');
+      if (opcaoDe(estado.selecionado) === 'digitado') validarDigitado();
+    });
+  }
+  function pedirNome(titulo, inicial, aoOk) {
+    estado.nomeAoOk = aoOk;
+    $('nome-titulo').textContent = titulo;
+    $('in-predef-nome').value = inicial || '';
+    aviso('st-nome', '', '');
+    $('janela-nome').hidden = false;
+    $('in-predef-nome').focus();
+    $('in-predef-nome').select();
+  }
+  function fecharNome(ok) {
+    if (!ok) { $('janela-nome').hidden = true; estado.nomeAoOk = null; return; }
+    var nome = $('in-predef-nome').value.trim();
+    if (!nome) { aviso('st-nome', 'Digite um nome.', 'aviso'); return; }
+    var f = estado.nomeAoOk;
+    if (!f) return;
+    f(nome, function (r) {            // o Python recusou (nome repetido...): a janela fica aberta
+      if (r.ok) { $('janela-nome').hidden = true; estado.nomeAoOk = null; }
+      else aviso('st-nome', r.mensagem, 'aviso');
+    });
+  }
+  function salvarPredef() {
+    chamar('predefinicao_salvar', estado.predef.atual, opcoes()).then(function (r) { receberPredef(r); avisoPredef(r); });
+  }
+  function salvarPredefComo() {
+    pedirNome('Salvar como…', '', function (nome, fim) {
+      chamar('predefinicao_salvar_como', nome, opcoes()).then(function (r) {
+        receberPredef(r); avisoPredef(r); fim(r);
+      });
+    });
+  }
+  function renomearPredef() {
+    var antigo = estado.predef.atual;
+    pedirNome('Renomear', antigo, function (nome, fim) {
+      chamar('predefinicao_renomear', antigo, nome, opcoes()).then(function (r) {
+        receberPredef(r); avisoPredef(r); fim(r);
+      });
+    });
+  }
+  function excluirPredef() {
+    var nome = estado.predef.atual;
+    modal('Excluir predefinição', 'Excluir "' + nome + '"? As opções atuais da tela continuam como estão.', 'aviso', function () {
+      chamar('predefinicao_excluir', nome).then(function (r) { receberPredef(r); avisoPredef(r); });
+    });
   }
 
   // ------------------------------------------------------------------ peças e quantidades
@@ -670,7 +769,14 @@
     $('ck-marcar-sobra').checked = !!op.marcar_sobra;
   }
 
-  var guardar = adiar(function () { chamar('guardar_opcoes', opcoes()); }, 400);
+  var guardar = adiar(function () {
+    chamar('guardar_opcoes', opcoes()).then(function (r) {
+      if (r && estado.predef && estado.predef.alterada !== !!r.alterada) {
+        estado.predef.alterada = !!r.alterada;
+        desenharPredef();
+      }
+    });
+  }, 400);
 
   // ------------------------------------------------------------------ simular / encaixar
   function rodar(metodo) {
@@ -917,6 +1023,8 @@
       if (t && t.tipo === 'personalizado') { $('in-largura').value = fmt(t.largura); $('in-altura').value = fmt(t.altura); }
       marcarSelecionado();
       aviso('st-tamanho', textoTamanho(), '');
+      receberPredef(e.predefinicoes || {});
+      guardar();     // confere se as opções abertas ainda são as da predefinição (marca "alterada")
       if (e.aviso_config) mensagem(e.aviso_config);
       if (e.avisos_launcher) mensagem(e.avisos_launcher);
       chamar('verificar_tudo');
@@ -935,6 +1043,15 @@
     ligar('btn-svg', function () { acabamento('preparar_svg'); });
     $('in-qtd-todas').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); aplicarATodas(); } });
     ligar('btn-salvar-tamanho', salvarTamanho);
+    $('sel-predef').addEventListener('change', aplicarPredef);
+    ligar('btn-predef-salvar', salvarPredef);
+    ligar('btn-predef-como', salvarPredefComo);
+    ligar('btn-predef-renomear', renomearPredef);
+    ligar('btn-predef-excluir', excluirPredef);
+    ligar('btn-nome-ok', function () { fecharNome(true); });
+    ligar('btn-nome-cancelar', function () { fecharNome(false); });
+    ['in-dpi', 'in-limite-mdf6'].forEach(function (id) { $(id).addEventListener('input', guardar); });
+    ['sel-modo-cor', 'ck-regras-antigas'].forEach(function (id) { $(id).addEventListener('change', guardar); });
     ligar('btn-simular', function () { rodar('simular'); });
     ligar('btn-encaixar', function () { rodar('encaixar'); });
     ligar('btn-cancelar', function () { $('btn-cancelar').hidden = true; chamar('cancelar'); });
@@ -973,6 +1090,11 @@
     }
     mostrarBarra();
     document.addEventListener('keydown', function (ev) {
+      if (!$('janela-nome').hidden) {
+        if (ev.key === 'Escape') fecharNome(false);
+        else if (ev.key === 'Enter') { ev.preventDefault(); fecharNome(true); }
+        return;
+      }
       if ($('janela-aviso').hidden) {
         if (ev.key === 'Escape' && fecharPainel()) ev.preventDefault();
         return;

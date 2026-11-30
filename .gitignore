@@ -11,6 +11,9 @@ env/
 config.local.json
 config.local.json.bak
 config.local.json.novo
+predefinicoes.local.json
+predefinicoes.local.json.bak
+predefinicoes.local.json.novo
 config.json
 config.json.bak
 .versao

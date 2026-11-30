@@ -120,6 +120,27 @@ class Api:
     def guardar_opcoes(self, opcoes):
         return self._c.guardar_opcoes(opcoes)
 
+    def predefinicoes(self):
+        return self._c.predefinicoes()
+
+    def predefinicao_aplicar(self, nome):
+        return self._c.predefinicao_aplicar(nome)
+
+    def predefinicao_nenhuma(self):
+        return self._c.predefinicao_nenhuma()
+
+    def predefinicao_salvar(self, nome, opcoes):
+        return self._c.predefinicao_salvar(nome, opcoes)
+
+    def predefinicao_salvar_como(self, nome, opcoes):
+        return self._c.predefinicao_salvar_como(nome, opcoes)
+
+    def predefinicao_renomear(self, nome, novo, opcoes=None):
+        return self._c.predefinicao_renomear(nome, novo, opcoes)
+
+    def predefinicao_excluir(self, nome):
+        return self._c.predefinicao_excluir(nome)
+
     def ler_pecas(self, opcoes):
         return self._c.ler_pecas(opcoes)
 

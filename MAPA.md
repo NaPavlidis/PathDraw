@@ -34,8 +34,11 @@
   PathDraw é privado, então sem clone git o launcher manda rodar o `instalar.bat`), `proteger_config`, reinício do
   launcher quando `ARQUIVOS_LAUNCHER` mudam. `--preparar-config` (instalador; `--info-instalador` é o nome antigo).
   CSS: `ui_web/estilo.css` (compartilhado com o programa), `launcher.css` (só o layout do launcher).
-  Transições (só web, a Tk não tem): `tema.css` (keyframes `surgir`, `--t-botao`, reduced-motion global) e
-  `estilo.css` (blocos que surgem); `animarAltura` em `app.js` anima a altura ao recolher seções (só visual).
+  Movimento (só web, padrão comum com o PathToMesh): `tema.css` define `--curva-padrao` (.4,0,.2,1),
+  `--t-entrada` 280 ms, `--t-saida` 180 ms, botões 160 ms, deslize ≤ 4 px, reduced-motion global que desliga
+  tudo, e `.recolhivel` (grid 0fr→1fr). Nada anima height/width (só o trilho do progresso). `animarAltura`
+  em `app.js` agora só faz fade. Responsivo: clamp/auto-fit/flex-wrap e medias de 480 px (largura e altura).
+  Testes: `teste_animacoes_responsivas.py`, `teste_transicoes.py`, `teste_sem_nome_antigo.py`.
 - Logs do programa: `Controlador._registrar_acao` (pathdraw_app.py) grava `logs/erro-*.log` (ação, relatório,
   versão do Corel; exceção via `gravar_excecao`) quando encaixar/simular/ADESIVOS/SVG têm ERRO, aviso ou
   exceção (sem erro só com o arquivo `logs/registrar-tudo` ou `PATHDRAW_REGISTRAR_TUDO=1`) e chama

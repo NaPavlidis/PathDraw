@@ -50,10 +50,15 @@
   --f-mono: "Cascadia Mono", Consolas, "DejaVu Sans Mono", monospace;
 
   --anel-foco: 0 0 0 2px var(--primary);
-  --t-estado: 120ms ease-out;
-  --t-botao: 140ms ease-out;
-  --curva-suave: cubic-bezier(0.2, 0.8, 0.2, 1);
-  --curva: cubic-bezier(0.2, 0, 0, 1);
+  /* padrão de movimento (igual nos dois programas): entrada só com fade de 280 ms, saída de 180 ms,
+     deslize de no máximo 4 px, botões 160 ms, nada de animar height/width (sem salto de layout) */
+  --curva-padrao: cubic-bezier(0.4, 0, 0.2, 1);
+  --t-entrada: 280ms;
+  --t-saida: 180ms;
+  --t-estado: 160ms var(--curva-padrao);
+  --t-botao: 160ms var(--curva-padrao);
+  --curva-suave: var(--curva-padrao);
+  --curva: var(--curva-padrao);
   color-scheme: dark;
 }
 
@@ -124,7 +129,7 @@ h1, h2, h3, p { margin: 0; }
   display: inline-flex; align-items: center; justify-content: center; gap: var(--sm);
   padding: var(--sm) var(--lg); border-radius: var(--r); border: 0; cursor: pointer;
   font-family: var(--f-corpo); font-size: 14px; line-height: 20px; letter-spacing: 0.1px; font-weight: 600;
-  transition: background-color var(--t-botao), color var(--t-botao), box-shadow var(--t-botao), transform 90ms ease-out;
+  transition: background-color var(--t-botao), color var(--t-botao), box-shadow var(--t-botao), transform var(--t-botao);
   white-space: nowrap;
 }
 .botao:hover:not(:disabled) { box-shadow: 0 2px 8px rgba(0, 0, 0, .35); }
@@ -156,13 +161,16 @@ h1, h2, h3, p { margin: 0; }
 ::-webkit-scrollbar-thumb:hover { background: var(--outline-variant); }
 
 @keyframes entrar { from { opacity: 0; } to { opacity: 1; } }
-@keyframes subir { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
-/* entrada discreta (fade + leve deslize) de blocos que aparecem: avisos, resultado, listas */
-@keyframes surgir { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-.surge { animation: surgir 200ms var(--curva-suave) both; }
-.animando-altura { overflow: hidden; }
+@keyframes subir { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+/* entrada discreta (fade + deslize de 4 px, sem mudar o layout) de blocos que aparecem */
+@keyframes surgir { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+.surge { animation: surgir var(--t-entrada) var(--curva-padrao) both; }
+/* recolher/expandir sem animar altura: grade 0fr → 1fr com overflow hidden */
+.recolhivel { display: grid; grid-template-rows: 1fr; transition: grid-template-rows var(--t-saida) var(--curva-padrao); }
+.recolhivel.fechado { grid-template-rows: 0fr; }
+.recolhivel > * { overflow: hidden; min-height: 0; }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { transition-duration: 0s !important; }
+  *, *::before, *::after { transition-duration: 0s !important; animation-duration: 0.01ms !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
   .surge { animation: none; }
 }
 @keyframes girar { to { transform: rotate(360deg); } }

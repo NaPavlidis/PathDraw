@@ -37,7 +37,7 @@
 .detalhes-launcher {
   flex: none; display: flex; flex-direction: column; gap: 6px;
   background: var(--surface-container-lowest); border-radius: var(--r); padding: 8px 12px;
-  animation: entrar 200ms cubic-bezier(0.2, 0, 0, 1);
+  animation: entrar var(--t-entrada) var(--curva-padrao);
 }
 .detalhes-cab { display: flex; align-items: center; justify-content: space-between; gap: var(--md); min-height: 24px; }
 #txt-tarefa { overflow-wrap: anywhere; }
@@ -54,9 +54,18 @@
   flex: none; min-height: 0; max-height: clamp(64px, 24vh, 220px); margin: 0; padding: 0;
   background: transparent; color: var(--on-surface-variant);
 }
-/* movimento reduzido (Windows com "Efeitos de animação" desligado): o indicador de trabalho
-   continua girando (é o aviso de que o launcher está trabalhando), só mais devagar */
+/* alturas pequenas e janelas estreitas: sem cortes nem rolagem horizontal */
+@media (max-height: 480px) {
+  .launcher .barra-topo { height: 44px; }
+  .launcher-corpo { padding-top: 8px; padding-bottom: 8px; }
+  .mensagens-launcher { max-height: 20vh; }
+}
+@media (max-width: 480px) {
+  .botao-abrir { width: 100%; }
+  .linha-botoes { justify-content: flex-start; width: 100%; }
+}
+/* movimento reduzido (Windows com "Efeitos de animação" desligado): desliga todas as animações */
 @media (prefers-reduced-motion: reduce) {
   .detalhes-launcher, .cartao-launcher, .etapa, .fundo-modal, .modal { animation: none; }
-  .detalhes-launcher.trabalhando .girando { animation-duration: 1.8s; }
+  .detalhes-launcher.trabalhando .girando { animation: none; }
 }

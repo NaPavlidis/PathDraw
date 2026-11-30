@@ -382,11 +382,9 @@
       if (!el.animate || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
       var ate = el.offsetHeight;
       if (!de || !ate || de === ate) return;
-      var a = el.animate([{ height: de + 'px' }, { height: ate + 'px' }],
-                         { duration: 200, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
-      el.classList.add('animando-altura');
-      var fim = function () { el.classList.remove('animando-altura'); };
-      a.onfinish = fim; a.oncancel = fim;
+      // só fade (sem animar height, que daria salto de layout em janelas de tamanhos diferentes)
+      el.animate([{ opacity: 0.6 }, { opacity: 1 }],
+                 { duration: 280, easing: 'cubic-bezier(0.4, 0, 0.2, 1)' });
     } catch (e) { /* só enfeite */ }
   }
 

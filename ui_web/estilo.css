@@ -28,13 +28,10 @@
   padding: var(--lg) 0 var(--lg) clamp(12px, 2vw, 20px); display: flex; flex-direction: column; gap: var(--md);
 }
 .area-principal { min-width: 0; }
-/* predefinições: fixas no topo da barra, fora da rolagem; o "(alterada)" surge com fade */
+/* predefinições: dentro de uma seção recolhível (cartão) como as outras; o "(alterada)" surge com fade */
 .predef {
-  flex: none; width: var(--barra); max-width: 100%; display: flex; flex-direction: column; gap: 6px;
-  padding: var(--md) clamp(12px, 2vw, 20px) var(--md) clamp(12px, 2vw, 20px);
-  background: var(--surface-container-high); border-bottom: 1px solid var(--outline-variant, rgba(255, 255, 255, .08));
-  transition: background-color var(--t-estado), box-shadow var(--t-estado);
-  animation: subir var(--t-entrada) var(--curva-padrao) both;
+  min-width: 0; display: flex; flex-direction: column; gap: 6px;
+  transition: box-shadow var(--t-estado);
 }
 .predef.alterada { box-shadow: inset 3px 0 0 var(--primary); }
 .predef-linha { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-width: 0; }
@@ -42,7 +39,6 @@
 .predef-alterada { font-size: 12px; color: var(--primary); animation: surgir var(--t-entrada) var(--curva-padrao) both; }
 .predef-msg { flex: 1 1 120px; margin: 0; min-width: 0; overflow-wrap: anywhere; }
 .predef-msg:not(:empty) { animation: surgir var(--t-entrada) var(--curva-padrao) both; }
-@media (max-width: 899px) { .predef { width: 100%; } }
 .corpo-app.recolhida .barra-lateral {
   width: 0; opacity: 0; visibility: hidden;
   transition: opacity var(--t-saida) var(--curva-padrao), visibility 0s linear var(--t-saida);

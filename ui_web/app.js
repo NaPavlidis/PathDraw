@@ -398,7 +398,9 @@
   function carregarLayout(op) {
     estado.barraRecolhida = !!op.barra_recolhida;
     var s = op.secoes || {};
-    Array.prototype.forEach.call(secoes(), function (secao) { definirSecao(secao, s[secao.dataset.secao] !== false); });
+    // Ao abrir o app, todas as seções vêm fechadas, menos a de Predefinições (o que o usuário
+    // abrir/fechar depois vale só até fechar o app).
+    Array.prototype.forEach.call(secoes(), function (secao) { definirSecao(secao, secao.dataset.secao === 'predef'); });
     mostrarBarra();
   }
 
@@ -556,7 +558,7 @@
 
   // Exportar / Importar: levar as predefinições de um PC para outro (arquivo .json)
   var escolhaAtual = null;
-  function escolha(titulo, texto, opcoes, aoEscolher) {
+  function perguntarEscolha(titulo, texto, opcoes, aoEscolher) {   // (não pode se chamar "escolha": já existe uma função com esse nome)
     escolhaAtual = aoEscolher;
     $('escolha-titulo').textContent = titulo;
     $('escolha-mensagem').textContent = texto;
@@ -588,7 +590,7 @@
       });
     }
     if (!atual) { exportar(''); return; }
-    escolha('Exportar predefinições', 'Exportar todas as predefinições ou só a selecionada ("' + atual + '")?', [
+    perguntarEscolha('Exportar predefinições', 'Exportar todas as predefinições ou só a selecionada ("' + atual + '")?', [
       { rotulo: 'Todas', valor: 'todas', principal: true },
       { rotulo: 'Só a selecionada', valor: 'uma' },
       { rotulo: 'Cancelar', valor: null }
@@ -611,7 +613,7 @@
           return;
         }
         var nome = pendentes.shift();
-        escolha('Nome repetido', 'Já existe uma predefinição chamada "' + nome + '". O que fazer com a que vem no arquivo?', [
+        perguntarEscolha('Nome repetido', 'Já existe uma predefinição chamada "' + nome + '". O que fazer com a que vem no arquivo?', [
           { rotulo: 'Substituir', valor: 'substituir', principal: true },
           { rotulo: 'Manter as duas', valor: 'manter' },
           { rotulo: 'Pular', valor: 'pular' },

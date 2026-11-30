@@ -79,7 +79,7 @@ baixou ou o que está dentro da pasta do programa).
 4. (Opcional) Clique em **Ler peças** no cartão **Peças e quantidades** e
    diga **quantas de cada peça** você quer (veja abaixo). Sem isso, cada peça
    entra uma vez.
-5. Escolha o **tamanho da chapa** (veja abaixo) e as **opções**.
+5. Escolha o **tamanho da página** (veja abaixo) e as **opções**.
 6. Clique em **Simular** para ver o resultado sem mexer no desenho, ou em
    **ENCAIXAR** para mover as peças (e criar as cópias).
 7. Não gostou? Aperte **Ctrl+Z uma vez** no CorelDRAW: tudo volta como
@@ -87,7 +87,8 @@ baixou ou o que está dentro da pasta do programa).
 
 ### Predefinições
 
-No topo da barra lateral (sempre visível) fica o seletor **Predefinição**. Cada predefinição é um
+No topo da barra lateral fica a seção recolhível **Predefinições** (a única que
+abre já aberta) com o seletor **Predefinição**. Cada predefinição é um
 conjunto completo de opções: chapa, espaçamento e margem (inclusive 0), rotação, modo, precisão, sobra,
 páginas e as opções do ADESIVOS e do SVG. Escolher uma aplica tudo na hora.
 
@@ -146,7 +147,7 @@ páginas e as opções do ADESIVOS e do SVG. Escolher uma aplica tudo na hora.
   nos nós de uma peça sem mudar o tamanho, clique em **Ler peças** (o botão
   sempre relê tudo).
 
-### Tamanho da chapa
+### Tamanho da página
 
 São só 3 opções:
 
@@ -176,10 +177,11 @@ São só 3 opções:
   ganha a largura toda (clique de novo para mostrar). Em janela estreita, a
   barra vira um painel que abre por cima da pré-visualização (Esc ou um
   clique fora fecha).
-- A barra tem as seções **CorelDRAW**, **Peças e quantidades**, **Tamanho da
-  chapa**, **Opções de encaixe** e **Páginas**; clique no título para
-  recolher ou abrir cada uma. O PathDraw lembra quais estavam abertas e se
-  a barra estava recolhida.
+- A barra tem as seções **Predefinições**, **CorelDRAW**, **Peças e
+  quantidades**, **Avançado: adesivo e SVG**, **Tamanho da página**,
+  **Opções de encaixe** e **Páginas**; clique no título para recolher ou abrir
+  cada uma. Ao abrir o programa todas vêm fechadas, menos **Predefinições**.
+  O PathDraw lembra só se a barra estava recolhida.
 
 ### Opções
 
@@ -196,7 +198,7 @@ São só 3 opções:
 | Máximo de chapas | Quantas chapas o PathDraw pode usar (vazio = sem limite). O que não couber é avisado. Com "Separar cada peça", vale para cada peça. | sem limite |
 | Só a seleção / Página inteira | Encaixa só as peças selecionadas ou todas as formas da página. | só a seleção |
 | Criar páginas novas / Lado a lado na mesma página | O que fazer quando as peças não cabem numa chapa: páginas novas do mesmo tamanho, ou chapas lado a lado na mesma página (separadas por 20 mm). | páginas novas |
-| Mudar a página para o tamanho da chapa | A página atual passa a ter o tamanho da chapa (não vale para "Página atual do Corel"). | ligado |
+| Mudar a página para o tamanho escolhido | A página atual passa a ter o tamanho escolhido (não vale para "Página atual do Corel"). | ligado |
 
 O PathDraw **lembra** o tamanho e as opções da última vez.
 

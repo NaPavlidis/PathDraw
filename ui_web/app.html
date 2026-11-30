@@ -50,7 +50,13 @@
          barra vira um painel que abre por cima da pré-visualização. -->
     <div id="corpo-app" class="corpo-app">
       <aside id="barra-lateral" class="barra-lateral" aria-label="Opções">
-        <!-- Predefinições: sempre visíveis no topo da barra (fora da rolagem) -->
+        <div class="barra-rolagem">
+          <!-- Predefinições: seção recolhível como as outras (a única que abre aberta) -->
+          <section class="cartao secao entra" id="cartao-predef" data-secao="predef">
+            <div class="cartao-cab">
+              <h2 class="secao-titulo"><button type="button" class="secao-alternar label-lg destaque com-icone" aria-expanded="true" aria-controls="corpo-predef"><svg class="ic seta"><use href="#i-seta"/></svg><svg class="ic"><use href="#i-ajustes"/></svg><span>Predefinições</span></button></h2>
+            </div>
+            <div class="secao-corpo" id="corpo-predef">
         <div id="predef" class="predef" role="group" aria-label="Predefinições">
           <div class="predef-linha">
             <label class="label-md suave" for="sel-predef">Predefinição</label>
@@ -72,7 +78,9 @@
             <p id="st-predef" class="body-sm suave predef-msg" aria-live="polite"></p>
           </div>
         </div>
-        <div class="barra-rolagem">
+            </div>
+          </section>
+
           <section class="cartao secao entra" id="cartao-corel" data-secao="corel">
             <div class="cartao-cab">
               <h2 class="secao-titulo"><button type="button" class="secao-alternar label-lg destaque com-icone" aria-expanded="true" aria-controls="corpo-corel"><svg class="ic seta"><use href="#i-seta"/></svg><svg class="ic"><use href="#i-corel"/></svg><span>CorelDRAW</span></button></h2>
@@ -147,12 +155,12 @@
 
           <section class="cartao secao entra" id="cartao-chapa" data-secao="tamanho">
             <div class="cartao-cab">
-              <h2 class="secao-titulo"><button type="button" class="secao-alternar label-lg destaque com-icone" aria-expanded="true" aria-controls="corpo-tamanho"><svg class="ic seta"><use href="#i-seta"/></svg><svg class="ic"><use href="#i-chapa"/></svg><span>Tamanho da chapa</span></button></h2>
+              <h2 class="secao-titulo"><button type="button" class="secao-alternar label-lg destaque com-icone" aria-expanded="true" aria-controls="corpo-tamanho"><svg class="ic seta"><use href="#i-seta"/></svg><svg class="ic"><use href="#i-chapa"/></svg><span>Tamanho da página</span></button></h2>
               <span id="txt-resumo-tamanho" class="mono-sm suave secao-resumo"></span>
             </div>
             <div class="secao-corpo" id="corpo-tamanho">
             <!-- só 3 opções: A4, a página atual do Corel (a página inteira) e Personalizado -->
-            <div id="lista-tamanhos" class="opcoes-tamanho" role="radiogroup" aria-label="Tamanho da chapa"></div>
+            <div id="lista-tamanhos" class="opcoes-tamanho" role="radiogroup" aria-label="Tamanho da página"></div>
             <div id="bloco-personalizado" class="bloco-personalizado" hidden>
               <div class="linha-medidas">
                 <label class="campo-rotulado"><span class="label-md suave">Largura</span>
@@ -246,7 +254,7 @@
                 <button type="button" class="segmento" data-grupo="mesma_pagina" data-valor="1">Lado a lado na mesma página</button>
               </div>
             </div>
-            <label class="marcador"><input id="ck-ajustar" type="checkbox"><span>Mudar a página para o tamanho da chapa (não vale para "Página atual do Corel")</span></label>
+            <label class="marcador"><input id="ck-ajustar" type="checkbox"><span>Mudar a página para o tamanho escolhido (não vale para "Página atual do Corel")</span></label>
             </div>
           </section>
         </div>

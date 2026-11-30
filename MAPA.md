@@ -16,7 +16,11 @@
   desconhecidos ignorados, faltantes no padrão; tudo ou nada). Diálogos de arquivo só em `app_web.Api`
   (`_dialogo_arquivo`, trocável em teste); Controlador: `predefinicoes_exportar`, `predefinicoes_importar_ler`
   (valida sem alterar) e `predefinicoes_importar_aplicar(decisoes)`. Tela: botões Exportar/Importar + modal
-  genérico `#janela-escolha` (`escolha()` em app.js). Teste: `teste_predefinicoes_importar.py`.
+  genérico `#janela-escolha` (`perguntarEscolha()` em app.js; NÃO chamar de `escolha`: já existe `escolha(grupo, padrao)`
+  e a duplicata quebrava `opcoes()`, por isso Salvar como…/Renomear não faziam nada). Teste: `teste_predefinicoes_importar.py`.
+- Barra lateral: Predefinições é uma seção recolhível (`data-secao="predef"`, em `configuracao.SECOES`) como as outras;
+  ao abrir o app só ela vem aberta (`carregarLayout` ignora o estado salvo das seções). Rótulo "Tamanho da página"
+  (chaves internas como `tamanho`/`chapa` não mudam). Teste do modal de nome: `teste_predefinicoes_modal.py`.
 - Ponte COM fina: `corel.py`; `corel_acabamento.py` (adesivo: por pilha, cópia da base + UM bitmap de
   todos + PowerClip na cópia; SVG: PowerClip = contorno magenta, sem contorno = branco, sem preenchimento
   = preto, cores existentes ficam; lote robusto: captura única, uma pilha isolada da outra, resumo

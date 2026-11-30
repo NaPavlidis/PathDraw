@@ -47,8 +47,9 @@ PREDEFINIDOS_ANTIGOS: Dict[str, Tuple[float, float]] = {
 }
 
 # As seções da barra lateral (sanfona) e se cada uma começa aberta
-SECOES: Dict[str, bool] = {"corel": True, "pecas": True, "tamanho": True, "opcoes": True, "paginas": True,
-                       "acabamento": True}
+# (só "predef" abre aberta; a janela abre sempre assim, o que se muda depois vale até fechar o app)
+SECOES: Dict[str, bool] = {"predef": True, "corel": False, "pecas": False, "tamanho": False, "opcoes": False,
+                       "paginas": False, "acabamento": False}
 MAXIMO_MM = 20000.0             # maior lado aceito para a chapa (20 m)
 MAXIMO_ESPACO = 1000.0          # maior espaçamento/margem aceito (mm)
 MAX_PERSONALIZADOS = 40

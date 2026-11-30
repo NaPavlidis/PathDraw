@@ -894,7 +894,7 @@ class JanelaTk(tk.Tk if tk else object):
         self._diag_visivel = False
 
         # Chapa
-        c = self._cartao(esquerda, "Tamanho da chapa / página")
+        c = self._cartao(esquerda, "Tamanho da página")
         self.lst = tk.Listbox(c, height=7, bg=COR_CAMPO, fg=COR_TEXTO, selectbackground=COR_MARCA,
                               selectforeground=COR_SOBRE_MARCA, bd=0, highlightthickness=0, activestyle="none",
                               font=f["suave"], exportselection=False)
@@ -988,7 +988,7 @@ class JanelaTk(tk.Tk if tk else object):
         self._marcar(lin, "Chapas extras em páginas novas", self.var_mesma_pagina, False).pack(side="left")
         self._marcar(lin, "Na mesma página", self.var_mesma_pagina, True).pack(side="left", padx=(12, 0))
         self.var_ajustar = tk.BooleanVar()
-        self._marcar(c, "Mudar a página para o tamanho da chapa", self.var_ajustar).pack(anchor="w")
+        self._marcar(c, "Mudar a página para o tamanho escolhido", self.var_ajustar).pack(anchor="w")
 
         acoes = tk.Frame(esquerda, bg=COR_FUNDO)
         acoes.pack(fill="x", pady=(4, 0))

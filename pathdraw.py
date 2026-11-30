@@ -114,7 +114,7 @@ def criar_parser() -> argparse.ArgumentParser:
         "(pelo contorno real de cada peça ou pelo retângulo envolvente). Medidas em mm.",
     )
     p.add_argument("--chapa", type=chapa, metavar="LxA",
-                   help="tamanho da chapa em mm, ex.: 600x400 (padrão: tamanho da página atual)")
+                   help="tamanho da página em mm, ex.: 600x400 (padrão: tamanho da página atual)")
     p.add_argument("--espaco", type=medida, default=3.0, metavar="MM",
                    help="espaço mínimo entre as peças, em mm (padrão: 3)")
     p.add_argument("--margem", type=medida, default=5.0, metavar="MM",
@@ -207,7 +207,7 @@ def perguntar(args: argparse.Namespace, entrada: Callable[[str], str] = input) -
             return False
         raise argparse.ArgumentTypeError("responda s ou n")
 
-    args.chapa = pedir("Tamanho da chapa em mm (LxA; vazio = tamanho da página)",
+    args.chapa = pedir("Tamanho da página em mm (LxA; vazio = tamanho da página atual)",
                        chapa, args.chapa, "página" if args.chapa is None else "%gx%g" % args.chapa)
     args.espaco = pedir("Espaço entre as peças (mm)", medida, args.espaco, "%g" % args.espaco)
     args.margem = pedir("Margem da chapa (mm)", medida, args.margem, "%g" % args.margem)

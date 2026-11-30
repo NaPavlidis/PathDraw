@@ -1,0 +1,42 @@
+PathDraw - registro de erro
+Data: 2026-11-27 16:47:04
+Origem: janela
+Versão: fe6a92a (2026-11-27)
+Sistema: Windows 11 (10.0.26300), Python 3.14.10
+Resumo: com_error: (-2147352567, 'Exceção.', (0, 'Shape', 'O objeto mencionado não existe mais', None, 0, -2147467259), None)
+
+Traceback (most recent call last):
+  File "<CAMINHO>/pathdraw_app.py", line 212, in rodar
+    tarefa()
+    ~~~~~~^^
+  File "<CAMINHO>/pathdraw_app.py", line 370, in tarefa
+    saida = self._f["rodar"](op, simular, progresso=self._progresso, cancelar=self._cancelar.is_set)
+  File "<CAMINHO>/pathdraw_app.py", line 154, in <lambda>
+    rodar=lambda op, simular, progresso=None, cancelar=None: servico.rodar(
+                                                             ~~~~~~~~~~~~~^
+        op, simular, progresso=progresso, cancelar=cancelar, cache=self.cache),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<CAMINHO>/servico.py", line 463, in rodar
+    res, problemas, avisos, lote = calcular(ponte, formas, op, largura, altura, avisar,
+                                   ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                            0.04, leitura - 0.04 + fatia_calculo, cancelar,
+                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                            cache=cache)
+                                            ^^^^^^^^^^^^
+  File "<CAMINHO>/servico.py", line 271, in calcular
+    lote = montar_lote(ponte, formas, op, cache=cache, progresso=na_leitura, cancelar=cancelar)
+  File "<CAMINHO>/servico.py", line 225, in montar_lote
+    lote.lidas = ponte.ler_pecas(formas, tolerancia=cfg.tolerancia, cache=cache, progresso=progresso,
+                 ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                 cancelar=cancelar)
+                                 ^^^^^^^^^^^^^^^^^^
+  File "<CAMINHO>/corel.py", line 764, in ler_pecas
+    poligonos = [(_retangulo_forma(s), [])]
+                  ~~~~~~~~~~~~~~~~^^^
+  File "<CAMINHO>/corel.py", line 1059, in _retangulo_forma
+    esq, topo = float(forma.LeftX), float(forma.TopY)
+                      ^^^^^^^^^^^
+  File "<CAMINHO>/dynamic.py", line 620, in __getattr__
+    ret = self._oleobj_.Invoke(retEntry.dispid, 0, invoke_type, 1)
+pywintypes.com_error: (-2147352567, 'Exceção.', (0, 'Shape', 'O objeto mencionado não existe mais', None, 0, -2147467259), None)
+

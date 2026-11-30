@@ -1,0 +1,42 @@
+PathDraw - registro de erro
+Data: 2026-11-27 17:56:49
+Origem: janela
+Versão: 48b2e8f (2026-11-27)
+Sistema: Windows 11 (10.0.26300), Python 3.14.10
+Resumo: AttributeError: <unknown>.EndCommandGroup
+
+Traceback (most recent call last):
+  File "<CAMINHO>/corel_acabamento.py", line 539, in organizar_adesivo
+    return _organizar(ponte, formas, dpi, modo, reg, linhas, estado, tol_sobreposicao)
+  File "<CAMINHO>/corel_acabamento.py", line 562, in _organizar
+    caixas = [_caixa(f) for f in formas]
+              ~~~~~~^^^
+  File "<CAMINHO>/corel_acabamento.py", line 67, in _caixa
+    esq, topo = float(forma.LeftX), float(forma.TopY)
+                      ^^^^^^^^^^^
+  File "<CAMINHO>/dynamic.py", line 631, in __getattr__
+    raise AttributeError(f"{self._username_}.{attr}")
+AttributeError: Item.LeftX
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "<CAMINHO>/pathdraw_app.py", line 212, in rodar
+    tarefa()
+    ~~~~~~^^
+  File "<CAMINHO>/pathdraw_app.py", line 444, in tarefa
+    saida = self._f["acabamento"](funcao, dados, progresso=self._progresso)
+  File "<CAMINHO>/pathdraw_app.py", line 158, in <lambda>
+    acabamento=lambda funcao, dados, progresso=None: servico.acabamento(
+                                                     ~~~~~~~~~~~~~~~~~~^
+        funcao, dados, progresso=progresso),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<CAMINHO>/servico.py", line 550, in acabamento
+    r = corel_acabamento.organizar_adesivo(ponte, formas, op["dpi"], op["modo_cor"])
+  File "<CAMINHO>/corel_acabamento.py", line 541, in organizar_adesivo
+    doc.EndCommandGroup()
+    ^^^^^^^^^^^^^^^^^^^
+  File "<CAMINHO>/dynamic.py", line 631, in __getattr__
+    raise AttributeError(f"{self._username_}.{attr}")
+AttributeError: <unknown>.EndCommandGroup
+

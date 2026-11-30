@@ -1,0 +1,8 @@
+PathDraw - registro de erro
+Data: 2026-11-27 16:43:08
+Origem: janela
+Versão: f613d2e (2026-11-27)
+Sistema: Windows 11 (10.0.26300), Python 3.14.10
+Resumo: acabamento (adesivo)
+
+Aviso: 1 (Retângulo @ 257.3,323.5 140.0x30.0; Texto @ 303.7,306.9 47.5x5.9; Texto @ 288.6,314.9 77.3x6.0; Texto @ 299.5,320.4 55.6x3.8): a base tinha PowerClip; 4 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).

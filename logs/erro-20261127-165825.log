@@ -1,0 +1,13 @@
+PathDraw - registro de erro
+Data: 2026-11-27 16:58:25
+Origem: janela
+Versão: fe6a92a (2026-11-27)
+Sistema: Windows 11 (10.0.26300), Python 3.14.10
+Resumo: acabamento (adesivo)
+
+Aviso: 1 (PathDraw adesivo @ 250.2,352.2 140.0x30.0): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 2 (Tipo 23 @ 259.2,285.5 140.0x30.0; Texto @ 304.7,268.9 49.1x5.9; Texto @ 290.5,276.9 77.3x6.0; Texto @ 301.4,282.4 55.6x3.8): ERRO, o original foi mantido (ErroPeca: etapa 'powerclip': com_error: (-2147352567, 'Exceção.', (0, None, None, None, 0, -2147467259), None) [Type dos objetos: 23, 6, 6, 6])
+pilha 3 (Tipo 23 @ 259.2,255.5 140.0x30.0; Texto @ 304.8,238.9 49.1x5.9; Texto @ 290.5,246.9 77.3x6.0; Texto @ 301.4,252.4 55.6x3.8): ERRO, o original foi mantido (ErroPeca: etapa 'powerclip': com_error: (-2147352567, 'Exceção.', (0, None, None, None, 0, -2147467259), None) [Type dos objetos: 23, 6, 6, 6])
+pilha 4 (Tipo 23 @ 259.2,225.5 140.0x30.0; Texto @ 304.3,208.9 49.9x5.9; Texto @ 290.5,216.9 77.3x6.0; Texto @ 301.4,222.4 55.6x3.8): ERRO, o original foi mantido (ErroPeca: etapa 'powerclip': com_error: (-2147352567, 'Exceção.', (0, None, None, None, 0, -2147467259), None) [Type dos objetos: 23, 6, 6, 6])
+pilha 5 (Tipo 23 @ 259.2,195.5 140.0x30.0; Texto @ 304.9,178.9 49.0x5.9; Texto @ 290.5,186.9 77.3x6.0; Texto @ 301.4,192.4 55.6x3.8): ERRO, o original foi mantido (ErroPeca: etapa 'powerclip': com_error: (-2147352567, 'Exceção.', (0, None, None, None, 0, -2147467259), None) [Type dos objetos: 23, 6, 6, 6])
+pilha 6 (Tipo 23 @ 259.2,165.5 140.0x30.0; Texto @ 304.6,148.9 49.5x5.9; Texto @ 290.5,156.9 77.3x6.0; Texto @ 301.4,162.4 55.6x3.8): ERRO, o original foi mantido (ErroPeca: etapa 'powerclip': com_error: (-2147352567, 'Exceção.', (0, None, None, None, 0, -2147467259), None) [Type dos objetos: 23, 6, 6, 6])

@@ -1,0 +1,9 @@
+PathDraw - registro de erro
+Data: 2026-11-27 16:38:47
+Origem: janela
+Versão: f613d2e (2026-11-27)
+Sistema: Windows 11 (10.0.26300), Python 3.14.10
+Resumo: acabamento (adesivo)
+
+pilha 1 (objeto @ 259.2,315.5 140.0x30.0; Texto @ 305.6,298.9 47.5x5.9; Texto @ 290.5,306.9 77.3x6.0; Texto @ 301.4,312.4 55.6x3.8): ERRO, o original foi mantido (com_error: (-2147352567, 'Exceção.', (0, None, None, None, 0, -2147467259), None))
+pilha 2 (objeto @ 259.2,285.5 140.0x30.0; Texto @ 304.7,268.9 49.1x5.9; Texto @ 290.5,276.9 77.3x6.0; Texto @ 301.4,282.4 55.6x3.8): ERRO, o original foi mantido (com_error: (-2147352567, 'Exceção.', (0, None, None, None, 0, -2147467259), None))

@@ -433,6 +433,15 @@ def decidir_reinicio(antes, depois, sha, argv=None):
 
 MSG_SEM_MUDANCA = "Pronto. O launcher não mudou nesta atualização; a versão nova já vale para o app."
 MSG_REABRIR = "Pronto. Feche e abra o launcher de novo para usar a versão nova dele."
+MSG_AUTO = "Atualização encontrada: baixando e aplicando agora..."
+MSG_AUTO_FALHOU = "Não deu para atualizar agora. Dá para abrir a versão atual do app."
+MSG_ESPERA_ATUALIZACAO = "Aguardando a atualização terminar para abrir o app..."
+
+
+def deve_autoatualizar(info, abrindo):
+    """Autoatualização: só com atualização disponível e se o usuário AINDA NÃO clicou em Abrir o app.
+    Se já clicou (ou o app está abrindo), a atualização fica para a próxima abertura do launcher."""
+    return bool(info) and info.get("status") == "disponivel" and not abrindo
 
 
 # ---------------------------------------------------------------- dependências e CorelDRAW
@@ -686,9 +695,10 @@ class Launcher(tk.Tk if tk else object):
         self.info_atualizacao = None
         self.ocupado = False
         self.abrindo = False
-        self._atualizando = False         # atualização (automática ou manual) em andamento
-        self._reiniciando = False         # a atualização mudou o launcher e ele vai reiniciar
-        self._trava = threading.Lock()    # decide "já clicou em Abrir" x "começou a atualizar"
+        self._trava = threading.Lock()    # decide, sem corrida, "atualiza agora" x "o usuário já clicou em Abrir"
+        self._atualizando = False
+        self._fim_atualizacao = threading.Event()
+        self._fim_atualizacao.set()       # ligado = nenhuma atualização em andamento
         self._msgs_na_tarefa = False     # a tarefa atual escreveu mensagem: o bloco fica na tela
         self._sumir = None
         self._detalhes_visiveis = False
@@ -920,18 +930,63 @@ class Launcher(tk.Tk if tk else object):
     # ---- tarefas
     def _verificar_tudo(self):
         self._verificar_versao()
-        info = self.info_atualizacao
-        if info and info.get("status") == "disponivel":
-            resultado = self._autoatualizar()
-            if resultado == "reiniciou":
-                return
-            if resultado == "ok":                  # a atualização já conferiu as dependências
-                self._verificar_corel()
-                self._enviar_logs()
-                return
-        self._verificar_dependencias()
+        resultado = self._autoatualizar()
+        if resultado == "reiniciou":
+            return
+        if resultado != "atualizou":          # a atualização já conferiu o pip
+            self._verificar_dependencias()
         self._verificar_corel()
         self._enviar_logs()
+
+    def _autoatualizar(self):
+        """Achou atualização e o usuário ainda não clicou em Abrir o app: atualiza sozinho, na própria
+        tarefa de verificação. Se ele já clicou, fica para a próxima abertura (o botão Atualizar agora
+        continua ativo). Devolve 'nao', 'atualizou', 'reiniciou' ou 'falhou'; nunca levanta exceção."""
+        info = self.info_atualizacao
+        with self._trava:
+            if not deve_autoatualizar(info, self.abrindo):
+                return "nao"
+            self._atualizando = True
+            self._fim_atualizacao.clear()
+        try:
+            self._ui(self.btn_atualizar.configure, {"state": "disabled"})
+            self._ui(self._mostrar, MSG_AUTO)
+            return self._executar_atualizacao(info)
+        except Exception as e:
+            caminho = reg.gravar_excecao("launcher", type(e), e, e.__traceback__)
+            self._ui(self._status, self.lbl_atualizacao, MSG_AUTO_FALHOU, False)
+            self._ui(self._mostrar, f"Erro na atualização: {e}" + (f"\nDetalhes em {caminho}" if caminho else ""))
+            self._ui(self.btn_atualizar.configure, {"state": "normal"})
+            return "falhou"
+        finally:
+            self._atualizando = False
+            self._fim_atualizacao.set()
+
+    def _executar_atualizacao(self, info):
+        """Baixa e aplica a atualização e confere o pip. Devolve 'atualizou', 'reiniciou' ou 'falhou'."""
+        self._ui(self._status, self.lbl_atualizacao, "Atualizando...")
+        antes = assinatura_launcher()
+        ok, msg = atualizar(info)
+        self._ui(self._mostrar, msg)
+        if not ok:
+            caminho = reg.gravar_log("launcher", "atualização falhou", msg)
+            self._ui(self._status, self.lbl_atualizacao, MSG_AUTO_FALHOU, False)
+            if caminho:
+                self._ui(self._mostrar, f"Detalhes em {caminho}")
+            self._ui(self.btn_atualizar.configure, {"state": "normal"})
+            return "falhou"
+        self._verificar_versao()
+        self._verificar_dependencias()
+        decisao, mudados = decidir_reinicio(antes, assinatura_launcher(), info.get("remoto_sha"))
+        if decisao == "reiniciar" and not self.abrindo:
+            self._ui(self._reiniciar, info.get("remoto_sha"), mudados)
+            return "reiniciou"
+        if decisao == "reiniciar":
+            # o usuário clicou em Abrir durante a atualização: abre o app e não reinicia o launcher
+            self._ui(self._mostrar, MSG_REABRIR)
+        else:
+            self._ui(self._mostrar, MSG_REABRIR if decisao == "bloqueado" else MSG_SEM_MUDANCA)
+        return "atualizou"
 
     def _verificar_versao(self):
         self._ui(self.btn_atualizar.configure, {"state": "disabled"})
@@ -987,63 +1042,17 @@ class Launcher(tk.Tk if tk else object):
         def tarefa():
             with self._trava:
                 self._atualizando = True
+                self._fim_atualizacao.clear()
             try:
-                self._aplicar_atualizacao(info)
+                self._executar_atualizacao(info)
             finally:
                 self._atualizando = False
+                self._fim_atualizacao.set()
 
         self._em_segundo_plano(tarefa)
 
-    def _aplicar_atualizacao(self, info):
-        """Baixa e aplica a atualização (dentro de uma tarefa). Devolve "ok", "falhou" ou "reiniciou"."""
-        self._ui(self._status, self.lbl_atualizacao, "Atualizando...")
-        antes = assinatura_launcher()
-        try:
-            ok, msg = atualizar(info)
-        except Exception as e:                     # falha de rede etc. nunca bloqueia o launcher
-            ok, msg = False, f"Erro ao atualizar: {e}"
-        self._ui(self._mostrar, msg)
-        if not ok:
-            caminho = reg.gravar_log("launcher", "atualização falhou", msg)
-            self._ui(self._status, self.lbl_atualizacao,
-                     "Não deu para atualizar agora; dá para abrir a versão atual.", False)
-            if caminho:
-                self._ui(self._mostrar, f"Detalhes em {caminho}")
-            return "falhou"
-        self._verificar_versao()
-        self._verificar_dependencias()
-        decisao, mudados = decidir_reinicio(antes, assinatura_launcher(), info.get("remoto_sha"))
-        if decisao == "reiniciar":
-            self._reiniciando = True
-            self._ui(self._reiniciar, info.get("remoto_sha"), mudados)
-            return "reiniciou"
-        self._ui(self._mostrar, MSG_REABRIR if decisao == "bloqueado" else MSG_SEM_MUDANCA)
-        return "ok"
-
-    def _autoatualizar(self):
-        """Achou atualização na abertura: se o usuário ainda NÃO clicou em "Abrir o app", aplica
-        sozinho; se já clicou, guarda para a próxima abertura. Devolve "ok", "falhou", "reiniciou"
-        ou None (adiada)."""
-        with self._trava:
-            adiar = self.abrindo
-            if not adiar:
-                self._atualizando = True
-        if adiar:
-            self._ui(self._status, self.lbl_atualizacao,
-                     "Atualização disponível: fica para a próxima abertura do launcher.", False)
-            self._ui(self._mostrar, "Você já pediu para abrir o app: a atualização fica para a próxima abertura do launcher.")
-            return None
-        try:
-            return self._aplicar_atualizacao(info=self.info_atualizacao)
-        finally:
-            self._atualizando = False
-
-    def _cancelar_abrir(self):
-        self.abrindo = False
-
     def _reiniciar(self, sha, mudados):
         """A atualização mudou o launcher: mostra o aviso por ~1 s, abre a nova instância e fecha esta."""
-        self._reiniciando = True
         self._mostrar(f"{TEXTO_REINICIANDO} ({len(mudados)} arquivo(s) do launcher mudaram)")
         self._status(self.lbl_atualizacao, TEXTO_REINICIANDO, True)
 
@@ -1062,18 +1071,16 @@ class Launcher(tk.Tk if tk else object):
         with self._trava:
             if self.abrindo:
                 return
-            self.abrindo = True
+            self.abrindo = True               # daqui em diante, nenhuma autoatualização começa
             esperar = self._atualizando
         self.btn_abrir.configure(state="disabled", text="Abrindo o app...")
-        self._mostrar("Atualização em andamento: abro o app quando terminar..." if esperar else "Abrindo o app...")
+        self._mostrar(MSG_ESPERA_ATUALIZACAO if esperar else "Abrindo o app...")
 
         def tarefa():
-            while self._atualizando:               # clique durante a atualização: espera ela acabar
-                time.sleep(0.05)
-            if self._reiniciando:                  # o launcher se reiniciou na versão nova
-                self._ui(self._cancelar_abrir)
-                return
             try:
+                self._fim_atualizacao.wait()  # atualização em andamento: espera terminar e então abre
+                if esperar:
+                    self._ui(self._mostrar, "Abrindo o app...")
                 ok, msg = abrir_app()
             except Exception as e:
                 ok, msg = False, f"Erro inesperado ao abrir o app: {e}\n\n{traceback.format_exc()}"

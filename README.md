@@ -440,7 +440,9 @@ em segundo plano, sem janelas de console:
   progresso na própria tela, e volta ao estado pronto (se o próprio launcher
   mudou, ele reinicia sozinho). Se você já clicou em *Abrir o app*, a
   atualização fica para a próxima abertura; se clicar *durante* a atualização,
-  ele espera terminar e então abre. Se falhar (sem rede etc.), mostra um aviso
+  ele espera terminar e então abre (e, se a atualização mudou o próprio
+  launcher, ele não reinicia: abre o app e avisa para reabrir o launcher
+  depois). Se falhar (sem rede etc.), mostra um aviso
   curto e deixa abrir a versão atual. Ele nunca abre o app sozinho.
   Numa pasta que não é um clone git, o launcher tentaria a API do GitHub e o
   download em zip, mas isso só funciona com repositório **público**: o PathDraw

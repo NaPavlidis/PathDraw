@@ -435,6 +435,13 @@ em segundo plano, sem janelas de console:
   opções, nunca é mudado. Se a atualização mudou o próprio launcher, ele mostra
   **Atualizado, reiniciando…** e se abre de novo (no máximo 1 vez por
   atualização). Depois da atualização ele confere as dependências de novo.
+  **Atualização automática:** ao abrir, se há versão nova e você ainda **não**
+  clicou em *Abrir o app*, o launcher baixa e aplica sozinho, mostrando o
+  progresso na própria tela, e volta ao estado pronto (se o próprio launcher
+  mudou, ele reinicia sozinho). Se você já clicou em *Abrir o app*, a
+  atualização fica para a próxima abertura; se clicar *durante* a atualização,
+  ele espera terminar e então abre. Se falhar (sem rede etc.), mostra um aviso
+  curto e deixa abrir a versão atual. Ele nunca abre o app sozinho.
   Numa pasta que não é um clone git, o launcher tentaria a API do GitHub e o
   download em zip, mas isso só funciona com repositório **público**: o PathDraw
   é privado, então ele avisa para rodar o `instalar.bat` (no PathToMesh, que é

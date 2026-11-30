@@ -46,7 +46,10 @@
   mude `nesting/acabamento.py`.
 - Launcher IGUAL ao do PathToMesh (mesmos nomes de arquivo e funções; só muda o do projeto: nome, repo,
   `verificar_corel` no lugar de `verificar_blender`, `abrir_app` abre `pathdraw_app.py`). NÃO abre o programa
-  sozinho: só no botão "▶ Abrir o app". Atualização pelo botão: git, ou API+zip (só serve a repo público; o
+  sozinho: só no botão "▶ Abrir o app". Atualização AUTOMÁTICA na abertura (`_autoatualizar` →
+  `_aplicar_atualizacao`, travas `_trava`/`_atualizando`/`abrindo`): sem clique em Abrir atualiza na hora; já
+  clicou → adia; clique durante → espera e abre; erro → aviso e segue; teste `teste_autoatualizar.py`.
+  Atualização pelo botão: git, ou API+zip (só serve a repo público; o
   PathDraw é privado, então sem clone git o launcher manda rodar o `instalar.bat`), `proteger_config`, reinício do
   launcher quando `ARQUIVOS_LAUNCHER` mudam. `--preparar-config` (instalador; `--info-instalador` é o nome antigo).
   CSS: `ui_web/estilo.css` (compartilhado com o programa), `launcher.css` (só o layout do launcher).

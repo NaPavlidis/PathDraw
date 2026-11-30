@@ -1,8 +1,10 @@
 """Launcher do PathDraw no visual novo (pywebview + WebView2, o mesmo estilo de ui_web/).
 
 Faz o mesmo que a janela Tkinter do launcher.py, com as mesmas funções de lá:
-  1. procura atualização no GitHub (e atualiza, depois de confirmar; se a atualização mudou o
-     próprio launcher, ele se reinicia sozinho: veja launcher.decidir_reinicio);
+  1. procura atualização no GitHub e, se achar e o usuário ainda NÃO clicou em "Abrir o app", baixa e
+     aplica sozinha, mostrando o progresso na tela (se a atualização mudou o próprio launcher, ele se
+     reinicia sozinho: veja launcher.decidir_reinicio). Se já clicou, fica para a próxima abertura;
+     clicar durante a atualização espera ela terminar e então abre; se falhar, só avisa e deixa abrir;
   2. instala as dependências (pip: requirements-base.txt, com o pywin32, o requirements.txt, com o
      pywebview e o shapely, e o requirements-opcional.txt, se existir, que só grava o log se falhar);
   3. confere o CorelDRAW e o pywin32;
@@ -51,6 +53,8 @@ class ApiLauncher:
         self._eventos = []                 # sem janela (testes), os eventos ficam aqui
         self._ocupado = False
         self._abrindo = False
+        self._atualizando = False          # atualização (automática ou manual) em andamento
+        self._trava = threading.Lock()     # decide "já clicou em Abrir" x "começou a atualizar"
         self._fechar_pedido = False
         self._info_atualizacao = None
         self._threads = []
@@ -162,6 +166,15 @@ class ApiLauncher:
     # ------------------------------------------------------------ tarefas (as mesmas da janela Tk)
     def _verificar_tudo(self):
         self._verificar_versao()
+        info = self._info_atualizacao
+        if info and info.get("status") == "disponivel":
+            resultado = self._autoatualizar()
+            if resultado == "reiniciou":
+                return
+            if resultado == "ok":                  # a atualização já conferiu as dependências
+                self._verificar_corel()
+                self._enviar_logs()
+                return
         self._verificar_dependencias()
         self._verificar_corel()
         self._enviar_logs()
@@ -234,52 +247,93 @@ class ApiLauncher:
         return {"ok": bool(info and info.get("status") == "disponivel")}
 
     def atualizar(self):
-        """Chamado depois que o usuário confirmou no modal da tela."""
+        """Chamado depois que o usuário confirmou no modal da tela (atualização manual)."""
         info = self._info_atualizacao
         if not info or info.get("status") != "disponivel":
             return {"ok": False}
 
         def tarefa():
-            self._status("atualizacao", "Atualizando...")
-            antes = self._f["assinatura"]()
-            ok, msg = self._f["atualizar"](info)
-            self._mostrar(msg)
-            if not ok:
-                caminho = reg.gravar_log(ORIGEM, "atualização falhou", msg)
-                self._status("atualizacao", "A atualização falhou. Veja os detalhes abaixo.", False)
-                if caminho:
-                    self._mostrar(f"Detalhes em {caminho}")
-                return
-            self._verificar_versao()
-            self._verificar_dependencias()
-            sha = info.get("remoto_sha")
-            decisao, mudados = launcher.decidir_reinicio(antes, self._f["assinatura"](), sha)
-            if decisao != "reiniciar":
-                self._mostrar(launcher.MSG_REABRIR if decisao == "bloqueado" else launcher.MSG_SEM_MUDANCA)
-                return
-            # a atualização mudou o próprio launcher: aviso por ~1 s, nova instância e fecha esta
-            self._status("atualizacao", launcher.TEXTO_REINICIANDO, True)
-            self._mostrar(f"{launcher.TEXTO_REINICIANDO} ({len(mudados)} arquivo(s) do launcher mudaram)")
-            threading.Event().wait(self._espera_reiniciar)
-            ok, msg = self._f["reiniciar"](sha)
-            if not ok:
-                reg.gravar_log(ORIGEM, "reinício depois da atualização falhou", msg)
-                self._mostrar(msg + "\n" + launcher.MSG_REABRIR)
-                return
-            self._fechar_pedido = True
-            self._enviar({"tipo": "fechar"})
+            with self._trava:
+                self._atualizando = True
+            try:
+                self._aplicar_atualizacao(info)
+            finally:
+                self._atualizando = False
 
         return self._em_segundo_plano(tarefa)
 
+    def _aplicar_atualizacao(self, info):
+        """Baixa e aplica a atualização (dentro de uma tarefa). Devolve "ok", "falhou" ou "reiniciou"."""
+        self._status("atualizacao", "Atualizando...")
+        antes = self._f["assinatura"]()
+        try:
+            ok, msg = self._f["atualizar"](info)
+        except Exception as e:                     # falha de rede etc. nunca bloqueia o launcher
+            ok, msg = False, f"Erro ao atualizar: {e}"
+        self._mostrar(msg)
+        if not ok:
+            caminho = reg.gravar_log(ORIGEM, "atualização falhou", msg)
+            self._status("atualizacao", "Não deu para atualizar agora; dá para abrir a versão atual.", False)
+            if caminho:
+                self._mostrar(f"Detalhes em {caminho}")
+            return "falhou"
+        self._verificar_versao()
+        self._verificar_dependencias()
+        sha = info.get("remoto_sha")
+        decisao, mudados = launcher.decidir_reinicio(antes, self._f["assinatura"](), sha)
+        if decisao != "reiniciar":
+            self._mostrar(launcher.MSG_REABRIR if decisao == "bloqueado" else launcher.MSG_SEM_MUDANCA)
+            return "ok"
+        # a atualização mudou o próprio launcher: aviso por ~1 s, nova instância e fecha esta
+        self._status("atualizacao", launcher.TEXTO_REINICIANDO, True)
+        self._mostrar(f"{launcher.TEXTO_REINICIANDO} ({len(mudados)} arquivo(s) do launcher mudaram)")
+        threading.Event().wait(self._espera_reiniciar)
+        ok, msg = self._f["reiniciar"](sha)
+        if not ok:
+            reg.gravar_log(ORIGEM, "reinício depois da atualização falhou", msg)
+            self._mostrar(msg + "\n" + launcher.MSG_REABRIR)
+            return "falhou"
+        self._fechar_pedido = True
+        self._enviar({"tipo": "fechar"})
+        return "reiniciou"
+
+    def _autoatualizar(self):
+        """Achou atualização na abertura: se o usuário ainda NÃO clicou em "Abrir o app", aplica
+        sozinho (a tela mostra o progresso); se já clicou, guarda para a próxima abertura.
+        Devolve "ok", "falhou", "reiniciou" ou None (adiada)."""
+        info = self._info_atualizacao
+        with self._trava:
+            if self._abrindo:
+                adiar = True
+            else:
+                adiar = False
+                self._atualizando = True
+        if adiar:
+            self._status("atualizacao", "Atualização disponível: fica para a próxima abertura do launcher.", False)
+            self._mostrar("Você já pediu para abrir o app: a atualização fica para a próxima abertura do launcher.")
+            return None
+        try:
+            return self._aplicar_atualizacao(info)
+        finally:
+            self._atualizando = False
+
     def abrir_app(self):
-        """Abre o programa; se ele abrir, o launcher se fecha sozinho. Se não, fica aberto com o erro."""
-        if self._abrindo:
-            return {"ok": False}
-        self._abrindo = True
+        """Abre o programa; se ele abrir, o launcher se fecha sozinho. Se não, fica aberto com o erro.
+        Se uma atualização está em andamento, espera ela terminar e então abre."""
+        with self._trava:
+            if self._abrindo:
+                return {"ok": False}
+            self._abrindo = True
+            esperar = self._atualizando
         self._botao("abrir", False, TEXTO_ABRINDO)
-        self._mostrar("Abrindo o app...")
+        self._mostrar("Atualização em andamento: abro o app quando terminar..." if esperar else "Abrindo o app...")
 
         def tarefa():
+            while self._atualizando:
+                threading.Event().wait(0.05)
+            if self._fechar_pedido:                # o launcher se reiniciou na versão nova
+                self._abrindo = False
+                return
             try:
                 ok, msg = self._f["abrir_app"]()
             except Exception as e:

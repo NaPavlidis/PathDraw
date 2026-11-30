@@ -6,16 +6,22 @@ Gerado automaticamente (ops/logs-balanco.sh) a partir de logs/erro-*.log e logs/
 
 | Tipo | Total | Último arquivo | Visto por último em |
 |---|---|---|---|
-| `Traceback (most recent call last):` | 11 | erro-20261127-175649.log | 2026-11-27 |
+| `Traceback (most recent call last):` | 12 | erro-20261130-174454.log | 2026-11-30 |
+
+## 2026-11-30
+
+| Tipo | Classe | Ocorrências | Arquivos | Último arquivo (geral) |
+|---|---|---|---|---|
+| `Traceback (most recent call last):` | erro | 1 | 1 | erro-20261130-174454.log |
 
 ## 2026-11-27
 
 | Tipo | Classe | Ocorrências | Arquivos | Último arquivo (geral) |
 |---|---|---|---|---|
-| `Traceback (most recent call last):` | erro | 10 | 8 | erro-20261127-175649.log |
+| `Traceback (most recent call last):` | erro | 10 | 8 | erro-20261130-174454.log |
 
 ## 2026-11-26
 
 | Tipo | Classe | Ocorrências | Arquivos | Último arquivo (geral) |
 |---|---|---|---|---|
-| `Traceback (most recent call last):` | erro | 1 | 1 | erro-20261127-175649.log |
+| `Traceback (most recent call last):` | erro | 1 | 1 | erro-20261130-174454.log |

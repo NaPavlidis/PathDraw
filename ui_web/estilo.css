@@ -286,6 +286,15 @@
 /* ---------------------------------------------------------------- janela de aviso */
 .fundo-modal { position: fixed; inset: 0; z-index: 30; background: rgba(0, 0, 0, .6); display: flex; align-items: center; justify-content: center; padding: clamp(8px, 3vw, var(--xl)); animation: entrar var(--t-entrada) var(--curva-padrao); }
 @supports (backdrop-filter: blur(1px)) { .fundo-modal { backdrop-filter: blur(6px); } }
+/* fundo translúcido (classe "translucido" no <html>, posta pelo app.js só quando o Python ligou
+   o Acrylic do Windows 11): o fundo da página e o cabeçalho (a mesma cor) ficam com alfa 0.85 e
+   deixam ver, bem de leve, o efeito do sistema. Cartões, campos e janelas continuam opacos.
+   Sem a classe (Windows 10, sem suporte, erro): a cor sólida de sempre. */
+html.translucido body { background: rgba(16, 20, 24, 0.85); }
+html.translucido .barra-topo { background: transparent; }
+html.translucido .barra-topo::after {
+  background: linear-gradient(90deg, var(--surface-container-high), transparent 50%, var(--surface-container-high));
+}
 .modal { width: 540px; max-width: 100%; max-height: 100%; background: var(--surface-opaca); border-radius: var(--r-md); box-shadow: 0 24px 48px rgba(0, 0, 0, .5); display: flex; flex-direction: column; animation: subir var(--t-entrada) var(--curva-padrao); }
 .aviso-cab { display: flex; align-items: center; gap: var(--sm); padding: var(--xl) var(--xl) var(--sm); }
 .aviso-mensagem { padding: var(--sm) var(--xl) var(--lg); white-space: pre-wrap; overflow-y: auto; user-select: text; overflow-wrap: anywhere; }

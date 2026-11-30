@@ -136,7 +136,7 @@ h1, h2, h3, p { margin: 0; }
 .botao:active:not(:disabled) { transform: scale(0.98); box-shadow: 0 0 0 rgba(0, 0, 0, 0); filter: brightness(.94); }
 .botao:focus { outline: none; }
 .botao:focus-visible { outline: none; box-shadow: var(--anel-foco); }
-.botao:disabled { cursor: default; opacity: .55; }
+.botao:disabled { cursor: default; opacity: .6; }
 .botao-secundario { background: var(--surface-container-high); color: var(--on-surface); }
 .botao-secundario:hover:not(:disabled) { background: var(--surface-container-highest); }
 .botao-principal { background: var(--primary); color: var(--on-primary); }

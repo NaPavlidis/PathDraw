@@ -34,6 +34,10 @@
   PathDraw é privado, então sem clone git o launcher manda rodar o `instalar.bat`), `proteger_config`, reinício do
   launcher quando `ARQUIVOS_LAUNCHER` mudam. `--preparar-config` (instalador; `--info-instalador` é o nome antigo).
   CSS: `ui_web/estilo.css` (compartilhado com o programa), `launcher.css` (só o layout do launcher).
+  Fundo translúcido (Acrylic do Windows 11, igual ao PathToMesh): `tema_janela.fundo_translucido_pywebview`
+  (DWM + WebView2 transparente; desliga com `PD_SEM_TRANSPARENCIA=1`), `Api.ativar_fundo_translucido`,
+  classe `translucido` no `<html>` (app.js) e regras `html.translucido` no estilo.css. Teste:
+  `teste_opacidade_pathtomesh.py`.
   Movimento (só web, padrão comum com o PathToMesh): `tema.css` define `--curva-padrao` (.4,0,.2,1),
   `--t-entrada` 280 ms, `--t-saida` 180 ms, botões 160 ms, deslize ≤ 4 px, reduced-motion global que desliga
   tudo, e `.recolhivel` (grid 0fr→1fr). Nada anima height/width (só o trilho do progresso). `animarAltura`

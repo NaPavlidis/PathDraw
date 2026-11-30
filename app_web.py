@@ -34,7 +34,8 @@ class Api:
         self._fila = queue.Queue()
         self._eventos = []                 # sem janela (testes), os eventos ficam aqui
         self._fechada = False
-        kw = {"pasta": pasta} if pasta else {}
+        self._fundo = tema_janela.fundo_translucido_pywebview   # testes trocam
+        kw ={"pasta": pasta} if pasta else {}
         self._c = programa.Controlador(self._fila.put, funcoes, **kw)
         threading.Thread(target=self._enviar_fila, name="eventos-janela", daemon=True).start()
 
@@ -83,6 +84,17 @@ class Api:
 
     def verificar_tudo(self):
         return self._c.verificar_tudo()
+
+    # ------------------------------------------------------------ fundo translúcido (Windows 11)
+    def ativar_fundo_translucido(self):
+        """Liga o Acrylic do Windows 11 atrás da página (tema_janela.fundo_translucido_pywebview).
+        Só com ok=True a tela passa o fundo para translúcido; senão fica a cor sólida."""
+        if self._janela is None:
+            return {"ok": False, "motivo": "sem janela"}
+        try:
+            return self._fundo(self._janela)
+        except Exception as e:
+            return {"ok": False, "motivo": str(e)}
 
     def abrir_pasta_logs(self):
         return self._c.abrir_pasta_logs()

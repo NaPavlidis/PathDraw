@@ -292,6 +292,14 @@
 .modal-rodape { padding: var(--sm) var(--xl) var(--xl); display: flex; justify-content: flex-end; gap: var(--md); }
 .modal.tipo-erro .botao-principal { background: var(--error); color: var(--on-error); }
 
+/* entrada suave de blocos que aparecem/mudam de conteúdo (hidden → visível): fade + deslize de 8 px */
+.nota, .st-acao:not(:empty), #bloco-diagnostico, #txt-diagnostico, #txt-relatorio, #txt-acab,
+#txt-mensagens, #st-pecas-total, #bloco-progresso, .lista-pecas, .previa, #bloco-lado-sobra,
+#bloco-precisao, .cartao-mini, .cartao-launcher, .etapa { animation: surgir 200ms var(--curva-suave) both; }
+.cartao { transition: background-color var(--t-estado); }
+.lista-pecas > .peca-linha:nth-child(n+2) { animation-duration: 200ms; }
+.modal { animation-duration: 200ms; animation-timing-function: var(--curva-suave); }
+
 /* movimento reduzido (Windows com "Efeitos de animação" desligado): sem deslizes nem crescimento;
    o indicador de trabalho continua, mais devagar */
 @media (prefers-reduced-motion: reduce) {
@@ -302,5 +310,8 @@
   .barra::after { animation: none; }
   .luz.procurando, .luz.andamento { animation-duration: 2.2s; }
   .diagnostico { animation: none; }
+  .nota, .st-acao, #bloco-diagnostico, #txt-diagnostico, #txt-relatorio, #txt-acab, #txt-mensagens,
+  #st-pecas-total, #bloco-progresso, .lista-pecas, .previa, #bloco-lado-sobra, #bloco-precisao,
+  .cartao-mini, .cartao-launcher, .etapa, .peca-linha, .fundo-modal, .detalhes { animation: none; }
   .detalhes.trabalhando .girando { animation-duration: 1.8s; }
 }

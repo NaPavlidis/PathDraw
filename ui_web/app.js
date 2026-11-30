@@ -375,6 +375,21 @@
     secao.querySelector('.secao-corpo').hidden = !aberta;
   }
 
+  // Transição visual da altura do cartão ao recolher/expandir (o estado já foi aplicado, o clique
+  // é instantâneo). Sem animação com "movimento reduzido" ou sem a API de animações.
+  function animarAltura(el, de) {
+    try {
+      if (!el.animate || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+      var ate = el.offsetHeight;
+      if (!de || !ate || de === ate) return;
+      var a = el.animate([{ height: de + 'px' }, { height: ate + 'px' }],
+                         { duration: 200, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' });
+      el.classList.add('animando-altura');
+      var fim = function () { el.classList.remove('animando-altura'); };
+      a.onfinish = fim; a.oncancel = fim;
+    } catch (e) { /* só enfeite */ }
+  }
+
   function estadoSecoes() {
     var s = {};
     Array.prototype.forEach.call(secoes(), function (secao) { s[secao.dataset.secao] = !secao.classList.contains('fechada'); });
@@ -935,7 +950,9 @@
     Array.prototype.forEach.call(secoes(), function (secao) {
       secao.querySelector('.secao-alternar').addEventListener('click', function (ev) {
         ev.preventDefault();
+        var antes = secao.offsetHeight;
         definirSecao(secao, secao.classList.contains('fechada'));
+        animarAltura(secao, antes);   // só visual: o estado já mudou
         guardarLayout();
       });
     });

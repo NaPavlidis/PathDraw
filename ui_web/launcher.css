@@ -57,6 +57,6 @@
 /* movimento reduzido (Windows com "Efeitos de animação" desligado): o indicador de trabalho
    continua girando (é o aviso de que o launcher está trabalhando), só mais devagar */
 @media (prefers-reduced-motion: reduce) {
-  .detalhes-launcher { animation: none; }
+  .detalhes-launcher, .cartao-launcher, .etapa, .fundo-modal, .modal { animation: none; }
   .detalhes-launcher.trabalhando .girando { animation-duration: 1.8s; }
 }

@@ -1,0 +1,17 @@
+PathDraw - registro de erro
+Data: 2026-12-01 08:29:50
+Origem: janela (encaixar)
+Versão: 0750588 (2026-11-30)
+Sistema: Windows 11 (10.0.26300), Python 3.14.10
+Resumo: encaixar: ERRO/aviso/exceção
+
+Ação: encaixar
+CorelDRAW: CorelDRAW 2025 (27.0.121)
+
+Relatório:
+Nenhuma peça coube na chapa; nada foi movido.
+0 peça(s) em 0 chapa(s) · aproveitamento médio 0.0%
+Encaixe pelo <CONFIG> real (aproveitamento pela área real das peças)
+Sem sobra na última chapa.
+⚠ 2 peça(s) maiores que a chapa ficaram onde estavam.
+

@@ -1,0 +1,29 @@
+PathDraw - registro de erro
+Data: 2026-12-02 10:34:55
+Origem: janela (adesivo)
+Versão: 3e9fe80 (2026-12-02)
+Sistema: Windows 11 (10.0.26300), Python 3.14.10
+Resumo: adesivo: ERRO/aviso/exceção
+
+Ação: adesivo
+CorelDRAW: CorelDRAW 2025 (27.0.121)
+
+Relatório:
+Adesivo: 4 pilha(s) feita(s), 0 com erro (as com erro ficaram como eram). Para desfazer tudo, aperte Ctrl+Z uma vez no CorelDRAW.
+Aviso: o modo de cor do documento não pôde ser lido; o bitmap sai em CMYK (use o modo de cor 'rgb' se o documento for RGB).
+Aviso: etapa 'separando contorno' falhou (com_error: (-2147352567, 'Exceção.', (0, 'Effect', 'O objeto mencionado não existe mais', None, 0, -2147467259), None)); a pilha dele será pulada.
+Aviso: etapa 'separando contorno' falhou (com_error: (-2147352567, 'Exceção.', (0, 'Effect', 'O objeto mencionado não existe mais', None, 0, -2147467259), None)); a pilha dele será pulada.
+Aviso: etapa 'separando contorno' falhou (com_error: (-2147352567, 'Exceção.', (0, 'Effect', 'O objeto mencionado não existe mais', None, 0, -2147467259), None)); a pilha dele será pulada.
+Aviso: etapa 'separando contorno' falhou (com_error: (-2147352567, 'Exceção.', (0, 'Effect', 'O objeto mencionado não existe mais', None, 0, -2147467259), None)); a pilha dele será pulada.
+4 efeito(s) Contorno separado(s).
+36 objeto(s) em 4 pilha(s).
+Aviso: 1 (Tipo 1 @ -258.3,-1942.5 280.0x190.0; Texto @ -159.8,-1953.2 163.6x40.2; Texto @ -171.6,-2000.2 185.7x19.9; Tipo 2 @ -249.3,-1947.5 78.3x78.3; Texto @ -209.1,-2059.6 181.7x18.7; Texto @ -245.4,-2032.3 251.4x18.7; Texto @ -21.1,-2116.0 34.5x10.7; Tipo 3 @ -205.9,-2083.9 175.2x41.7; Texto @ -205.4,-2084.5 174.3x40.4): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 1 (Tipo 1 @ -258.3,-1942.5 280.0x190.0; Texto @ -159.8,-1953.2 163.6x40.2; Texto @ -171.6,-2000.2 185.7x19.9; Tipo 2 @ -249.3,-1947.5 78.3x78.3; Texto @ -209.1,-2059.6 181.7x18.7; Texto @ -245.4,-2032.3 251.4x18.7; Texto @ -21.1,-2116.0 34.5x10.7; Tipo 3 @ -205.9,-2083.9 175.2x41.7; Texto @ -205.4,-2084.5 174.3x40.4): 9 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 2 (Tipo 1 @ -856.0,-1942.5 280.0x190.0; Texto @ -757.6,-1953.2 163.6x40.2; Texto @ -769.4,-2000.2 185.7x19.9; Tipo 2 @ -847.1,-1947.5 78.3x78.3; Texto @ -806.8,-2059.6 181.7x18.7; Texto @ -843.1,-2032.3 251.4x18.7; Tipo 3 @ -811.0,-2089.7 190.1x36.1; Texto @ -810.4,-2090.3 188.7x34.8; Texto @ -618.8,-2116.0 34.5x10.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 2 (Tipo 1 @ -856.0,-1942.5 280.0x190.0; Texto @ -757.6,-1953.2 163.6x40.2; Texto @ -769.4,-2000.2 185.7x19.9; Tipo 2 @ -847.1,-1947.5 78.3x78.3; Texto @ -806.8,-2059.6 181.7x18.7; Texto @ -843.1,-2032.3 251.4x18.7; Tipo 3 @ -811.0,-2089.7 190.1x36.1; Texto @ -810.4,-2090.3 188.7x34.8; Texto @ -618.8,-2116.0 34.5x10.7): 9 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 3 (Tipo 1 @ -1158.9,-1942.5 280.0x190.0; Texto @ -1060.5,-1953.2 163.6x40.2; Texto @ -1072.3,-2000.2 185.7x19.9; Tipo 2 @ -1150.0,-1947.5 78.3x78.3; Texto @ -1111.3,-2059.6 181.7x18.7; Texto @ -1146.2,-2032.3 251.4x18.7; Tipo 3 @ -1107.2,-2085.4 176.5x40.0; Texto @ -1106.7,-2086.0 175.3x38.7; Texto @ -921.8,-2116.0 34.5x10.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 3 (Tipo 1 @ -1158.9,-1942.5 280.0x190.0; Texto @ -1060.5,-1953.2 163.6x40.2; Texto @ -1072.3,-2000.2 185.7x19.9; Tipo 2 @ -1150.0,-1947.5 78.3x78.3; Texto @ -1111.3,-2059.6 181.7x18.7; Texto @ -1146.2,-2032.3 251.4x18.7; Tipo 3 @ -1107.2,-2085.4 176.5x40.0; Texto @ -1106.7,-2086.0 175.3x38.7; Texto @ -921.8,-2116.0 34.5x10.7): 9 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 4 (Tipo 1 @ -558.2,-1942.5 280.0x190.0; Texto @ -459.8,-1953.2 163.6x40.2; Texto @ -471.6,-2000.2 185.7x19.9; Tipo 2 @ -549.3,-1947.5 78.3x78.3; Texto @ -509.1,-2059.6 181.7x18.7; Texto @ -545.4,-2032.3 251.4x18.7; Tipo 3 @ -506.2,-2083.9 175.8x41.7; Texto @ -505.7,-2084.5 174.9x40.4; Texto @ -321.1,-2116.0 34.5x10.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 4 (Tipo 1 @ -558.2,-1942.5 280.0x190.0; Texto @ -459.8,-1953.2 163.6x40.2; Texto @ -471.6,-2000.2 185.7x19.9; Tipo 2 @ -549.3,-1947.5 78.3x78.3; Texto @ -509.1,-2059.6 181.7x18.7; Texto @ -545.4,-2032.3 251.4x18.7; Tipo 3 @ -506.2,-2083.9 175.8x41.7; Texto @ -505.7,-2084.5 174.9x40.4; Texto @ -321.1,-2116.0 34.5x10.7): 9 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+4 pilha(s): 4 ok, 0 erro
+

@@ -5,6 +5,10 @@
   adesivo e do SVG do PathToMesh: cores hex exatas, PILHAS (`agrupar_pilhas`: SÓ caixas, nunca lê curva/contorno), regra nova do
   SVG (`decidir_svg`), regras antigas (`regra_fundo`, cor média do gradiente; opção desligada) e
   conferência de posição).
+- Centralizar na página (`centralizar_h`/`centralizar_v`, padrão desligadas): `nesting/centralizar.py`
+  calcula o deslocamento do bloco; `corel.PonteCorel.aplicar` soma ao destino de cada peça (mesmo passo de
+  desfazer), por página; com chapas lado a lado é um bloco só; a sobra não é marcada (aviso). A prévia e o
+  relatório continuam sem o deslocamento. Sem opção na CLI. Teste: `/root/co/testes/pathdraw/teste_centralizar.py`.
 - Predefinições (núcleo, sem COM): `predefinicoes.py` (valores = opções do encaixe + dpi/cor/limite/regras
   antigas do adesivo/SVG; iniciais "Adesivo" margem 0 e "MDF" padrões; salvar/salvar como/renomear/excluir,
   `alterada`, `predefinicoes.local.json` ao lado do config.local.json, no .gitignore, lembra a última).

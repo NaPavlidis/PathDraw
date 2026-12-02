@@ -487,11 +487,15 @@ def rodar(op: Dict[str, Any], simular: bool, conectar: Optional[Callable[[], Any
                     avisar(inicio + (1.0 - inicio) * movidas / max(1, total),
                            TEXTO_MOVENDO + "... (%d/%d)" % (movidas, total))
 
+                avisos_antes = len(ponte.avisos)
                 ponte.aplicar(res, formas,
                               ajustar_pagina=bool(op["chapa"]) and op["ajustar_pagina"],
                               mesma_pagina=op["mesma_pagina"], progresso=no_mover,
                               exemplares=lote.exemplares, paginas_por_peca=bool(op.get("separar_paginas")),
-                              marcar_sobra=bool(op.get("marcar_sobra")))
+                              marcar_sobra=bool(op.get("marcar_sobra")),
+                              centralizar_h=bool(op.get("centralizar_h")),
+                              centralizar_v=bool(op.get("centralizar_v")))
+                saida["avisos"] += ponte.avisos[avisos_antes:]
                 saida["ok"] = True
                 saida["mensagem"] = "Pronto. " + MSG_DESFAZER
                 avisar(1.0, "Pronto.")

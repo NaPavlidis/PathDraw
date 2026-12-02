@@ -453,6 +453,8 @@
       sobra: escolha('sobra', 'retangular'),
       lado_sobra: escolha('lado_sobra', 'direita'),
       marcar_sobra: $('ck-marcar-sobra').checked,
+      centralizar_h: $('ck-centralizar-h').checked,
+      centralizar_v: $('ck-centralizar-v').checked,
       agrupar_iguais: estado.agrupado,
       dpi: $('in-dpi').value, modo_cor: $('sel-modo-cor').value,
       limite_mdf6: $('in-limite-mdf6').value, regras_antigas: $('ck-regras-antigas').checked,
@@ -841,6 +843,8 @@
     definirEscolha('sobra', op.sobra || 'retangular');
     definirEscolha('lado_sobra', op.lado_sobra || 'direita');
     $('ck-marcar-sobra').checked = !!op.marcar_sobra;
+    $('ck-centralizar-h').checked = !!op.centralizar_h;
+    $('ck-centralizar-v').checked = !!op.centralizar_v;
   }
 
   var guardar = adiar(function () {
@@ -1139,7 +1143,8 @@
     ligar('btn-aviso-nao', function () { fecharModal(false); });
     ['in-largura', 'in-altura'].forEach(function (id) { $(id).addEventListener('input', digitouTamanho); });
     ['in-espaco', 'in-margem', 'in-limite-tempo', 'in-max-chapas'].forEach(function (id) { $(id).addEventListener('input', guardar); });
-    ['ck-rotacao', 'ck-ajustar', 'ck-separar-grupos', 'ck-separar-paginas', 'ck-marcar-sobra'].forEach(function (id) { $(id).addEventListener('change', guardar); });
+    ['ck-rotacao', 'ck-ajustar', 'ck-separar-grupos', 'ck-separar-paginas', 'ck-marcar-sobra',
+      'ck-centralizar-h', 'ck-centralizar-v'].forEach(function (id) { $(id).addEventListener('change', guardar); });
     $('in-nome').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); salvarTamanho(); } });
     Array.prototype.forEach.call(document.querySelectorAll('.segmento'), function (b) {
       b.addEventListener('click', function () {

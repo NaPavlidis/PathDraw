@@ -989,6 +989,10 @@ class JanelaTk(tk.Tk if tk else object):
         self._marcar(lin, "Na mesma página", self.var_mesma_pagina, True).pack(side="left", padx=(12, 0))
         self.var_ajustar = tk.BooleanVar()
         self._marcar(c, "Mudar a página para o tamanho escolhido", self.var_ajustar).pack(anchor="w")
+        self.var_centralizar_h = tk.BooleanVar()
+        self._marcar(c, "Centralizar na horizontal", self.var_centralizar_h).pack(anchor="w")
+        self.var_centralizar_v = tk.BooleanVar()
+        self._marcar(c, "Centralizar na vertical", self.var_centralizar_v).pack(anchor="w")
 
         acoes = tk.Frame(esquerda, bg=COR_FUNDO)
         acoes.pack(fill="x", pady=(4, 0))
@@ -1089,6 +1093,8 @@ class JanelaTk(tk.Tk if tk else object):
         self.var_pagina_inteira.set(op["pagina_inteira"])
         self.var_mesma_pagina.set(op["mesma_pagina"])
         self.var_ajustar.set(op["ajustar_pagina"])
+        self.var_centralizar_h.set(bool(op.get("centralizar_h", False)))
+        self.var_centralizar_v.set(bool(op.get("centralizar_v", False)))
         self.var_modo.set(op.get("modo", "contorno"))
         self.var_precisao.set(op.get("precisao", "equilibrado"))
         self.var_limite.set(op.get("limite_tempo", "60"))
@@ -1174,6 +1180,8 @@ class JanelaTk(tk.Tk if tk else object):
                 "separar_paginas": bool(self.var_separar_paginas.get()), "max_chapas": self.var_max_chapas.get(),
                 "sobra": self.var_sobra.get(), "lado_sobra": self.var_lado_sobra.get(),
                 "marcar_sobra": bool(self.var_marcar_sobra.get()),
+                "centralizar_h": bool(self.var_centralizar_h.get()),
+                "centralizar_v": bool(self.var_centralizar_v.get()),
                 "agrupar_iguais": bool(self._agrupado), "quantidades": self._quantidades()}
 
     # ------------------------------------------------------------ peças e quantidades

@@ -75,6 +75,8 @@ PADROES: Dict[str, Any] = {
     "sobra": "retangular",      # "retangular" (o conjunto o mais retangular possível) ou "maximo"
     "lado_sobra": "direita",    # onde fica a sobra retangular: direita / embaixo / esquerda / cima
     "marcar_sobra": False,      # True = ao encaixar, um retângulo fino na sobra (camada "Sobra" do Corel)
+    "centralizar_h": False,     # True = depois do encaixe, o conjunto no centro da página (horizontal)
+    "centralizar_v": False,     # idem, na vertical
     "barra_recolhida": False,   # a barra lateral da janela recolhida (a prévia ocupa a largura)
     "secoes": dict(SECOES),     # seção da barra lateral -> aberta (True) ou recolhida (False)
 }
@@ -85,7 +87,8 @@ LADOS_SOBRA = ("direita", "embaixo", "esquerda", "cima")
 LIMITE_TEMPO_MIN, LIMITE_TEMPO_MAX = 1.0, 3600.0
 MAX_CHAPAS = 999
 CHAVES_SIM_NAO = ("rotacao", "pagina_inteira", "mesma_pagina", "ajustar_pagina", "separar_grupos",
-                  "separar_paginas", "agrupar_iguais", "marcar_sobra", "barra_recolhida")
+                  "separar_paginas", "agrupar_iguais", "marcar_sobra",
+                  "centralizar_h", "centralizar_v", "barra_recolhida")
 # as escolhas de uma lista de opções: chave -> (opções, nome na mensagem de erro)
 ESCOLHAS = {"modo": (MODOS, "Encaixe"), "precisao": (PRECISOES, "Precisão"), "sobra": (SOBRAS, "Sobra"),
             "lado_sobra": (LADOS_SOBRA, "Lado da sobra")}
@@ -573,6 +576,8 @@ def opcoes_da_tela(cfg: Dict[str, Any]) -> Dict[str, Any]:
         "sobra": cfg.get("sobra", PADROES["sobra"]),
         "lado_sobra": cfg.get("lado_sobra", PADROES["lado_sobra"]),
         "marcar_sobra": bool(cfg.get("marcar_sobra", False)),
+        "centralizar_h": bool(cfg.get("centralizar_h", False)),
+        "centralizar_v": bool(cfg.get("centralizar_v", False)),
         "barra_recolhida": bool(cfg.get("barra_recolhida", False)),
         "secoes": ler_secoes(cfg.get("secoes")),
     }
@@ -583,7 +588,7 @@ def lembrar(cfg: Dict[str, Any], op: Dict[str, Any]) -> Dict[str, Any]:
     for chave in ("espaco", "margem", "rotacao", "pagina_inteira", "mesma_pagina",
                   "ajustar_pagina", "largura", "altura", "modo", "precisao", "limite_tempo",
                   "separar_grupos", "separar_paginas", "agrupar_iguais", "max_chapas", "sobra", "lado_sobra",
-                  "marcar_sobra"):
+                  "marcar_sobra", "centralizar_h", "centralizar_v"):
         if chave in op:
             cfg[chave] = op[chave]
     tamanho = op.get("tamanho")

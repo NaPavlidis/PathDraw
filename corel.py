@@ -25,6 +25,7 @@ from contextlib import contextmanager
 from typing import Any, Callable, Dict, Iterator, List, Optional, Sequence, Tuple
 
 from nesting import Peca, Resultado
+from nesting.centralizar import deslocamento_centro
 from nesting.contorno import Cancelado
 from nesting.geometria import (TOLERANCIA_PADRAO, achatar_bezier, area_assinada, caixa, limpar_anel,
                                montar_poligonos, retangulo)
@@ -35,6 +36,8 @@ CDR_SEGMENTO_CURVA = 1  # cdrSegmentType.cdrCurveSegment (0 = reta)
 TOLERANCIA_CURVAS = TOLERANCIA_PADRAO  # mm: erro máximo ao transformar curvas em polilinhas
 NOME_DESFAZER = "PathDraw: encaixar peças"
 NOME_CAMADA_SOBRA = "Sobra"     # a camada do retângulo que marca a sobra (opção "marcar a sobra")
+AVISO_SOBRA_CENTRALIZADA = ("A sobra não foi marcada: com o conjunto centralizado na página, ela deixa de ser "
+                            "um retângulo só.")
 LARGURA_LINHA_SOBRA = 0.2       # mm: o contorno fino desse retângulo
 
 
@@ -789,6 +792,8 @@ class PonteCorel:
         exemplares: Optional[Dict[Any, Sequence[int]]] = None,
         paginas_por_peca: bool = False,
         marcar_sobra: bool = False,
+        centralizar_h: bool = False,
+        centralizar_v: bool = False,
     ) -> List[Any]:
         """Move e gira as formas conforme o resultado, num único passo de desfazer.
 
@@ -802,6 +807,9 @@ class PonteCorel:
         exemplares: peca_id -> índices das formas que já existem dessa peça (peças iguais
         agrupadas; padrão: só a própria forma). A colocação com copia=k usa a k-ésima; as que
         passarem disso são CRIADAS (Shape.Duplicate da primeira, antes de mexer em qualquer uma).
+        centralizar_h / centralizar_v: o conjunto encaixado de cada página vai, como um bloco,
+        para o centro dela nesse eixo (com mesma_pagina, o conjunto de todas as chapas é um bloco
+        só). A marca da sobra não é desenhada nesse caso (a sobra deixa de ser um retângulo só).
         paginas_por_peca: cada chapa vai para uma página NOVA, com o nome de
         resultado.nomes_chapas (a página atual não muda); é o "uma peça por página".
         Devolve a lista de páginas usadas (uma por chapa).
@@ -858,6 +866,21 @@ class PonteCorel:
                     avancar()
                 instancias[pid] = lista
 
+            centralizar = centralizar_h or centralizar_v
+            centro: Dict[int, Tuple[float, float]] = {}     # chapa -> (dx, dy), y para baixo
+            if centralizar:
+                passo = resultado.chapa_largura + distancia_chapas if mesma_pagina else 0.0
+                blocos: Dict[int, List[Any]] = {}            # página -> as colocações dela
+                for c in resultado.colocacoes:
+                    blocos.setdefault(0 if mesma_pagina else c.chapa, []).append(c)
+                for k, bloco in blocos.items():
+                    pw, ph = self.tamanho_pagina(principal if mesma_pagina else paginas[k])
+                    d = deslocamento_centro(
+                        [(c.chapa * passo + c.x, c.y, c.largura, c.altura) for c in bloco],
+                        pw, ph, centralizar_h, centralizar_v)
+                    for c in bloco:
+                        centro[c.chapa] = d
+
             for c in resultado.colocacoes:
                 forma, ref_de = instancias[c.peca_id][c.copia]
                 if mesma_pagina:
@@ -869,6 +892,8 @@ class PonteCorel:
                     if c.chapa > 0 or paginas_por_peca:
                         forma.MoveToLayer(self._camada_de(pagina))
                 esq, topo = self.canto_superior_esquerdo(pagina)
+                dx, dy = centro.get(c.chapa, (0.0, 0.0))
+                esq, topo = esq + dx, topo - dy
                 if c.ref_x is not None and ref_de in self.referencias:
                     self._mover_pelo_contorno(forma, c, esq + deslocamento, topo, self.referencias[ref_de])
                 else:
@@ -878,7 +903,9 @@ class PonteCorel:
                     alvo_y = topo - c.y
                     forma.Move(alvo_x - float(forma.LeftX), alvo_y - float(forma.TopY))
                 avancar()
-            if marcar_sobra:
+            if marcar_sobra and centralizar:
+                self.avisos.append(AVISO_SOBRA_CENTRALIZADA)
+            elif marcar_sobra:
                 self._marcar_sobras(resultado, paginas, principal, mesma_pagina, distancia_chapas)
             return paginas
         finally:

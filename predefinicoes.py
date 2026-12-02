@@ -28,7 +28,8 @@ MAX_PREDEFINICOES = 30
 # o que entra na predefinição: as opções do encaixe (as mesmas que o config.local.json lembra)...
 CHAVES_ENCAIXE = ("tamanho", "largura", "altura", "espaco", "margem", "rotacao", "pagina_inteira",
                   "mesma_pagina", "ajustar_pagina", "modo", "precisao", "limite_tempo", "separar_grupos",
-                  "separar_paginas", "agrupar_iguais", "max_chapas", "sobra", "lado_sobra", "marcar_sobra")
+                  "separar_paginas", "agrupar_iguais", "max_chapas", "sobra", "lado_sobra", "marcar_sobra",
+                  "centralizar_h", "centralizar_v")
 # ...e as do ADESIVOS e do SVG (a 'pagina_inteira' delas é a mesma do encaixe)
 CHAVES_ACABAMENTO = ("dpi", "modo_cor", "limite_mdf6", "regras_antigas")
 PADRAO_ACABAMENTO: Dict[str, Any] = {"dpi": 300, "modo_cor": "auto", "limite_mdf6": 320.0, "regras_antigas": False}

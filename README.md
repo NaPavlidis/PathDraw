@@ -199,6 +199,7 @@ São só 3 opções:
 | Só a seleção / Página inteira | Encaixa só as peças selecionadas ou todas as formas da página. | só a seleção |
 | Criar páginas novas / Lado a lado na mesma página | O que fazer quando as peças não cabem numa chapa: páginas novas do mesmo tamanho, ou chapas lado a lado na mesma página (separadas por 20 mm). | páginas novas |
 | Mudar a página para o tamanho escolhido | A página atual passa a ter o tamanho escolhido (não vale para "Página atual do Corel"). | ligado |
+| Centralizar na horizontal / na vertical | Depois do encaixe, move o conjunto encaixado inteiro (sem mudar a distância entre as peças) para o centro da página, em cada página. Com chapas lado a lado, o conjunto todo é um bloco só. A pré-visualização não mostra esse deslocamento, e a sobra não é marcada no Corel. | desligado |
 
 O PathDraw **lembra** o tamanho e as opções da última vez.
 

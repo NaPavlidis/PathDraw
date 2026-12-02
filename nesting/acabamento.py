@@ -200,6 +200,17 @@ def agrupar_pilhas(caixas: Sequence[Caixa], tol: float = TOLERANCIA_SOBREPOSICAO
     return sorted(grupos.values(), key=lambda g: g[0])
 
 
+def montar_lista_apos_separar(selecao: Sequence, antes: Sequence, depois: Sequence,
+                              gerados: Sequence = ()) -> list:
+    """Identificadores a processar depois de separar os efeitos Contorno: os da seleção que continuam na
+    página, mais TODOS os que não existiam antes e os `gerados` informados pelo efeito (mesmo que não
+    estivessem selecionados). `antes`/`depois`: os identificadores de nível mais alto da página."""
+    existentes, velhos, do_efeito = set(depois), set(antes), set(gerados)
+    saida = [s for s in selecao if s in existentes]
+    ja = set(saida)
+    return saida + [s for s in depois if (s not in velhos or s in do_efeito) and s not in ja]
+
+
 def uniao_caixas(caixas: Sequence[Caixa]) -> Caixa:
     return (min(c[0] for c in caixas), max(c[1] for c in caixas), max(c[2] for c in caixas), min(c[3] for c in caixas))
 

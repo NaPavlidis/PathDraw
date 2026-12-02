@@ -36,6 +36,10 @@
   velocidade do adesivo: caixas e StaticID lidos UMA vez; pilhas só por caixas (sem teste de forma; o
   simulador conta `doc.leituras_forma` e o teste exige 0);
   teste: `/root/co/testes/trace-draw/medir_adesivo_velocidade.py` (chamadas COM por pilha; não depende dos caracteres);
+  efeito Contorno no adesivo: `separar_contornos` (depois dos símbolos, antes das pilhas; `Effect.Separate`; o grupo
+  gerado, Type 13, e tudo o que surgir entram na lista via `montar_lista_apos_separar`; falha = pilha pulada) e
+  `_preparar_copia` (só nas cópias do bitmap: texto em curvas, caneta de contorno em objeto); nomes COM a confirmar
+  no Windows; teste `teste_adesivo_contorno.py`;
   lógica entre os dois: `servico.py` (`servico.acabamento('adesivo'|'svg', ...)`, opção `regras_antigas`).
 - Entrada: `pathdraw.py` (CLI, `--quantidade-todas`, `--adesivo`, `--pronto-svg`), `pathdraw_app.py`
   (Controlador + janela Tk; `organizar_adesivo` / `preparar_svg`), `app_web.py` + `ui_web/` (janela web),

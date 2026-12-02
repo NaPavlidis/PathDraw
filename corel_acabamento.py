@@ -36,6 +36,7 @@ PRIMEIRO_ITEM_E_O_TOPO = True
 
 CDR_TEXTO = 6      # cdrTextShape (texto artístico e de parágrafo)
 TIPOS_OPACOS = (CDR_TEXTO, CDR_GRUPO)
+CDR_GRUPO_CONTORNO = 13   # cdrContourGroupShape: o grupo gerado pelo efeito Contorno (visto nos logs do usuário)
 MAX_ANINHAMENTO_SIMBOLO = 20    # símbolo dentro de símbolo/grupo: limite de segurança contra laço
 
 # Só os valores CONFIRMADOS no CorelDRAW do usuário; qualquer outro vira "Tipo N" no rótulo.
@@ -224,6 +225,96 @@ def reverter_simbolos(formas: List[Any], log: Log, ponte: Any = None) -> Tuple[L
     # recaptura final: referências novas de tudo o que fica na lista
     nova = [ren.achar(s, f) for s, f in ordem] if ponte is not None else [f for _, f in ordem]
     return nova, [ren.achar(s, f) for s, f in ordem if s in falhos], feitos[0]
+
+
+def _e_efeito_contorno(efeito: Any) -> bool:
+    """O efeito é um Contorno (Contour)? Com o typelib, pela constante; sem ele, pela propriedade .Contour."""
+    try:
+        from win32com.client import constants
+        return int(efeito.Type) == int(constants.cdrContour)
+    except Exception:
+        return _tentar(lambda: efeito.Contour) is not None
+
+
+def _efeitos_contorno(forma: Any, profundidade: int = 0) -> List[Any]:
+    """Os efeitos Contorno da forma e das formas de dentro dela (grupos). Só lê."""
+    efeitos = _tentar(lambda: _itens(forma.Effects), []) or []
+    tipo = _tentar(lambda: int(forma.Type))
+    if not efeitos and tipo == CDR_GRUPO_CONTORNO:
+        # o grupo gerado, selecionado sem o objeto de controle
+        efeitos = [e for e in [_tentar(lambda: forma.Effect)] if e is not None]
+    achados = [e for e in efeitos if _e_efeito_contorno(e)]
+    if tipo == CDR_GRUPO and profundidade < MAX_ANINHAMENTO_SIMBOLO:
+        for filho in _filhos_do_grupo(forma):
+            achados.extend(_efeitos_contorno(filho, profundidade + 1))
+    return achados
+
+
+def separar_contornos(formas: List[Any], log: Log, ponte: Any) -> Tuple[List[Any], List[Any], int]:
+    """Separa (Effect.Separate) os efeitos Contorno da seleção, para o objeto de controle e o contorno
+    gerado virarem objetos comuns e entrarem os DOIS nas pilhas. O que surgir na página entra na lista.
+    Devolve (nova lista, formas que não separaram, quantos efeitos foram separados)."""
+    com_efeito = [(f, e) for f, e in ((f, _efeitos_contorno(f)) for f in formas) if e]
+    if not com_efeito:
+        return formas, [], 0
+    # o grupo gerado (Type 13) fica por último: separar pelo objeto de controle já o resolve
+    com_efeito.sort(key=lambda fe: _tentar(lambda: int(fe[0].Type)) == CDR_GRUPO_CONTORNO)
+
+    def pagina() -> Dict[Any, Any]:
+        return {_sid(s): s for s in _itens(ponte.pagina.Shapes)}
+
+    sids = [_sid(f) for f in formas]
+    antes = pagina()
+    falhos: List[Any] = []
+    feitos = 0
+    gerados: List[Any] = []        # o contorno gerado já está na página, mesmo sem estar selecionado
+    for forma, efeitos in com_efeito:
+        sid = sids[next(i for i, f in enumerate(formas) if f is forma)]
+        e_grupo = _tentar(lambda: int(forma.Type)) == CDR_GRUPO_CONTORNO
+        if e_grupo and feitos and (sid not in pagina() or _tentar(lambda: int(forma.Type)) != CDR_GRUPO_CONTORNO):
+            continue                                   # já separado pelo objeto de controle
+        for efeito in efeitos:
+            try:
+                grupo = _tentar(lambda: efeito.Contour.ContourGroup)
+                sid_grupo = None if grupo is None else _sid(grupo)
+                faixa = efeito.Separate()
+                gerados.extend(_tentar(lambda: [_sid(s) for s in _itens(faixa)], []) or [])
+                if sid_grupo is not None:
+                    gerados.append(sid_grupo)
+                feitos += 1
+            except Exception as e:
+                if e_grupo and feitos:
+                    continue
+                falhos.append(sid)
+                log("Aviso: etapa 'separando contorno' falhou (%s: %s); a pilha dele será pulada." % (
+                    type(e).__name__, e))
+    depois = pagina()                                  # referências novas
+    nova = ac.montar_lista_apos_separar(sids, list(antes), list(depois), gerados)
+    return [depois[s] for s in nova], [depois[s] for s in nova if s in falhos], feitos
+
+
+def _preparar_copia(copia: Any, criados: List[Any], log: Log, rotulo: str) -> List[Any]:
+    """Prepara UMA cópia (nunca o original) para o bitmap: texto vira curvas e a caneta de contorno vira
+    objeto. Devolve TODOS os objetos resultantes, de baixo para cima. Se o Corel recusar, a cópia segue
+    como está (o bitmap também desenha texto e contorno)."""
+    tipo = _tentar(lambda: int(copia.Type))
+    if tipo == CDR_TEXTO:
+        _tentar(lambda: copia.ConvertToCurves())
+    if tipo == CDR_GRUPO or not _tem_contorno(copia):
+        return [copia]
+    atras = bool(_tentar(lambda: copia.Outline.BehindFill, False))
+    try:
+        traco = copia.Outline.ConvertToObject()
+    except Exception as e:
+        log("Aviso: %s: não converti a caneta de contorno em objeto (%s); ela vai direto para o bitmap." % (
+            rotulo, type(e).__name__))
+        return [copia]
+    if traco is None:
+        return [copia]
+    criados.append(traco)
+    partes = [traco, copia] if atras else [copia, traco]
+    # sem preenchimento, o Corel pode trocar a cópia pelo traço: só segue o que ainda existe
+    return [p for p in partes if p is traco or _tentar(lambda p=p: p.StaticID) is not None]
 
 
 def _e_powerclip(forma: Any) -> bool:
@@ -458,10 +549,12 @@ def _uma_pilha(ponte: Any, pilha: List[Any], dpi: int, modo: str, log: Log, rotu
         for f in pilha:
             c = f.Duplicate(0, 0)
             criados.append(c)
-            copias.append(c)
-            # a cópia vai para a frente, uma a uma, da base ao topo: a ordem do grupo fica igual à da pilha
+            partes = _preparar_copia(c, criados, log, rotulo)
+            copias.extend(partes)
+            # as cópias vão para a frente, uma a uma, da base ao topo: a ordem do grupo fica igual à da pilha
             # (não dependemos de onde o Duplicate põe a cópia)
-            _tentar(lambda c=c: c.OrderToFront())
+            for p in partes:
+                _tentar(lambda p=p: p.OrderToFront())
         if len(copias) > 1:
             etapa = "agrupando"
             alvo = _agrupar(ponte, copias, pilha)
@@ -558,7 +651,14 @@ def _organizar(ponte: Any, formas: List[Any], dpi: int, modo: str, reg: Log, lin
         if n_rev or simbolos_falhos:
             reg("%d símbolo(s) revertido(s) em objetos comuns%s." % (
                 n_rev, "; %d não reverteu" % len(simbolos_falhos) if simbolos_falhos else ""))
+        # efeito Contorno: controle e contorno gerado viram objetos comuns, os dois dentro das pilhas
+        sids_simbolos = {_sid(f) for f in simbolos_falhos}
+        formas, contornos_falhos, n_sep = separar_contornos(formas, reg, ponte)
+        if n_sep:
+            reg("%d efeito(s) Contorno separado(s)." % n_sep)
+            simbolos_falhos = [f for f in formas if _sid(f) in sids_simbolos]
         ids_falhos = {id(f) for f in simbolos_falhos}
+        ids_contorno = {id(f) for f in contornos_falhos}
         caixas = [_caixa(f) for f in formas]
         pilhas = ac.agrupar_pilhas(caixas, tol_sobreposicao)    # SÓ caixas: nenhuma curva/contorno é lida aqui
         if any(len(p) > 1 for p in pilhas):
@@ -575,6 +675,8 @@ def _organizar(ponte: Any, formas: List[Any], dpi: int, modo: str, reg: Log, lin
                 rotulo = "%d (%s)" % (n + 1, "; ".join(descrever_forma(formas[i], caixas[i]) for i in ordenados))
                 if any(id(formas[i]) in ids_falhos for i in indices):
                     raise ErroPeca("etapa 'revertendo símbolo': um símbolo da pilha não pôde ser revertido")
+                if any(id(formas[i]) in ids_contorno for i in indices):
+                    raise ErroPeca("etapa 'separando contorno': um efeito Contorno da pilha não pôde ser separado")
                 msg, resultado = _uma_pilha(ponte, membros, dpi, modo, reg, rotulo, [caixas[i] for i in ordenados])
                 reg(msg)
                 resultados.append(resultado)

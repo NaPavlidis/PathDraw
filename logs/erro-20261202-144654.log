@@ -1,0 +1,32 @@
+PathDraw - registro de erro
+Data: 2026-12-02 14:46:54
+Origem: janela (adesivo)
+Versão: cd551cd (2026-12-02)
+Sistema: Windows 11 (10.0.26300), Python 3.14.10
+Resumo: adesivo: ERRO/aviso/exceção
+
+Ação: adesivo
+CorelDRAW: CorelDRAW 2025 (27.0.121)
+
+Relatório:
+Adesivo: 8 pilha(s) feita(s), 0 com erro (as com erro ficaram como eram). Para desfazer tudo, aperte Ctrl+Z uma vez no CorelDRAW.
+Aviso: o modo de cor do documento não pôde ser lido; o bitmap sai em CMYK (use o modo de cor 'rgb' se o documento for RGB).
+14 objeto(s) em 8 pilha(s).
+Aviso: 1 (PathDraw adesivo @ 23.7,-62.7 62.4x10.6): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 1 (PathDraw adesivo @ 23.7,-62.7 62.4x10.6): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 2 (PathDraw adesivo @ 25.0,289.9 160.0x167.2; PathDraw adesivo @ 125.0,289.9 160.0x167.2; PathDraw adesivo @ 225.0,289.9 160.0x167.2): a base tinha PowerClip; 2 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 2 (PathDraw adesivo @ 25.0,289.9 160.0x167.2; PathDraw adesivo @ 125.0,289.9 160.0x167.2; PathDraw adesivo @ 225.0,289.9 160.0x167.2): 3 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 3 (PathDraw adesivo @ 395.9,289.9 160.0x167.2): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 3 (PathDraw adesivo @ 395.9,289.9 160.0x167.2): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 4 (PathDraw adesivo @ 577.2,289.9 160.0x167.2; PathDraw adesivo @ 730.6,289.9 160.0x167.2): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 4 (PathDraw adesivo @ 577.2,289.9 160.0x167.2; PathDraw adesivo @ 730.6,289.9 160.0x167.2): 2 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 5 (PathDraw adesivo @ 25.0,111.5 160.0x167.2; PathDraw adesivo @ 125.0,111.5 160.0x167.2; PathDraw adesivo @ 225.0,111.5 160.0x167.2): a base tinha PowerClip; 3 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 5 (PathDraw adesivo @ 25.0,111.5 160.0x167.2; PathDraw adesivo @ 125.0,111.5 160.0x167.2; PathDraw adesivo @ 225.0,111.5 160.0x167.2): 3 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 6 (PathDraw adesivo @ 395.9,111.5 160.0x167.2): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 6 (PathDraw adesivo @ 395.9,111.5 160.0x167.2): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 7 (PathDraw adesivo @ 577.2,111.5 160.0x167.2; PathDraw adesivo @ 730.6,111.5 160.0x167.2): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 7 (PathDraw adesivo @ 577.2,111.5 160.0x167.2; PathDraw adesivo @ 730.6,111.5 160.0x167.2): 2 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 8 (PathDraw adesivo @ 23.7,-73.3 62.4x10.6): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 8 (PathDraw adesivo @ 23.7,-73.3 62.4x10.6): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+8 pilha(s): 8 ok, 0 erro
+

@@ -181,14 +181,14 @@ São só 3 opções:
   estreita (menos de 700 px na escala do Windows; a 100%, 125% e 150% a janela
   padrão mostra a barra e o resultado lado a lado) a barra vira um painel que
   abre por cima da pré-visualização (Esc ou um clique fora fecha).
-- A barra segue a ordem de uso: **Predefinições** (opcional), **CorelDRAW**
-  (estado da conexão) e os passos **1 Peças e quantidades** (inclui *Separar as
+- A barra segue a ordem de uso: **Predefinições** (opcional) e os passos **1 Peças e quantidades** (inclui *Separar as
   partes dos grupos*), **2 Tamanho da página** (inclui a *Margem da chapa* e
   *Mudar a página do Corel*), **3 Como encaixar** (tipo, espaço, girar; em
   **Avançado**: precisão, limite de tempo, sobra, lado e marcar a sobra),
   **4 Páginas e posição** (várias chapas, máximo de chapas, páginas próprias,
   centralizar) e **5 Adesivo e SVG** (dpi e cor; em **Avançado**: regras
   antigas do SVG e o limite do MDF 6 mm, que só vale com elas ligadas).
+  No pé da barra fica o **CorelDRAW** (estado da conexão e *Atualizar*).
   Clique no título para recolher ou abrir cada uma; fechada, ela mostra um
   resumo das opções ao lado do título. Passe o mouse sobre qualquer controle
   para ver a dica. Ao abrir o programa todas vêm fechadas, menos

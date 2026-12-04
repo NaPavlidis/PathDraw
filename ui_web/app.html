@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <!-- PathDraw: a janela do programa (aberta pelo launcher). Cores e botões no tema.css, layout
        no estilo.css (o mesmo do launcher), lógica no app.js (fala com a Api do app_web.py).
-       Funciona offline. A barra lateral segue a ordem de uso: Predefinições (opcional), CorelDRAW
-       (estado) e os passos 1 Peças, 2 Tamanho, 3 Encaixe, 4 Páginas e posição, 5 Adesivo e SVG;
-       o que é raro fica em "Avançado" (recolhido). -->
+       Funciona offline. A barra lateral segue a ordem de uso: Predefinições (opcional) e os
+       passos 1 Peças, 2 Tamanho, 3 Encaixe, 4 Páginas e posição, 5 Adesivo e SVG; no pé, CorelDRAW
+       (estado da conexão). O que é raro fica em "Avançado" (recolhido). -->
   <title>PathDraw</title>
   <link rel="stylesheet" href="tema.css">
   <link rel="stylesheet" href="estilo.css">
@@ -77,31 +77,6 @@
                 </div>
                 <p id="st-predef" class="body-sm suave predef-msg" aria-live="polite"></p>
               </div>
-            </div>
-          </section>
-
-          <section class="cartao secao entra" id="cartao-corel" data-secao="corel">
-            <div class="cartao-cab">
-              <h2 class="secao-titulo"><button type="button" class="secao-alternar label-lg destaque com-icone" aria-expanded="true" aria-controls="corpo-corel" title="Abrir ou fechar"><svg class="ic seta"><use href="#i-seta"/></svg><svg class="ic"><use href="#i-corel"/></svg><span id="luz-corel-faixa" class="luz" aria-hidden="true"></span><span class="secao-nome">CorelDRAW</span></button></h2>
-              <span id="txt-resumo-corel" class="mono-sm suave secao-resumo">conferindo…</span>
-              <button id="btn-corel" type="button" class="botao botao-secundario botao-mini com-icone" title="Procura de novo o CorelDRAW aberto, o documento ativo e a seleção" aria-label="Atualizar"><svg class="ic"><use href="#i-atualizar"/></svg><span>Atualizar</span></button>
-            </div>
-            <div class="secao-corpo" id="corpo-corel">
-            <div class="estado-corel">
-              <span id="luz-corel" class="luz" aria-hidden="true"></span>
-              <div class="pilha-xs">
-                <p id="st-corel" class="body-sm suave">Conferindo o CorelDRAW...</p>
-                <p id="st-corel-doc" class="mono-sm apagado"></p>
-              </div>
-            </div>
-            <div id="bloco-diagnostico" class="diagnostico" hidden>
-              <div class="linha-botoes linha-esquerda">
-                <button id="btn-copiar-diagnostico" type="button" class="botao botao-secundario botao-mini com-icone" title="Copia o diagnóstico da conexão para colar numa mensagem de suporte"><svg class="ic"><use href="#i-copiar"/></svg><span>Copiar diagnóstico</span></button>
-                <button id="btn-ver-diagnostico" type="button" class="botao botao-secundario botao-mini" title="Mostra ou esconde o texto do diagnóstico">Ver detalhes</button>
-              </div>
-              <p id="st-diagnostico" class="body-sm suave"></p>
-              <pre id="txt-diagnostico" class="mono-sm mensagens" hidden></pre>
-            </div>
             </div>
           </section>
 
@@ -279,6 +254,32 @@
             </details>
             <p id="st-acab" class="body-sm suave"></p>
             <pre id="txt-acab" class="mono-sm mensagens" hidden></pre>
+            </div>
+          </section>
+
+          <!-- Conexão com o CorelDRAW: por último, no pé da barra -->
+          <section class="cartao secao entra" id="cartao-corel" data-secao="corel">
+            <div class="cartao-cab">
+              <h2 class="secao-titulo"><button type="button" class="secao-alternar label-lg destaque com-icone" aria-expanded="true" aria-controls="corpo-corel" title="Abrir ou fechar"><svg class="ic seta"><use href="#i-seta"/></svg><svg class="ic"><use href="#i-corel"/></svg><span id="luz-corel-faixa" class="luz" aria-hidden="true"></span><span class="secao-nome">CorelDRAW</span></button></h2>
+              <span id="txt-resumo-corel" class="mono-sm suave secao-resumo">conferindo…</span>
+              <button id="btn-corel" type="button" class="botao botao-secundario botao-mini com-icone" title="Procura de novo o CorelDRAW aberto, o documento ativo e a seleção" aria-label="Atualizar"><svg class="ic"><use href="#i-atualizar"/></svg><span>Atualizar</span></button>
+            </div>
+            <div class="secao-corpo" id="corpo-corel">
+            <div class="estado-corel">
+              <span id="luz-corel" class="luz" aria-hidden="true"></span>
+              <div class="pilha-xs">
+                <p id="st-corel" class="body-sm suave">Conferindo o CorelDRAW...</p>
+                <p id="st-corel-doc" class="mono-sm apagado"></p>
+              </div>
+            </div>
+            <div id="bloco-diagnostico" class="diagnostico" hidden>
+              <div class="linha-botoes linha-esquerda">
+                <button id="btn-copiar-diagnostico" type="button" class="botao botao-secundario botao-mini com-icone" title="Copia o diagnóstico da conexão para colar numa mensagem de suporte"><svg class="ic"><use href="#i-copiar"/></svg><span>Copiar diagnóstico</span></button>
+                <button id="btn-ver-diagnostico" type="button" class="botao botao-secundario botao-mini" title="Mostra ou esconde o texto do diagnóstico">Ver detalhes</button>
+              </div>
+              <p id="st-diagnostico" class="body-sm suave"></p>
+              <pre id="txt-diagnostico" class="mono-sm mensagens" hidden></pre>
+            </div>
             </div>
           </section>
         </div>

@@ -52,7 +52,8 @@
     }
     return ponte[metodo].apply(ponte, args).catch(function (erro) {
       registrarErro('erro ao chamar ' + metodo, erro);
-      mensagem('Erro ao chamar ' + metodo + ': ' + textoErro(erro));
+      mensagem('Erro interno ao chamar ' + metodo + ': ' + textoErro(erro) +
+        '. Tente de novo; se repetir, feche e abra o PathDraw e mande a pasta Logs (botão no rodapé) ao suporte.');
       return new Promise(function () {});
     });
   }
@@ -142,6 +143,11 @@
     if (e.pagina) partes.push('página ' + fmt(e.pagina[0]) + ' × ' + fmt(e.pagina[1]) + ' mm');
     if (e.ok) partes.push(e.na_pagina + ' forma(s) na página');
     $('st-corel-doc').textContent = partes.join(' · ');
+    // resumo no título (visível com a seção fechada): conectado ou não, com a cor do estado
+    var resumo = $('txt-resumo-corel');
+    resumo.textContent = e.ok ? (e.selecionadas ? 'conectado · ' + e.selecionadas + ' selec.' : 'conectado') : 'não conectado';
+    resumo.className = 'mono-sm secao-resumo ' + (e.ok ? (e.selecionadas ? 'sucesso' : 'suave') : 'aviso');
+    resumo.title = $('st-corel').textContent;
     var diag = e.diagnostico || '';
     $('bloco-diagnostico').hidden = !diag;
     $('txt-diagnostico').textContent = diag;
@@ -164,7 +170,7 @@
   // Só 3 opções: A4, a página atual do Corel (a página inteira, lida na hora de simular e de
   // encaixar) e Personalizado (os campos). Os salvos ('pers:...') aparecem só dentro de
   // Personalizado; escolher um deles põe as medidas nos campos.
-  var TEXTO_MARGEM_PAGINA = 'A margem da chapa (em Opções de encaixe) também vale aqui.';
+  var TEXTO_MARGEM_PAGINA = 'A margem da chapa (logo abaixo) também vale aqui.';
 
   function opcaoDe(id) { return String(id || '').indexOf('pers:') === 0 ? 'digitado' : id; }
   function itemTamanho(id) {
@@ -265,6 +271,7 @@
     var dig = document.querySelector('#lista-tamanhos .tamanho.digitado .t-medidas');
     if (dig) dig.textContent = medidasDigitadas() + ' mm';
     $('txt-resumo-tamanho').textContent = resumoTamanho();
+    atualizarDependentes();
   }
 
   function aviso(id, texto, tipo) {
@@ -337,7 +344,9 @@
   }
 
   // ------------------------------------------------------------------ barra lateral e seções
-  var mqEstreita = window.matchMedia ? window.matchMedia('(max-width: 899px)') : null;
+  // só janela muito estreita (abaixo de 700 px "CSS": ex. 1050 px reais com escala de 150%) vira
+  // painel por cima; em 100%, 125% e 150% a janela padrão mostra a barra e o resultado lado a lado
+  var mqEstreita = window.matchMedia ? window.matchMedia('(max-width: 699px)') : null;
   function janelaEstreita() { return !!(mqEstreita && mqEstreita.matches); }
 
   function mostrarBarra() {
@@ -435,6 +444,32 @@
     if (grupo === 'sobra') $('bloco-lado-sobra').hidden = valor !== 'retangular';
   }
 
+  // Estados que dependem de outras opções (habilitado/desabilitado, com o motivo na tela) e os
+  // resumos dos passos, que aparecem no título quando a seção está fechada.
+  var NOMES_MODO = { contorno: 'contorno', retangulo: 'retângulo' };
+  function atualizarDependentes() {
+    var pagina = opcaoDe(estado.selecionado) === 'pagina';
+    $('ck-ajustar').disabled = pagina;
+    $('rot-ajustar').classList.toggle('desligado', pagina);
+    $('st-ajustar').hidden = !pagina;
+    var antigas = $('ck-regras-antigas').checked;
+    $('in-limite-mdf6').disabled = !antigas;
+    $('in-limite-mdf6').closest('.campo-rotulado').classList.toggle('desligado', !antigas);
+    $('txt-resumo-pecas').textContent = (segmento('pagina_inteira') ? 'página inteira' : 'só a seleção') +
+      (estado.pecas.length ? ' · ' + estado.pecas.length + ' tipo(s)' : '');
+    var esp = $('in-espaco').value.trim();
+    $('txt-resumo-opcoes').textContent = (NOMES_MODO[escolha('modo', 'contorno')] || '') +
+      (esp ? ' · ' + esp + ' mm' : '') + ($('ck-rotacao').checked ? ' · gira' : '');
+    var pag = [segmento('mesma_pagina') ? 'lado a lado' : 'páginas novas'];
+    if ($('in-max-chapas').value.trim()) pag.push('máx. ' + $('in-max-chapas').value.trim());
+    if ($('ck-centralizar-h').checked || $('ck-centralizar-v').checked) pag.push('centralizado');
+    $('txt-resumo-paginas').textContent = pag.join(' · ');
+    var cor = $('sel-modo-cor');
+    $('txt-resumo-acabamento').textContent = ($('in-dpi').value.trim() || '?') + ' dpi' +
+      (cor.selectedIndex >= 0 ? ' · ' + cor.options[cor.selectedIndex].text.toLowerCase() : '');
+    $('txt-resumo-predef').textContent = estado.predef.atual ? estado.predef.atual + (estado.predef.alterada ? ' •' : '') : 'nenhuma';
+  }
+
   function opcoes() {
     return {
       tamanho: estado.selecionado,
@@ -481,6 +516,7 @@
     $('predef-alterada').hidden = !(tem && p.alterada);
     ['btn-predef-salvar', 'btn-predef-renomear', 'btn-predef-excluir'].forEach(function (id) { $(id).disabled = !tem; });
     $('predef').classList.toggle('alterada', tem && !!p.alterada);
+    atualizarDependentes();
   }
   function receberPredef(r) {
     estado.predef = { nomes: r.nomes || [], atual: r.atual || null, alterada: !!r.alterada };
@@ -503,6 +539,7 @@
       $('sel-modo-cor').value = op.modo_cor;
       $('in-limite-mdf6').value = op.limite_mdf6;
       $('ck-regras-antigas').checked = !!op.regras_antigas;
+      atualizarDependentes();
       estado.selecionado = op.tamanho;
       receberTamanhos(r, op.tamanho);
       var t = itemTamanho(estado.selecionado);
@@ -656,7 +693,7 @@
     $('btn-cancelar').hidden = true;
     bloco.hidden = true;
     if (!d.ok) {
-      aviso('st-pecas', d.mensagem || 'Não deu para ler as peças.', 'aviso');
+      aviso('st-pecas', d.mensagem || 'Não deu para ler as peças. Confira se o CorelDRAW está aberto, com as peças selecionadas, e clique em Atualizar (CorelDRAW).', 'aviso');
       (d.avisos || []).forEach(function (a) { mensagem(a); });
       return;
     }
@@ -720,6 +757,7 @@
     var p = $('st-pecas-total');
     p.hidden = !estado.pecas.length;
     p.textContent = estado.pecas.length ? textoTotal() : '';
+    atualizarDependentes();
   }
 
   function desenharPecas() {
@@ -845,6 +883,7 @@
     $('ck-marcar-sobra').checked = !!op.marcar_sobra;
     $('ck-centralizar-h').checked = !!op.centralizar_h;
     $('ck-centralizar-v').checked = !!op.centralizar_v;
+    atualizarDependentes();
   }
 
   var guardar = adiar(function () {
@@ -1004,7 +1043,9 @@
   function desenharPrevia(p) {
     var area = $('previa');
     area.textContent = '';
-    if (!p || !p.chapas || !p.chapas.length) return;
+    var vazia = !p || !p.chapas || !p.chapas.length;
+    $('guia').hidden = !vazia;          // o passo a passo some quando há chapas para mostrar
+    if (vazia) return;
     var W = p.largura, H = p.altura;
     var raio = Math.min(W, H) * 0.012;
     // a cor vem da peça (as cópias têm a cor da original), na ordem em que as peças aparecem
@@ -1152,6 +1193,11 @@
         else definirSegmento(b.dataset.grupo, b.dataset.valor === '1');
         guardar();
       });
+    });
+    // qualquer mudança na barra atualiza os estados dependentes e os resumos dos passos (os
+    // ouvintes acima, no próprio controle, rodam antes deste, que está no ancestral)
+    ['input', 'change', 'click'].forEach(function (tipo) {
+      $('barra-lateral').addEventListener(tipo, function () { atualizarDependentes(); });
     });
     ligar('btn-barra', alternarBarra);
     $('fundo-barra').addEventListener('click', fecharPainel);

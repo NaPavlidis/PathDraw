@@ -5,7 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <!-- PathDraw: a janela do programa (aberta pelo launcher). Cores e botões no tema.css, layout
        no estilo.css (o mesmo do launcher), lógica no app.js (fala com a Api do app_web.py).
-       Funciona offline. -->
+       Funciona offline. A barra lateral segue a ordem de uso: Predefinições (opcional), CorelDRAW
+       (estado) e os passos 1 Peças, 2 Tamanho, 3 Encaixe, 4 Páginas e posição, 5 Adesivo e SVG;
+       o que é raro fica em "Avançado" (recolhido). -->
   <title>PathDraw</title>
   <link rel="stylesheet" href="tema.css">
   <link rel="stylesheet" href="estilo.css">
@@ -46,45 +48,43 @@
       <p id="txt-versao" class="mono-sm suave versao-topo"></p>
     </header>
 
-    <!-- Barra lateral (opções, em seções recolhíveis) + pré-visualização. Em janela estreita a
-         barra vira um painel que abre por cima da pré-visualização. -->
+    <!-- Barra lateral (opções, em passos recolhíveis) + resultado. Em janela muito estreita a
+         barra vira um painel que abre por cima do resultado. -->
     <div id="corpo-app" class="corpo-app">
       <aside id="barra-lateral" class="barra-lateral" aria-label="Opções">
         <div class="barra-rolagem">
           <!-- Predefinições: seção recolhível como as outras (a única que abre aberta) -->
           <section class="cartao secao entra" id="cartao-predef" data-secao="predef">
             <div class="cartao-cab">
-              <h2 class="secao-titulo"><button type="button" class="secao-alternar label-lg destaque com-icone" aria-expanded="true" aria-controls="corpo-predef"><svg class="ic seta"><use href="#i-seta"/></svg><svg class="ic"><use href="#i-ajustes"/></svg><span>Predefinições</span></button></h2>
+              <h2 class="secao-titulo"><button type="button" class="secao-alternar label-lg destaque com-icone" aria-expanded="true" aria-controls="corpo-predef" title="Abrir ou fechar"><svg class="ic seta"><use href="#i-seta"/></svg><svg class="ic"><use href="#i-ajustes"/></svg><span class="secao-nome">Predefinições</span></button></h2>
+              <span id="txt-resumo-predef" class="mono-sm suave secao-resumo"></span>
             </div>
             <div class="secao-corpo" id="corpo-predef">
-        <div id="predef" class="predef" role="group" aria-label="Predefinições">
-          <div class="predef-linha">
-            <label class="label-md suave" for="sel-predef">Predefinição</label>
-            <span id="predef-alterada" class="predef-alterada" hidden>(alterada)</span>
-          </div>
-          <div class="predef-linha">
-            <select id="sel-predef" class="campo predef-sel" title="Troca de uma vez todas as opções do encaixe, do adesivo e do SVG"></select>
-            <button id="btn-predef-salvar" type="button" class="botao botao-principal botao-mini" title="Grava as opções atuais nesta predefinição (sobrescreve)" disabled>Salvar</button>
-            <button id="btn-predef-como" type="button" class="botao botao-secundario botao-mini" title="Cria uma predefinição nova com as opções atuais">Salvar como…</button>
-          </div>
-          <div class="predef-linha">
-            <button id="btn-predef-renomear" type="button" class="botao botao-secundario botao-mini" disabled>Renomear</button>
-            <button id="btn-predef-excluir" type="button" class="botao botao-secundario botao-mini" disabled>Excluir</button>
-            <button id="btn-predef-exportar" type="button" class="botao botao-secundario botao-mini" title="Salva as predefinições num arquivo .json para levar a outro PC">Exportar</button>
-            <button id="btn-predef-importar" type="button" class="botao botao-secundario botao-mini" title="Traz predefinições de um arquivo .json exportado pelo PathDraw">Importar</button>
-          </div>
-          <div class="predef-linha">
-
-            <p id="st-predef" class="body-sm suave predef-msg" aria-live="polite"></p>
-          </div>
-        </div>
+              <p class="body-sm apagado dica">Opcional. Guarda todas as opções abaixo com um nome (ex.: Adesivo, MDF) para trocar de uma vez.</p>
+              <div id="predef" class="predef" role="group" aria-label="Predefinições">
+                <div class="predef-linha">
+                  <label class="label-md suave" for="sel-predef">Predefinição em uso</label>
+                  <span id="predef-alterada" class="predef-alterada" title="As opções da tela mudaram desde que a predefinição foi escolhida. Clique em Salvar para gravar.">(alterada)</span>
+                </div>
+                <select id="sel-predef" class="campo predef-sel" title="Troca de uma vez todas as opções do encaixe, do adesivo e do SVG"></select>
+                <div class="grade-botoes">
+                  <button id="btn-predef-salvar" type="button" class="botao botao-principal botao-mini" title="Grava as opções atuais nesta predefinição (sobrescreve)" disabled>Salvar</button>
+                  <button id="btn-predef-como" type="button" class="botao botao-secundario botao-mini" title="Cria uma predefinição nova com as opções atuais">Salvar como…</button>
+                  <button id="btn-predef-renomear" type="button" class="botao botao-secundario botao-mini" title="Muda o nome da predefinição escolhida" disabled>Renomear</button>
+                  <button id="btn-predef-excluir" type="button" class="botao botao-secundario botao-mini" title="Apaga a predefinição escolhida (as opções da tela ficam como estão)" disabled>Excluir</button>
+                  <button id="btn-predef-exportar" type="button" class="botao botao-secundario botao-mini" title="Salva as predefinições num arquivo .json para levar a outro PC">Exportar</button>
+                  <button id="btn-predef-importar" type="button" class="botao botao-secundario botao-mini" title="Traz predefinições de um arquivo .json exportado pelo PathDraw">Importar</button>
+                </div>
+                <p id="st-predef" class="body-sm suave predef-msg" aria-live="polite"></p>
+              </div>
             </div>
           </section>
 
           <section class="cartao secao entra" id="cartao-corel" data-secao="corel">
             <div class="cartao-cab">
-              <h2 class="secao-titulo"><button type="button" class="secao-alternar label-lg destaque com-icone" aria-expanded="true" aria-controls="corpo-corel"><svg class="ic seta"><use href="#i-seta"/></svg><svg class="ic"><use href="#i-corel"/></svg><span>CorelDRAW</span></button></h2>
-              <button id="btn-corel" type="button" class="botao botao-secundario botao-mini com-icone"><svg class="ic"><use href="#i-atualizar"/></svg><span>Atualizar</span></button>
+              <h2 class="secao-titulo"><button type="button" class="secao-alternar label-lg destaque com-icone" aria-expanded="true" aria-controls="corpo-corel" title="Abrir ou fechar"><svg class="ic seta"><use href="#i-seta"/></svg><svg class="ic"><use href="#i-corel"/></svg><span class="secao-nome">CorelDRAW</span></button></h2>
+              <span id="txt-resumo-corel" class="mono-sm suave secao-resumo">conferindo…</span>
+              <button id="btn-corel" type="button" class="botao botao-secundario botao-mini com-icone" title="Procura de novo o CorelDRAW aberto, o documento ativo e a seleção"><svg class="ic"><use href="#i-atualizar"/></svg><span>Atualizar</span></button>
             </div>
             <div class="secao-corpo" id="corpo-corel">
             <div class="estado-corel">
@@ -96,8 +96,8 @@
             </div>
             <div id="bloco-diagnostico" class="diagnostico" hidden>
               <div class="linha-botoes linha-esquerda">
-                <button id="btn-copiar-diagnostico" type="button" class="botao botao-secundario botao-mini com-icone"><svg class="ic"><use href="#i-copiar"/></svg><span>Copiar diagnóstico</span></button>
-                <button id="btn-ver-diagnostico" type="button" class="botao botao-secundario botao-mini">Ver detalhes</button>
+                <button id="btn-copiar-diagnostico" type="button" class="botao botao-secundario botao-mini com-icone" title="Copia o diagnóstico da conexão para colar numa mensagem de suporte"><svg class="ic"><use href="#i-copiar"/></svg><span>Copiar diagnóstico</span></button>
+                <button id="btn-ver-diagnostico" type="button" class="botao botao-secundario botao-mini" title="Mostra ou esconde o texto do diagnóstico">Ver detalhes</button>
               </div>
               <p id="st-diagnostico" class="body-sm suave"></p>
               <pre id="txt-diagnostico" class="mono-sm mensagens" hidden></pre>
@@ -105,26 +105,29 @@
             </div>
           </section>
 
+          <!-- Passo 1: o que encaixar -->
           <section class="cartao secao entra" id="cartao-pecas" data-secao="pecas">
             <div class="cartao-cab">
-              <h2 class="secao-titulo"><button type="button" class="secao-alternar label-lg destaque com-icone" aria-expanded="true" aria-controls="corpo-pecas"><svg class="ic seta"><use href="#i-seta"/></svg><svg class="ic"><use href="#i-pacote"/></svg><span>Peças e quantidades</span></button></h2>
-              <button id="btn-ler-pecas" type="button" class="botao botao-secundario botao-mini com-icone" title="Lê as peças selecionadas no CorelDRAW (ou a página inteira) uma vez só"><svg class="ic"><use href="#i-atualizar"/></svg><span>Ler peças</span></button>
+              <h2 class="secao-titulo"><button type="button" class="secao-alternar label-lg destaque com-icone" aria-expanded="true" aria-controls="corpo-pecas" title="Abrir ou fechar"><svg class="ic seta"><use href="#i-seta"/></svg><span class="passo" aria-hidden="true">1</span><span class="secao-nome">Peças e quantidades</span></button></h2>
+              <span id="txt-resumo-pecas" class="mono-sm suave secao-resumo"></span>
             </div>
             <div class="secao-corpo" id="corpo-pecas">
             <div class="grupo-opcao">
-              <span class="label-md suave">Peças</span>
-              <div class="segmentos" role="radiogroup">
-                <button type="button" class="segmento" data-grupo="pagina_inteira" data-valor="0">Só a seleção</button>
-                <button type="button" class="segmento" data-grupo="pagina_inteira" data-valor="1">Página inteira</button>
+              <span class="label-md suave">Quais peças encaixar</span>
+              <div class="segmentos" role="radiogroup" aria-label="Quais peças encaixar">
+                <button type="button" class="segmento" data-grupo="pagina_inteira" data-valor="0" title="Só as peças selecionadas no CorelDRAW">Só a seleção</button>
+                <button type="button" class="segmento" data-grupo="pagina_inteira" data-valor="1" title="Todas as peças da página ativa, sem precisar selecionar">Página inteira</button>
               </div>
             </div>
-            <p id="st-pecas" class="body-sm suave">Clique em "Ler peças" para ver as peças e escolher quantas de cada uma (a original conta como uma). Sem ler, cada peça entra uma vez.</p>
+            <label class="marcador" title="Desligado: um grupo do Corel é uma peça só. Ligado: cada parte do grupo é encaixada sozinha"><input id="ck-separar-grupos" type="checkbox"><span>Separar as partes dos grupos (cada parte vira uma peça)</span></label>
+            <button id="btn-ler-pecas" type="button" class="botao botao-secundario botao-largo com-icone" title="Lê as peças selecionadas no CorelDRAW (ou a página inteira) uma vez só, para escolher as quantidades"><svg class="ic"><use href="#i-atualizar"/></svg><span>Ler peças do CorelDRAW</span></button>
+            <p id="st-pecas" class="body-sm suave">Opcional: clique em "Ler peças" para ver as peças e escolher quantas de cada uma (a original conta como uma). Sem ler, cada peça entra uma vez.</p>
             <div id="bloco-iguais" class="nota nota-info bloco-iguais" hidden>
               <span id="txt-iguais"></span>
-              <button id="btn-agrupar" type="button" class="botao botao-secundario botao-mini">Agrupar as iguais</button>
+              <button id="btn-agrupar" type="button" class="botao botao-secundario botao-mini" title="Junta as peças iguais numa linha só, com a quantidade">Agrupar as iguais</button>
             </div>
             <div id="bloco-todas" class="nota nota-info bloco-iguais" hidden>
-              <span>Quantidade para todas</span>
+              <label for="in-qtd-todas">Quantidade para todas</label>
               <input id="in-qtd-todas" type="text" class="campo campo-num campo-qtd" inputmode="numeric" value="1" aria-label="Quantidade para todas as peças" title="Uma quantidade só para todas as peças da lista (as que estão em Encher continuam em Encher)">
               <button id="btn-aplicar-todas" type="button" class="botao botao-secundario botao-mini" title="Põe esta quantidade em todas as peças da lista; depois você ainda ajusta cada uma">Aplicar a todas</button>
             </div>
@@ -133,29 +136,10 @@
             </div>
           </section>
 
-          <section class="cartao secao entra" id="cartao-acabamento" data-secao="acabamento">
-            <div class="cartao-cab">
-              <h2 class="secao-titulo"><button type="button" class="secao-alternar label-lg destaque com-icone" aria-expanded="true" aria-controls="corpo-acabamento"><svg class="ic seta"><use href="#i-seta"/></svg><svg class="ic"><use href="#i-ajustes"/></svg><span>Avançado: adesivo e SVG</span></button></h2>
-            </div>
-            <div class="secao-corpo" id="corpo-acabamento">
-            <p class="body-sm suave">Opções dos botões ADESIVOS e SVG (ao lado do ENCAIXAR, na área Resultado). Eles trabalham nas peças selecionadas no CorelDRAW (ou na página inteira, se marcada acima). Um Ctrl+Z desfaz cada uma.</p>
-            <div class="linha-medidas">
-              <label class="campo-rotulado"><span class="label-md suave">Resolução do bitmap (dpi)</span>
-                <input id="in-dpi" class="campo campo-num" inputmode="numeric" value="300" autocomplete="off" title="Resolução ao converter o conteúdo do adesivo em bitmap (padrão 300)"></label>
-              <label class="campo-rotulado"><span class="label-md suave">Cor do bitmap</span>
-                <select id="sel-modo-cor" class="campo" title="Auto = o modo do documento (CMYK se não der para ler)"><option value="auto">Automática</option><option value="cmyk">CMYK</option><option value="rgb">RGB</option></select></label>
-              <label class="campo-rotulado"><span class="label-md suave">MDF 6 mm acima de (mm)</span>
-                <input id="in-limite-mdf6" class="campo campo-num" inputmode="decimal" value="320" autocomplete="off" title="Só vale com as regras antigas ligadas: maior lado (largura ou altura) acima disso = 10% preto (MDF 6 mm); senão branco (MDF 3 mm)"></label>
-            </div>
-            <label class="marcador"><input id="ck-regras-antigas" type="checkbox"><span>SVG: usar também as regras antigas (maior que o limite = 10% preto; gradiente = cor chapada + contorno vermelho). Desligado: PowerClip = contorno magenta; sem contorno = branco; sem preenchimento = preto</span></label>
-            <p id="st-acab" class="body-sm suave"></p>
-            <pre id="txt-acab" class="mono-sm mensagens" hidden></pre>
-            </div>
-          </section>
-
+          <!-- Passo 2: onde encaixar -->
           <section class="cartao secao entra" id="cartao-chapa" data-secao="tamanho">
             <div class="cartao-cab">
-              <h2 class="secao-titulo"><button type="button" class="secao-alternar label-lg destaque com-icone" aria-expanded="true" aria-controls="corpo-tamanho"><svg class="ic seta"><use href="#i-seta"/></svg><svg class="ic"><use href="#i-chapa"/></svg><span>Tamanho da página</span></button></h2>
+              <h2 class="secao-titulo"><button type="button" class="secao-alternar label-lg destaque com-icone" aria-expanded="true" aria-controls="corpo-tamanho" title="Abrir ou fechar"><svg class="ic seta"><use href="#i-seta"/></svg><span class="passo" aria-hidden="true">2</span><span class="secao-nome">Tamanho da página</span></button></h2>
               <span id="txt-resumo-tamanho" class="mono-sm suave secao-resumo"></span>
             </div>
             <div class="secao-corpo" id="corpo-tamanho">
@@ -164,99 +148,137 @@
             <div id="bloco-personalizado" class="bloco-personalizado" hidden>
               <div class="linha-medidas">
                 <label class="campo-rotulado"><span class="label-md suave">Largura</span>
-                  <input id="in-largura" class="campo campo-num" inputmode="decimal" autocomplete="off"></label>
-                <span class="vezes" aria-hidden="true">×</span>
+                  <span class="com-unidade"><input id="in-largura" class="campo campo-num" inputmode="decimal" autocomplete="off" title="Largura da chapa, em milímetros"><span class="unidade suave">mm</span></span></label>
                 <label class="campo-rotulado"><span class="label-md suave">Altura</span>
-                  <input id="in-altura" class="campo campo-num" inputmode="decimal" autocomplete="off"></label>
-                <span class="unidade suave">mm</span>
+                  <span class="com-unidade"><input id="in-altura" class="campo campo-num" inputmode="decimal" autocomplete="off" title="Altura da chapa, em milímetros"><span class="unidade suave">mm</span></span></label>
               </div>
               <span class="label-md suave">Seus tamanhos salvos</span>
               <div id="lista-salvos" class="lista-salvos" aria-label="Tamanhos salvos"></div>
               <p id="st-sem-salvos" class="body-sm apagado">Nenhum ainda: digite as medidas e salve.</p>
               <div class="linha-salvar">
-                <input id="in-nome" class="campo" maxlength="40" placeholder="Nome (opcional), ex.: Chapa MDF" autocomplete="off">
-                <button id="btn-salvar-tamanho" type="button" class="botao botao-secundario botao-mini com-icone"><svg class="ic"><use href="#i-salvar"/></svg><span>Salvar</span></button>
+                <input id="in-nome" class="campo" maxlength="40" placeholder="Nome (opcional), ex.: Chapa MDF" autocomplete="off" aria-label="Nome do tamanho" title="Nome para achar este tamanho depois (opcional)">
+                <button id="btn-salvar-tamanho" type="button" class="botao botao-secundario botao-mini com-icone" title="Guarda a largura e a altura digitadas na lista de tamanhos salvos"><svg class="ic"><use href="#i-salvar"/></svg><span>Salvar</span></button>
               </div>
             </div>
             <p id="st-tamanho" class="body-sm suave st-tamanho"></p>
+            <div class="linha-medidas">
+              <label class="campo-rotulado"><span class="label-md suave">Margem da chapa</span>
+                <span class="com-unidade"><input id="in-margem" class="campo campo-num" inputmode="decimal" autocomplete="off" title="Distância livre entre as peças e a borda da chapa (0 = encostado na borda)"><span class="unidade suave">mm</span></span></label>
+            </div>
+            <label id="rot-ajustar" class="marcador" title="Muda o tamanho da página do CorelDRAW para o tamanho escolhido acima"><input id="ck-ajustar" type="checkbox"><span>Mudar a página do Corel para este tamanho</span></label>
+            <p id="st-ajustar" class="body-sm apagado dica" hidden>Com "Página atual do Corel" a página já tem o tamanho certo: esta opção não se aplica.</p>
             </div>
           </section>
 
+          <!-- Passo 3: como encaixar (o comum à vista; precisão e sobra em Avançado) -->
           <section class="cartao secao entra" id="cartao-opcoes" data-secao="opcoes">
             <div class="cartao-cab">
-              <h2 class="secao-titulo"><button type="button" class="secao-alternar label-lg destaque com-icone" aria-expanded="true" aria-controls="corpo-opcoes"><svg class="ic seta"><use href="#i-seta"/></svg><svg class="ic"><use href="#i-ajustes"/></svg><span>Opções de encaixe</span></button></h2>
+              <h2 class="secao-titulo"><button type="button" class="secao-alternar label-lg destaque com-icone" aria-expanded="true" aria-controls="corpo-opcoes" title="Abrir ou fechar"><svg class="ic seta"><use href="#i-seta"/></svg><span class="passo" aria-hidden="true">3</span><span class="secao-nome">Como encaixar</span></button></h2>
+              <span id="txt-resumo-opcoes" class="mono-sm suave secao-resumo"></span>
             </div>
             <div class="secao-corpo" id="corpo-opcoes">
             <div class="grupo-opcao">
-              <span class="label-md suave">Encaixe</span>
+              <span class="label-md suave">Tipo de encaixe</span>
               <div class="segmentos" role="radiogroup" aria-label="Tipo de encaixe">
-                <button type="button" class="segmento" data-grupo="modo" data-texto="1" data-valor="contorno" title="Usa o desenho real de cada peça: peças entram nos furos e nos vãos das outras">Pelo contorno (economiza mais)</button>
-                <button type="button" class="segmento" data-grupo="modo" data-texto="1" data-valor="retangulo" title="Usa a caixa em volta de cada peça (a versão 1)">Por retângulo (rápido)</button>
+                <button type="button" class="segmento" data-grupo="modo" data-texto="1" data-valor="contorno" title="Usa o desenho real de cada peça: peças entram nos furos e nos vãos das outras"><span class="seg-nome">Pelo contorno</span><span class="seg-dica">economiza mais</span></button>
+                <button type="button" class="segmento" data-grupo="modo" data-texto="1" data-valor="retangulo" title="Usa a caixa em volta de cada peça (a versão 1)"><span class="seg-nome">Por retângulo</span><span class="seg-dica">mais rápido</span></button>
               </div>
             </div>
-            <div id="bloco-precisao" class="grupo-opcao">
-              <span class="label-md suave">Precisão do encaixe pelo contorno</span>
-              <div class="segmentos" role="radiogroup" aria-label="Precisão">
-                <button type="button" class="segmento" data-grupo="precisao" data-texto="1" data-valor="rapido" title="Curvas mais simplificadas, giros de 90°, uma tentativa">Rápido</button>
-                <button type="button" class="segmento" data-grupo="precisao" data-texto="1" data-valor="equilibrado" title="Bom resultado em pouco tempo (giros de 90°, algumas ordens de peças)">Equilibrado</button>
-                <button type="button" class="segmento" data-grupo="precisao" data-texto="1" data-valor="maximo" title="Curvas mais fiéis, giros de 45° e várias tentativas até o limite de tempo">Máximo</button>
-              </div>
-              <div class="linha-medidas">
-                <label class="campo-rotulado"><span class="label-md suave">Limite de tempo</span>
-                  <input id="in-limite-tempo" class="campo campo-num" inputmode="decimal" autocomplete="off"></label>
-                <span class="unidade suave">segundos</span>
-              </div>
-            </div>
-            <div class="grupo-opcao">
-              <span class="label-md suave">Sobra</span>
-              <div class="segmentos" role="radiogroup" aria-label="Sobra">
-                <button type="button" class="segmento" data-grupo="sobra" data-texto="1" data-valor="retangular" title="As peças ocupam o menor comprimento possível, com a frente reta: a sobra fica um retângulo inteiro, fácil de reaproveitar e de medir">Retangular (recomendado)</button>
-                <button type="button" class="segmento" data-grupo="sobra" data-texto="1" data-valor="maximo" title="Só o aproveitamento conta: a sobra pode ficar recortada">Máximo aproveitamento</button>
-              </div>
-            </div>
-            <div id="bloco-lado-sobra" class="grupo-opcao">
-              <span class="label-md suave">Lado da sobra</span>
-              <div class="segmentos segmentos-lados" role="radiogroup" aria-label="Lado da sobra">
-                <button type="button" class="segmento" data-grupo="lado_sobra" data-texto="1" data-valor="direita" title="As peças ficam à esquerda; a sobra, à direita, com a altura inteira da chapa">Direita</button>
-                <button type="button" class="segmento" data-grupo="lado_sobra" data-texto="1" data-valor="embaixo" title="As peças ficam em cima; a sobra, embaixo, com a largura inteira da chapa">Embaixo</button>
-                <button type="button" class="segmento" data-grupo="lado_sobra" data-texto="1" data-valor="esquerda" title="As peças ficam à direita; a sobra, à esquerda, com a altura inteira da chapa">Esquerda</button>
-                <button type="button" class="segmento" data-grupo="lado_sobra" data-texto="1" data-valor="cima" title="As peças ficam embaixo; a sobra, em cima, com a largura inteira da chapa">Em cima</button>
-              </div>
-            </div>
-            <label class="marcador"><input id="ck-marcar-sobra" type="checkbox"><span>Marcar a sobra no Corel (um retângulo fino na camada "Sobra", que não imprime)</span></label>
             <div class="linha-medidas">
               <label class="campo-rotulado"><span class="label-md suave">Espaço entre peças</span>
-                <input id="in-espaco" class="campo campo-num" inputmode="decimal" autocomplete="off"></label>
-              <label class="campo-rotulado"><span class="label-md suave">Margem da chapa</span>
-                <input id="in-margem" class="campo campo-num" inputmode="decimal" autocomplete="off"></label>
-              <span class="unidade suave">mm</span>
+                <span class="com-unidade"><input id="in-espaco" class="campo campo-num" inputmode="decimal" autocomplete="off" title="Distância mínima entre uma peça e outra (ex.: a largura do corte)"><span class="unidade suave">mm</span></span></label>
             </div>
-            <label class="marcador"><input id="ck-rotacao" type="checkbox"><span>Pode girar as peças</span></label>
-            <label class="marcador"><input id="ck-separar-grupos" type="checkbox"><span>Separar as partes dos grupos (cada parte vira uma peça)</span></label>
+            <label class="marcador" title="Deixa o PathDraw girar as peças para caber mais"><input id="ck-rotacao" type="checkbox"><span>Pode girar as peças</span></label>
+
+            <details id="av-encaixe" class="avancado">
+              <summary class="label-md" title="Precisão, tempo e sobra (os padrões servem para a maioria dos casos)"><svg class="ic seta"><use href="#i-seta"/></svg><span>Avançado: precisão, tempo e sobra</span></summary>
+              <div class="avancado-corpo">
+                <div id="bloco-precisao" class="grupo-opcao">
+                  <span class="label-md suave">Precisão do encaixe pelo contorno</span>
+                  <div class="segmentos" role="radiogroup" aria-label="Precisão">
+                    <button type="button" class="segmento" data-grupo="precisao" data-texto="1" data-valor="rapido" title="Curvas mais simplificadas, giros de 90°, uma tentativa">Rápido</button>
+                    <button type="button" class="segmento" data-grupo="precisao" data-texto="1" data-valor="equilibrado" title="Bom resultado em pouco tempo (giros de 90°, algumas ordens de peças)">Equilibrado</button>
+                    <button type="button" class="segmento" data-grupo="precisao" data-texto="1" data-valor="maximo" title="Curvas mais fiéis, giros de 45° e várias tentativas até o limite de tempo">Máximo</button>
+                  </div>
+                  <div class="linha-medidas">
+                    <label class="campo-rotulado"><span class="label-md suave">Limite de tempo</span>
+                      <span class="com-unidade"><input id="in-limite-tempo" class="campo campo-num" inputmode="decimal" autocomplete="off" title="Tempo máximo do cálculo; depois disso fica o melhor resultado achado"><span class="unidade suave">s</span></span></label>
+                  </div>
+                </div>
+                <div class="grupo-opcao">
+                  <span class="label-md suave">Sobra</span>
+                  <div class="segmentos" role="radiogroup" aria-label="Sobra">
+                    <button type="button" class="segmento" data-grupo="sobra" data-texto="1" data-valor="retangular" title="As peças ocupam o menor comprimento possível, com a frente reta: a sobra fica um retângulo inteiro, fácil de reaproveitar e de medir"><span class="seg-nome">Retangular</span><span class="seg-dica">recomendado</span></button>
+                    <button type="button" class="segmento" data-grupo="sobra" data-texto="1" data-valor="maximo" title="Só o aproveitamento conta: a sobra pode ficar recortada"><span class="seg-nome">Máximo aproveitamento</span><span class="seg-dica">sobra recortada</span></button>
+                  </div>
+                </div>
+                <div id="bloco-lado-sobra" class="grupo-opcao">
+                  <span class="label-md suave">Lado da sobra</span>
+                  <div class="segmentos segmentos-lados" role="radiogroup" aria-label="Lado da sobra">
+                    <button type="button" class="segmento" data-grupo="lado_sobra" data-texto="1" data-valor="direita" title="As peças ficam à esquerda; a sobra, à direita, com a altura inteira da chapa">Direita</button>
+                    <button type="button" class="segmento" data-grupo="lado_sobra" data-texto="1" data-valor="embaixo" title="As peças ficam em cima; a sobra, embaixo, com a largura inteira da chapa">Embaixo</button>
+                    <button type="button" class="segmento" data-grupo="lado_sobra" data-texto="1" data-valor="esquerda" title="As peças ficam à direita; a sobra, à esquerda, com a altura inteira da chapa">Esquerda</button>
+                    <button type="button" class="segmento" data-grupo="lado_sobra" data-texto="1" data-valor="cima" title="As peças ficam embaixo; a sobra, em cima, com a largura inteira da chapa">Em cima</button>
+                  </div>
+                </div>
+                <label class="marcador" title="Desenha o contorno da sobra numa camada própria, que não sai na impressão"><input id="ck-marcar-sobra" type="checkbox"><span>Marcar a sobra no Corel (um retângulo fino na camada "Sobra", que não imprime)</span></label>
+              </div>
+            </details>
             </div>
           </section>
 
+          <!-- Passo 4: várias chapas e posição final -->
           <section class="cartao secao entra" id="cartao-paginas" data-secao="paginas">
             <div class="cartao-cab">
-              <h2 class="secao-titulo"><button type="button" class="secao-alternar label-lg destaque com-icone" aria-expanded="true" aria-controls="corpo-paginas"><svg class="ic seta"><use href="#i-seta"/></svg><svg class="ic"><use href="#i-paginas"/></svg><span>Páginas</span></button></h2>
+              <h2 class="secao-titulo"><button type="button" class="secao-alternar label-lg destaque com-icone" aria-expanded="true" aria-controls="corpo-paginas" title="Abrir ou fechar"><svg class="ic seta"><use href="#i-seta"/></svg><span class="passo" aria-hidden="true">4</span><span class="secao-nome">Páginas e posição</span></button></h2>
+              <span id="txt-resumo-paginas" class="mono-sm suave secao-resumo"></span>
             </div>
             <div class="secao-corpo" id="corpo-paginas">
-            <label class="marcador"><input id="ck-separar-paginas" type="checkbox"><span>Separar cada peça em páginas próprias (não mistura peças diferentes na mesma chapa)</span></label>
-            <div class="linha-medidas">
-              <label class="campo-rotulado"><span class="label-md suave">Máximo de chapas</span>
-                <input id="in-max-chapas" class="campo campo-num" inputmode="numeric" autocomplete="off" placeholder="sem limite"></label>
-              <span class="unidade suave">vazio = sem limite</span>
-            </div>
             <div class="grupo-opcao">
               <span class="label-md suave">Quando precisar de mais de uma chapa</span>
-              <div class="segmentos" role="radiogroup">
-                <button type="button" class="segmento" data-grupo="mesma_pagina" data-valor="0">Criar páginas novas</button>
-                <button type="button" class="segmento" data-grupo="mesma_pagina" data-valor="1">Lado a lado na mesma página</button>
+              <div class="segmentos" role="radiogroup" aria-label="Quando precisar de mais de uma chapa">
+                <button type="button" class="segmento" data-grupo="mesma_pagina" data-valor="0" title="Cada chapa nova vira uma página nova no documento">Criar páginas novas</button>
+                <button type="button" class="segmento" data-grupo="mesma_pagina" data-valor="1" title="As chapas ficam uma ao lado da outra, na página atual">Lado a lado na mesma página</button>
               </div>
             </div>
-            <label class="marcador"><input id="ck-ajustar" type="checkbox"><span>Mudar a página para o tamanho escolhido (não vale para "Página atual do Corel")</span></label>
-            <label class="marcador"><input id="ck-centralizar-h" type="checkbox"><span>Centralizar na horizontal</span></label>
-            <label class="marcador"><input id="ck-centralizar-v" type="checkbox"><span>Centralizar na vertical</span></label>
+            <div class="linha-medidas">
+              <label class="campo-rotulado"><span class="label-md suave">Máximo de chapas</span>
+                <span class="com-unidade"><input id="in-max-chapas" class="campo campo-num" inputmode="numeric" autocomplete="off" placeholder="sem limite" title="Quantas chapas no máximo (vazio = sem limite); o que não couber fica onde está"><span class="unidade suave">chapas</span></span></label>
+            </div>
+            <label class="marcador" title="Cada peça diferente ganha as suas próprias páginas"><input id="ck-separar-paginas" type="checkbox"><span>Separar cada peça em páginas próprias (não mistura peças diferentes na mesma chapa)</span></label>
+            <span class="label-md suave subtitulo">Posição na página (ao encaixar)</span>
+            <label class="marcador" title="Põe o conjunto das peças no meio da página, da esquerda para a direita"><input id="ck-centralizar-h" type="checkbox"><span>Centralizar na horizontal</span></label>
+            <label class="marcador" title="Põe o conjunto das peças no meio da página, de cima para baixo"><input id="ck-centralizar-v" type="checkbox"><span>Centralizar na vertical</span></label>
+            </div>
+          </section>
+
+          <!-- Passo 5: depois do encaixe (os botões ficam ao lado do ENCAIXAR) -->
+          <section class="cartao secao entra" id="cartao-acabamento" data-secao="acabamento">
+            <div class="cartao-cab">
+              <h2 class="secao-titulo"><button type="button" class="secao-alternar label-lg destaque com-icone" aria-expanded="true" aria-controls="corpo-acabamento" title="Abrir ou fechar"><svg class="ic seta"><use href="#i-seta"/></svg><span class="passo" aria-hidden="true">5</span><span class="secao-nome">Adesivo e SVG</span></button></h2>
+              <span id="txt-resumo-acabamento" class="mono-sm suave secao-resumo"></span>
+            </div>
+            <div class="secao-corpo" id="corpo-acabamento">
+            <p class="body-sm apagado dica">Opções dos botões ADESIVOS e SVG (ao lado do ENCAIXAR, em Resultado). Eles trabalham nas peças selecionadas no CorelDRAW (ou na página inteira, se escolhida no passo 1). Um Ctrl+Z desfaz cada um.</p>
+            <div class="linha-medidas">
+              <label class="campo-rotulado"><span class="label-md suave">Resolução do bitmap</span>
+                <span class="com-unidade"><input id="in-dpi" class="campo campo-num" inputmode="numeric" value="300" autocomplete="off" title="Resolução ao converter o conteúdo do adesivo em bitmap (padrão 300)"><span class="unidade suave">dpi</span></span></label>
+              <label class="campo-rotulado"><span class="label-md suave">Cor do bitmap</span>
+                <select id="sel-modo-cor" class="campo" title="Automática = o modo do documento (CMYK se não der para ler)"><option value="auto">Automática</option><option value="cmyk">CMYK</option><option value="rgb">RGB</option></select></label>
+            </div>
+            <details id="av-svg" class="avancado">
+              <summary class="label-md" title="Regras antigas do SVG (desligadas por padrão)"><svg class="ic seta"><use href="#i-seta"/></svg><span>Avançado: regras antigas do SVG</span></summary>
+              <div class="avancado-corpo">
+                <label class="marcador" title="Desligado (padrão): PowerClip = contorno magenta; sem contorno = branco; sem preenchimento = preto"><input id="ck-regras-antigas" type="checkbox"><span>SVG: usar também as regras antigas</span></label>
+                <p class="body-sm apagado dica">Ligado: peça maior que o limite = 10% preto (MDF 6 mm); gradiente = cor chapada + contorno vermelho. Desligado: PowerClip = contorno magenta; sem contorno = branco; sem preenchimento = preto.</p>
+                <div class="linha-medidas">
+                  <label class="campo-rotulado"><span class="label-md suave">MDF 6 mm acima de</span>
+                    <span class="com-unidade"><input id="in-limite-mdf6" class="campo campo-num" inputmode="decimal" value="320" autocomplete="off" title="Só vale com as regras antigas ligadas: maior lado (largura ou altura) acima disso = 10% preto (MDF 6 mm); senão branco (MDF 3 mm)"><span class="unidade suave">mm</span></span></label>
+                </div>
+              </div>
+            </details>
+            <p id="st-acab" class="body-sm suave"></p>
+            <pre id="txt-acab" class="mono-sm mensagens" hidden></pre>
             </div>
           </section>
         </div>
@@ -269,8 +291,9 @@
               <h2 class="label-lg destaque com-icone"><svg class="ic"><use href="#i-resultado"/></svg><span>Resultado</span></h2>
             </div>
             <div class="acoes">
-              <button id="btn-simular" type="button" class="botao botao-secundario botao-acao com-icone"><svg class="ic"><use href="#i-olho"/></svg><span>Simular</span></button>
-              <button id="btn-encaixar" type="button" class="botao botao-principal botao-acao botao-encaixar com-icone"><svg class="ic ic-titulo"><use href="#i-encaixar"/></svg><span>ENCAIXAR</span></button>
+              <button id="btn-simular" type="button" class="botao botao-secundario botao-acao com-icone" title="Calcula e mostra as chapas aqui, sem mexer no CorelDRAW"><svg class="ic"><use href="#i-olho"/></svg><span>Simular</span></button>
+              <button id="btn-encaixar" type="button" class="botao botao-principal botao-acao botao-encaixar com-icone" title="Move as peças no CorelDRAW (um Ctrl+Z desfaz tudo)"><svg class="ic ic-titulo"><use href="#i-encaixar"/></svg><span>ENCAIXAR</span></button>
+              <span class="acoes-sep" aria-hidden="true"></span>
               <button id="btn-adesivo" type="button" class="botao botao-secundario botao-acao" title="Organizar adesivo/gravação: para cada peça cria o contorno externo, converte o conteúdo em bitmap e põe o bitmap em PowerClip no contorno, sem mudar de lugar">ADESIVOS</button>
               <button id="btn-svg" type="button" class="botao botao-secundario botao-acao" title="Pronto para SVG do PathToMesh: contorno magenta nos adesivos; peça de fundo branca (MDF 3 mm) ou 10% preto (MDF 6 mm); gradiente vira cor chapada com contorno vermelho (acrílico)">SVG</button>
             </div>
@@ -279,25 +302,33 @@
               <div class="trilho"><div id="barra-progresso" class="barra"></div></div>
               <div class="linha-botoes linha-esquerda">
                 <p id="txt-progresso" class="mono-sm suave"></p>
-                <button id="btn-cancelar" type="button" class="botao botao-secundario botao-mini com-icone" hidden><svg class="ic"><use href="#i-x"/></svg><span>Cancelar</span></button>
+                <button id="btn-cancelar" type="button" class="botao botao-secundario botao-mini com-icone" title="Para o cálculo (nada é movido)" hidden><svg class="ic"><use href="#i-x"/></svg><span>Cancelar</span></button>
               </div>
             </div>
             <pre id="txt-relatorio" class="mono-sm mensagens" hidden></pre>
             <div id="resumo" class="resumo" hidden></div>
+            <!-- primeiro uso: o passo a passo (some quando aparece a pré-visualização) -->
+            <ol id="guia" class="guia" aria-label="Como usar">
+              <li><span class="passo">1</span><span>No CorelDRAW, selecione as peças (ou escolha "Página inteira" no passo 1).</span></li>
+              <li><span class="passo">2</span><span>Na barra ao lado, confira o tamanho, o espaço e a margem (os padrões já servem).</span></li>
+              <li><span class="passo">3</span><span>Clique em <b>Simular</b> para ver aqui, sem mexer no Corel, e em <b>ENCAIXAR</b> para aplicar.</span></li>
+              <li><span class="passo">4</span><span>Não gostou? Um Ctrl+Z no CorelDRAW desfaz o encaixe inteiro.</span></li>
+              <li><span class="passo">5</span><span>Para adesivo ou corte, use <b>ADESIVOS</b> e <b>SVG</b> depois do encaixe.</span></li>
+            </ol>
             <div id="previa" class="previa" aria-label="Pré-visualização das chapas"></div>
           </article>
 
       <!-- rodapé: logs (a atualização e as dependências ficam no launcher) -->
       <div class="rodape-app">
         <p class="mono-sm apagado">A atualização e as dependências são conferidas pelo launcher, ao abrir.</p>
-        <button id="btn-pasta-logs" type="button" class="botao botao-secundario botao-mini com-icone"><svg class="ic"><use href="#i-nota"/></svg><span>Logs</span></button>
+        <button id="btn-pasta-logs" type="button" class="botao botao-secundario botao-mini com-icone" title="Abre a pasta com os registros de erro (para mandar ao suporte)"><svg class="ic"><use href="#i-nota"/></svg><span>Logs</span></button>
       </div>
 
       <!-- Detalhes: mensagens (ex.: avisos do launcher); fica até "Ocultar" -->
       <section id="bloco-detalhes" class="detalhes" hidden>
         <div class="detalhes-cab">
           <p class="label-md suave com-icone"><span id="txt-tarefa">Detalhes</span></p>
-          <button id="btn-ocultar-detalhes" type="button" class="botao botao-secundario botao-mini">Ocultar</button>
+          <button id="btn-ocultar-detalhes" type="button" class="botao botao-secundario botao-mini" title="Esconde estas mensagens">Ocultar</button>
         </div>
         <pre id="txt-mensagens" class="mono-sm mensagens" aria-live="polite" hidden></pre>
       </section>
@@ -325,7 +356,7 @@
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="nome-titulo">
       <header class="aviso-cab"><h2 id="nome-titulo" class="headline-md">Nome</h2></header>
       <div class="aviso-mensagem">
-        <input id="in-predef-nome" class="campo" maxlength="40" autocomplete="off" placeholder="Nome da predefinição" aria-label="Nome da predefinição">
+        <input id="in-predef-nome" class="campo" maxlength="40" autocomplete="off" placeholder="Nome da predefinição" aria-label="Nome da predefinição" title="Até 40 caracteres">
         <p id="st-nome" class="body-sm suave"></p>
       </div>
       <footer class="modal-rodape">

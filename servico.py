@@ -476,7 +476,8 @@ def rodar(op: Dict[str, Any], simular: bool, conectar: Optional[Callable[[], Any
                     avisar(1.0, "Simulação pronta.")
                     return saida
                 if not res.colocacoes:
-                    saida["mensagem"] = "Nenhuma peça coube na chapa; nada foi movido."
+                    saida["mensagem"] = ("Nenhuma peça coube na chapa; nada foi movido. Escolha um tamanho de página "
+                                         "maior, diminua a margem e o espaço entre peças ou ligue \"Pode girar as peças\".")
                     return saida
                 if cancelar is not None and cancelar():
                     raise contorno.Cancelado()

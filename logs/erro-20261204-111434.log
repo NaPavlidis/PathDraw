@@ -1,0 +1,39 @@
+PathDraw - registro de erro
+Data: 2026-12-04 11:14:34
+Origem: janela (ler peças; CorelDRAW: CorelDRAW 2025 (27.0.121))
+Versão: cd551cd (2026-12-02)
+Sistema: Windows 11 (10.0.26300), Python 3.14.10
+Resumo: com_error: (-2147352567, 'Exceção.', (0, 'Shape', 'O objeto mencionado não existe mais', None, 0, -2147467259), None)
+
+Traceback (most recent call last):
+  File "<CAMINHO>/pathdraw_app.py", line 245, in rodar
+    tarefa()
+    ~~~~~~^^
+  File "<CAMINHO>/pathdraw_app.py", line 444, in tarefa
+    saida = self._f["ler_lista"](op, progresso=self._progresso, cancelar=self._cancelar.is_set)
+  File "<CAMINHO>/pathdraw_app.py", line 157, in <lambda>
+    ler_lista=lambda op, progresso=None, cancelar=None: servico.ler_lista(
+                                                        ~~~~~~~~~~~~~~~~~^
+        op, progresso=progresso, cancelar=cancelar, cache=self.cache),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<CAMINHO>/servico.py", line 360, in ler_lista
+    lote = montar_lote(ponte, formas, op, cache=cache, progresso=na_leitura, cancelar=cancelar,
+                       ler_<CONFIG>s=True)
+  File "<CAMINHO>/servico.py", line 225, in montar_lote
+    lote.lidas = ponte.ler_pecas(formas, tolerancia=cfg.tolerancia, cache=cache, progresso=progresso,
+                 ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                 cancelar=cancelar)
+                                 ^^^^^^^^^^^^^^^^^^
+  File "<CAMINHO>/corel.py", line 768, in ler_pecas
+    cache.guardar(chave_cache, s, *item)
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^
+  File "<CAMINHO>/corel.py", line 597, in guardar
+    self._itens[chave] = (self._validade(forma), float(forma.LeftX), float(forma.TopY),
+                          ~~~~~~~~~~~~~~^^^^^^^
+  File "<CAMINHO>/corel.py", line 577, in _validade
+    return (round(float(forma.SizeWidth), 3), round(float(forma.SizeHeight), 3), giro)
+                        ^^^^^^^^^^^^^^^
+  File "<CAMINHO>/dynamic.py", line 620, in __getattr__
+    ret = self._oleobj_.Invoke(retEntry.dispid, 0, invoke_type, 1)
+pywintypes.com_error: (-2147352567, 'Exceção.', (0, 'Shape', 'O objeto mencionado não existe mais', None, 0, -2147467259), None)
+

@@ -550,9 +550,17 @@ class Controlador:
         mudados = configuracao.guardar_campos(self.cfg, dados)
         if mudados:
             self._gravar()
-        return {"ok": True, "mudados": mudados, "alterada": self._predef_alterada(dados)}
+        return {"ok": True, "mudados": mudados, "alterada": self._predef_alterada(dados),
+                "iguais": self._predef_iguais(dados)}
 
     # ------------------------------------------------------------ predefinições
+    def _predef_iguais(self, dados):
+        """Predefinições que batem com as opções da tela (chips ativos do acesso rápido)."""
+        try:
+            return predefinicoes.iguais(self.predef, predefinicoes.capturar(dados, self.cfg))
+        except Exception:
+            return []
+
     def _predef_alterada(self, dados):
         """True se as opções da tela diferem da predefinição selecionada (a tela mostra '(alterada)')."""
         try:

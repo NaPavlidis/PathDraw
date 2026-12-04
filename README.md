@@ -94,6 +94,10 @@ abre já aberta) com o seletor **Predefinição**. Cada predefinição é um
 conjunto completo de opções: chapa, espaçamento e margem (inclusive 0), rotação, modo, precisão, sobra,
 páginas e as opções do ADESIVOS e do SVG. Escolher uma aplica tudo na hora.
 
+Acima dessa seção, no alto da barra, há o **acesso rápido**: um botão por predefinição salva. Clicar
+aplica na hora; fica destacada a que bate com as opções da tela (nomes longos terminam em reticências,
+o nome inteiro aparece na dica). Passando de duas linhas, a faixa rola; sem predefinições, ela some.
+
 - Vêm duas: **Adesivo** (margem 0 no encaixe) e **MDF** (os padrões do programa). Ajuste e salve.
 - **Salvar** grava as opções atuais na predefinição escolhida (sobrescreve). **Salvar como…** pede só
   um nome e cria outra. **Renomear** e **Excluir** (com confirmação) mexem na escolhida.

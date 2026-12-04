@@ -30,6 +30,25 @@
   scrollbar-gutter: stable;
 }
 .area-principal { min-width: 0; }
+/* acesso rápido às predefinições, no topo da barra (fora da rolagem): quebra em linhas, no máximo
+   2 (2 x 26 px + 6 de intervalo + 4 de folga para o anel de foco); depois rola */
+.predef-rapidas {
+  flex: none; display: flex; flex-wrap: wrap; align-content: flex-start; gap: 6px;
+  max-height: 62px; overflow-x: hidden; overflow-y: auto; padding: 2px;
+  margin: var(--md) 6px 0 clamp(12px, 2vw, 20px);
+}
+.predef-rapidas[hidden] { display: none; }
+.chip-predef {
+  flex: none; max-width: min(160px, 100%); height: 26px; padding: 0 10px; border: 0; border-radius: 9999px;
+  overflow: hidden; white-space: nowrap; text-overflow: ellipsis; cursor: pointer;
+  font-family: var(--f-corpo); font-size: 12px; line-height: 26px; font-weight: 600;
+  background: var(--surface-container); color: var(--on-surface-variant);
+  transition: background-color var(--t-estado), color var(--t-estado);
+}
+.chip-predef:hover { background: var(--surface-container-high); color: var(--on-surface); }
+.chip-predef.ativo { background: var(--primary); color: var(--on-primary); }
+.chip-predef:focus { outline: none; }
+.chip-predef:focus-visible { box-shadow: inset 0 0 0 2px var(--on-surface); }
 /* predefinições: dentro de uma seção recolhível (cartão) como as outras; o "(alterada)" surge com fade */
 .predef {
   min-width: 0; display: flex; flex-direction: column; gap: 6px;

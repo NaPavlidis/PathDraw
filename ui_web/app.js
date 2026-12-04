@@ -14,7 +14,7 @@
     opcoesTamanho: [],    // as 3 opções: A4, página atual do Corel, Personalizado
     salvos: [],           // os tamanhos salvos pelo usuário (dentro de Personalizado)
     selecionado: 'pagina', corel: null, ocupadoCorel: false,
-    predef: { nomes: [], atual: null, alterada: false }, nomeAoOk: null,
+    predef: { nomes: [], atual: null, alterada: false }, predefIguais: [], nomeAoOk: null,
     barraRecolhida: false, // barra lateral recolhida (janela larga; lembrado entre as execuções)
     painelAberto: false,   // janela estreita: a barra aberta por cima da pré-visualização
     cores: ['#93CCFF', '#34D399', '#FFB875', '#ABCAE9', '#C9B6FF', '#FDE68A'],
@@ -519,15 +519,38 @@
     $('predef-alterada').hidden = !(tem && p.alterada);
     ['btn-predef-salvar', 'btn-predef-renomear', 'btn-predef-excluir'].forEach(function (id) { $(id).disabled = !tem; });
     $('predef').classList.toggle('alterada', tem && !!p.alterada);
+    desenharRapidas();
     atualizarDependentes();
+  }
+  // Faixa de acesso rápido: um chip por predefinição. Os chips só são recriados quando os nomes
+  // mudam (o foco do teclado não se perde ao clicar); o destaque vem do Python ("iguais").
+  function desenharRapidas() {
+    var faixa = $('predef-rapidas'), nomes = estado.predef.nomes, chave = JSON.stringify(nomes);
+    faixa.hidden = !nomes.length;
+    if (faixa.dataset.nomes !== chave) {
+      faixa.dataset.nomes = chave;
+      faixa.textContent = '';
+      nomes.forEach(function (n) {
+        var b = el('button', 'chip-predef', n);
+        b.type = 'button';
+        b.title = n + ' (clique para aplicar)';
+        b.addEventListener('click', function () { aplicarPredef(n); });
+        faixa.appendChild(b);
+      });
+    }
+    Array.prototype.forEach.call(faixa.children, function (b, i) {
+      var ativo = estado.predefIguais.indexOf(nomes[i]) >= 0;
+      b.classList.toggle('ativo', ativo);
+      b.setAttribute('aria-pressed', ativo ? 'true' : 'false');
+    });
   }
   function receberPredef(r) {
     estado.predef = { nomes: r.nomes || [], atual: r.atual || null, alterada: !!r.alterada };
     desenharPredef();
+    guardar();     // a lista ou a tela pode ter mudado: confere quais chips batem com as opções
   }
   function avisoPredef(r) { aviso('st-predef', r.mensagem || '', r.ok ? 'ok' : 'aviso'); }
-  function aplicarPredef() {
-    var nome = $('sel-predef').value;
+  function aplicarPredef(nome) {     // usada pelo seletor e pelos chips de acesso rápido
     if (!nome) {
       chamar('predefinicao_nenhuma').then(function (r) { receberPredef(r); avisoPredef(r); });
       return;
@@ -891,10 +914,12 @@
 
   var guardar = adiar(function () {
     chamar('guardar_opcoes', opcoes()).then(function (r) {
-      if (r && estado.predef && estado.predef.alterada !== !!r.alterada) {
+      if (!r) return;
+      estado.predefIguais = r.iguais || [];
+      if (estado.predef.alterada !== !!r.alterada) {
         estado.predef.alterada = !!r.alterada;
         desenharPredef();
-      }
+      } else desenharRapidas();
     });
   }, 400);
 
@@ -1165,7 +1190,7 @@
     ligar('btn-svg', function () { acabamento('preparar_svg'); });
     $('in-qtd-todas').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); aplicarATodas(); } });
     ligar('btn-salvar-tamanho', salvarTamanho);
-    $('sel-predef').addEventListener('change', aplicarPredef);
+    $('sel-predef').addEventListener('change', function () { aplicarPredef($('sel-predef').value); });
     ligar('btn-predef-salvar', salvarPredef);
     ligar('btn-predef-como', salvarPredefComo);
     ligar('btn-predef-renomear', renomearPredef);

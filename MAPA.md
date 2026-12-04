@@ -27,6 +27,9 @@
   (chaves internas como `tamanho`/`chapa` não mudam). Teste do modal de nome: `teste_predefinicoes_modal.py`.
   A seção CorelDRAW é a última da barra (no pé, `#cartao-corel { margin-top: auto }`); recolhida é uma faixa de uma linha (`#cartao-corel.fechada` no estilo.css; indicador
   `#luz-corel-faixa`, atualizado junto com `#luz-corel` por `luzCorel()` no app.js).
+- Acesso rápido: `#predef-rapidas` (topo da `aside`, fora de `.barra-rolagem` e das seções), chips feitos por
+  `desenharRapidas()` (app.js); clique usa `aplicarPredef(nome)`, o mesmo do seletor; o destaque vem de
+  `iguais` na resposta de `guardar_opcoes` (`predefinicoes.iguais`). Teste: `teste_predefinicoes_rapidas.py`.
 - Ponte COM fina: `corel.py`; `corel_acabamento.py` (adesivo: por pilha, cópia da base + UM bitmap de
   todos + PowerClip na cópia; SVG: PowerClip = contorno magenta, sem contorno = branco, sem preenchimento
   = preto, cores existentes ficam; lote robusto: captura única, uma pilha isolada da outra, resumo

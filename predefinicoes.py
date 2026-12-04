@@ -396,9 +396,18 @@ def alterada(estado: Dict[str, Any], valores_atuais: Dict[str, Any]) -> bool:
     p = _achar(estado, estado.get("atual"))
     if p is None:
         return False
+    return _diferem(normalizar_valores(valores_atuais), p["valores"])
+
+
+def iguais(estado: Dict[str, Any], valores_atuais: Dict[str, Any]) -> List[str]:
+    """Nomes das predefinições cujos valores batem com os atuais (destaque da faixa de acesso rápido)."""
     atuais = normalizar_valores(valores_atuais)
+    return [p["nome"] for p in estado["predefinicoes"] if not _diferem(atuais, p["valores"])]
+
+
+def _diferem(atuais: Dict[str, Any], valores: Dict[str, Any]) -> bool:
     for chave in CHAVES_ENCAIXE + CHAVES_ACABAMENTO:
-        a, b = atuais.get(chave), p["valores"].get(chave)
+        a, b = atuais.get(chave), valores.get(chave)
         if isinstance(a, float) or isinstance(b, float):
             try:
                 if abs(float(a) - float(b)) > 1e-9:

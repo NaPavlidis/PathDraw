@@ -76,10 +76,12 @@ baixou ou o que está dentro da pasta do programa).
 3. Confira o cartão **CorelDRAW**: ele mostra se o Corel está aberto, o
    documento, o tamanho da página e **quantas peças estão selecionadas**. Se
    mudar a seleção no Corel, clique em **Atualizar**.
-4. (Opcional) Clique em **Ler peças** no cartão **Peças e quantidades** e
-   diga **quantas de cada peça** você quer (veja abaixo). Sem isso, cada peça
-   entra uma vez.
-5. Escolha o **tamanho da página** (veja abaixo) e as **opções**.
+4. Siga os passos numerados da barra lateral (os padrões já servem para a
+   maioria dos casos): **1 Peças e quantidades** (opcional: **Ler peças** e
+   diga **quantas de cada peça** você quer; sem isso, cada peça entra uma vez),
+   **2 Tamanho da página** (e a margem), **3 Como encaixar**, **4 Páginas e
+   posição** e **5 Adesivo e SVG** (só para os botões ADESIVOS e SVG).
+5. Enquanto não há resultado, a área **Resultado** mostra esse passo a passo.
 6. Clique em **Simular** para ver o resultado sem mexer no desenho, ou em
    **ENCAIXAR** para mover as peças (e criar as cópias).
 7. Não gostou? Aperte **Ctrl+Z uma vez** no CorelDRAW: tudo volta como
@@ -156,7 +158,8 @@ São só 3 opções:
   ativo (a largura e a altura reais da página). O tamanho é lido **na hora de
   simular e de encaixar**, então vale mesmo se você mudou a página depois de
   abrir o PathDraw; o tamanho lido aparece ao lado da opção. A **margem da
-  chapa** (em *Opções de encaixe*) também vale aqui.
+  chapa** (logo abaixo, no mesmo passo) também vale aqui. Nesta opção o
+  "Mudar a página do Corel para este tamanho" fica desligado (não se aplica).
 - **Personalizado:** digite a **largura** e a **altura** em mm (aceita
   vírgula: `1220,5`). O PathDraw avisa na hora se o valor não servir.
   Dentro de Personalizado ficam os **seus tamanhos salvos**: dê um nome
@@ -174,14 +177,23 @@ São só 3 opções:
 
 - As opções ficam na **barra lateral**, que acompanha o tamanho da janela. O
   botão no canto do cabeçalho **recolhe a barra** e a pré-visualização
-  ganha a largura toda (clique de novo para mostrar). Em janela estreita, a
-  barra vira um painel que abre por cima da pré-visualização (Esc ou um
-  clique fora fecha).
-- A barra tem as seções **Predefinições**, **CorelDRAW**, **Peças e
-  quantidades**, **Avançado: adesivo e SVG**, **Tamanho da página**,
-  **Opções de encaixe** e **Páginas**; clique no título para recolher ou abrir
-  cada uma. Ao abrir o programa todas vêm fechadas, menos **Predefinições**.
-  O PathDraw lembra só se a barra estava recolhida.
+  ganha a largura toda (clique de novo para mostrar). Só em janela muito
+  estreita (menos de 700 px na escala do Windows; a 100%, 125% e 150% a janela
+  padrão mostra a barra e o resultado lado a lado) a barra vira um painel que
+  abre por cima da pré-visualização (Esc ou um clique fora fecha).
+- A barra segue a ordem de uso: **Predefinições** (opcional), **CorelDRAW**
+  (estado da conexão) e os passos **1 Peças e quantidades** (inclui *Separar as
+  partes dos grupos*), **2 Tamanho da página** (inclui a *Margem da chapa* e
+  *Mudar a página do Corel*), **3 Como encaixar** (tipo, espaço, girar; em
+  **Avançado**: precisão, limite de tempo, sobra, lado e marcar a sobra),
+  **4 Páginas e posição** (várias chapas, máximo de chapas, páginas próprias,
+  centralizar) e **5 Adesivo e SVG** (dpi e cor; em **Avançado**: regras
+  antigas do SVG e o limite do MDF 6 mm, que só vale com elas ligadas).
+  Clique no título para recolher ou abrir cada uma; fechada, ela mostra um
+  resumo das opções ao lado do título. Passe o mouse sobre qualquer controle
+  para ver a dica. Ao abrir o programa todas vêm fechadas, menos
+  **Predefinições**. O PathDraw lembra só se a barra estava recolhida.
+- A janela clássica (Tk, de reserva) continua com o layout antigo.
 
 ### Opções
 

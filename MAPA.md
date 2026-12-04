@@ -48,7 +48,16 @@
 - Entrada: `pathdraw.py` (CLI, `--quantidade-todas`, `--adesivo`, `--pronto-svg`), `pathdraw_app.py`
   (Controlador + janela Tk; `organizar_adesivo` / `preparar_svg`), `app_web.py` + `ui_web/` (janela web),
   `launcher.py` + `launcher_web.py` (launcher). Botões ADESIVOS e SVG ficam na barra do ENCAIXAR (web e Tk);
-  as opções (dpi, cor, regras antigas do SVG + mm) ficam no cartão "Avançado: adesivo e SVG".
+  as opções (dpi, cor; em Avançado: regras antigas do SVG + mm) ficam no passo "5 Adesivo e SVG".
+- Tela web em passos (`ui_web/app.html`, ordem de `data-secao`): predef, corel, pecas (1), tamanho (2, com
+  margem e `ck-ajustar`), opcoes (3; `<details class="avancado">` com precisão/tempo/sobra), paginas (4,
+  com centralizar), acabamento (5; Avançado com regras antigas). Chaves internas e ids não mudaram.
+  `atualizarDependentes()` (app.js) liga/desliga `ck-ajustar` (Página atual) e `in-limite-mdf6` (regras
+  antigas) e escreve os resumos `txt-resumo-*` dos títulos; roda a cada input/change/click na barra.
+  `#guia` (passo a passo) some quando há pré-visualização. Painel por cima só < 700 px CSS (125%/150%).
+  Campos: `.linha-medidas` (grade) > `.campo-rotulado` > `.com-unidade` (campo + unidade). Classes só do
+  programa (o launcher não as usa). Inventário de controles: `teste_inventario_ui.py`; todos os testes:
+  `rodar_todos.py` (`teste_quantidade_todas.py` já falhava na main, parte do pip do launcher).
 - Cores do PathToMesh (só leitura do repo dele, `nucleo.py` MAPA_MATERIAIS; o material vem do CONTORNO):
   adesivo `#ec268f`, acrílico `#ed3237`, MDF 3 mm `#fefefe`, MDF 6 mm `#e6e7e8`. Se a tabela mudar lá,
   mude `nesting/acabamento.py`.

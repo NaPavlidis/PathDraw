@@ -131,10 +131,13 @@
   }
 
   // ------------------------------------------------------------------ CorelDRAW
+  // o indicador de dentro da seção e o da faixa recolhida andam juntos
+  function luzCorel(classe) {
+    $('luz-corel').className = $('luz-corel-faixa').className = 'luz ' + classe;
+  }
   function mostrarCorel(e) {
     estado.corel = e;
-    var luz = $('luz-corel');
-    luz.className = 'luz ' + (e.ok ? (e.selecionadas ? 'ok' : 'aviso') : 'aviso');
+    luzCorel(e.ok ? (e.selecionadas ? 'ok' : 'aviso') : 'aviso');
     var versao = e.versao_nome ? ' · ' + e.versao_nome : '';
     $('st-corel').textContent = e.ok ? ('Conectado' + versao + '. ' + e.mensagem) : e.mensagem;
     $('st-corel').className = 'body-sm ' + (e.ok && e.selecionadas ? 'sucesso' : (e.ok ? 'suave' : 'aviso'));
@@ -910,7 +913,7 @@
     ['btn-simular', 'btn-encaixar', 'btn-corel', 'btn-ler-pecas', 'btn-agrupar', 'btn-adesivo', 'btn-svg'].forEach(function (id) { $(id).disabled = !!ativo; });
     if (!ativo) { $('btn-cancelar').hidden = true; return; }
     if (texto === TEXTO_CONFERINDO) {
-      $('luz-corel').className = 'luz procurando';
+      luzCorel('procurando');
       return;
     }
     var bloco = $('bloco-progresso');
@@ -1210,6 +1213,8 @@
         guardarLayout();
       });
     });
+    // na faixa recolhida do Corel, clicar no texto do estado também abre a seção
+    $('txt-resumo-corel').addEventListener('click', function () { $('cartao-corel').querySelector('.secao-alternar').click(); });
     if (mqEstreita) {
       var mudouLargura = function () { estado.painelAberto = false; mostrarBarra(); };
       if (mqEstreita.addEventListener) mqEstreita.addEventListener('change', mudouLargura);

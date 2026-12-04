@@ -37,9 +37,14 @@
 }
 .predef.alterada { box-shadow: inset 3px 0 0 var(--primary); }
 .predef-linha { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; min-width: 0; }
-.predef-sel { flex: 1 1 140px; min-width: 0; }
+/* o .predef é uma COLUNA: aqui "flex-basis" viraria altura, por isso flex: none. A caixa tem a
+   largura da barra e a altura dos outros campos; nome comprido termina em reticências. */
+.predef-sel {
+  flex: none; width: 100%; max-width: 100%; min-width: 0; height: 33px;
+  overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+}
 .predef-alterada { font-size: 12px; color: var(--primary); animation: surgir var(--t-entrada) var(--curva-padrao) both; }
-.predef-msg { flex: 1 1 120px; margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.predef-msg { flex: none; margin: 0; min-width: 0; overflow-wrap: anywhere; }
 .predef-msg:not(:empty) { animation: surgir var(--t-entrada) var(--curva-padrao) both; }
 .corpo-app.recolhida .barra-lateral {
   width: 0; opacity: 0; visibility: hidden;
@@ -111,6 +116,17 @@
 .luz.procurando { background: var(--primary); animation: pulsar 1.1s ease-in-out infinite; }
 @keyframes pulsar { 50% { opacity: 0.35; } }
 #st-corel-doc { overflow-wrap: anywhere; }
+/* recolhida: faixa de uma linha (seta, indicador, "CorelDRAW conectado", atualizar só com o ícone) */
+#luz-corel-faixa { margin-top: 0; display: none; }
+#cartao-corel.fechada { flex: none; padding-top: 4px; padding-bottom: 4px; gap: 0; }
+#cartao-corel.fechada .cartao-cab { gap: 6px; min-width: 0; }
+#cartao-corel.fechada .secao-titulo { flex: 0 0 auto; }
+#cartao-corel.fechada .secao-alternar > .secao-nome { white-space: nowrap; }
+#cartao-corel.fechada .secao-alternar > .ic:not(.seta) { display: none; }
+#cartao-corel.fechada #luz-corel-faixa { display: inline-block; }
+#cartao-corel.fechada .secao-resumo { flex: 1 1 0; max-width: none; cursor: pointer; }
+#cartao-corel.fechada #btn-corel { flex: none; padding: 2px 6px; }
+#cartao-corel.fechada #btn-corel > span { display: none; }
 .diagnostico { display: flex; flex-direction: column; gap: 6px; animation: entrar var(--t-entrada) var(--curva-padrao); }
 .linha-esquerda { justify-content: flex-start; }
 #txt-diagnostico { max-height: 260px; background: var(--surface-container-lowest); border-radius: var(--r); padding: 8px 10px; }

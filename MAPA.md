@@ -25,6 +25,8 @@
 - Barra lateral: Predefinições é uma seção recolhível (`data-secao="predef"`, em `configuracao.SECOES`) como as outras;
   ao abrir o app só ela vem aberta (`carregarLayout` ignora o estado salvo das seções). Rótulo "Tamanho da página"
   (chaves internas como `tamanho`/`chapa` não mudam). Teste do modal de nome: `teste_predefinicoes_modal.py`.
+  A seção CorelDRAW recolhida é uma faixa de uma linha (`#cartao-corel.fechada` no estilo.css; indicador
+  `#luz-corel-faixa`, atualizado junto com `#luz-corel` por `luzCorel()` no app.js).
 - Ponte COM fina: `corel.py`; `corel_acabamento.py` (adesivo: por pilha, cópia da base + UM bitmap de
   todos + PowerClip na cópia; SVG: PowerClip = contorno magenta, sem contorno = branco, sem preenchimento
   = preto, cores existentes ficam; lote robusto: captura única, uma pilha isolada da outra, resumo

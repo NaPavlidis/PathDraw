@@ -1129,7 +1129,42 @@
       altura_mm: $('in-cat-altura').value, largura_mm: $('in-cat-largura').value,
       janela_corel: $('ck-cat-janela').checked
     };
+    if (!extra) Object.assign(d, opcoesBitmap());
     pedirCatalogo('exportar', d);
+  }
+  function opcoesBitmap() {
+    return { adesivo_bitmap: $('ck-cat-bitmap').checked, dpi: $('in-dpi').value, modo_cor: $('sel-modo-cor').value };
+  }
+  var CAMPOS_BASE = {       // chave da predefinição de base -> campo
+    margem: 'in-cat-base-margem', profundidade: 'in-cat-base-profundidade', minimo: 'in-cat-base-minimo',
+    pe: 'in-cat-base-pe', recuo_lado: 'in-cat-base-recuo_lado', recuo_vertical: 'in-cat-base-recuo_vertical'
+  };
+  var bases = [];
+  function preencherSelect(campo, opcoes, valor) {
+    campo.textContent = '';
+    opcoes.forEach(function (o) {
+      var op = el('option', '', o.nome);
+      op.value = o.cor;
+      campo.appendChild(op);
+    });
+    campo.value = valor;
+  }
+  function mostrarBases(d) {
+    if (!d || !d.bases) return;
+    bases = d.bases;
+    preencherSelect($('sel-cat-base'), bases.map(function (b) { return { cor: b.nome, nome: b.nome }; })
+      .concat([{ cor: '', nome: 'Não criar base' }]), d.base_atual);
+    var atual = bases.filter(function (b) { return b.nome === d.base_atual; })[0] || bases[0];
+    var v = atual.valores;
+    $('in-cat-base-nome').value = atual.nome;
+    preencherSelect($('sel-cat-base-externa'), d.cores_base, v.externa);
+    preencherSelect($('sel-cat-base-interna'), [{ cor: '', nome: 'Nenhuma' }].concat(d.cores_base), v.interna);
+    Object.keys(CAMPOS_BASE).forEach(function (c) { $(CAMPOS_BASE[c]).value = fmt(v[c]); });
+  }
+  function salvarBase() {
+    var v = { externa: $('sel-cat-base-externa').value, interna: $('sel-cat-base-interna').value };
+    Object.keys(CAMPOS_BASE).forEach(function (c) { v[c] = $(CAMPOS_BASE[c]).value; });
+    pedirCatalogo('base_salvar', { nome: $('in-cat-base-nome').value, valores: v });
   }
   function linhaCatalogo(lista, texto, nivel, aoClicar) {
     var b = el('button', 'item-catalogo');
@@ -1221,6 +1256,7 @@
   function mostrarCatalogo(d) {
     if (d.acao === 'faltam' || d.acao === 'pasta') { mostrarFaltam(d); return; }
     if ((d.acao === 'regras' || d.acao === 'apagar_regra') && d.ok) { mostrarRegras(d); return; }
+    if (d.acao.indexOf('base_') === 0) { mostrarBases(d); $('st-cat').textContent = d.mensagem || ''; return; }
     if (d.acao === 'sugerir') { mostrarMateriais(d); mostrarLogCatalogo(d.linhas); }
     if ((d.acao === 'aplicar_materiais' || d.acao === 'descartar_previa') && d.ok) {
       limparMateriais();
@@ -1245,17 +1281,23 @@
       $('txt-cat-log').hidden = !d.linhas.length;
     }
     if (d.acao === 'exportar') {
+      if ((d.linhas || []).length) mostrarLogCatalogo(d.linhas);
       if (d.conferencia) mostrarConferencia(d.conferencia);
       if (d.falta && !$('lista-cat-faltam').hidden) mostrarFaltam(d.falta);
     }
     $('st-cat').textContent = d.mensagem || '';
     if (d.acao === 'exportar' && d.confirmar) {
-      var campo = d.confirmar === 'vermelho' ? 'aceitar_vermelho' : 'sobrescrever';
+      var campo = { vermelho: 'aceitar_vermelho', base: 'aceitar_base' }[d.confirmar] || 'sobrescrever';
+      var rotulo = { vermelho: 'Exportar mesmo assim', base: 'Exportar com a base' }[d.confirmar] || 'Sobrescrever';
       perguntarEscolha('Enviar ao catálogo', d.mensagem, [
         { rotulo: 'Cancelar', valor: false },
-        { rotulo: d.confirmar === 'vermelho' ? 'Exportar mesmo assim' : 'Sobrescrever', valor: true, principal: true }
+        { rotulo: rotulo, valor: true, principal: true }
       ], function (sim) {
-        if (!sim) { $('st-cat').textContent = 'Exportação cancelada: nada foi gravado.'; return; }
+        if (!sim) {
+          $('st-cat').textContent = 'Exportação cancelada: nada foi gravado.' +
+            ((d.linhas || []).length ? ' Ctrl+Z no Corel desfaz a preparação da página.' : '');
+          return;
+        }
         d.pedido[campo] = true;
         exportarCatalogo(d.pedido);
       });
@@ -1264,7 +1306,13 @@
   function ligarCatalogo() {
     ligar('btn-cat-ler', function () { pedirCatalogo('cartao'); });
     ligar('btn-cat-conferir', function () { pedirCatalogo('conferir'); });
-    ligar('btn-cat-limpar', function () { pedirCatalogo('limpar'); });
+    ligar('btn-cat-limpar', function () { pedirCatalogo('limpar', opcoesBitmap()); });
+    ligar('btn-cat-ignorar', function () { pedirCatalogo('ignorar'); });
+    ligar('btn-cat-base-salvar', salvarBase);
+    ligar('btn-cat-base-excluir', function () { pedirCatalogo('base_excluir', { nome: $('in-cat-base-nome').value }); });
+    $('sel-cat-base').addEventListener('change', function () {
+      pedirCatalogo('base_escolher', { nome: $('sel-cat-base').value });
+    });
     ligar('btn-cat-sugerir', function () { limparMateriais(); pedirCatalogo('sugerir'); });
     ligar('btn-cat-aplicar', function () { pedirCatalogo('aplicar_materiais', { escolhas: escolhasMateriais }); });
     ligar('btn-cat-descartar', function () { pedirCatalogo('descartar_previa'); });
@@ -1334,6 +1382,7 @@
       marcarSelecionado();
       aviso('st-tamanho', textoTamanho(), '');
       receberPredef(e.predefinicoes || {});
+      mostrarBases(e.bases);
       guardar();     // confere se as opções abertas ainda são as da predefinição (marca "alterada")
       if (e.aviso_config) mensagem(e.aviso_config);
       if (e.avisos_launcher) mensagem(e.avisos_launcher);

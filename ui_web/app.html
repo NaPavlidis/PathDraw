@@ -290,6 +290,39 @@
               <label class="campo-rotulado"><span class="label-md suave">Largura do troféu</span>
                 <span class="com-unidade"><input id="in-cat-largura" class="campo campo-num" inputmode="decimal" autocomplete="off" title="Troféu montado; vazio = o servidor calcula"><span class="unidade suave">mm</span></span></label>
             </div>
+            <label class="marcador" title="Ao Limpar e ao Exportar: o conteúdo de cada PowerClip vira um bitmap só (DPI e cor do passo Adesivo e SVG). Um Ctrl+Z desfaz"><input id="ck-cat-bitmap" type="checkbox" checked><span>Adesivo sempre em bitmap</span></label>
+            <label class="campo-rotulado" title="Se a página não tiver peça de base, ela é criada ao exportar e mostrada antes de gravar"><span class="label-md suave">Base automática</span>
+              <select id="sel-cat-base" class="campo"></select></label>
+            <div class="linha-botoes linha-esquerda">
+              <button id="btn-cat-ignorar" type="button" class="botao botao-secundario botao-mini" title="Selecione no Corel a base desenhada em perspectiva: ela vai para uma camada oculta e não entra no SVG. Um Ctrl+Z desfaz">Ignorar seleção (fora do SVG)</button>
+            </div>
+            <details class="avancado">
+              <summary class="label-md suave">Editar as bases</summary>
+              <div class="linha-medidas">
+                <label class="campo-rotulado"><span class="label-md suave">Nome</span>
+                  <input id="in-cat-base-nome" class="campo" autocomplete="off" title="Mesmo nome grava por cima; nome novo cria outra"></label>
+                <label class="campo-rotulado"><span class="label-md suave">Base de baixo</span>
+                  <select id="sel-cat-base-externa" class="campo" title="Material (cor do contorno) do retângulo de fora"></select></label>
+                <label class="campo-rotulado"><span class="label-md suave">Base de cima</span>
+                  <select id="sel-cat-base-interna" class="campo" title="Material do retângulo de dentro; Nenhuma = base simples"></select></label>
+                <label class="campo-rotulado"><span class="label-md suave">Folga na largura</span>
+                  <span class="com-unidade"><input id="in-cat-base-margem" class="campo campo-num" inputmode="decimal" autocomplete="off" title="Somando os dois lados"><span class="unidade suave">%</span></span></label>
+                <label class="campo-rotulado"><span class="label-md suave">Profundidade</span>
+                  <span class="com-unidade"><input id="in-cat-base-profundidade" class="campo campo-num" inputmode="decimal" autocomplete="off" title="Em relação à largura da base"><span class="unidade suave">%</span></span></label>
+                <label class="campo-rotulado"><span class="label-md suave">Mínimo</span>
+                  <span class="com-unidade"><input id="in-cat-base-minimo" class="campo campo-num" inputmode="decimal" autocomplete="off" title="Profundidade mínima"><span class="unidade suave">mm</span></span></label>
+                <label class="campo-rotulado"><span class="label-md suave">Pé do troféu</span>
+                  <span class="com-unidade"><input id="in-cat-base-pe" class="campo campo-num" inputmode="decimal" autocomplete="off" title="Distância do topo da base; o resto é a frente, da placa"><span class="unidade suave">%</span></span></label>
+                <label class="campo-rotulado"><span class="label-md suave">Recuo lateral</span>
+                  <span class="com-unidade"><input id="in-cat-base-recuo_lado" class="campo campo-num" inputmode="decimal" autocomplete="off" title="Da base de cima, de cada lado"><span class="unidade suave">%</span></span></label>
+                <label class="campo-rotulado"><span class="label-md suave">Recuo em cima/baixo</span>
+                  <span class="com-unidade"><input id="in-cat-base-recuo_vertical" class="campo campo-num" inputmode="decimal" autocomplete="off" title="Da base de cima"><span class="unidade suave">%</span></span></label>
+              </div>
+              <div class="linha-botoes linha-esquerda">
+                <button id="btn-cat-base-salvar" type="button" class="botao botao-secundario botao-mini" title="Grava estes valores com este nome">Salvar base</button>
+                <button id="btn-cat-base-excluir" type="button" class="botao botao-secundario botao-mini" title="Apaga a base com este nome">Excluir base</button>
+              </div>
+            </details>
             <label class="marcador" title="Abre a janela de exportação SVG do CorelDRAW antes de gravar"><input id="ck-cat-janela" type="checkbox"><span>Mostrar as opções de SVG do Corel</span></label>
             <button id="btn-cat-exportar" type="button" class="botao botao-principal" title="Grava CATALOGO/modalidade/código/SVG/código.svg">Exportar para o catálogo</button>
             <p id="st-cat" class="body-sm suave"></p>

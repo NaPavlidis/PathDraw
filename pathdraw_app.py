@@ -315,6 +315,7 @@ class Controlador:
                  "avisos_launcher": self.avisos_launcher()}
         dados.update(self.tamanhos())
         dados["predefinicoes"] = predefinicoes.resumo(self.predef)
+        dados["bases"] = predefinicoes.bases_resumo(self.predef)
         return dados
 
     def _emitir_versao(self):
@@ -512,7 +513,9 @@ class Controlador:
                       "pasta": "Lendo a pasta CATALOGO...", "abrir": "Abrindo no CorelDRAW...",
                       "sugerir": "Sugerindo materiais...", "aplicar_materiais": "Aplicando os materiais...",
                       "descartar_previa": "Descartando a prévia...", "regras": "Lendo as regras...",
-                      "apagar_regra": "Apagando a regra..."}
+                      "apagar_regra": "Apagando a regra...", "ignorar": "Tirando a seleção do SVG...",
+                      "base_escolher": "Gravando a base...", "base_salvar": "Gravando a base...",
+                      "base_excluir": "Excluindo a base..."}
 
     def catalogo(self, acao, dados=None):
         """Seção 'Enviar ao catálogo' (um documento por vez). O resultado chega no evento 'catalogo'."""
@@ -530,6 +533,20 @@ class Controlador:
 
         return self._em_segundo_plano("corel", tarefa, self.ACOES_CATALOGO[acao], acao="catálogo (%s)" % acao)
 
+    def _base_catalogo(self, acao, dados):
+        """Predefinições de base: ficam no mesmo arquivo das outras predefinições."""
+        try:
+            if acao == "base_escolher":
+                msg = predefinicoes.base_escolher(self.predef, dados.get("nome"))
+            elif acao == "base_salvar":
+                msg = predefinicoes.base_salvar(self.predef, dados.get("nome"), dados.get("valores"))
+            else:
+                msg = predefinicoes.base_excluir(self.predef, dados.get("nome"))
+        except predefinicoes.ErroPredefinicao as e:
+            return dict(predefinicoes.bases_resumo(self.predef), ok=False, mensagem=str(e))
+        erro = predefinicoes.gravar(self.predef, self.pasta)
+        return dict(predefinicoes.bases_resumo(self.predef), ok=not erro, mensagem=erro or msg)
+
     def _catalogo(self, acao, dados):
         import servico_catalogo as s
         if acao == "cartao":
@@ -540,11 +557,16 @@ class Controlador:
         elif acao == "selecionar":
             r = s.selecionar(dados.get("ids"))
         elif acao == "limpar":
-            r = s.limpar()
+            r = s.limpar(dados=dados)
             if r["ok"]:
                 r["conferencia"] = s.conferir()
+        elif acao == "ignorar":
+            r = s.ignorar_selecao()
+        elif acao in ("base_escolher", "base_salvar", "base_excluir"):
+            r = self._base_catalogo(acao, dados)
         elif acao == "exportar":
-            r = s.exportar(dados, self.pasta, self._f["versao_atual"]().get("curto", ""))
+            r = s.exportar(dados, self.pasta, self._f["versao_atual"]().get("curto", ""),
+                           base=predefinicoes.base_atual(self.predef))
             if r["ok"]:
                 r["falta"] = s.faltam(self.pasta, getattr(self, "_documento_catalogo", ""))
             r["pedido"] = dados

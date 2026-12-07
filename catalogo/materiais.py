@@ -1,8 +1,10 @@
 """Material sugerido por peça (sem COM). A cor é sempre uma da tabela do PathToMesh (contorno).
 
-Ordem: 1) regras aprendidas (correções do usuário, materiais.local.json); 2) contorno já da tabela = mantém;
-3) PowerClip = adesivo; 4) transparência ou preenchimento dourado/gradiente metálico = acrílico;
-5) a maior peça que está por trás = base MDF (3 ou 6 mm por LIMITE_MDF_6_PADRAO); 6) sem sugestão."""
+Ordem: 1) regras aprendidas (correções do usuário, materiais.local.json); 2) gradiente = acrílico (dourado se
+a cor média for amarelada; ver ac.contorno_do_gradiente, que também diz quais contornos ficam);
+3) contorno já da tabela = mantém; 4) PowerClip = adesivo; 5) transparência ou preenchimento dourado =
+acrílico; 6) a maior peça que está por trás = base MDF (3 ou 6 mm por LIMITE_MDF_6_PADRAO); 7) sem sugestão.
+No Aplicar, o gradiente também vira cor chapada (a média)."""
 from __future__ import annotations
 
 import colorsys
@@ -19,7 +21,7 @@ ARQUIVO_REGRAS = "materiais.local.json"
 TIPO_NOME, TIPO_FILL = "nome", "preenchimento"
 MIN_NOME = 3                 # nome mais curto que isso casaria com quase tudo
 HEX_ACRILICO_TRANSPARENTE = "#fff212"
-HEX_ACRILICO_DOURADO = "#d2ae6d"
+HEX_ACRILICO_DOURADO = ac.HEX_ACRILICO_DOURADO
 
 
 @dataclass
@@ -36,6 +38,8 @@ class Peca:
     cor_fill: str = ""               # só do preenchimento uniforme
     paradas: Tuple[str, ...] = ()    # cores do gradiente, na ordem
     chave: Any = None                # geometria: igual = metades do mesmo objeto
+    media: str = ""                  # cor média do gradiente ('' = não deu para ler)
+    achatar: Tuple[Any, ...] = ()    # StaticIDs com gradiente a virar cor chapada no Aplicar
 
     @property
     def largura(self) -> float:
@@ -70,22 +74,6 @@ def eh_dourado(cor: str) -> bool:
     return 35.0 <= matiz * 360.0 <= 52.0 and sat >= 0.30 and valor >= 0.40
 
 
-def gradiente_dourado(paradas: Sequence[str]) -> bool:
-    return bool(paradas) and 2 * sum(eh_dourado(c) for c in paradas) >= len(paradas)
-
-
-def gradiente_metalico(paradas: Sequence[str]) -> bool:
-    """Dourado, ou 3+ cores em que o brilho sobe e desce (reflexo), com contraste."""
-    if gradiente_dourado(paradas):
-        return True
-    cores = [_rgb01(c) for c in paradas]
-    if len(cores) < 3 or None in cores:
-        return False
-    luz = [0.299 * r + 0.587 * g + 0.114 * b for r, g, b in cores]
-    passos = [b - a for a, b in zip(luz, luz[1:]) if abs(b - a) > 0.05]
-    return max(luz) - min(luz) >= 0.24 and any(a * b < 0 for a, b in zip(passos, passos[1:]))
-
-
 def juntar_metades(pecas: Sequence[Peca]) -> List[Peca]:
     """Mesma geometria = preenchimento e contorno separados: uma linha só (a do contorno)."""
     grupos: Dict[Any, List[Peca]] = {}
@@ -96,7 +84,8 @@ def juntar_metades(pecas: Sequence[Peca]) -> List[Peca]:
         base = max(metades, key=lambda p: (p.cor in ptm.MAPA_MATERIAIS, bool(p.cor)))
         cheia = next((p for p in [base] + metades if p.preenchimento), base)
         saida.append(replace(base, preenchimento=cheia.preenchimento, cor_fill=cheia.cor_fill,
-                             paradas=cheia.paradas, nome=base.nome or next((p.nome for p in metades if p.nome), ""),
+                             paradas=cheia.paradas, media=cheia.media,
+                             achatar=tuple(i for p in metades for i in p.achatar), nome=base.nome or next((p.nome for p in metades if p.nome), ""),
                              powerclip=any(p.powerclip for p in metades),
                              transparente=any(p.transparente for p in metades),
                              profundidade=max(p.profundidade for p in metades)))
@@ -128,19 +117,26 @@ def descrever_regra(regra: Dict[str, str]) -> str:
     return "%s -> %s" % (texto, nome_material(regra["material"]))
 
 
+def _vira_chapada(p: Peca) -> bool:
+    """Peça com gradiente legível que não é adesivo."""
+    return (p.preenchimento == "gradiente" and not p.powerclip and bool(p.media)
+            and p.cor != ac.HEX_ADESIVO)
+
+
 def _fixa(p: Peca, fundo: Any) -> Tuple[str, str]:
+    if _vira_chapada(p):
+        cor = ac.contorno_do_gradiente(ac.hex_para_rgb(p.media), p.cor)
+        return cor, "gradiente (%d paradas): vira cor chapada %s ao Aplicar; %s" % (
+            len(p.paradas), p.media, "contorno mantido" if cor == p.cor else
+            "média amarelada: acrílico dourado" if cor == HEX_ACRILICO_DOURADO else "acrílico")
     if p.cor in ptm.MAPA_MATERIAIS:
         return p.cor, "já tem contorno de cor da tabela: mantém"
     if p.powerclip:
         return ac.HEX_ADESIVO, "é um PowerClip: adesivo"
-    if p.preenchimento == "gradiente" and gradiente_dourado(p.paradas):
-        return HEX_ACRILICO_DOURADO, "gradiente dourado: acrílico"
     if p.preenchimento == "uniforme" and eh_dourado(p.cor_fill):
         return HEX_ACRILICO_DOURADO, "preenchimento dourado (%s): acrílico" % p.cor_fill
     if p.transparente:
         return HEX_ACRILICO_TRANSPARENTE, "tem transparência: acrílico"
-    if p.preenchimento == "gradiente" and gradiente_metalico(p.paradas):
-        return ac.HEX_ACRILICO, "gradiente metálico: acrílico"
     if p.ident == fundo:
         lado = ac.maior_lado(p.largura, p.altura)
         seis = lado > ac.LIMITE_MDF_6_PADRAO
@@ -151,7 +147,8 @@ def _fixa(p: Peca, fundo: Any) -> Tuple[str, str]:
 
 
 def sugerir(pecas: Sequence[Peca], regras: Sequence[Dict[str, str]] = ()) -> List[Dict[str, Any]]:
-    """Uma linha por peça: {id, rotulo, nome, atual, preenchimento, sugerido, material, motivo, origem}."""
+    """Uma linha por peça: {id, rotulo, nome, atual, preenchimento, sugerido, material, motivo, origem,
+    achatar (ids que viram cor chapada no Aplicar)}."""
     unidas = juntar_metades(pecas)
     fundo = peca_de_fundo(unidas)
     linhas = []
@@ -164,7 +161,8 @@ def sugerir(pecas: Sequence[Peca], regras: Sequence[Dict[str, str]] = ()) -> Lis
             origem = "fixa" if cor else ""
         linhas.append({"id": p.ident, "rotulo": p.rotulo, "nome": p.nome, "atual": p.cor,
                        "preenchimento": p.cor_fill if p.preenchimento == "uniforme" else "",
-                       "sugerido": cor, "material": nome_material(cor), "motivo": motivo, "origem": origem})
+                       "sugerido": cor, "material": nome_material(cor), "motivo": motivo, "origem": origem,
+                       "achatar": list(p.achatar) if _vira_chapada(p) else []})
     return linhas
 
 

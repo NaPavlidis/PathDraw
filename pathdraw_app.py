@@ -489,11 +489,13 @@ class Controlador:
             saida["funcao"] = funcao
             self.emitir(saida)
             ruins = [x for x in saida.get("linhas", []) if "ERRO" in x or "não tratado" in x or x.startswith("Aviso")]
-            if ruins or saida.get("avisos") or self._registrar_tudo():
+            # TEMPORÁRIO: gradiente reconhecido também vai para o log (diagnóstico no Corel do usuário)
+            gradientes = any(", gradiente (por " in x for x in saida.get("linhas", []))
+            if ruins or saida.get("avisos") or gradientes or self._registrar_tudo():
                 relatorio = "\n".join([str(saida.get("mensagem", ""))] + list(saida.get("linhas", []))
                                       + ["⚠ " + a for a in saida.get("avisos", [])])
                 self._registrar_acao("adesivo" if funcao == "adesivo" else "svg", relatorio,
-                                     problema=bool(ruins or saida.get("avisos")))
+                                     problema=bool(ruins or saida.get("avisos") or gradientes))
             self._ler_corel()
 
         return self._em_segundo_plano("corel", tarefa, texto, acao="adesivo" if funcao == "adesivo" else "svg")
@@ -528,8 +530,10 @@ class Controlador:
             saida["tipo"], saida["acao"] = "catalogo", acao
             self.emitir(saida)
             falhas = [x for x in saida.get("linhas", []) if x.startswith("ERRO")]
-            if falhas:
-                self._registrar_acao("catálogo (%s)" % acao, "\n".join(saida["linhas"]))
+            # TEMPORÁRIO: o diagnóstico dos preenchimentos vai sempre para o log (conferir o gradiente no Corel)
+            diag = saida.get("diagnostico") or []
+            if falhas or diag:
+                self._registrar_acao("catálogo (%s)" % acao, "\n".join(list(saida.get("linhas", [])) + diag))
 
         return self._em_segundo_plano("corel", tarefa, self.ACOES_CATALOGO[acao], acao="catálogo (%s)" % acao)
 
@@ -1153,7 +1157,7 @@ class JanelaTk(tk.Tk if tk else object):
         self._entrada(lin, self.var_limite_mdf6, 6).pack(side="left", padx=(6, 0))
         self.var_regras_antigas = tk.BooleanVar(value=False)
         tk.Checkbutton(c, variable=self.var_regras_antigas, text="SVG: usar também as regras antigas (fundo por "
-                       "tamanho e gradiente; desligado por padrão)", bg=COR_CARTAO, fg=COR_TEXTO,
+                       "tamanho; desligado por padrão)", bg=COR_CARTAO, fg=COR_TEXTO,
                        activebackground=COR_CARTAO, activeforeground=COR_TEXTO, selectcolor=COR_CAMPO,
                        highlightthickness=0, bd=0, font=self.fontes["suave"], anchor="w").pack(fill="x")
         self.lbl_acab = self._rotulo(c, "ADESIVOS e SVG trabalham nas peças selecionadas no CorelDRAW. Ctrl+Z desfaz.", wraplength=520)

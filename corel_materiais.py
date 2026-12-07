@@ -8,7 +8,8 @@ A CONFIRMAR no Windows:
 - Shape.Duplicate(0, 0) deixa a cópia no mesmo lugar, por cima, e devolve a cópia (também dentro de grupo);
 - Shape.Name aceita o nome da prévia; Fill.ApplyNoFill tira o preenchimento da cópia;
 - Shape.Transparency.Type (0 = sem transparência) é lido nas peças com transparência;
-- Fill.Type (1 uniforme, 2 gradiente), Fill.UniformColor e Fill.Fountain.Colors/StartColor/EndColor;
+- Fill.Type (1 uniforme, 2 gradiente), Fill.UniformColor e Fill.Fountain.Colors/StartColor/EndColor
+  (corel_acabamento.ler_preenchimento; o log de diagnóstico mostra o que o Corel respondeu);
 - a ordem de Shapes (primeiro = o da frente: corel_acabamento.PRIMEIRO_ITEM_E_O_TOPO), inclusive entre camadas.
 Chamar dentro de PonteCorel.em_milimetros().
 """
@@ -26,31 +27,34 @@ from nesting import acabamento as ac
 NOME_DESFAZER_PREVIA = "PathDraw: prévia de materiais"
 NOME_DESFAZER = "PathDraw: materiais"
 LARGURA_PREVIA_MM = 0.7
-CDR_SEM_PREENCHIMENTO, CDR_UNIFORME, CDR_GRADIENTE = 0, 1, 2
+CDR_SEM_PREENCHIMENTO, CDR_UNIFORME = 0, 1
 
 
-def _ler_peca(ponte: Any, forma: Any, item: Any, profundidade: int) -> Any:
+def _ler_peca(ponte: Any, forma: Any, item: Any, profundidade: int, info: Any) -> Any:
     esq = float(forma.LeftX)
     topo = float(forma.TopY)
     peca = mt.Peca(item.ident, item.rotulo, nome=nome_forma(forma) or "", cor=item.cor,
                    caixa=(esq, topo, esq + item.largura_mm, topo - item.altura_mm), profundidade=profundidade,
                    powerclip=_tentar(lambda: forma.PowerClip) is not None,
                    transparente=bool(_tentar(lambda: int(forma.Transparency.Type), 0)), chave=item.chave)
-    tipo = _tentar(lambda: int(forma.Fill.Type), CDR_SEM_PREENCHIMENTO)
-    if tipo == CDR_UNIFORME:
+    tipo = info.tipo
+    if info.gradiente:
+        peca.preenchimento = "gradiente"
+        peca.paradas = tuple(ac.rgb_para_hex(rgb) for _, rgb in info.paradas)
+        if info.paradas:
+            peca.media = ac.rgb_para_hex(ac.cor_media_gradiente(info.paradas))
+            peca.achatar = (item.ident,)
+    elif tipo == CDR_UNIFORME:
         peca.preenchimento = "uniforme"
         peca.cor_fill = _tentar(lambda: corel_catalogo.hex_da_cor(forma.Fill.UniformColor)) or ""
-    elif tipo == CDR_GRADIENTE:
-        peca.preenchimento = "gradiente"
-        paradas = _tentar(lambda: corel_acabamento._paradas(ponte.app, forma.Fill), []) or []
-        peca.paradas = tuple(ac.rgb_para_hex(rgb) for _, rgb in sorted(paradas, key=lambda p: p[0]))
-    elif tipo != CDR_SEM_PREENCHIMENTO:
+    elif tipo not in (None, CDR_SEM_PREENCHIMENTO):
         peca.preenchimento = "outro"
     return peca
 
 
-def ler_pecas(ponte: Any) -> Tuple[List[Any], int]:
-    """(peças, quantos objetos ficaram de fora: texto, linha solta, invisível, travado ou ilegível)."""
+def ler_pecas(ponte: Any, diagnostico: Any = None) -> Tuple[List[Any], int]:
+    """(peças, quantos objetos ficaram de fora: texto, linha solta, invisível, travado ou ilegível).
+    `diagnostico`: lista que recebe, por objeto, o tipo de preenchimento lido e o número de paradas."""
     formas = corel_catalogo.formas_da_pagina(ponte)
     pecas, fora = [], 0
     for n, (forma, _) in enumerate(formas, start=1):
@@ -61,8 +65,13 @@ def ler_pecas(ponte: Any) -> Tuple[List[Any], int]:
         invisivel = not item.cor and not item.preenchido
         solta = item.linha and item.cor not in cf.ptm.MAPA_MATERIAIS
         peca = None
-        if not (item.texto or invisivel or solta or item.cor == "?" or not _livre(forma)):
-            peca = _tentar(lambda: _ler_peca(ponte, forma, item, profundidade))
+        info = corel_acabamento.ler_preenchimento(ponte.app, forma)
+        de_fora = item.texto or invisivel or solta or item.cor == "?" or not _livre(forma)
+        if diagnostico is not None:
+            diagnostico.append("peça %s (Type %s)%s: %s" % (
+                item.rotulo, _tentar(lambda: int(forma.Type), "?"), " [de fora]" if de_fora else "", info.texto()))
+        if not de_fora:
+            peca = _tentar(lambda: _ler_peca(ponte, forma, item, profundidade, info))
         if peca is None:
             fora += 1
         else:
@@ -142,7 +151,8 @@ def descartar(ponte: Any) -> Tuple[int, List[str]]:
 
 
 def aplicar(ponte: Any, linhas: List[Dict[str, Any]], escolhas: Dict[str, str]) -> Tuple[List[str], set]:
-    """Apaga a prévia e pinta o contorno escolhido ('' = não mexer). Devolve (log, ids com erro)."""
+    """Apaga a prévia, achata os gradientes (cor média) e pinta o contorno escolhido ('' = não mexer;
+    escolher adesivo mantém o gradiente). Um passo de desfazer. Devolve (log, ids com erro)."""
     copias = previas(ponte)
     formas = _por_id(ponte)
     erros: set = set()
@@ -151,9 +161,17 @@ def aplicar(ponte: Any, linhas: List[Dict[str, Any]], escolhas: Dict[str, str]) 
         _apagar_previas(copias, log)
         for x in linhas:
             cor = escolhas.get(str(x["id"]), "")
-            if not cor or cor == x["atual"]:
+            if not cor:
                 continue
             try:
+                for ident in (x.get("achatar") or []) if cor != ac.HEX_ADESIVO else []:
+                    forma = formas[str(ident)]
+                    info = corel_acabamento.ler_preenchimento(ponte.app, forma)
+                    if info.gradiente:
+                        media = corel_acabamento.achatar_gradiente(ponte.app, forma, info.paradas)
+                        log.append("%s: gradiente virou cor chapada %s (média)" % (x["rotulo"], media))
+                if cor == x["atual"]:
+                    continue
                 corel_acabamento._contorno(formas[str(x["id"])], ac.hex_para_rgb(cor))
                 log.append("%s: %s" % (x["rotulo"], mt.nome_material(cor)))
             except Exception as e:

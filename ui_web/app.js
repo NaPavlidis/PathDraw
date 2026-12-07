@@ -1285,6 +1285,7 @@
       if (d.conferencia) mostrarConferencia(d.conferencia);
       if (d.falta && !$('lista-cat-faltam').hidden) mostrarFaltam(d.falta);
     }
+    if ((d.diagnostico || []).length) mostrarLogCatalogo((d.linhas || []).concat(d.diagnostico));
     $('st-cat').textContent = d.mensagem || '';
     if (d.acao === 'exportar' && d.confirmar) {
       var campo = { vermelho: 'aceitar_vermelho', base: 'aceitar_base' }[d.confirmar] || 'sobrescrever';

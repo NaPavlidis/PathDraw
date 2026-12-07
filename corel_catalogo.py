@@ -195,20 +195,67 @@ def criar_base(ponte: Any, retangulos: List[dict], nome: str) -> None:
         raise
 
 
+def _gradientes(ponte: Any) -> List[Tuple[Any, Any, str, Any]]:
+    """[(forma, item, linha de diagnóstico, Preenchimento)] de cada folha (grupos inclusive, bitmap não)."""
+    saida = []
+    for n, (s, _) in enumerate(formas_da_pagina(ponte), start=1):
+        item = ler_item(s, n)
+        if item is None:
+            continue
+        info = ac_corel.ler_preenchimento(ponte.app, s)
+        saida.append((s, item, "peça %s (Type %s): %s" % (
+            item.rotulo, _tentar(lambda s=s: int(s.Type), "?"), info.texto()), info))
+    return saida
+
+
+def _a_achatar(forma: Any, item: Any, info: Any) -> bool:
+    """Gradiente que a preparação converte: não é texto (a limpeza o converte antes) nem adesivo (PowerClip
+    ou contorno magenta)."""
+    return (info.gradiente and not item.texto and item.cor != ac.HEX_ADESIVO
+            and _tentar(lambda: forma.PowerClip) is None and _livre(forma))
+
+
+def achatar_gradientes(ponte: Any, lidas: List[Tuple[Any, Any, str, Any]], log: List[str]) -> int:
+    """Cada gradiente vira cor chapada (média) com contorno de acrílico. Quem chama abre o passo de desfazer.
+    Devolve quantas falharam."""
+    falhas = 0
+    for forma, item, _, info in lidas:
+        if not _a_achatar(forma, item, info):
+            continue
+        # metades separadas (preenchimento sem contorno + contorno igual por cima): o contorno vai na outra
+        metade = None
+        if not item.cor and item.chave is not None:
+            metade = next((s for s, i, _, _ in lidas if i is not item and i.chave == item.chave and i.cor), None)
+        try:
+            feito = ac_corel.gradiente_em_acrilico(ponte.app, forma, info, metade)
+            if feito:            # '' = a metade de contorno é magenta (adesivo)
+                log.append("%s: %s" % (item.rotulo, feito))
+        except Exception as e:
+            falhas += 1
+            log.append("ERRO: o gradiente de %s não foi convertido (%s)" % (item.rotulo, e))
+    return falhas
+
+
 def preparar(ponte: Any, bitmap: Any = None, base: Any = None, limpeza: bool = False) -> dict:
-    """A preparação num passo de desfazer só: limpeza, adesivos em bitmap e base automática.
-    bitmap: {'dpi', 'modo_cor'} ou None. base: (nome, valores) ou None.
-    Devolve {'linhas', 'falhas' (adesivos), 'base' (nome criado ou ''), 'erro' (da base)}."""
+    """A preparação num passo de desfazer só: limpeza, gradientes em cor chapada (acrílico), adesivos em
+    bitmap e base automática. bitmap: {'dpi', 'modo_cor'} ou None. base: (nome, valores) ou None.
+    Devolve {'linhas', 'diagnostico' (preenchimento lido por peça), 'falhas' (adesivos), 'gradientes'
+    (que falharam), 'base' (nome criado ou ''), 'erro' (da base)}."""
     log: List[str] = []
-    saida = {"linhas": log, "falhas": 0, "base": "", "erro": ""}
+    saida = {"linhas": log, "diagnostico": [], "falhas": 0, "gradientes": 0, "base": "", "erro": ""}
     falta_base = base is not None and not tem_base(ponte)
-    if not (limpeza or falta_base or (bitmap and powerclips_pendentes(ponte))):
+    lidas = _gradientes(ponte)
+    saida["diagnostico"] = [x[2] for x in lidas]
+    tem_gradiente = any(_a_achatar(f, i, info) for f, i, _, info in lidas)
+    if not (limpeza or falta_base or tem_gradiente or (bitmap and powerclips_pendentes(ponte))):
         return saida
     doc = ponte.doc
     doc.BeginCommandGroup(NOME_DESFAZER)
     try:
         if limpeza:
             _limpar(ponte, log)
+            lidas = _gradientes(ponte)       # a limpeza junta metades e converte texto: lê de novo
+        saida["gradientes"] = achatar_gradientes(ponte, lidas, log)
         if bitmap:
             _, saida["falhas"] = ac_corel.powerclips_em_bitmap(
                 ponte, powerclips_pendentes(ponte), bitmap["dpi"], bitmap["modo_cor"], log.append)
@@ -268,8 +315,8 @@ def ignorar_selecao(ponte: Any) -> int:
 
 
 def limpar(ponte: Any) -> List[str]:
-    """Texto em curvas, junta as metades (preenchimento + contorno) e apaga linhas soltas e objetos
-    invisíveis. Um Ctrl+Z desfaz tudo. Toda ação (e toda falha) sai no log."""
+    """Texto em curvas, junta as metades (preenchimento + contorno), apaga linhas soltas e objetos
+    invisíveis e achata os gradientes. Um Ctrl+Z desfaz tudo. Toda ação (e toda falha) sai no log."""
     return preparar(ponte, limpeza=True)["linhas"]
 
 

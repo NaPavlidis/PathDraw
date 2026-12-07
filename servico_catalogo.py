@@ -90,8 +90,9 @@ def limpar(conectar: Conectar = None, dados: Optional[Dict[str, Any]] = None) ->
     def acao(ponte: Any) -> Dict[str, Any]:
         if corel_materiais.previas(ponte):
             return {"ok": False, "mensagem": PREVIA_PENDENTE}
-        linhas = corel_catalogo.preparar(ponte, opcoes_bitmap(dados or {}), limpeza=True)["linhas"]
-        return {"ok": True, "linhas": linhas, "mensagem": (
+        prep = corel_catalogo.preparar(ponte, opcoes_bitmap(dados or {}), limpeza=True)
+        linhas = prep["linhas"]
+        return {"ok": True, "linhas": linhas, "diagnostico": prep["diagnostico"], "mensagem": (
             "Limpeza: %d ação(ões). Um Ctrl+Z desfaz tudo." % len(linhas) if linhas else "Nada para limpar.")}
     return _com_corel(acao, conectar)
 
@@ -118,7 +119,8 @@ def sugerir_materiais(pasta_programa: str, conectar: Conectar = None) -> Dict[st
     """Tabela peça -> material com o motivo, e a prévia no Corel. Não muda as peças."""
     def acao(ponte: Any) -> Dict[str, Any]:
         _, log = corel_materiais.descartar(ponte)       # prévia anterior não entra na conta
-        pecas, fora = corel_materiais.ler_pecas(ponte)
+        diagnostico: list = []
+        pecas, fora = corel_materiais.ler_pecas(ponte, diagnostico)
         linhas = mt.sugerir(pecas, mt.ler_regras(pasta_programa))
         log += corel_materiais.mostrar_previa(ponte, linhas)
         mensagem = ("%d peça(s). Corrija na lista e clique em 'Aplicar'; as peças ainda não mudaram."
@@ -126,6 +128,7 @@ def sugerir_materiais(pasta_programa: str, conectar: Conectar = None) -> Dict[st
         if fora:
             mensagem += " %d objeto(s) de fora (texto, linha solta, invisível ou travado)." % fora
         return {"ok": True, "materiais_pecas": linhas, "tabela": mt.tabela(), "linhas": log,
+                "diagnostico": diagnostico,
                 "documento": _identidade(ponte), "mensagem": mensagem}
     return _com_corel(acao, conectar)
 
@@ -226,16 +229,23 @@ def exportar(dados: Dict[str, Any], pasta_programa: str, versao: str = "",
             return {"ok": False, "linhas": linhas, "mensagem": "Nada foi gravado: não consegui criar a base (%s). "
                     "Para exportar sem ela, escolha 'Não criar base'." % prep["erro"]}
         conf = cf.conferir(corel_catalogo.ler_itens(ponte))
+        if prep["gradientes"]:
+            conf["avisos"].append({"nivel": cf.AMARELO, "tipo": "gradiente", "ids": [],
+                                   "texto": "%d gradiente(s) não viraram cor chapada (veja o log)."
+                                            % prep["gradientes"]})
+            conf["semaforo"] = cf.pior(conf["semaforo"], cf.AMARELO)
         if prep["falhas"]:
             conf["avisos"].append({"nivel": cf.AMARELO, "tipo": "bitmap", "ids": [],
                                    "texto": "%d adesivo(s) não viraram bitmap (veja o log)." % prep["falhas"]})
             conf["semaforo"] = cf.pior(conf["semaforo"], cf.AMARELO)
         if prep["base"] and not dados.get("aceitar_base"):
             return {"ok": False, "confirmar": "base", "conferencia": conf, "linhas": linhas,
+                    "diagnostico": prep["diagnostico"],
                     "mensagem": "Criei a base automática '%s': veja no CorelDRAW. Exportar com ela? "
                                 "(Um Ctrl+Z no Corel desfaz a preparação.)" % prep["base"]}
         if conf["semaforo"] == cf.VERMELHO and not dados.get("aceitar_vermelho"):
             return {"ok": False, "confirmar": "vermelho", "conferencia": conf, "linhas": linhas,
+                    "diagnostico": prep["diagnostico"],
                     "mensagem": "A conferência está VERMELHA (há peça que não vai aparecer no 3D). "
                                 "Exportar mesmo assim?"}
         with tempfile.TemporaryDirectory(prefix="pathdraw-svg-") as temp:
@@ -266,7 +276,7 @@ def exportar(dados: Dict[str, Any], pasta_programa: str, versao: str = "",
             except (OSError, ValueError) as e:
                 return {"ok": False, "mensagem": "Não consegui gravar %s: %s" % (destino, e)}
         return {"ok": True, "destino": destino, "semaforo": semaforo, "avisos": avisos, "conferencia": conf,
-                "linhas": linhas,
+                "linhas": linhas, "diagnostico": prep["diagnostico"],
                 "mensagem": "SVG enviado ao catálogo (%s): %s" % (semaforo, destino)}
     return _com_corel(acao, conectar)
 

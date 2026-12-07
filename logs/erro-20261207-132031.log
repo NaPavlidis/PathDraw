@@ -1,0 +1,18 @@
+PathDraw - registro de erro
+Data: 2026-12-07 13:20:31
+Origem: janela (adesivo)
+Versão: 520da18 (2026-12-07)
+Sistema: Windows 11 (10.0.26300), Python 3.14.10
+Resumo: adesivo: ERRO/aviso/exceção
+
+Ação: adesivo
+CorelDRAW: CorelDRAW 2025 (27.0.121)
+
+Relatório:
+Adesivo: 0 pilha(s) feita(s), 1 com erro (as com erro ficaram como eram). Para desfazer tudo, aperte Ctrl+Z uma vez no CorelDRAW.
+Aviso: o modo de cor do documento não pôde ser lido; o bitmap sai em CMYK (use o modo de cor 'rgb' se o documento for RGB).
+2 objeto(s) em 1 pilha(s).
+Aviso: 1 (Tipo 2 @ 40.3,240.3 63.5x63.5; Tipo 3 @ 91.2,213.3 66.4x128.9): não consegui apagar o conteúdo antigo do PowerClip da cópia da base (travado ou formato não tratado).
+pilha 1 (Tipo 2 @ 40.3,240.3 63.5x63.5; Tipo 3 @ 91.2,213.3 66.4x128.9): ERRO, o original foi mantido (ErroPeca: etapa 'copiando base': ErroPeca: o PowerClip da base tem conteúdo antigo que não pôde ser apagado [Type dos objetos: 2, 3])
+1 pilha(s): 0 ok, 1 erro (com erro: 1 (Tipo 2 @ 40.3,240.3 63.5x63.5; Tipo 3 @ 91.2,213.3 66.4x128.9))
+

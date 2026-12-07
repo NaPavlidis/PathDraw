@@ -11,6 +11,7 @@ import corel
 import corel_catalogo
 import corel_materiais
 from catalogo import caminhos, conferencia as cf, ficha, materiais as mt
+from nesting import acabamento as ac
 
 Conectar = Optional[Callable[[], Any]]
 PREVIA_PENDENTE = ("Há uma prévia de materiais na página: clique em 'Aplicar' ou 'Descartar prévia' "
@@ -73,13 +74,38 @@ def selecionar(ids, conectar: Conectar = None) -> Dict[str, Any]:
     return _com_corel(acao, conectar)
 
 
-def limpar(conectar: Conectar = None) -> Dict[str, Any]:
+def opcoes_bitmap(dados: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """A opção 'adesivo sempre em bitmap' (ligada se não vier nada) com o DPI e o modo de cor do adesivo.
+    None = desligada. Valor inválido: ErroCatalogo."""
+    if dados.get("adesivo_bitmap", True) is False:
+        return None
+    try:
+        return {"dpi": ac.ler_dpi(dados.get("dpi") or ac.DPI_PADRAO),
+                "modo_cor": ac.ler_modo_cor(dados.get("modo_cor") or "auto")}
+    except ac.ErroAcabamento as e:
+        raise caminhos.ErroCatalogo(str(e))
+
+
+def limpar(conectar: Conectar = None, dados: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     def acao(ponte: Any) -> Dict[str, Any]:
         if corel_materiais.previas(ponte):
             return {"ok": False, "mensagem": PREVIA_PENDENTE}
-        linhas = corel_catalogo.limpar(ponte)
+        linhas = corel_catalogo.preparar(ponte, opcoes_bitmap(dados or {}), limpeza=True)["linhas"]
         return {"ok": True, "linhas": linhas, "mensagem": (
             "Limpeza: %d ação(ões). Um Ctrl+Z desfaz tudo." % len(linhas) if linhas else "Nada para limpar.")}
+    return _com_corel(acao, conectar)
+
+
+def ignorar_selecao(conectar: Conectar = None) -> Dict[str, Any]:
+    def acao(ponte: Any) -> Dict[str, Any]:
+        try:
+            n = corel_catalogo.ignorar_selecao(ponte)
+        except Exception as e:
+            return {"ok": False, "mensagem": "Não consegui tirar a seleção do SVG: %s" % e}
+        return {"ok": n > 0, "mensagem": (
+            "%d objeto(s) movidos para a camada oculta '%s' (fora do SVG). Um Ctrl+Z desfaz." % (
+                n, corel_catalogo.NOME_CAMADA_FORA) if n else
+            "Selecione no CorelDRAW a base desenhada em perspectiva e clique de novo.")}
     return _com_corel(acao, conectar)
 
 
@@ -176,10 +202,12 @@ def _publicar(pasta_temp: str, nome: str, texto: str, destino: str) -> None:
 
 
 def exportar(dados: Dict[str, Any], pasta_programa: str, versao: str = "",
-             conectar: Conectar = None) -> Dict[str, Any]:
+             conectar: Conectar = None, base: Any = None) -> Dict[str, Any]:
     """dados: codigo, modalidade, altura_mm, largura_mm, documento (o do cartão), sobrescrever,
-    aceitar_vermelho, janela_corel.
-    Quando falta uma confirmação devolve {'ok': False, 'confirmar': 'sobrescrever'|'vermelho'} sem gravar."""
+    aceitar_base, aceitar_vermelho, janela_corel, adesivo_bitmap, dpi, modo_cor.
+    base: (nome, valores) da predefinição de base, ou None (não criar).
+    Antes de conferir, prepara a página (adesivos em bitmap e base) num passo de desfazer.
+    Quando falta uma confirmação devolve {'ok': False, 'confirmar': 'sobrescrever'|'base'|'vermelho'} sem gravar."""
     def acao(ponte: Any) -> Dict[str, Any]:
         documento = _caminho_documento(ponte)
         if "documento" in dados and dados["documento"] != documento:
@@ -192,9 +220,22 @@ def exportar(dados: Dict[str, Any], pasta_programa: str, versao: str = "",
         codigo = caminhos.validar_nome(dados.get("codigo"), "Código")
         if os.path.exists(destino) and not dados.get("sobrescrever"):
             return {"ok": False, "confirmar": "sobrescrever", "mensagem": "Já existe: %s. Sobrescrever?" % destino}
+        prep = corel_catalogo.preparar(ponte, opcoes_bitmap(dados), base)
+        linhas = prep["linhas"]
+        if prep["erro"]:
+            return {"ok": False, "linhas": linhas, "mensagem": "Nada foi gravado: não consegui criar a base (%s). "
+                    "Para exportar sem ela, escolha 'Não criar base'." % prep["erro"]}
         conf = cf.conferir(corel_catalogo.ler_itens(ponte))
+        if prep["falhas"]:
+            conf["avisos"].append({"nivel": cf.AMARELO, "tipo": "bitmap", "ids": [],
+                                   "texto": "%d adesivo(s) não viraram bitmap (veja o log)." % prep["falhas"]})
+            conf["semaforo"] = cf.pior(conf["semaforo"], cf.AMARELO)
+        if prep["base"] and not dados.get("aceitar_base"):
+            return {"ok": False, "confirmar": "base", "conferencia": conf, "linhas": linhas,
+                    "mensagem": "Criei a base automática '%s': veja no CorelDRAW. Exportar com ela? "
+                                "(Um Ctrl+Z no Corel desfaz a preparação.)" % prep["base"]}
         if conf["semaforo"] == cf.VERMELHO and not dados.get("aceitar_vermelho"):
-            return {"ok": False, "confirmar": "vermelho", "conferencia": conf,
+            return {"ok": False, "confirmar": "vermelho", "conferencia": conf, "linhas": linhas,
                     "mensagem": "A conferência está VERMELHA (há peça que não vai aparecer no 3D). "
                                 "Exportar mesmo assim?"}
         with tempfile.TemporaryDirectory(prefix="pathdraw-svg-") as temp:
@@ -224,7 +265,8 @@ def exportar(dados: Dict[str, Any], pasta_programa: str, versao: str = "",
                 _publicar(temp, nome, ficha.inserir(texto, d), destino)
             except (OSError, ValueError) as e:
                 return {"ok": False, "mensagem": "Não consegui gravar %s: %s" % (destino, e)}
-        return {"ok": True, "destino": destino, "semaforo": semaforo, "avisos": avisos,
+        return {"ok": True, "destino": destino, "semaforo": semaforo, "avisos": avisos, "conferencia": conf,
+                "linhas": linhas,
                 "mensagem": "SVG enviado ao catálogo (%s): %s" % (semaforo, destino)}
     return _com_corel(acao, conectar)
 

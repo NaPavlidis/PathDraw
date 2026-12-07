@@ -525,10 +525,12 @@ def _desfazer_simbolo(recipiente: Any, criados: List[Any], log: Log, rotulo: str
 
 
 def _uma_pilha(ponte: Any, pilha: List[Any], dpi: int, modo: str, log: Log, rotulo: str,
-               caixas: Optional[List[ac.Caixa]] = None) -> Tuple[str, Any]:
+               caixas: Optional[List[ac.Caixa]] = None, no_lugar: bool = False) -> Tuple[str, Any]:
     """`pilha` vem da de BAIXO (a base) para a de CIMA. Devolve (mensagem, objeto resultante).
     Não depende da seleção atual nem de índices de Shapes: só das referências recebidas.
-    `caixas`: as caixas da pilha (na mesma ordem), já lidas no início do lote (sem reler no Corel)."""
+    `caixas`: as caixas da pilha (na mesma ordem), já lidas no início do lote (sem reler no Corel).
+    `no_lugar` (catálogo): o resultado fica na MESMA ordem de empilhamento e com o mesmo nome do
+    original, e o contorno (marca do material) não é desenhado dentro do bitmap."""
     doc = ponte.doc
     base = pilha[0]
     if caixas is None:
@@ -549,6 +551,8 @@ def _uma_pilha(ponte: Any, pilha: List[Any], dpi: int, modo: str, log: Log, rotu
         for f in pilha:
             c = f.Duplicate(0, 0)
             criados.append(c)
+            if no_lugar and _tem_contorno(c):
+                c.Outline.Type = _enum("cdrNoOutline")      # o recipiente continua com o contorno
             partes = _preparar_copia(c, criados, log, rotulo)
             copias.extend(partes)
             # as cópias vão para a frente, uma a uma, da base ao topo: a ordem do grupo fica igual à da pilha
@@ -583,7 +587,15 @@ def _uma_pilha(ponte: Any, pilha: List[Any], dpi: int, modo: str, log: Log, rotu
         if not ac.posicao_igual(caixa_base, final):
             raise ErroPeca("o resultado ficou fora da posição original (%s -> %s)" % (
                 tuple(round(v, 2) for v in caixa_base), tuple(round(v, 2) for v in final)))
-        recipiente.Name = ac.MARCA_ADESIVO
+        if no_lugar:
+            etapa = "conferindo o bitmap"
+            if not _conteudo_powerclip(recipiente):
+                raise ErroPeca("o PowerClip novo ficou vazio")
+            etapa = "mantendo a ordem"
+            recipiente.OrderFrontOf(base)
+            recipiente.Name = nome_forma(base) or ac.MARCA_ADESIVO
+        else:
+            recipiente.Name = ac.MARCA_ADESIVO
     except Exception as e:
         _apagar(list(reversed(criados)))
         tipos = [_tentar(lambda f=f: int(f.Type)) for f in pilha]
@@ -696,6 +708,40 @@ def _organizar(ponte: Any, formas: List[Any], dpi: int, modo: str, reg: Log, lin
     reg("%d pilha(s): %d ok, %d erro%s" % (feitas + falhas, feitas, falhas,
                                            " (com erro: %s)" % "; ".join(lista_falhas) if lista_falhas else ""))
     return {"feitas": feitas, "falhas": falhas, "falhas_lista": lista_falhas, "linhas": linhas}
+
+
+# ------------------------------------------------------------------ catálogo: adesivo sempre em bitmap
+def precisa_bitmap(forma: Any) -> bool:
+    """É um PowerClip cujo conteúdo ainda não é um bitmap só?"""
+    dentro = _conteudo_powerclip(forma)
+    if not dentro:
+        return False
+    return len(dentro) > 1 or _tentar(lambda: int(dentro[0].Type)) != _enum("cdrBitmapShape")
+
+
+def powerclips_em_bitmap(ponte: Any, formas: List[Any], dpi: int, modo_cor: str,
+                         log: Log) -> Tuple[int, int]:
+    """A ação do ADESIVOS em cada PowerClip, um por um (pilha de um objeto só: as peças que estão por
+    cima têm material próprio e não entram). Quem chama abre o BeginCommandGroup. (feitos, falhas)."""
+    if not formas:
+        return 0, 0
+    reiniciar_cache_tipos()
+    modo = modo_cor_documento(ponte.doc, ac.ler_modo_cor(modo_cor), log)
+    feitos = falhas = 0
+    for n, forma in enumerate(formas, start=1):
+        rotulo = "%d (%s)" % (n, descrever_forma(forma))
+        try:
+            if _tentar(lambda: bool(forma.Locked), False) or not _tentar(lambda: bool(forma.Layer.Editable), True):
+                raise ErroPeca("o objeto ou a camada está travado")
+            # "a base tinha PowerClip" é o normal aqui (e "base" confundiria com a do troféu)
+            _uma_pilha(ponte, [forma], dpi, modo, lambda t: None if "a base tinha PowerClip" in t else log(t),
+                       rotulo, no_lugar=True)
+            log("Adesivo em bitmap: %s, %d dpi %s" % (rotulo, dpi, modo.upper()))
+            feitos += 1
+        except Exception as e:
+            log("ERRO: adesivo %s não virou bitmap; o original foi mantido (%s)" % (rotulo, e))
+            falhas += 1
+    return feitos, falhas
 
 
 # ------------------------------------------------------------------ função 2: cores do PathToMesh

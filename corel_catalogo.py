@@ -5,17 +5,27 @@ A CONFIRMAR no Windows (valores/nomes da API que não dá para testar aqui):
 - Document.ExportEx(arquivo, filtro, intervalo) usa as opções de SVG certas (o resultado é conferido:
   se não sair em mm/viewBox/atributos, nada é gravado no catálogo);
 - Color.HexValue, Shape.DisplayCurve (Nodes/SubPaths/Length), Fill.CopyAssign, Shape.ConvertToCurves,
-  Document.ClearSelection / Shape.AddToSelection, Application.OpenDocument.
+  Document.ClearSelection / Shape.AddToSelection, Application.OpenDocument;
+- base automática: Layer.CreateRectangle(esq, topo, dir, baixo) em mm, Shape.OrderToBack, Page.Layers com a
+  primeira sendo a de cima;
+- adesivo em bitmap: PowerClip.Shapes, Shape.OrderFrontOf (mantém a ordem, também dentro de grupo);
+- 'Ignorar seleção': Page.CreateLayer, Shape.MoveToLayer, Layer.Visible/Printable, e se a camada OCULTA
+  fica mesmo fora do SVG exportado.
 Chamar dentro de PonteCorel.em_milimetros().
 """
 from __future__ import annotations
 
 from typing import Any, List, Tuple
 
-from catalogo import conferencia as cf
+import corel_acabamento as ac_corel
+from catalogo import base as bases, conferencia as cf
+from catalogo.base import MARCA as MARCA_BASE
 from corel import CDR_GRUPO, _filhos_do_grupo, _itens, _tentar, nome_forma
+from nesting import acabamento as ac
 
 NOME_DESFAZER = "PathDraw: limpeza para o catálogo"
+NOME_DESFAZER_IGNORAR = "PathDraw: fora do SVG"
+NOME_CAMADA_FORA = "PathDraw (fora do SVG)"
 NOME_PREVIA = "PathDraw prévia de material"   # cópias temporárias de corel_materiais.py
 CDR_SVG = 1345           # cdrFilter.cdrSVG
 CDR_PAGINA_ATUAL = 1     # cdrExportRange.cdrCurrentPage
@@ -132,67 +142,189 @@ def _apagavel(forma: Any) -> bool:
             and not _tentar(lambda: int(forma.Effects.Count), 0))
 
 
-def limpar(ponte: Any) -> List[str]:
-    """Texto em curvas, junta as metades (preenchimento + contorno) e apaga linhas soltas e objetos
-    invisíveis. Um Ctrl+Z desfaz tudo. Toda ação (e toda falha) sai no log."""
+def powerclips_pendentes(ponte: Any) -> List[Any]:
+    """Os PowerClips da página cujo conteúdo ainda não é um bitmap só."""
+    return [s for s, _ in formas_da_pagina(ponte) if ac_corel.precisa_bitmap(s)]
+
+
+def caixa_do_trofeu(ponte: Any) -> Any:
+    """(esquerda, topo, direita, baixo) das peças com material, ou None."""
+    caixas = []
+    for n, (s, _) in enumerate(formas_da_pagina(ponte), start=1):
+        item = ler_item(s, n)
+        if item is not None and cf.ptm.identificar_material(item.cor):
+            esq, topo = float(s.LeftX), float(s.TopY)
+            caixas.append((esq, topo, esq + float(s.SizeWidth), topo - float(s.SizeHeight)))
+    if not caixas:
+        return None
+    return (min(c[0] for c in caixas), max(c[1] for c in caixas),
+            max(c[2] for c in caixas), min(c[3] for c in caixas))
+
+
+def tem_base(ponte: Any) -> bool:
+    return any((cf.ptm.identificar_material(i.cor) or {}).get("tipo") == "BASE" for i in ler_itens(ponte))
+
+
+def _camadas_comuns(pagina: Any) -> List[Any]:
+    return [c for c in _itens(pagina.Layers)
+            if not _tentar(lambda: bool(c.IsSpecialLayer), False) and not _tentar(lambda: bool(c.Master), False)]
+
+
+def criar_base(ponte: Any, retangulos: List[dict], nome: str) -> None:
+    """Retângulos pretos com o contorno da base, ATRÁS de tudo (na camada mais de baixo que se pode editar).
+    `retangulos` vem do de trás para o da frente. Se algo falhar, apaga o que criou."""
+    camadas = [c for c in _camadas_comuns(ponte.pagina)
+               if _tentar(lambda: bool(c.Visible), True) and _tentar(lambda: bool(c.Editable), True)]
+    if not camadas:
+        raise RuntimeError("não há camada visível e destravada para receber a base")
+    camada = camadas[-1]                                   # Layers: a primeira é a de cima
+    criados: List[Any] = []
+    try:
+        for r in retangulos:
+            esq, topo, dir_, baixo = r["caixa"]
+            forma = camada.CreateRectangle(esq, topo, dir_, baixo)
+            criados.append(forma)
+            forma.Fill.ApplyUniformFill(ponte.app.CreateRGBColor(0, 0, 0))
+            ac_corel._contorno(forma, ac.hex_para_rgb(r["cor"]))
+            forma.Name = MARCA_BASE + nome
+        for forma in reversed(criados):                    # o de trás vai por último para o fundo
+            forma.OrderToBack()
+    except Exception:
+        for forma in criados:
+            _tentar(lambda forma=forma: forma.Delete())
+        raise
+
+
+def preparar(ponte: Any, bitmap: Any = None, base: Any = None, limpeza: bool = False) -> dict:
+    """A preparação num passo de desfazer só: limpeza, adesivos em bitmap e base automática.
+    bitmap: {'dpi', 'modo_cor'} ou None. base: (nome, valores) ou None.
+    Devolve {'linhas', 'falhas' (adesivos), 'base' (nome criado ou ''), 'erro' (da base)}."""
     log: List[str] = []
+    saida = {"linhas": log, "falhas": 0, "base": "", "erro": ""}
+    falta_base = base is not None and not tem_base(ponte)
+    if not (limpeza or falta_base or (bitmap and powerclips_pendentes(ponte))):
+        return saida
     doc = ponte.doc
     doc.BeginCommandGroup(NOME_DESFAZER)
     try:
-        for n, (s, _) in enumerate(formas_da_pagina(ponte), start=1):
-            if _tentar(lambda: int(s.Type)) == CDR_TEXTO and _livre(s):
-                nome = nome_forma(s) or "objeto %d" % n
+        if limpeza:
+            _limpar(ponte, log)
+        if bitmap:
+            _, saida["falhas"] = ac_corel.powerclips_em_bitmap(
+                ponte, powerclips_pendentes(ponte), bitmap["dpi"], bitmap["modo_cor"], log.append)
+        if falta_base:
+            nome, valores = base
+            trofeu = caixa_do_trofeu(ponte)
+            if trofeu is None:
+                log.append("Base automática não criada: não há peça com material na página.")
+            else:
                 try:
-                    s.ConvertToCurves()
-                    log.append("Texto em curvas: %s" % nome)
+                    retangulos = bases.calcular(trofeu, valores)
+                    criar_base(ponte, retangulos, nome)
+                    saida["base"] = nome
+                    for r in retangulos:
+                        esq, topo, dir_, baixo = r["caixa"]
+                        log.append("Base criada automaticamente (%s): %s, %.1f x %.1f mm" % (
+                            nome, r["material"], dir_ - esq, topo - baixo))
                 except Exception as e:
-                    log.append("ERRO: não converti o texto %s (%s)" % (nome, e))
-
-        lidas = []
-        for n, (s, pai) in enumerate(formas_da_pagina(ponte), start=1):
-            item = ler_item(s, n)
-            if item is not None:
-                lidas.append((item, s, _tentar(lambda: int(pai.StaticID)) if pai is not None else None))
-
-        com_material = {i.chave for i, _, _ in lidas if cf.ptm.identificar_material(i.cor)} - {None}
-        usadas: set = set()
-        for item, contorno, pai in lidas:
-            if (not cf.ptm.identificar_material(item.cor) or item.preenchido or item.chave is None
-                    or not _livre(contorno)):
-                continue
-            for outro, metade, pai2 in lidas:
-                if (outro.chave == item.chave and pai2 == pai and not outro.cor and outro.preenchido
-                        and outro.ident not in usadas and _apagavel(metade)):
-                    try:
-                        contorno.Fill.CopyAssign(metade.Fill)
-                        if int(contorno.Fill.Type) == SEM_PREENCHIMENTO:
-                            raise RuntimeError("o preenchimento não foi copiado")
-                        log.append("Juntei o preenchimento de %s no contorno de %s (apaguei %s)" % (
-                            outro.rotulo, item.rotulo, outro.rotulo))
-                        usadas.add(outro.ident)
-                        metade.Delete()
-                    except Exception as e:
-                        log.append("ERRO: não juntei %s com %s (%s)" % (outro.rotulo, item.rotulo, e))
-                    break
-
-        for item, s, _ in lidas:
-            if item.ident in usadas or item.texto or not _apagavel(s):
-                continue
-            invisivel = not item.cor and not item.preenchido
-            # '?' = contorno que não deu para ler: nunca é motivo para apagar
-            linha = cf.classificar(item, com_material) == "linha" and item.cor != "?"
-            if invisivel or linha:
-                tipo = "objeto invisível" if invisivel else "linha solta"
-                try:
-                    log.append("Apaguei %s: %s (%.1f x %.1f mm)" % (tipo, item.rotulo, item.largura_mm,
-                                                                    item.altura_mm))
-                    s.Delete()
-                except Exception as e:
-                    log[-1] = "ERRO: não apaguei %s %s (%s)" % (tipo, item.rotulo, e)
+                    saida["erro"] = str(e)
+                    log.append("ERRO: não criei a base (%s)" % e)
     finally:
         doc.EndCommandGroup()
     _tentar(lambda: ponte.app.Refresh())
-    return log
+    return saida
+
+
+def ignorar_selecao(ponte: Any) -> int:
+    """Move a seleção para uma camada oculta e que não imprime (fora do SVG e das contas). Nada é
+    apagado; um Ctrl+Z (ou arrastar de volta no Gerenciador de objetos) desfaz."""
+    colecao = _tentar(lambda: ponte.doc.SelectionRange)
+    if colecao is None:
+        colecao = ponte.app.ActiveSelectionRange
+    formas = _itens(colecao)
+    if not formas:
+        return 0
+    pagina = ponte.pagina
+    ativa = _tentar(lambda: pagina.ActiveLayer)
+    ponte.doc.BeginCommandGroup(NOME_DESFAZER_IGNORAR)
+    try:
+        camada = next((c for c in _itens(pagina.Layers)
+                       if _tentar(lambda: str(c.Name), "") == NOME_CAMADA_FORA), None)
+        if camada is None:
+            camada = pagina.CreateLayer(NOME_CAMADA_FORA)
+        camada.Visible = True
+        try:
+            for s in formas:
+                s.MoveToLayer(camada)
+        finally:
+            camada.Printable = False
+            camada.Visible = False
+            if ativa is not None:
+                _tentar(lambda: ativa.Activate())
+    finally:
+        ponte.doc.EndCommandGroup()
+    _tentar(lambda: ponte.app.Refresh())
+    return len(formas)
+
+
+def limpar(ponte: Any) -> List[str]:
+    """Texto em curvas, junta as metades (preenchimento + contorno) e apaga linhas soltas e objetos
+    invisíveis. Um Ctrl+Z desfaz tudo. Toda ação (e toda falha) sai no log."""
+    return preparar(ponte, limpeza=True)["linhas"]
+
+
+def _limpar(ponte: Any, log: List[str]) -> None:
+    """A limpeza, sem abrir passo de desfazer (quem chama abre)."""
+    for n, (s, _) in enumerate(formas_da_pagina(ponte), start=1):
+        if _tentar(lambda: int(s.Type)) == CDR_TEXTO and _livre(s):
+            nome = nome_forma(s) or "objeto %d" % n
+            try:
+                s.ConvertToCurves()
+                log.append("Texto em curvas: %s" % nome)
+            except Exception as e:
+                log.append("ERRO: não converti o texto %s (%s)" % (nome, e))
+
+    lidas = []
+    for n, (s, pai) in enumerate(formas_da_pagina(ponte), start=1):
+        item = ler_item(s, n)
+        if item is not None:
+            lidas.append((item, s, _tentar(lambda: int(pai.StaticID)) if pai is not None else None))
+
+    com_material = {i.chave for i, _, _ in lidas if cf.ptm.identificar_material(i.cor)} - {None}
+    usadas: set = set()
+    for item, contorno, pai in lidas:
+        if (not cf.ptm.identificar_material(item.cor) or item.preenchido or item.chave is None
+                or not _livre(contorno)):
+            continue
+        for outro, metade, pai2 in lidas:
+            if (outro.chave == item.chave and pai2 == pai and not outro.cor and outro.preenchido
+                    and outro.ident not in usadas and _apagavel(metade)):
+                try:
+                    contorno.Fill.CopyAssign(metade.Fill)
+                    if int(contorno.Fill.Type) == SEM_PREENCHIMENTO:
+                        raise RuntimeError("o preenchimento não foi copiado")
+                    log.append("Juntei o preenchimento de %s no contorno de %s (apaguei %s)" % (
+                        outro.rotulo, item.rotulo, outro.rotulo))
+                    usadas.add(outro.ident)
+                    metade.Delete()
+                except Exception as e:
+                    log.append("ERRO: não juntei %s com %s (%s)" % (outro.rotulo, item.rotulo, e))
+                break
+
+    for item, s, _ in lidas:
+        if item.ident in usadas or item.texto or not _apagavel(s):
+            continue
+        invisivel = not item.cor and not item.preenchido
+        # '?' = contorno que não deu para ler: nunca é motivo para apagar
+        linha = cf.classificar(item, com_material) == "linha" and item.cor != "?"
+        if invisivel or linha:
+            tipo = "objeto invisível" if invisivel else "linha solta"
+            try:
+                log.append("Apaguei %s: %s (%.1f x %.1f mm)" % (tipo, item.rotulo, item.largura_mm,
+                                                                item.altura_mm))
+                s.Delete()
+            except Exception as e:
+                log[-1] = "ERRO: não apaguei %s %s (%s)" % (tipo, item.rotulo, e)
 
 
 def exportar_svg(ponte: Any, destino: str, mostrar_janela: bool = False) -> bool:

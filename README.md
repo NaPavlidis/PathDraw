@@ -424,6 +424,11 @@ Seção da barra lateral (janela nova). Para troféus guardados em
 - **Conferir**: semáforo e avisos com as cores do PathToMesh; clicar no aviso seleciona a peça.
 - **Limpar** (opcional): junta preenchimento e contorno, apaga linhas soltas e invisíveis, texto em
   curvas. Tudo no relatório; um Ctrl+Z desfaz.
+- **Sugerir materiais**: lista peça e material com o motivo e mostra a prévia no Corel (cópias por cima,
+  as peças não mudam). Corrija na lista e clique em **Aplicar** (ou **Descartar prévia**). Ordem: regras
+  aprendidas; contorno já da tabela fica; PowerClip = adesivo; transparência, dourado ou gradiente metálico =
+  acrílico; a maior peça por trás = MDF 3 mm (6 mm se o maior lado passar de 320 mm).
+- **Regras aprendidas**: as correções viram regras no seu PC (`materiais.local.json`); clique para apagar.
 - **Exportar para o catálogo**: grava `<CÓDIGO>/SVG/<CÓDIGO>.svg` (página atual) com a ficha dentro.
 - **Ver o que falta**: troféus sem SVG ou com SVG mais antigo que o `.cdr`.
 

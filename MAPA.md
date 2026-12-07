@@ -17,6 +17,11 @@
   seção `data-secao="catalogo"`. Tabela de cores vendorizada em `vendor/pathtomesh/` (hash em `VERSAO`).
   Roteiro do usuário: `TESTE-ENVIAR-CATALOGO.md`. Testes: `teste_catalogo_{puro,corel,janela}.py` (o puro lê
   `/root/Catalogo`).
+- Material sugerido (na mesma seção): regras puras e aprendidas em `catalogo/materiais.py`
+  (`materiais.local.json`, no .gitignore); COM fina em `corel_materiais.py` (a prévia são CÓPIAS com o nome
+  `corel_catalogo.NOME_PREVIA`, que `formas_da_pagina` ignora; as peças só mudam no Aplicar; limpar/exportar
+  recusam com prévia pendente; a confirmar no Windows: topo do arquivo). Ações `sugerir`, `aplicar_materiais`,
+  `descartar_previa`, `regras`, `apagar_regra`. Teste: `/root/co/testes/pathdraw/teste_materiais.py`.
 - Predefinições (núcleo, sem COM): `predefinicoes.py` (valores = opções do encaixe + dpi/cor/limite/regras
   antigas do adesivo/SVG; iniciais "Adesivo" margem 0 e "MDF" padrões; salvar/salvar como/renomear/excluir,
   `alterada`, `predefinicoes.local.json` ao lado do config.local.json, no .gitignore, lembra a última).

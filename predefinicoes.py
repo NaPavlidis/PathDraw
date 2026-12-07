@@ -19,6 +19,7 @@ import re
 from typing import Any, Dict, List, Optional, Tuple
 
 import configuracao
+from catalogo import base as bases
 
 ARQUIVO = "predefinicoes.local.json"
 VERSAO = 1
@@ -138,7 +139,81 @@ def _normalizar_estado(dados: Any) -> Dict[str, Any]:
     atual = dados.get("atual") if isinstance(dados, dict) else None
     achada = _achar(estado, atual) if isinstance(atual, str) else None
     estado["atual"] = achada["nome"] if achada else None
+    _normalizar_bases(estado, dados)
     return estado
+
+
+# ------------------------------------------------------------------ predefinições de base (catálogo)
+def _normalizar_bases(estado: Dict[str, Any], dados: Any) -> None:
+    """'bases' [{nome, valores}] e 'base_atual' (nome; "" = não criar base). Sem nada: as iniciais."""
+    dados = dados if isinstance(dados, dict) else {}
+    estado["bases"] = []
+    for item in dados.get("bases") if isinstance(dados.get("bases"), list) else []:
+        try:
+            nome = limpar_nome(item.get("nome"))
+        except (ErroPredefinicao, AttributeError):
+            continue
+        if _achar_base(estado, nome) is None and len(estado["bases"]) < MAX_PREDEFINICOES:
+            estado["bases"].append({"nome": nome, "valores": bases.normalizar(item.get("valores"))})
+    estado["bases"] = estado["bases"] or bases.iniciais()
+    atual = dados.get("base_atual", bases.PADRAO_NOME)
+    achada = _achar_base(estado, atual)
+    estado["base_atual"] = "" if atual == "" else (achada or estado["bases"][0])["nome"]
+
+
+def _achar_base(estado: Dict[str, Any], nome: Any) -> Optional[Dict[str, Any]]:
+    chave = str(nome or "").strip().casefold()
+    return next((b for b in estado["bases"] if b["nome"].casefold() == chave), None)
+
+
+def base_atual(estado: Dict[str, Any]) -> Optional[Tuple[str, Dict[str, Any]]]:
+    """(nome, valores) da base escolhida, ou None (não criar)."""
+    b = _achar_base(estado, estado.get("base_atual")) if estado.get("base_atual") else None
+    return (b["nome"], dict(b["valores"])) if b else None
+
+
+def base_escolher(estado: Dict[str, Any], nome: Any) -> str:
+    if not str(nome or ""):
+        estado["base_atual"] = ""
+        return "Base automática desligada."
+    b = _achar_base(estado, nome)
+    if b is None:
+        raise ErroPredefinicao("Essa predefinição de base não existe mais.")
+    estado["base_atual"] = b["nome"]
+    return "Base padrão: \"%s\"." % b["nome"]
+
+
+def base_salvar(estado: Dict[str, Any], nome: Any, valores: Any) -> str:
+    """Cria a predefinição de base, ou grava por cima se o nome já existe; ela vira a escolhida."""
+    n = limpar_nome(nome)
+    b = _achar_base(estado, n)
+    if b is None:
+        if len(estado["bases"]) >= MAX_PREDEFINICOES:
+            raise ErroPredefinicao("A lista de bases está cheia. Exclua alguma antes.")
+        b = {"nome": n, "valores": {}}
+        estado["bases"].append(b)
+    b["valores"] = bases.normalizar(valores)
+    estado["base_atual"] = b["nome"]
+    return "Base \"%s\" salva." % b["nome"]
+
+
+def base_excluir(estado: Dict[str, Any], nome: Any) -> str:
+    b = _achar_base(estado, nome)
+    if b is None:
+        raise ErroPredefinicao("Essa predefinição de base não existe mais.")
+    if len(estado["bases"]) == 1:
+        raise ErroPredefinicao("Deixe pelo menos uma base (ou escolha 'Não criar base').")
+    estado["bases"].remove(b)
+    if estado.get("base_atual") == b["nome"]:
+        estado["base_atual"] = estado["bases"][0]["nome"]
+    return "Base \"%s\" excluída." % b["nome"]
+
+
+def bases_resumo(estado: Dict[str, Any]) -> Dict[str, Any]:
+    """O que a tela mostra: as bases com os valores, a escolhida e as cores possíveis."""
+    return {"bases": copy.deepcopy(estado["bases"]), "base_atual": estado["base_atual"],
+            "cores_base": [{"cor": c, "nome": bases.ptm.MAPA_MATERIAIS[c]["nome_material"]}
+                           for c in bases.CORES_BASE]}
 
 
 def carregar(pasta: str = configuracao.PASTA_PROJETO) -> Tuple[Dict[str, Any], Optional[str]]:

@@ -9,6 +9,7 @@ import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from typing import Any, Dict, List, Optional, Sequence
 
+from catalogo.base import MARCA as MARCA_BASE
 from vendor.pathtomesh import infos_svg as ptm
 
 VERDE, AMARELO, VERMELHO = "verde", "amarelo", "vermelho"
@@ -130,6 +131,10 @@ def conferir(itens: Sequence[Item], medir: bool = True) -> Dict[str, Any]:
             lado = max(maior.largura_mm, maior.altura_mm)
             if not ALTURA_MIN_MM <= lado <= ALTURA_MAX_MM:
                 aviso(AMARELO, "tamanho", "Tamanho estranho: o corpo mede %.0f mm." % lado, [maior.ident])
+    criadas = [i for i in itens if i.rotulo.startswith(MARCA_BASE)]
+    if criadas:
+        aviso(VERDE, "base_auto", "base criada automaticamente: %s" % criadas[0].rotulo[len(MARCA_BASE):],
+              [i.ident for i in criadas])
     semaforo = VERDE
     for a in avisos:
         semaforo = pior(semaforo, a["nivel"])

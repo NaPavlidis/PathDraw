@@ -1166,8 +1166,67 @@
     });
     lista.hidden = !lista.childNodes.length;
   }
+  var escolhasMateriais = {};       // id da peça -> cor da tabela ('' = não mexer)
+  function limparMateriais() {
+    escolhasMateriais = {};
+    $('lista-cat-materiais').textContent = '';
+    $('lista-cat-materiais').hidden = true;
+    $('btn-cat-aplicar').disabled = true;
+  }
+  function mostrarMateriais(d) {
+    limparMateriais();
+    var lista = $('lista-cat-materiais');
+    (d.materiais_pecas || []).forEach(function (p) {
+      var linha = el('div', 'linha-material');
+      var peca = el('button', 'item-catalogo');
+      peca.type = 'button';
+      peca.title = 'Selecionar a peça no Corel';
+      peca.appendChild(el('span', 'body-sm', p.rotulo + ': ' + p.motivo));
+      peca.addEventListener('click', function () { pedirCatalogo('selecionar', { ids: [p.id] }); });
+      var campo = el('select', 'campo');
+      campo.setAttribute('aria-label', 'Material de ' + p.rotulo);
+      [{ cor: '', nome: 'Não mexer' }].concat(d.tabela).forEach(function (m) {
+        var o = el('option', '', m.cor ? m.nome + ' (' + m.cor + ')' : m.nome);
+        o.value = m.cor;
+        campo.appendChild(o);
+      });
+      campo.value = p.sugerido;
+      escolhasMateriais[p.id] = p.sugerido;
+      campo.addEventListener('change', function () { escolhasMateriais[p.id] = campo.value; });
+      linha.appendChild(peca);
+      linha.appendChild(campo);
+      lista.appendChild(linha);
+    });
+    lista.hidden = !lista.childNodes.length;
+    $('btn-cat-aplicar').disabled = lista.hidden;
+  }
+  function mostrarRegras(d) {
+    var lista = $('lista-cat-regras');
+    lista.textContent = '';
+    (d.regras || []).forEach(function (r) {
+      linhaCatalogo(lista, r.texto + ' (clique para apagar)', 'ok', function () {
+        perguntarEscolha('Regras aprendidas', 'Apagar a regra: ' + r.texto + '?', [
+          { rotulo: 'Cancelar', valor: false },
+          { rotulo: 'Apagar', valor: true, principal: true }
+        ], function (sim) { if (sim) pedirCatalogo('apagar_regra', { tipo: r.tipo, valor: r.valor }); });
+      });
+    });
+    lista.hidden = !lista.childNodes.length;
+    $('st-cat').textContent = d.mensagem || '';
+  }
+  function mostrarLogCatalogo(linhas) {
+    $('txt-cat-log').textContent = (linhas || []).join('\n');
+    $('txt-cat-log').hidden = !(linhas || []).length;
+  }
   function mostrarCatalogo(d) {
     if (d.acao === 'faltam' || d.acao === 'pasta') { mostrarFaltam(d); return; }
+    if ((d.acao === 'regras' || d.acao === 'apagar_regra') && d.ok) { mostrarRegras(d); return; }
+    if (d.acao === 'sugerir') { mostrarMateriais(d); mostrarLogCatalogo(d.linhas); }
+    if ((d.acao === 'aplicar_materiais' || d.acao === 'descartar_previa') && d.ok) {
+      limparMateriais();
+      mostrarConferencia(d.conferencia);
+      mostrarLogCatalogo(d.linhas);
+    }
     if (d.acao === 'conferir' && d.ok) { mostrarConferencia(d); return; }
     if (d.acao === 'cartao' && d.ok) {
       documentoCatalogo = d.documento || '';
@@ -1178,6 +1237,7 @@
       $('luz-catalogo').className = 'luz';
       $('lista-cat-avisos').hidden = true;
       $('txt-cat-log').hidden = true;
+      limparMateriais();
     }
     if (d.acao === 'limpar' && d.ok) {
       mostrarConferencia(d.conferencia);
@@ -1205,6 +1265,14 @@
     ligar('btn-cat-ler', function () { pedirCatalogo('cartao'); });
     ligar('btn-cat-conferir', function () { pedirCatalogo('conferir'); });
     ligar('btn-cat-limpar', function () { pedirCatalogo('limpar'); });
+    ligar('btn-cat-sugerir', function () { limparMateriais(); pedirCatalogo('sugerir'); });
+    ligar('btn-cat-aplicar', function () { pedirCatalogo('aplicar_materiais', { escolhas: escolhasMateriais }); });
+    ligar('btn-cat-descartar', function () { pedirCatalogo('descartar_previa'); });
+    ligar('btn-cat-regras', function () {
+      var lista = $('lista-cat-regras');
+      if (!lista.hidden) { lista.hidden = true; return; }
+      pedirCatalogo('regras');
+    });
     ligar('btn-cat-exportar', function () { exportarCatalogo(); });
     ligar('btn-cat-faltam', function () { pedirCatalogo('faltam'); });
     ligar('btn-cat-pasta', function () { chamar('catalogo_escolher_pasta'); });

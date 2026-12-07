@@ -509,7 +509,10 @@ class Controlador:
     ACOES_CATALOGO = {"cartao": "Lendo o documento...", "conferir": "Conferindo o troféu...",
                       "selecionar": "Selecionando...", "limpar": "Limpando o documento...",
                       "exportar": "Exportando o SVG...", "faltam": "Lendo a pasta CATALOGO...",
-                      "pasta": "Lendo a pasta CATALOGO...", "abrir": "Abrindo no CorelDRAW..."}
+                      "pasta": "Lendo a pasta CATALOGO...", "abrir": "Abrindo no CorelDRAW...",
+                      "sugerir": "Sugerindo materiais...", "aplicar_materiais": "Aplicando os materiais...",
+                      "descartar_previa": "Descartando a prévia...", "regras": "Lendo as regras...",
+                      "apagar_regra": "Apagando a regra..."}
 
     def catalogo(self, acao, dados=None):
         """Seção 'Enviar ao catálogo' (um documento por vez). O resultado chega no evento 'catalogo'."""
@@ -549,6 +552,21 @@ class Controlador:
             r = s.faltam(self.pasta, getattr(self, "_documento_catalogo", ""))
         elif acao == "pasta":
             r = s.definir_pasta(self.pasta, dados.get("pasta"))
+        elif acao == "sugerir":
+            r = s.sugerir_materiais(self.pasta)
+            self._sugestao_materiais = r if r["ok"] else None
+        elif acao == "aplicar_materiais":
+            r = s.aplicar_materiais(self.pasta, getattr(self, "_sugestao_materiais", None), dados.get("escolhas"))
+            if r["ok"]:
+                self._sugestao_materiais = None
+        elif acao == "descartar_previa":
+            r = s.descartar_previa()
+            if r["ok"]:
+                self._sugestao_materiais = None
+        elif acao == "regras":
+            r = s.regras_materiais(self.pasta)
+        elif acao == "apagar_regra":
+            r = s.regras_materiais(self.pasta, dados)
         else:
             r = s.abrir_cdr(dados.get("cdr"), self.pasta)
         return r

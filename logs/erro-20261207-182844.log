@@ -1,0 +1,24 @@
+PathDraw - registro de erro
+Data: 2026-12-07 18:28:44
+Origem: janela (adesivo)
+Versão: 520da18 (2026-12-07)
+Sistema: Windows 11 (10.0.26300), Python 3.14.10
+Resumo: adesivo: ERRO/aviso/exceção
+
+Ação: adesivo
+CorelDRAW: CorelDRAW 2025 (27.0.121)
+
+Relatório:
+Adesivo: 3 pilha(s) feita(s), 2 com erro (as com erro ficaram como eram). Para desfazer tudo, aperte Ctrl+Z uma vez no CorelDRAW.
+Aviso: o modo de cor do documento não pôde ser lido; o bitmap sai em CMYK (use o modo de cor 'rgb' se o documento for RGB).
+10 objeto(s) em 5 pilha(s).
+Aviso: 1 (Tipo 3 @ 349.6,97.1 50.6x9.0; Tipo 1 @ 350.2,96.6 49.6x8.0; Texto @ 362.3,93.3 25.4x3.9; Texto @ 368.4,95.9 13.0x2.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 1 (Tipo 3 @ 349.6,97.1 50.6x9.0; Tipo 1 @ 350.2,96.6 49.6x8.0; Texto @ 362.3,93.3 25.4x3.9; Texto @ 368.4,95.9 13.0x2.7): 4 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 2 (Tipo 3 @ 342.8,159.0 64.3x59.8; Tipo 3 @ 406.5,148.4 64.3x59.8): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 2 (Tipo 3 @ 342.8,159.0 64.3x59.8; Tipo 3 @ 406.5,148.4 64.3x59.8): 2 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+pilha 3 (Grupo @ 413.3,159.0 50.6x9.0): ERRO, o original foi mantido (ErroPeca: etapa 'copiando base': IndexError: list index out of range [Type dos objetos: 7])
+Aviso: 4 (Tipo 3 @ 406.5,76.5 64.3x59.8; Grupo @ 342.8,87.1 64.3x70.3): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 4 (Tipo 3 @ 406.5,76.5 64.3x59.8; Grupo @ 342.8,87.1 64.3x70.3): 2 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+pilha 5 (Grupo @ 413.3,87.1 50.6x9.0): ERRO, o original foi mantido (ErroPeca: etapa 'copiando base': IndexError: list index out of range [Type dos objetos: 7])
+5 pilha(s): 3 ok, 2 erro (com erro: 3 (Grupo @ 413.3,159.0 50.6x9.0); 5 (Grupo @ 413.3,87.1 50.6x9.0))
+

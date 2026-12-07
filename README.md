@@ -415,6 +415,21 @@ entende (o PathToMesh lê o **contorno** e exige a cor exata da tabela dele):
 5. Um objeto grande (> 320 mm) ou com gradiente **não** deve mudar de cor (as
    regras antigas só valem ligando a opção no cartão *Avançado*).
 
+## Enviar ao catálogo
+
+Seção da barra lateral (janela nova). Para troféus guardados em
+`CATALOGO/<MODALIDADE>/<CÓDIGO>/<CÓDIGO>.cdr`, um documento por vez:
+
+- **Ler documento**: código e modalidade pelo caminho do `.cdr` (dá para corrigir).
+- **Conferir**: semáforo e avisos com as cores do PathToMesh; clicar no aviso seleciona a peça.
+- **Limpar** (opcional): junta preenchimento e contorno, apaga linhas soltas e invisíveis, texto em
+  curvas. Tudo no relatório; um Ctrl+Z desfaz.
+- **Exportar para o catálogo**: grava `<CÓDIGO>/SVG/<CÓDIGO>.svg` (página atual) com a ficha dentro.
+- **Ver o que falta**: troféus sem SVG ou com SVG mais antigo que o `.cdr`.
+
+Nada é enviado pela rede: a pasta CATALOGO sincronizada leva o arquivo ao servidor.
+Roteiro de teste: `TESTE-ENVIAR-CATALOGO.md`.
+
 ## Quando o CorelDRAW não conecta
 
 O PathDraw procura o CorelDRAW de qualquer versão (do X7 ao **CorelDRAW 2025**,

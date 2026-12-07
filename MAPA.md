@@ -9,6 +9,14 @@
   calcula o deslocamento do bloco; `corel.PonteCorel.aplicar` soma ao destino de cada peça (mesmo passo de
   desfazer), por página; com chapas lado a lado é um bloco só; a sobra não é marcada (aviso). A prévia e o
   relatório continuam sem o deslocamento. Sem opção na CLI. Teste: `/root/co/testes/pathdraw/teste_centralizar.py`.
+- Enviar ao catálogo (só janela web; sem rede, um documento por vez, só a página ativa): puro em `catalogo/`
+  (`caminhos.py` código/modalidade pelo caminho, destino `<troféu>/SVG/<código>.svg`, o que falta,
+  `catalogo.local.json`; `conferencia.py` uma regra para itens do SVG e do Corel; `ficha.py` contrato
+  `/root/co/contratos/svg-ficha-pathdraw.md`), COM fina em `corel_catalogo.py` (a confirmar no Windows: veja o
+  topo do arquivo), junção em `servico_catalogo.py`, `Controlador.catalogo(acao, dados)` / evento `catalogo`,
+  seção `data-secao="catalogo"`. Tabela de cores vendorizada em `vendor/pathtomesh/` (hash em `VERSAO`).
+  Roteiro do usuário: `TESTE-ENVIAR-CATALOGO.md`. Testes: `teste_catalogo_{puro,corel,janela}.py` (o puro lê
+  `/root/Catalogo`).
 - Predefinições (núcleo, sem COM): `predefinicoes.py` (valores = opções do encaixe + dpi/cor/limite/regras
   antigas do adesivo/SVG; iniciais "Adesivo" margem 0 e "MDF" padrões; salvar/salvar como/renomear/excluir,
   `alterada`, `predefinicoes.local.json` ao lado do config.local.json, no .gitignore, lembra a última).

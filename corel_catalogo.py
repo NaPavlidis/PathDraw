@@ -1,0 +1,203 @@
+"""Ponte COM fina de 'Enviar ao catálogo' (as regras estão em catalogo/). Só a página ATIVA.
+
+A CONFIRMAR no Windows (valores/nomes da API que não dá para testar aqui):
+- filtro cdrSVG = 1345 e cdrCurrentPage = 1 (as constantes do win32com têm prioridade);
+- Document.ExportEx(arquivo, filtro, intervalo) usa as opções de SVG certas (o resultado é conferido:
+  se não sair em mm/viewBox/atributos, nada é gravado no catálogo);
+- Color.HexValue, Shape.DisplayCurve (Nodes/SubPaths/Length), Fill.CopyAssign, Shape.ConvertToCurves,
+  Document.ClearSelection / Shape.AddToSelection, Application.OpenDocument.
+Chamar dentro de PonteCorel.em_milimetros().
+"""
+from __future__ import annotations
+
+from typing import Any, List, Tuple
+
+from catalogo import conferencia as cf
+from corel import CDR_GRUPO, _filhos_do_grupo, _itens, _tentar, nome_forma
+
+NOME_DESFAZER = "PathDraw: limpeza para o catálogo"
+CDR_SVG = 1345           # cdrFilter.cdrSVG
+CDR_PAGINA_ATUAL = 1     # cdrExportRange.cdrCurrentPage
+CDR_BITMAP, CDR_TEXTO, CDR_GUIA = 5, 6, 9
+TIPOS_VETOR = (1, 2, 3, 4)   # retângulo, elipse, curva, polígono: os únicos que a limpeza apaga
+SEM_PREENCHIMENTO = SEM_CONTORNO = 0
+
+
+def _constante(nome: str, reserva: int) -> int:
+    try:
+        from win32com.client import constants
+        return int(getattr(constants, nome))
+    except Exception:
+        return reserva
+
+
+def hex_da_cor(cor: Any) -> str:
+    """'#rrggbb' de uma cor do Corel, sem mudar o documento ('?' se não der para ler)."""
+    texto = _tentar(lambda: str(cor.HexValue)) or ""
+    texto = texto.strip().lower()
+    if len(texto.lstrip("#")) == 6:
+        return "#" + texto.lstrip("#")
+
+    def rgb() -> str:
+        copia = cor.GetCopy()
+        copia.ConvertToRGB()
+        return "#%02x%02x%02x" % (int(copia.RGBRed), int(copia.RGBGreen), int(copia.RGBBlue))
+    return _tentar(rgb) or "?"
+
+
+def percorrer(formas: List[Any], pai: Any = None) -> List[Tuple[Any, Any]]:
+    """[(forma, grupo pai)] das folhas. O conteúdo de PowerClip não é percorrido (é arte, não é peça)."""
+    saida: List[Tuple[Any, Any]] = []
+    for s in formas:
+        if _tentar(lambda: int(s.Type)) == CDR_GRUPO:
+            saida += percorrer(_filhos_do_grupo(s), s)
+        else:
+            saida.append((s, pai))
+    return saida
+
+
+def formas_da_pagina(ponte: Any) -> List[Tuple[Any, Any]]:
+    """Folhas da página ativa, fora de camadas especiais, mestras, ocultas ou não imprimíveis (guias)."""
+    topo = []
+    for s in _itens(ponte.pagina.Shapes):
+        camada = _tentar(lambda: s.Layer)
+        if camada is not None and (_tentar(lambda: bool(camada.IsSpecialLayer), False)
+                                   or _tentar(lambda: bool(camada.Master), False)
+                                   or not _tentar(lambda: bool(camada.Visible), True)):
+            continue
+        if _tentar(lambda: int(s.Type)) != CDR_GUIA:
+            topo.append(s)
+    return percorrer(topo)
+
+
+def ler_item(forma: Any, posicao: int) -> Any:
+    """Item da conferência (None = bitmap, que no SVG não é peça)."""
+    tipo = _tentar(lambda: int(forma.Type))
+    if tipo == CDR_BITMAP:
+        return None
+    ident = _tentar(lambda: int(forma.StaticID), posicao)
+    rotulo = nome_forma(forma) or "objeto %d" % posicao
+    cor = ""
+    contorno = _tentar(lambda: int(forma.Outline.Type))
+    if contorno is None:
+        cor = "?"        # não deu para ler: não é o mesmo que "sem contorno" (a limpeza não apaga)
+    elif contorno != SEM_CONTORNO and (_tentar(lambda: float(forma.Outline.Width), 1.0) or 0.0) > 0:
+        cor = _tentar(lambda: hex_da_cor(forma.Outline.Color)) or "?"
+    preenchido = _tentar(lambda: int(forma.Fill.Type), SEM_PREENCHIMENTO + 1) != SEM_PREENCHIMENTO
+    if _tentar(lambda: forma.PowerClip) is not None:
+        preenchido = True
+    largura = _tentar(lambda: float(forma.SizeWidth), 0.0)
+    altura = _tentar(lambda: float(forma.SizeHeight), 0.0)
+    item = cf.Item(ident, rotulo, cor, preenchido, largura_mm=largura, altura_mm=altura,
+                   texto=tipo == CDR_TEXTO)
+
+    def geometria() -> None:
+        curva = forma.DisplayCurve
+        nos, partes, comprimento = int(curva.Nodes.Count), int(curva.SubPaths.Count), float(curva.Length)
+        item.chave = (round(float(forma.LeftX), 2), round(float(forma.TopY), 2), round(largura, 2),
+                      round(altura, 2), nos, partes, round(comprimento, 1))
+        reta = (largura * largura + altura * altura) ** 0.5
+        item.linha = (tipo == 3 and nos == 2 and partes == 1 and not item.preenchido
+                      and abs(comprimento - reta) <= 0.005 * max(reta, 1.0))
+    if not item.texto:
+        _tentar(geometria)
+    return item
+
+
+def ler_itens(ponte: Any) -> List[Any]:
+    itens = [ler_item(s, n) for n, (s, _) in enumerate(formas_da_pagina(ponte), start=1)]
+    return [i for i in itens if i is not None]
+
+
+def selecionar(ponte: Any, ids: List[Any]) -> int:
+    """Seleciona no Corel as formas com esses StaticID; devolve quantas."""
+    alvo = {str(i) for i in ids}
+    achadas = [s for s, _ in formas_da_pagina(ponte) if str(_tentar(lambda: int(s.StaticID))) in alvo]
+    ponte.doc.ClearSelection()
+    for s in achadas:
+        _tentar(lambda s=s: s.AddToSelection())
+    _tentar(lambda: ponte.app.Refresh())
+    return len(achadas)
+
+
+def _livre(forma: Any) -> bool:
+    return not _tentar(lambda: bool(forma.Locked), False) and _tentar(lambda: bool(forma.Layer.Editable), True)
+
+
+def _apagavel(forma: Any) -> bool:
+    return (_livre(forma) and _tentar(lambda: int(forma.Type)) in TIPOS_VETOR
+            and _tentar(lambda: forma.PowerClip) is None
+            and not _tentar(lambda: int(forma.Effects.Count), 0))
+
+
+def limpar(ponte: Any) -> List[str]:
+    """Texto em curvas, junta as metades (preenchimento + contorno) e apaga linhas soltas e objetos
+    invisíveis. Um Ctrl+Z desfaz tudo. Toda ação (e toda falha) sai no log."""
+    log: List[str] = []
+    doc = ponte.doc
+    doc.BeginCommandGroup(NOME_DESFAZER)
+    try:
+        for n, (s, _) in enumerate(formas_da_pagina(ponte), start=1):
+            if _tentar(lambda: int(s.Type)) == CDR_TEXTO and _livre(s):
+                nome = nome_forma(s) or "objeto %d" % n
+                try:
+                    s.ConvertToCurves()
+                    log.append("Texto em curvas: %s" % nome)
+                except Exception as e:
+                    log.append("ERRO: não converti o texto %s (%s)" % (nome, e))
+
+        lidas = []
+        for n, (s, pai) in enumerate(formas_da_pagina(ponte), start=1):
+            item = ler_item(s, n)
+            if item is not None:
+                lidas.append((item, s, _tentar(lambda: int(pai.StaticID)) if pai is not None else None))
+
+        com_material = {i.chave for i, _, _ in lidas if cf.ptm.identificar_material(i.cor)} - {None}
+        usadas: set = set()
+        for item, contorno, pai in lidas:
+            if (not cf.ptm.identificar_material(item.cor) or item.preenchido or item.chave is None
+                    or not _livre(contorno)):
+                continue
+            for outro, metade, pai2 in lidas:
+                if (outro.chave == item.chave and pai2 == pai and not outro.cor and outro.preenchido
+                        and outro.ident not in usadas and _apagavel(metade)):
+                    try:
+                        contorno.Fill.CopyAssign(metade.Fill)
+                        if int(contorno.Fill.Type) == SEM_PREENCHIMENTO:
+                            raise RuntimeError("o preenchimento não foi copiado")
+                        log.append("Juntei o preenchimento de %s no contorno de %s (apaguei %s)" % (
+                            outro.rotulo, item.rotulo, outro.rotulo))
+                        usadas.add(outro.ident)
+                        metade.Delete()
+                    except Exception as e:
+                        log.append("ERRO: não juntei %s com %s (%s)" % (outro.rotulo, item.rotulo, e))
+                    break
+
+        for item, s, _ in lidas:
+            if item.ident in usadas or item.texto or not _apagavel(s):
+                continue
+            invisivel = not item.cor and not item.preenchido
+            # '?' = contorno que não deu para ler: nunca é motivo para apagar
+            linha = cf.classificar(item, com_material) == "linha" and item.cor != "?"
+            if invisivel or linha:
+                tipo = "objeto invisível" if invisivel else "linha solta"
+                try:
+                    log.append("Apaguei %s: %s (%.1f x %.1f mm)" % (tipo, item.rotulo, item.largura_mm,
+                                                                    item.altura_mm))
+                    s.Delete()
+                except Exception as e:
+                    log[-1] = "ERRO: não apaguei %s %s (%s)" % (tipo, item.rotulo, e)
+    finally:
+        doc.EndCommandGroup()
+    _tentar(lambda: ponte.app.Refresh())
+    return log
+
+
+def exportar_svg(ponte: Any, destino: str, mostrar_janela: bool = False) -> bool:
+    """Exporta a página ativa para 'destino'. False se o usuário cancelou a janela do Corel."""
+    filtro = ponte.doc.ExportEx(destino, _constante("cdrSVG", CDR_SVG),
+                                _constante("cdrCurrentPage", CDR_PAGINA_ATUAL))
+    if mostrar_janela and filtro.HasDialog and not filtro.ShowDialog():
+        return False
+    filtro.Finish()
+    return True

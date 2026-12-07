@@ -9,9 +9,12 @@ from typing import Any, Callable, Dict, Optional
 
 import corel
 import corel_catalogo
-from catalogo import caminhos, conferencia as cf, ficha
+import corel_materiais
+from catalogo import caminhos, conferencia as cf, ficha, materiais as mt
 
 Conectar = Optional[Callable[[], Any]]
+PREVIA_PENDENTE = ("Há uma prévia de materiais na página: clique em 'Aplicar' ou 'Descartar prévia' "
+                   "(ou Ctrl+Z no Corel) antes.")
 
 
 def _com_corel(acao: Callable[[Any], Dict[str, Any]], conectar: Conectar) -> Dict[str, Any]:
@@ -72,10 +75,82 @@ def selecionar(ids, conectar: Conectar = None) -> Dict[str, Any]:
 
 def limpar(conectar: Conectar = None) -> Dict[str, Any]:
     def acao(ponte: Any) -> Dict[str, Any]:
+        if corel_materiais.previas(ponte):
+            return {"ok": False, "mensagem": PREVIA_PENDENTE}
         linhas = corel_catalogo.limpar(ponte)
         return {"ok": True, "linhas": linhas, "mensagem": (
             "Limpeza: %d ação(ões). Um Ctrl+Z desfaz tudo." % len(linhas) if linhas else "Nada para limpar.")}
     return _com_corel(acao, conectar)
+
+
+def _identidade(ponte: Any) -> str:
+    """Para saber se a tabela de materiais ainda é do documento ativo (salvo ou não)."""
+    return _caminho_documento(ponte) or str(corel._tentar(lambda: ponte.doc.Name) or "")
+
+
+def sugerir_materiais(pasta_programa: str, conectar: Conectar = None) -> Dict[str, Any]:
+    """Tabela peça -> material com o motivo, e a prévia no Corel. Não muda as peças."""
+    def acao(ponte: Any) -> Dict[str, Any]:
+        _, log = corel_materiais.descartar(ponte)       # prévia anterior não entra na conta
+        pecas, fora = corel_materiais.ler_pecas(ponte)
+        linhas = mt.sugerir(pecas, mt.ler_regras(pasta_programa))
+        log += corel_materiais.mostrar_previa(ponte, linhas)
+        mensagem = ("%d peça(s). Corrija na lista e clique em 'Aplicar'; as peças ainda não mudaram."
+                    % len(linhas) if linhas else "Não achei peças na página atual.")
+        if fora:
+            mensagem += " %d objeto(s) de fora (texto, linha solta, invisível ou travado)." % fora
+        return {"ok": True, "materiais_pecas": linhas, "tabela": mt.tabela(), "linhas": log,
+                "documento": _identidade(ponte), "mensagem": mensagem}
+    return _com_corel(acao, conectar)
+
+
+def aplicar_materiais(pasta_programa: str, sugestao: Optional[Dict[str, Any]], escolhas: Any,
+                      conectar: Conectar = None) -> Dict[str, Any]:
+    """sugestao: o resultado de sugerir_materiais; escolhas: {id: cor da tabela ou '' (não mexer)}."""
+    if not sugestao or not sugestao.get("materiais_pecas"):
+        return {"ok": False, "mensagem": "Clique em 'Sugerir materiais' antes de aplicar."}
+    if not isinstance(escolhas, dict) or any(c and c not in cf.ptm.MAPA_MATERIAIS for c in escolhas.values()):
+        return {"ok": False, "mensagem": "Escolha de material inválida."}
+    tabela = sugestao["materiais_pecas"]
+
+    def acao(ponte: Any) -> Dict[str, Any]:
+        if (_identidade(ponte) != sugestao.get("documento")
+                or corel_materiais.faltando(ponte, [x["id"] for x in tabela])):
+            return {"ok": False, "mensagem": "O documento ou a página mudou: clique em 'Sugerir materiais' de novo."}
+        log, erros = corel_materiais.aplicar(ponte, tabela, escolhas)
+        certas = [x for x in tabela if str(x["id"]) not in erros]
+        regras, aprendi = mt.aprender(mt.ler_regras(pasta_programa), certas, escolhas)
+        if aprendi:
+            try:
+                mt.gravar_regras(pasta_programa, regras)
+            except OSError as e:
+                aprendi = ["ERRO: não gravei as regras aprendidas (%s)" % e]
+        return {"ok": True, "linhas": log + aprendi, "mensagem": (
+            "Materiais aplicados%s. Um Ctrl+Z volta à prévia; outro tira a prévia."
+            % (" com %d erro(s)" % len(erros) if erros else "")),
+            "conferencia": cf.conferir(corel_catalogo.ler_itens(ponte))}
+    return _com_corel(acao, conectar)
+
+
+def descartar_previa(conectar: Conectar = None) -> Dict[str, Any]:
+    def acao(ponte: Any) -> Dict[str, Any]:
+        n, log = corel_materiais.descartar(ponte)
+        return {"ok": True, "linhas": log, "mensagem": "Prévia descartada: nada mudou nas peças." if n else
+                "Não havia prévia na página atual."}
+    return _com_corel(acao, conectar)
+
+
+def regras_materiais(pasta_programa: str, apagar: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """Lista as regras aprendidas; com apagar={'tipo','valor'} tira uma antes."""
+    regras = mt.ler_regras(pasta_programa)
+    if apagar:
+        regras = mt.apagar(regras, str(apagar.get("tipo")), str(apagar.get("valor")))
+        try:
+            mt.gravar_regras(pasta_programa, regras)
+        except OSError as e:
+            return {"ok": False, "mensagem": "Não consegui gravar as regras: %s" % e}
+    return {"ok": True, "regras": [dict(r, texto=mt.descrever_regra(r)) for r in regras],
+            "mensagem": "%d regra(s) aprendida(s)." % len(regras)}
 
 
 def _publicar(pasta_temp: str, nome: str, texto: str, destino: str) -> None:
@@ -110,6 +185,8 @@ def exportar(dados: Dict[str, Any], pasta_programa: str, versao: str = "",
         if "documento" in dados and dados["documento"] != documento:
             # o cartão é de outro .cdr: gravar agora trocaria o SVG de um troféu pelo de outro
             return {"ok": False, "mensagem": "O documento ativo mudou: clique em 'Ler documento' de novo."}
+        if corel_materiais.previas(ponte):
+            return {"ok": False, "mensagem": PREVIA_PENDENTE}
         raiz = _raiz(documento, pasta_programa)
         destino = caminhos.destino_svg(raiz, dados.get("modalidade"), dados.get("codigo"))
         codigo = caminhos.validar_nome(dados.get("codigo"), "Código")

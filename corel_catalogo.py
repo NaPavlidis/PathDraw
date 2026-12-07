@@ -16,6 +16,7 @@ from catalogo import conferencia as cf
 from corel import CDR_GRUPO, _filhos_do_grupo, _itens, _tentar, nome_forma
 
 NOME_DESFAZER = "PathDraw: limpeza para o catálogo"
+NOME_PREVIA = "PathDraw prévia de material"   # cópias temporárias de corel_materiais.py
 CDR_SVG = 1345           # cdrFilter.cdrSVG
 CDR_PAGINA_ATUAL = 1     # cdrExportRange.cdrCurrentPage
 CDR_BITMAP, CDR_TEXTO, CDR_GUIA = 5, 6, 9
@@ -56,8 +57,9 @@ def percorrer(formas: List[Any], pai: Any = None) -> List[Tuple[Any, Any]]:
     return saida
 
 
-def formas_da_pagina(ponte: Any) -> List[Tuple[Any, Any]]:
-    """Folhas da página ativa, fora de camadas especiais, mestras, ocultas ou não imprimíveis (guias)."""
+def formas_da_pagina(ponte: Any, previas: bool = False) -> List[Tuple[Any, Any]]:
+    """Folhas da página ativa, fora de camadas especiais, mestras, ocultas ou não imprimíveis (guias).
+    As cópias de prévia de material só entram com previas=True."""
     topo = []
     for s in _itens(ponte.pagina.Shapes):
         camada = _tentar(lambda: s.Layer)
@@ -67,7 +69,7 @@ def formas_da_pagina(ponte: Any) -> List[Tuple[Any, Any]]:
             continue
         if _tentar(lambda: int(s.Type)) != CDR_GUIA:
             topo.append(s)
-    return percorrer(topo)
+    return [(s, pai) for s, pai in percorrer(topo) if previas or nome_forma(s) != NOME_PREVIA]
 
 
 def ler_item(forma: Any, posicao: int) -> Any:

@@ -170,10 +170,10 @@ def criar_parser() -> argparse.ArgumentParser:
                    help="cor do bitmap do --adesivo (auto = a do documento; padrão: auto)")
     p.add_argument("--pronto-svg", action="store_true",
                    help="em vez de encaixar: deixa as peças com as cores do PathToMesh (PowerClip = contorno "
-                   "magenta; sem contorno = branco; sem preenchimento = preto; cores existentes ficam)")
+                   "magenta; sem contorno = branco; sem preenchimento = preto; gradiente = chapada + acrílico)")
     p.add_argument("--regras-antigas", action="store_true",
-                   help="no --pronto-svg: liga também as regras antigas (maior lado acima do limite = 10%% "
-                   "preto; gradiente = chapada + contorno vermelho). Desligadas por padrão")
+                   help="no --pronto-svg: liga também a regra antiga (maior lado acima do limite = 10%% "
+                   "preto, senão branco). Desligada por padrão")
     p.add_argument("--limite-mdf6", default=None, metavar="MM",
                    help="no --pronto-svg com --regras-antigas: maior lado acima disso = MDF 6 mm (padrão: 320)")
     p.add_argument("--simular", action="store_true",

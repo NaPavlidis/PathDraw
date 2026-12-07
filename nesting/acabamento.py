@@ -12,6 +12,7 @@ Coordenadas do Corel: y para cima. Caixa = (esquerda, topo, direita, base).
 """
 from __future__ import annotations
 
+import colorsys
 from dataclasses import dataclass
 from typing import Any, List, Optional, Sequence, Tuple
 
@@ -24,6 +25,7 @@ HEX_ADESIVO = "#ec268f"       # magenta: ADESIVO / Adesivo_Padrao (contorno do a
 HEX_ACRILICO = "#ed3237"      # vermelho: ACRILICO / acrilico_padrão
 HEX_MDF_3 = "#fefefe"         # branco: MDF_3mm
 HEX_MDF_6 = "#e6e7e8"         # 10% preto: MDF_6mm
+HEX_ACRILICO_DOURADO = "#d2ae6d"   # ACRILICO / Acrilico_Dourado
 
 LIMITE_MDF_6_PADRAO = 320.0   # mm: maior lado acima disso = MDF 6 mm
 DPI_PADRAO = 300
@@ -101,6 +103,37 @@ def cor_media_gradiente(paradas: Sequence[Tuple[float, Cor]]) -> Cor:
         for k in range(3):
             acum[k] += d * (c0[k] + c1[k]) / 2.0
     return tuple(int(round(a / total)) for a in acum)        # type: ignore[return-value]
+
+
+# ------------------------------------------------------------------ gradiente vira acrílico chapado
+# "Dourada/amarelada" = a cor MÉDIA do gradiente em HSV: matiz de 35 a 65 graus (do ocre ao amarelo puro;
+# laranja e verde-limão ficam de fora), saturação >= 0,25 (bege claro, cinza e branco não) e brilho >= 0,35
+# (marrom-escuro e preto não).
+MATIZ_DOURADO = (35.0, 65.0)
+SATURACAO_MIN_DOURADO = 0.25
+BRILHO_MIN_DOURADO = 0.35
+# contorno que já é destes materiais (acrílicos, resina e bases) fica; o preenchimento é achatado mesmo assim
+CONTORNOS_MANTIDOS_NO_GRADIENTE = (HEX_ACRILICO, "#fff212", HEX_ACRILICO_DOURADO, "#9d98ca", "#00a859",
+                                   "#f58634", "#3e4095", "#f7adaf", "#84716b")
+
+
+def media_dourada(rgb: Sequence[int]) -> bool:
+    matiz, sat, brilho = colorsys.rgb_to_hsv(*(c / 255.0 for c in rgb))
+    return (MATIZ_DOURADO[0] <= matiz * 360.0 <= MATIZ_DOURADO[1] and sat >= SATURACAO_MIN_DOURADO
+            and brilho >= BRILHO_MIN_DOURADO)
+
+
+def contorno_do_gradiente(media: Sequence[int], atual: str = "") -> Optional[str]:
+    """O contorno de uma peça com gradiente. `atual`: o contorno '#rrggbb' que ela tem ('' = nenhum).
+    None = é adesivo (contorno magenta): o gradiente é arte, não se mexe em nada. Qualquer outro contorno
+    que não esteja em CONTORNOS_MANTIDOS_NO_GRADIENTE (MDF, plotter, o preto padrão do Corel #373435, o
+    branco que o botão SVG põe) é trocado por acrílico dourado ou padrão, conforme a cor média."""
+    atual = (atual or "").lower()
+    if atual == HEX_ADESIVO:
+        return None
+    if atual in CONTORNOS_MANTIDOS_NO_GRADIENTE:
+        return atual
+    return HEX_ACRILICO_DOURADO if media_dourada(media) else HEX_ACRILICO
 
 
 # ------------------------------------------------------------------ cor da peça de fundo

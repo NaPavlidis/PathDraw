@@ -6,8 +6,9 @@
    cópia da base, sem deslocar nada. Resultado: um objeto por pilha. Os originais só são apagados depois
    de o resultado ser conferido; se algo falhar, o original fica intacto e o que foi criado é apagado.
 2. preparar_svg: cores do PathToMesh. PowerClip: só o contorno vira MAGENTA. Os demais: sem contorno ->
-   contorno branco; sem preenchimento -> preenchimento preto; cores que já existem não mudam. As regras
-   antigas (fundo por tamanho, gradiente) ficam disponíveis como opção desligada (`regras_antigas`).
+   contorno branco; sem preenchimento -> preenchimento preto; cores que já existem não mudam. Gradiente
+   vira cor chapada (média) com contorno de acrílico. A regra antiga (fundo por tamanho) fica como opção
+   desligada (`regras_antigas`).
 
 Tudo dentro de um BeginCommandGroup/EndCommandGroup (um Ctrl+Z desfaz). Chamar dentro de
 PonteCorel.em_milimetros(). Os números das enumerações do Corel são lidos de win32com.client.constants
@@ -15,7 +16,7 @@ quando existem; os padrões abaixo são a reserva (a confirmar no Windows).
 """
 from __future__ import annotations
 
-from typing import Any, Callable, Dict, List, Optional, Tuple
+from typing import Any, Callable, Dict, List, NamedTuple, Optional, Tuple
 
 from corel import CDR_GRUPO, _filhos_do_grupo, _itens, _tentar, nome_forma
 from nesting import acabamento as ac
@@ -746,28 +747,122 @@ def powerclips_em_bitmap(ponte: Any, formas: List[Any], dpi: int, modo_cor: str,
 
 # ------------------------------------------------------------------ função 2: cores do PathToMesh
 def _rgb_de(app: Any, cor: Any) -> ac.Cor:
-    c = cor
-    novo = _tentar(lambda: app.CreateColor())
-    if novo is not None and _tentar(lambda: novo.CopyAssign(cor)) is not False:
-        _tentar(lambda: novo.ConvertToRGB())
-        c = novo
+    """RGB de uma cor do Corel, convertendo uma CÓPIA (se a cópia falhar, nunca usa a cor vazia dela)."""
+    def por_createcolor() -> Any:
+        novo = app.CreateColor()
+        novo.CopyAssign(cor)
+        novo.ConvertToRGB()
+        return novo
+
+    def por_getcopy() -> Any:
+        novo = cor.GetCopy()
+        novo.ConvertToRGB()
+        return novo
+
+    c = _tentar(por_createcolor) or _tentar(por_getcopy) or cor
     return int(c.RGBRed), int(c.RGBGreen), int(c.RGBBlue)
 
 
 def _paradas(app: Any, fill: Any) -> List[Tuple[float, ac.Cor]]:
-    fonte = fill.Fountain
-    cores = _tentar(lambda: _itens(fonte.Colors), []) or []
-    if cores:
-        return [(float(c.Position), _rgb_de(app, c.Color)) for c in cores]
-    return [(0.0, _rgb_de(app, fonte.StartColor)), (100.0, _rgb_de(app, fonte.EndColor))]
+    """[(posição 0-100, RGB)] do gradiente. Em Fill.Fountain.Colors o Corel pode trazer só as cores do MEIO
+    (as pontas ficam em StartColor/EndColor) ou todas: as pontas só entram se faltarem. Cor ilegível é
+    pulada; lista vazia = não deu para ler nada."""
+    fonte = _tentar(lambda: fill.Fountain)
+    if fonte is None:
+        return []
+    cores = _tentar(lambda: fonte.Colors)
+    quantas = _tentar(lambda: int(cores.Count), 0) or 0
+    saida: List[Tuple[float, ac.Cor]] = []
+
+    def meio(i: int) -> Tuple[float, ac.Cor]:
+        item = cores.Item(i)
+        return float(item.Position), _rgb_de(app, item.Color)
+
+    for i in range(1, quantas + 1):
+        parada = _tentar(lambda i=i: meio(i))
+        if parada is not None:
+            saida.append(parada)
+    for posicao, nome, falta in ((0.0, "StartColor", not any(p <= 0 for p, _ in saida)),
+                                 (100.0, "EndColor", not any(p >= 100 for p, _ in saida))):
+        if falta:
+            rgb = _tentar(lambda nome=nome: _rgb_de(app, getattr(fonte, nome)))
+            if rgb is not None:
+                saida.append((posicao, rgb))
+    return sorted(saida, key=lambda p: p[0])
 
 
-def _pintar(app: Any, forma: Any, ab: ac.Acabamento, tem_gradiente: bool) -> None:
-    """Regra ANTIGA (fundo por tamanho / gradiente): pinta preenchimento e contorno."""
-    if tem_gradiente:
-        forma.Fill.ApplyUniformFill(app.CreateRGBColor(*ab.preenchimento))
-    else:
-        forma.Fill.UniformColor.RGBAssign(*ab.preenchimento)
+class Preenchimento(NamedTuple):
+    tipo: Optional[int]                     # Fill.Type como o Corel respondeu (None = não deu para ler)
+    gradiente: bool
+    paradas: List[Tuple[float, ac.Cor]]
+    sinal: str                              # como o gradiente foi reconhecido
+
+    def texto(self) -> str:
+        t = "preenchimento lido: Fill.Type=%s" % ("?" if self.tipo is None else self.tipo)
+        if not self.gradiente:
+            return t + ", sem gradiente"
+        t += ", gradiente (por %s), %d parada(s)" % (self.sinal, len(self.paradas))
+        if self.paradas:
+            t += " [%s], média %s" % (" ".join(ac.rgb_para_hex(c) for _, c in self.paradas),
+                                     ac.rgb_para_hex(ac.cor_media_gradiente(self.paradas)))
+        return t
+
+
+def ler_preenchimento(app: Any, forma: Any) -> Preenchimento:
+    """Dois sinais: (1) Fill.Type == cdrFountainFill; (2) para um tipo que não é 'nenhum' nem 'uniforme'
+    (ou que não deu para ler), um Fill.Fountain com cores do meio ou com pontas diferentes. Em 'uniforme'
+    o Fountain não é consultado: o Corel pode devolver um objeto com valores padrão."""
+    tipo = _tentar(lambda: int(forma.Fill.Type))
+    fill = _tentar(lambda: forma.Fill)
+    if tipo in (_enum("cdrFountainFill"), PADROES_ENUM["cdrFountainFill"]):
+        return Preenchimento(tipo, True, _paradas(app, fill), "Fill.Type")
+    if tipo not in (_enum("cdrNoFill"), _enum("cdrUniformFill")) and fill is not None:
+        paradas = _paradas(app, fill)
+        if len(paradas) > 2 or (len(paradas) == 2 and paradas[0][1] != paradas[1][1]):
+            return Preenchimento(tipo, True, paradas, "Fill.Fountain")
+    return Preenchimento(tipo, False, [], "")
+
+
+def cor_contorno_hex(app: Any, forma: Any) -> str:
+    """'#rrggbb' do contorno ('' = sem contorno ou ilegível)."""
+    if not _tem_contorno(forma):
+        return ""
+    texto = (_tentar(lambda: str(forma.Outline.Color.HexValue)) or "").strip().lower().lstrip("#")
+    if len(texto) == 6:
+        return "#" + texto
+    return _tentar(lambda: ac.rgb_para_hex(_rgb_de(app, forma.Outline.Color))) or ""
+
+
+def achatar_gradiente(app: Any, forma: Any, paradas: List[Tuple[float, ac.Cor]]) -> str:
+    """Preenchimento uniforme com a média das paradas. Devolve a cor; erro se o gradiente continuar lá."""
+    if not paradas:
+        raise ErroPeca("gradiente sem cores legíveis: ajuste à mão")
+    media = ac.cor_media_gradiente(paradas)
+    forma.Fill.ApplyUniformFill(app.CreateRGBColor(*media))
+    if _tentar(lambda: int(forma.Fill.Type)) == _enum("cdrFountainFill"):
+        raise ErroPeca("o CorelDRAW não trocou o gradiente por cor chapada")
+    return ac.rgb_para_hex(media)
+
+
+def gradiente_em_acrilico(app: Any, forma: Any, info: Preenchimento, contorno_em: Any = None) -> str:
+    """Achata o gradiente de `forma` e põe o contorno de acrílico (em `contorno_em`, a metade de contorno
+    da mesma peça, se for outro objeto). Devolve a descrição; '' = é adesivo, nada mudou."""
+    if not info.paradas:
+        raise ErroPeca("gradiente sem cores legíveis: ajuste à mão")
+    alvo_forma = forma if contorno_em is None else contorno_em
+    atual = cor_contorno_hex(app, alvo_forma)
+    alvo = ac.contorno_do_gradiente(ac.cor_media_gradiente(info.paradas), atual)
+    if alvo is None:
+        return ""
+    cor = achatar_gradiente(app, forma, info.paradas)
+    if alvo != atual:
+        _contorno(alvo_forma, ac.hex_para_rgb(alvo))
+    return "gradiente virou cor chapada %s (média), contorno %s (acrílico/material)" % (cor, alvo)
+
+
+def _pintar(forma: Any, ab: ac.Acabamento) -> None:
+    """Regra ANTIGA (fundo por tamanho): pinta preenchimento e contorno."""
+    forma.Fill.UniformColor.RGBAssign(*ab.preenchimento)
     _contorno(forma, ab.contorno)
 
 
@@ -803,20 +898,21 @@ def _tratar_svg(app: Any, forma: Any, rotulo: str, regras_antigas: bool, limite:
             t, n = t + a, n + b
         return t, n
     notas: List[str] = []
-    if regras_antigas:
-        tipo = _tentar(lambda: int(forma.Fill.Type))
-        ab = None
-        if tipo == _enum("cdrUniformFill"):
-            ab = ac.regra_fundo(float(forma.SizeWidth), float(forma.SizeHeight), "uniforme", limite)
-            gradiente = False
-        elif tipo == _enum("cdrFountainFill"):
-            ab = ac.regra_fundo(float(forma.SizeWidth), float(forma.SizeHeight), "gradiente", limite,
-                                ac.cor_media_gradiente(_paradas(app, forma.Fill)))
-            gradiente = True
-        if ab is not None:
-            _pintar(app, forma, ab, gradiente)
-            reg("peça %s: [regra antiga] %s" % (rotulo, ab.texto))
+    info = ler_preenchimento(app, forma)
+    reg("peça %s: %s" % (rotulo, info.texto()))
+    if info.gradiente:
+        feito = gradiente_em_acrilico(app, forma, info)
+        if feito:
+            reg("peça %s: %s" % (rotulo, feito))
+            if not _tem_contorno(forma):
+                raise ErroPeca("o contorno não foi aplicado")
             return 1, 0
+        notas.append("adesivo (contorno magenta): gradiente mantido")
+    elif regras_antigas and info.tipo == _enum("cdrUniformFill"):
+        ab = ac.regra_fundo(float(forma.SizeWidth), float(forma.SizeHeight), "uniforme", limite)
+        _pintar(forma, ab)
+        reg("peça %s: [regra antiga] %s" % (rotulo, ab.texto))
+        return 1, 0
     decisao = ac.decidir_svg(False, _tem_contorno(forma), _tem_preenchimento(forma))
     if decisao["contorno"] is not None:
         _contorno(forma, decisao["contorno"])
@@ -831,7 +927,8 @@ def _tratar_svg(app: Any, forma: Any, rotulo: str, regras_antigas: bool, limite:
 def preparar_svg(ponte: Any, formas: List[Any], limite: float = ac.LIMITE_MDF_6_PADRAO,
                  log: Optional[Log] = None, regras_antigas: bool = False) -> Dict[str, Any]:
     """Função 2. Devolve {'tratadas', 'nao_tratadas', 'linhas'}. Um passo de desfazer.
-    `regras_antigas` (desligada por padrão) liga o fundo por tamanho (`limite`) e o gradiente."""
+    Gradiente SEMPRE vira cor chapada com contorno de acrílico (menos em adesivo/PowerClip);
+    `regras_antigas` (desligada por padrão) liga o fundo por tamanho (`limite`) das cores uniformes."""
     linhas: List[str] = []
 
     def reg(t: str) -> None:

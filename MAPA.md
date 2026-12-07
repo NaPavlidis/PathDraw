@@ -17,6 +17,13 @@
   seção `data-secao="catalogo"`. Tabela de cores vendorizada em `vendor/pathtomesh/` (hash em `VERSAO`).
   Roteiro do usuário: `TESTE-ENVIAR-CATALOGO.md`. Testes: `teste_catalogo_{puro,corel,janela}.py` (o puro lê
   `/root/Catalogo`).
+- Preparação (mesma seção, `corel_catalogo.preparar`, UM passo de desfazer, em Limpar e Exportar):
+  adesivo sempre em bitmap (`corel_acabamento.powerclips_em_bitmap`: reusa `_uma_pilha(no_lugar=True)`, um
+  PowerClip por vez; mantém ordem/nome; pula o que já é um bitmap só) e base automática só no Exportar
+  (geometria e predefinições puras em `catalogo/base.py`; guardadas por `predefinicoes.py` em `bases`/
+  `base_atual`, sem entrar no exportar/importar; nome `base.MARCA` = aviso na conferência; confirmação
+  `confirmar: 'base'` antes de gravar). 'Ignorar seleção' = camada oculta `NOME_CAMADA_FORA`.
+  Teste: `teste_catalogo_base.py`.
 - Material sugerido (na mesma seção): regras puras e aprendidas em `catalogo/materiais.py`
   (`materiais.local.json`, no .gitignore); COM fina em `corel_materiais.py` (a prévia são CÓPIAS com o nome
   `corel_catalogo.NOME_PREVIA`, que `formas_da_pagina` ignora; as peças só mudam no Aplicar; limpar/exportar

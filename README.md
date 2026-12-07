@@ -429,6 +429,11 @@ Seção da barra lateral (janela nova). Para troféus guardados em
   aprendidas; contorno já da tabela fica; PowerClip = adesivo; transparência, dourado ou gradiente metálico =
   acrílico; a maior peça por trás = MDF 3 mm (6 mm se o maior lado passar de 320 mm).
 - **Regras aprendidas**: as correções viram regras no seu PC (`materiais.local.json`); clique para apagar.
+- **Adesivo sempre em bitmap** (ligado): ao Limpar e ao Exportar, o conteúdo de cada PowerClip vira um
+  bitmap só, no mesmo formato e lugar (DPI e cor do passo Adesivo e SVG).
+- **Base automática**: se a página não tiver peça de base, ela é criada ao exportar (Dupla 3+6 mm, Simples
+  6 mm, Simples 3 mm ou a sua, em **Editar as bases**) e mostrada antes de gravar.
+- **Ignorar seleção (fora do SVG)**: tira do SVG a base desenhada em perspectiva (camada oculta).
 - **Exportar para o catálogo**: grava `<CÓDIGO>/SVG/<CÓDIGO>.svg` (página atual) com a ficha dentro.
 - **Ver o que falta**: troféus sem SVG ou com SVG mais antigo que o `.cdr`.
 

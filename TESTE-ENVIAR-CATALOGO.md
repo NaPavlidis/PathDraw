@@ -48,6 +48,41 @@ gradiente metálico, um com contorno verde `#00A859` e um grupo com duas peças.
 Confirmar no Windows: a cópia de peça dentro de grupo e de PowerClip fica no lugar; a transparência é
 detectada; "por trás" está certo (se a base sair na peça da frente, avise); o gradiente é lido.
 
+## Adesivo sempre em bitmap
+
+Num documento de teste, faça dois PowerClips com contorno magenta `#EC268F`: um com vários objetos dentro
+(texto, curva, imagem) e uma peça de acrílico por cima dele; outro com um objeto só e nada por cima. Ponha
+um deles dentro de um grupo e dê um nome a um deles.
+
+1. Com **Adesivo sempre em bitmap** marcado, clique em **Limpar**.
+   - Esperado: cada PowerClip passa a ter **um bitmap só** dentro, no mesmo lugar e formato, com o mesmo
+     nome, ainda **atrás** da peça de acrílico; o log lista cada um. Não aparece risco magenta dentro da imagem.
+2. Aperte **Ctrl+Z uma vez**: tudo volta como era.
+3. Mude o DPI no passo **Adesivo e SVG** e limpe de novo: o bitmap sai no DPI escolhido.
+4. Limpe outra vez: os que já são bitmap não são convertidos de novo.
+5. Desmarque a opção e limpe: os PowerClips não mudam.
+
+## Base automática
+
+Use um layout seu **sem** peça de base nas cores da tabela e com a base desenhada em perspectiva.
+
+1. Selecione o desenho em perspectiva e clique em **Ignorar seleção (fora do SVG)**.
+   - Esperado: ele some da tela (camada oculta "PathDraw (fora do SVG)"); um Ctrl+Z traz de volta.
+2. Em **Base automática**, deixe **Dupla 3+6 mm** e clique em **Exportar para o catálogo**.
+   - Esperado: antes de gravar, aparecem dois retângulos pretos atrás de tudo (contorno laranja `#F58634` fora,
+     azul `#3E4095` dentro) e uma pergunta. Com o troféu de 200 mm de largura: base de 216 x 108 mm, com o
+     pé do troféu a 43 mm do topo da base.
+3. Clique em **Cancelar** e aperte **Ctrl+Z uma vez**: a base some (e os bitmaps voltam).
+4. Exporte de novo e clique em **Exportar com a base**. A conferência mostra "base criada automaticamente".
+5. Abra o SVG: o desenho em perspectiva **não** pode estar nele; a base tem que estar.
+6. Mande o SVG para o 3D: o troféu em pé, apoiado na base, com a frente (placa) mais larga que o fundo.
+7. Repita com **Simples 6 mm**, **Simples 3 mm** e **Não criar base**.
+8. Em **Editar as bases**, crie uma com outro nome e valores, feche o app e abra: ela continua escolhida.
+9. Num layout que **já tem** base na cor da tabela, exporte: nenhuma base nova é criada.
+
+Confirmar no Windows: os retângulos nascem no lugar certo e atrás de tudo (se houver várias camadas); a ordem
+do PowerClip é mantida (também dentro de grupo); a camada oculta fica mesmo fora do SVG.
+
 ## Ainda a confirmar no seu Corel
 - Se a exportação sai com as mesmas opções dos seus SVGs atuais (passos 6 a 8).
 - Se a conferência lê as cores certas (peça com cor correta não pode aparecer como "quase certa").

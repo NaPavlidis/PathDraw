@@ -197,6 +197,24 @@ class Api:
     def preparar_svg(self, opcoes=None):
         return self._c.preparar_svg(opcoes)
 
+    def catalogo(self, acao, dados=None):
+        return self._c.catalogo(acao, dados)
+
+    def _dialogo_pasta(self):
+        """Diálogo de escolher pasta do Windows (None se cancelou). Os testes trocam esta função."""
+        import webview
+        if self._janela is None:
+            return None
+        enum = getattr(webview, "FileDialog", None)
+        r = self._janela.create_file_dialog(enum.FOLDER if enum else webview.FOLDER_DIALOG)
+        if not r:
+            return None
+        return r if isinstance(r, str) else r[0]
+
+    def catalogo_escolher_pasta(self):
+        pasta = self._dialogo_pasta()
+        return self._c.catalogo("pasta", {"pasta": pasta}) if pasta else {"ok": True, "cancelado": True}
+
     def simular(self, opcoes):
         return self._c.simular(opcoes)
 

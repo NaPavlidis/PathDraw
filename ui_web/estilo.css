@@ -387,6 +387,13 @@
 .detalhes.trabalhando .girando { animation: girar 0.9s linear infinite; }
 .detalhes:not(.trabalhando) .girando { display: none; }
 .mensagens { margin: 0; max-height: clamp(64px, 22vh, 200px); overflow: auto; white-space: pre-wrap; user-select: text; color: var(--on-surface-variant); }
+/* Enviar ao catálogo: listas clicáveis (avisos da conferência e o que falta) */
+.lista-catalogo { display: flex; flex-direction: column; gap: 4px; max-height: clamp(96px, 30vh, 260px); overflow: auto; }
+.lista-catalogo[hidden] { display: none; }
+.item-catalogo { display: flex; align-items: flex-start; gap: var(--sm); width: 100%; padding: 4px 6px; border: 0; border-radius: 6px; background: transparent; color: var(--on-surface); text-align: left; cursor: pointer; }
+.item-catalogo:hover:not(:disabled) { background: var(--surface-container-high); }
+.item-catalogo:disabled { cursor: default; }
+.item-catalogo > .body-sm { min-width: 0; overflow-wrap: anywhere; }
 
 /* ---------------------------------------------------------------- janela de aviso */
 .fundo-modal { position: fixed; inset: 0; z-index: 30; background: rgba(0, 0, 0, .6); display: flex; align-items: center; justify-content: center; padding: clamp(8px, 3vw, var(--xl)); animation: entrar var(--t-entrada) var(--curva-padrao); }

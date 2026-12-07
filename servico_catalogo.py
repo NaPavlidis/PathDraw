@@ -102,10 +102,15 @@ def _publicar(pasta_temp: str, nome: str, texto: str, destino: str) -> None:
 
 def exportar(dados: Dict[str, Any], pasta_programa: str, versao: str = "",
              conectar: Conectar = None) -> Dict[str, Any]:
-    """dados: codigo, modalidade, altura_mm, largura_mm, sobrescrever, aceitar_vermelho, janela_corel.
+    """dados: codigo, modalidade, altura_mm, largura_mm, documento (o do cartão), sobrescrever,
+    aceitar_vermelho, janela_corel.
     Quando falta uma confirmação devolve {'ok': False, 'confirmar': 'sobrescrever'|'vermelho'} sem gravar."""
     def acao(ponte: Any) -> Dict[str, Any]:
-        raiz = _raiz(_caminho_documento(ponte), pasta_programa)
+        documento = _caminho_documento(ponte)
+        if "documento" in dados and dados["documento"] != documento:
+            # o cartão é de outro .cdr: gravar agora trocaria o SVG de um troféu pelo de outro
+            return {"ok": False, "mensagem": "O documento ativo mudou: clique em 'Ler documento' de novo."}
+        raiz = _raiz(documento, pasta_programa)
         destino = caminhos.destino_svg(raiz, dados.get("modalidade"), dados.get("codigo"))
         codigo = caminhos.validar_nome(dados.get("codigo"), "Código")
         if os.path.exists(destino) and not dados.get("sobrescrever"):

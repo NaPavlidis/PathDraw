@@ -158,7 +158,7 @@ class Controlador:
                            op, progresso=progresso, cancelar=cancelar, cache=self.cache),
                        acabamento=lambda funcao, dados, progresso=None: servico.acabamento(
                            funcao, dados, progresso=progresso),
-                       versao_atual=reg.versao_atual,
+                       versao_atual=reg.versao_atual, catalogo=self._catalogo,
                        abrir_pasta=abrir_pasta, copiar=copiar_texto, gravar_log=reg.gravar_log,
                        gravar_excecao=reg.gravar_excecao,
                        enviar_fundo=reg.enviar_em_segundo_plano)
@@ -504,6 +504,54 @@ class Controlador:
     def preparar_svg(self, dados=None):
         """Botão "Pronto para SVG (PathToMesh)": cores do PathToMesh na seleção."""
         return self._acabamento("svg", dados, "Preparando as cores do SVG...")
+
+    # ------------------------------------------------------------ enviar ao catálogo
+    ACOES_CATALOGO = {"cartao": "Lendo o documento...", "conferir": "Conferindo o troféu...",
+                      "selecionar": "Selecionando...", "limpar": "Limpando o documento...",
+                      "exportar": "Exportando o SVG...", "faltam": "Lendo a pasta CATALOGO...",
+                      "pasta": "Lendo a pasta CATALOGO...", "abrir": "Abrindo no CorelDRAW..."}
+
+    def catalogo(self, acao, dados=None):
+        """Seção 'Enviar ao catálogo' (um documento por vez). O resultado chega no evento 'catalogo'."""
+        if acao not in self.ACOES_CATALOGO:
+            return {"ok": False, "mensagem": "Ação desconhecida."}
+        dados = dados if isinstance(dados, dict) else {}
+
+        def tarefa():
+            saida = self._f["catalogo"](acao, dados)
+            saida["tipo"], saida["acao"] = "catalogo", acao
+            self.emitir(saida)
+            falhas = [x for x in saida.get("linhas", []) if x.startswith("ERRO")]
+            if falhas:
+                self._registrar_acao("catálogo (%s)" % acao, "\n".join(saida["linhas"]))
+
+        return self._em_segundo_plano("corel", tarefa, self.ACOES_CATALOGO[acao], acao="catálogo (%s)" % acao)
+
+    def _catalogo(self, acao, dados):
+        import servico_catalogo as s
+        if acao == "cartao":
+            r = s.cartao(self.pasta)
+            self._documento_catalogo = r.get("documento", "")
+        elif acao == "conferir":
+            r = s.conferir()
+        elif acao == "selecionar":
+            r = s.selecionar(dados.get("ids"))
+        elif acao == "limpar":
+            r = s.limpar()
+            if r["ok"]:
+                r["conferencia"] = s.conferir()
+        elif acao == "exportar":
+            r = s.exportar(dados, self.pasta, self._f["versao_atual"]().get("curto", ""))
+            if r["ok"]:
+                r["falta"] = s.faltam(self.pasta, getattr(self, "_documento_catalogo", ""))
+            r["pedido"] = dados
+        elif acao == "faltam":
+            r = s.faltam(self.pasta, getattr(self, "_documento_catalogo", ""))
+        elif acao == "pasta":
+            r = s.definir_pasta(self.pasta, dados.get("pasta"))
+        else:
+            r = s.abrir_cdr(dados.get("cdr"), self.pasta)
+        return r
 
     def simular(self, dados=None):
         return self._rodar(dados, True)

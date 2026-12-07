@@ -259,6 +259,43 @@
             </div>
           </section>
 
+          <!-- Enviar ao catálogo: um documento por vez; o servidor acha o SVG na pasta sincronizada -->
+          <section class="cartao secao entra" id="cartao-catalogo" data-secao="catalogo">
+            <div class="cartao-cab">
+              <h2 class="secao-titulo"><button type="button" class="secao-alternar label-lg destaque com-icone" aria-expanded="true" aria-controls="corpo-catalogo" title="Abrir ou fechar"><svg class="ic seta"><use href="#i-seta"/></svg><span class="secao-nome">Enviar ao catálogo</span></button></h2>
+              <span id="luz-catalogo" class="luz" aria-hidden="true"></span>
+            </div>
+            <div class="secao-corpo" id="corpo-catalogo">
+            <p class="body-sm apagado dica">Salve o .cdr na pasta do troféu, leia o documento, confira e exporte. Vale só a página atual.</p>
+            <div class="linha-botoes linha-esquerda">
+              <button id="btn-cat-ler" type="button" class="botao botao-secundario botao-mini" title="Código e modalidade pelo caminho do documento ativo; medidas da maior peça de MDF/acrílico">Ler documento</button>
+              <button id="btn-cat-conferir" type="button" class="botao botao-secundario botao-mini" title="Confere cores, peças soltas, resina e tamanho; não muda nada">Conferir</button>
+              <button id="btn-cat-limpar" type="button" class="botao botao-secundario botao-mini" title="Junta preenchimento e contorno, apaga linhas soltas e invisíveis, texto em curvas. Um Ctrl+Z desfaz tudo">Limpar</button>
+            </div>
+            <div class="linha-medidas">
+              <label class="campo-rotulado"><span class="label-md suave">Código</span>
+                <input id="in-cat-codigo" class="campo" autocomplete="off" title="Nome da pasta do troféu"></label>
+              <label class="campo-rotulado"><span class="label-md suave">Modalidade</span>
+                <input id="in-cat-modalidade" class="campo" autocomplete="off" title="Nome da pasta da modalidade"></label>
+              <label class="campo-rotulado"><span class="label-md suave">Altura do troféu</span>
+                <span class="com-unidade"><input id="in-cat-altura" class="campo campo-num" inputmode="decimal" autocomplete="off" title="Troféu montado; vazio = o servidor calcula"><span class="unidade suave">mm</span></span></label>
+              <label class="campo-rotulado"><span class="label-md suave">Largura do troféu</span>
+                <span class="com-unidade"><input id="in-cat-largura" class="campo campo-num" inputmode="decimal" autocomplete="off" title="Troféu montado; vazio = o servidor calcula"><span class="unidade suave">mm</span></span></label>
+            </div>
+            <label class="marcador" title="Abre a janela de exportação SVG do CorelDRAW antes de gravar"><input id="ck-cat-janela" type="checkbox"><span>Mostrar as opções de SVG do Corel</span></label>
+            <button id="btn-cat-exportar" type="button" class="botao botao-principal" title="Grava CATALOGO/modalidade/código/SVG/código.svg">Exportar para o catálogo</button>
+            <p id="st-cat" class="body-sm suave"></p>
+            <div id="lista-cat-avisos" class="lista-catalogo" hidden></div>
+            <pre id="txt-cat-log" class="mono-sm mensagens" hidden></pre>
+            <div class="linha-botoes linha-esquerda">
+              <button id="btn-cat-faltam" type="button" class="botao botao-secundario botao-mini" title="Troféus com .cdr sem SVG ou com SVG mais antigo que o .cdr">Ver o que falta</button>
+              <button id="btn-cat-pasta" type="button" class="botao botao-secundario botao-mini" title="Escolher a pasta CATALOGO">Pasta CATALOGO…</button>
+            </div>
+            <p id="st-cat-pasta" class="mono-sm apagado"></p>
+            <div id="lista-cat-faltam" class="lista-catalogo" hidden></div>
+            </div>
+          </section>
+
           <!-- Conexão com o CorelDRAW: por último, no pé da barra -->
           <section class="cartao secao entra" id="cartao-corel" data-secao="corel">
             <div class="cartao-cab">

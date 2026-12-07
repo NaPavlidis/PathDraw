@@ -14,6 +14,7 @@ config.local.json.novo
 predefinicoes.local.json
 predefinicoes.local.json.bak
 predefinicoes.local.json.novo
+catalogo.local.json
 config.json
 config.json.bak
 .versao

@@ -1116,6 +1116,100 @@
     });
   }
 
+  // ------------------------------------------------------------------ enviar ao catálogo
+  function pedirCatalogo(acao, dados) {
+    chamar('catalogo', acao, dados || {});
+  }
+  var documentoCatalogo = null;     // o .cdr do cartão (o Python recusa se o ativo for outro)
+  function exportarCatalogo(extra) {
+    if (documentoCatalogo === null) { $('st-cat').textContent = 'Clique em "Ler documento" antes de exportar.'; return; }
+    var d = extra || {
+      documento: documentoCatalogo,
+      codigo: $('in-cat-codigo').value, modalidade: $('in-cat-modalidade').value,
+      altura_mm: $('in-cat-altura').value, largura_mm: $('in-cat-largura').value,
+      janela_corel: $('ck-cat-janela').checked
+    };
+    pedirCatalogo('exportar', d);
+  }
+  function linhaCatalogo(lista, texto, nivel, aoClicar) {
+    var b = el('button', 'item-catalogo');
+    b.type = 'button';
+    var luz = el('span', 'luz ' + nivel);
+    b.appendChild(luz);
+    b.appendChild(el('span', 'body-sm', texto));
+    if (aoClicar) b.addEventListener('click', aoClicar);
+    else b.disabled = true;
+    lista.appendChild(b);
+  }
+  var LUZ_NIVEL = { verde: 'ok', amarelo: 'aviso', vermelho: 'erro' };
+  function mostrarConferencia(c) {
+    var lista = $('lista-cat-avisos');
+    lista.textContent = '';
+    if (!c || !c.semaforo) return;
+    $('luz-catalogo').className = 'luz ' + LUZ_NIVEL[c.semaforo];
+    (c.avisos || []).forEach(function (a) {
+      linhaCatalogo(lista, a.texto, LUZ_NIVEL[a.nivel], a.ids.length ?
+        function () { pedirCatalogo('selecionar', { ids: a.ids }); } : null);
+    });
+    lista.hidden = !lista.childNodes.length;
+    $('st-cat').textContent = 'Conferência: ' + c.semaforo.toUpperCase() +
+      (lista.hidden ? ' (nenhum aviso).' : ' (clique num aviso para selecionar a peça no Corel).');
+  }
+  function mostrarFaltam(r) {
+    var lista = $('lista-cat-faltam');
+    lista.textContent = '';
+    $('st-cat-pasta').textContent = (r.raiz ? r.raiz + ' — ' : '') + (r.mensagem || '');
+    (r.itens || []).forEach(function (i) {
+      var motivo = i.motivo === 'sem_svg' ? 'sem SVG' : 'SVG antigo';
+      linhaCatalogo(lista, i.modalidade + ' / ' + i.codigo + ' (' + motivo + ')', 'aviso',
+        function () { pedirCatalogo('abrir', { cdr: i.cdr }); });
+    });
+    lista.hidden = !lista.childNodes.length;
+  }
+  function mostrarCatalogo(d) {
+    if (d.acao === 'faltam' || d.acao === 'pasta') { mostrarFaltam(d); return; }
+    if (d.acao === 'conferir' && d.ok) { mostrarConferencia(d); return; }
+    if (d.acao === 'cartao' && d.ok) {
+      documentoCatalogo = d.documento || '';
+      $('in-cat-codigo').value = d.codigo || '';
+      $('in-cat-modalidade').value = d.modalidade || '';
+      $('in-cat-altura').value = d.altura_mm ? fmt(d.altura_mm) : '';
+      $('in-cat-largura').value = d.largura_mm ? fmt(d.largura_mm) : '';
+      $('luz-catalogo').className = 'luz';
+      $('lista-cat-avisos').hidden = true;
+      $('txt-cat-log').hidden = true;
+    }
+    if (d.acao === 'limpar' && d.ok) {
+      mostrarConferencia(d.conferencia);
+      $('txt-cat-log').textContent = d.linhas.join('\n');
+      $('txt-cat-log').hidden = !d.linhas.length;
+    }
+    if (d.acao === 'exportar') {
+      if (d.conferencia) mostrarConferencia(d.conferencia);
+      if (d.falta && !$('lista-cat-faltam').hidden) mostrarFaltam(d.falta);
+    }
+    $('st-cat').textContent = d.mensagem || '';
+    if (d.acao === 'exportar' && d.confirmar) {
+      var campo = d.confirmar === 'vermelho' ? 'aceitar_vermelho' : 'sobrescrever';
+      perguntarEscolha('Enviar ao catálogo', d.mensagem, [
+        { rotulo: 'Cancelar', valor: false },
+        { rotulo: d.confirmar === 'vermelho' ? 'Exportar mesmo assim' : 'Sobrescrever', valor: true, principal: true }
+      ], function (sim) {
+        if (!sim) { $('st-cat').textContent = 'Exportação cancelada: nada foi gravado.'; return; }
+        d.pedido[campo] = true;
+        exportarCatalogo(d.pedido);
+      });
+    }
+  }
+  function ligarCatalogo() {
+    ligar('btn-cat-ler', function () { pedirCatalogo('cartao'); });
+    ligar('btn-cat-conferir', function () { pedirCatalogo('conferir'); });
+    ligar('btn-cat-limpar', function () { pedirCatalogo('limpar'); });
+    ligar('btn-cat-exportar', function () { exportarCatalogo(); });
+    ligar('btn-cat-faltam', function () { pedirCatalogo('faltam'); });
+    ligar('btn-cat-pasta', function () { chamar('catalogo_escolher_pasta'); });
+  }
+
   // ------------------------------------------------------------------ eventos do Python
   window.pathDraw = {
     evento: function (d) {
@@ -1133,6 +1227,7 @@
         else if (d.tipo === 'pecas') mostrarPecas(d);
         else if (d.tipo === 'resultado') mostrarResultado(d);
         else if (d.tipo === 'acabamento') mostrarAcabamento(d);
+        else if (d.tipo === 'catalogo') mostrarCatalogo(d);
         else if (d.tipo === 'erro') modal(d.titulo, d.mensagem, 'erro');
         else if (d.tipo === 'aviso') modal(d.titulo, d.mensagem, 'aviso');
       } catch (e) {
@@ -1188,6 +1283,7 @@
     ligar('btn-aplicar-todas', aplicarATodas);
     ligar('btn-adesivo', function () { acabamento('organizar_adesivo'); });
     ligar('btn-svg', function () { acabamento('preparar_svg'); });
+    ligarCatalogo();
     $('in-qtd-todas').addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); aplicarATodas(); } });
     ligar('btn-salvar-tamanho', salvarTamanho);
     $('sel-predef').addEventListener('change', function () { aplicarPredef($('sel-predef').value); });

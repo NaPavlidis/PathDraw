@@ -3,8 +3,14 @@
 - Núcleo (Python puro, sem COM): `nesting/` (`quantidades.py` tem as regras de quantidade, inclusive
   `ler_quantidade_todas` / `aplicar_a_todas`, "Quantidade para todas"; `acabamento.py` tem as regras do
   adesivo e do SVG do PathToMesh: cores hex exatas, PILHAS (`agrupar_pilhas`: SÓ caixas, nunca lê curva/contorno), regra nova do
-  SVG (`decidir_svg`), regras antigas (`regra_fundo`, cor média do gradiente; opção desligada) e
-  conferência de posição).
+  SVG (`decidir_svg`), regra antiga (`regra_fundo`; opção desligada), gradiente (`cor_media_gradiente`,
+  `media_dourada`, `contorno_do_gradiente`) e conferência de posição).
+- Gradiente (sempre ligado; adesivo/PowerClip fica): leitura e conversão em `corel_acabamento.py`
+  (`ler_preenchimento`: Fill.Type e, em tipo desconhecido, Fill.Fountain; `_paradas`: Colors + pontas;
+  `gradiente_em_acrilico`), usada pelo botão SVG (`_tratar_svg`), por Limpar/Exportar
+  (`corel_catalogo.achatar_gradientes`) e pelo Aplicar de materiais (linha `achatar`). Diagnóstico por peça na
+  chave `diagnostico` do resultado e no log (TEMPORÁRIO: tirar o registro forçado em `pathdraw_app.py` depois de
+  confirmado no Corel). Teste: `/root/co/testes/pathdraw/teste_gradiente.py`.
 - Centralizar na página (`centralizar_h`/`centralizar_v`, padrão desligadas): `nesting/centralizar.py`
   calcula o deslocamento do bloco; `corel.PonteCorel.aplicar` soma ao destino de cada peça (mesmo passo de
   desfazer), por página; com chapas lado a lado é um bloco só; a sobra não é marcada (aviso). A prévia e o

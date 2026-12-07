@@ -31,7 +31,8 @@ gradiente metálico, um com contorno verde `#00A859` e um grupo com duas peças.
 
 1. Em **Enviar ao catálogo**, clique em **Sugerir materiais**.
    - Esperado: uma linha por peça com o motivo. Grande atrás = MDF 3 mm (6 mm se passar de 320 mm);
-     PowerClip = adesivo; transparência, dourado e gradiente = acrílico; o verde fica como está.
+     PowerClip = adesivo; transparência, dourado e gradiente = acrílico (veja **Gradientes**); o verde
+     fica como está.
 2. No Corel, veja a prévia: cópias com contorno grosso na cor sugerida, **no mesmo lugar** das peças
    (o branco do MDF quase não aparece em fundo branco). Aperte **Ctrl+Z uma vez**: as cópias somem.
 3. Clique em **Sugerir materiais** de novo e depois em **Descartar prévia**: as cópias somem e as peças
@@ -47,6 +48,30 @@ gradiente metálico, um com contorno verde `#00A859` e um grupo com duas peças.
 
 Confirmar no Windows: a cópia de peça dentro de grupo e de PowerClip fica no lugar; a transparência é
 detectada; "por trás" está certo (se a base sair na peça da frente, avise); o gradiente é lido.
+
+## Gradientes
+
+Num documento de teste, faça (com o contorno preto fino padrão, salvo onde disser outra coisa):
+(a) gradiente azul → preto de duas cores; (b) gradiente dourado com 3 cores ou mais, **dentro de um grupo**;
+(c) um radial ou cônico, sem contorno; (d) um PowerClip e um objeto de contorno magenta `#EC268F` com
+gradiente; (e) o mesmo gradiente que falhou no último teste.
+
+1. Clique em **Sugerir materiais**. O log, abaixo, tem uma linha por peça: `preenchimento lido: Fill.Type=...,
+   gradiente (por ...), N parada(s) [cores], média #......`.
+   - Esperado: (a) e (c) = `acrilico_padrão`; (b) = `Acrilico_Dourado`; (d) continua como está.
+   - Confira se o número de paradas e as cores batem com o gradiente. As peças ainda não mudaram.
+2. Clique em **Aplicar**: (a), (b), (c) ficam com **cor chapada** (a média) e contorno de acrílico.
+   Um **Ctrl+Z** volta à prévia (gradientes intactos).
+3. Ctrl+Z até o começo e clique em **Limpar** (sem Sugerir): mesmo resultado, e um Ctrl+Z desfaz tudo.
+4. Ctrl+Z e clique em **Exportar para o catálogo**: os gradientes são convertidos antes de gravar o SVG.
+5. Ctrl+Z, selecione as peças e clique no botão **SVG**: mesmo resultado, sem ligar as regras antigas.
+
+Se alguma peça com gradiente **não** mudar, mande a pasta Logs (as linhas `preenchimento lido` dizem o que o
+Corel respondeu).
+
+Dourado = cor média com matiz de 35 a 65 graus, saturação de 25% ou mais e brilho de 35% ou mais.
+Contorno que já é de acrílico, resina ou base fica como está (o preenchimento vira chapado mesmo assim);
+MDF, plotter e preto padrão são trocados por acrílico.
 
 ## Adesivo sempre em bitmap
 

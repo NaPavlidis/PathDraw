@@ -386,9 +386,12 @@ entende (o PathToMesh lê o **contorno** e exige a cor exata da tabela dele):
   da regra nova: cor única com **maior lado ≤ limite** (320 mm, campo
   *MDF 6 mm acima de* ou `--limite-mdf6`) fica branca `#fefefe` (MDF 3 mm); **maior
   que o limite** fica **10% preto** `#e6e7e8` (MDF 6 mm), preenchimento e
-  contorno iguais; **gradiente** vira cor **chapada** (a **média** das cores) com
-  contorno **vermelho** `#ed3237` (acrílico). PowerClip continua só com o
-  contorno magenta.
+  contorno iguais. PowerClip continua só com o contorno magenta.
+- **Gradiente** (sempre, também no *Limpar*, no *Exportar* e no *Sugerir
+  materiais*): vira cor **chapada** (a **média** das cores) com contorno de acrílico,
+  `#d2ae6d` (dourado) se a média for amarelada (matiz 35 a 65 graus, saturação ≥ 25%,
+  brilho ≥ 35%), senão `#ed3237`. Contorno que já é de acrílico, resina ou base fica;
+  adesivo (PowerClip ou contorno magenta) não muda. Um Ctrl+Z desfaz.
 - Ordem sugerida: **ADESIVOS**, depois **SVG**.
 - O PathDraw **não exporta SVG**. Ao exportar no CorelDRAW (Arquivo > Exportar
   > SVG), em **Estilos** escolha **Atributos de apresentação** (sem CSS
@@ -412,8 +415,9 @@ entende (o PathToMesh lê o **contorno** e exige a cor exata da tabela dele):
    conteúdo. Em outros objetos (desenhe um retângulo sem contorno e outro sem
    preenchimento): o sem contorno ganha contorno **branco** e o sem preenchimento
    ganha preenchimento **preto**; quem já tem cores fica igual.
-5. Um objeto grande (> 320 mm) ou com gradiente **não** deve mudar de cor (as
-   regras antigas só valem ligando a opção no cartão *Avançado*).
+5. Um objeto grande (> 320 mm) de cor única **não** deve mudar de cor (a regra
+   antiga só vale ligando a opção no cartão *Avançado*). Um objeto com gradiente
+   fica chapado, com contorno de acrílico.
 
 ## Enviar ao catálogo
 
@@ -426,8 +430,9 @@ Seção da barra lateral (janela nova). Para troféus guardados em
   curvas. Tudo no relatório; um Ctrl+Z desfaz.
 - **Sugerir materiais**: lista peça e material com o motivo e mostra a prévia no Corel (cópias por cima,
   as peças não mudam). Corrija na lista e clique em **Aplicar** (ou **Descartar prévia**). Ordem: regras
-  aprendidas; contorno já da tabela fica; PowerClip = adesivo; transparência, dourado ou gradiente metálico =
-  acrílico; a maior peça por trás = MDF 3 mm (6 mm se o maior lado passar de 320 mm).
+  aprendidas; gradiente = acrílico (e vira cor chapada ao Aplicar); contorno já da tabela fica; PowerClip =
+  adesivo; transparência ou dourado = acrílico; a maior peça por trás = MDF 3 mm (6 mm se o maior lado passar
+  de 320 mm).
 - **Regras aprendidas**: as correções viram regras no seu PC (`materiais.local.json`); clique para apagar.
 - **Adesivo sempre em bitmap** (ligado): ao Limpar e ao Exportar, o conteúdo de cada PowerClip vira um
   bitmap só, no mesmo formato e lugar (DPI e cor do passo Adesivo e SVG).

@@ -23,6 +23,7 @@ from nesting import acabamento as ac
 
 NOME_DESFAZER_ADESIVO = "PathDraw: organizar adesivo"
 NOME_DESFAZER_SVG = "PathDraw: pronto para SVG"
+TOLERANCIA_BITMAP_MM = 0.2      # quanto a caixa do bitmap pode diferir da do recipiente do adesivo
 
 # reserva das enumerações do Corel (a confirmar no Windows; as constantes do win32com têm prioridade)
 PADROES_ENUM = {
@@ -525,18 +526,65 @@ def _desfazer_simbolo(recipiente: Any, criados: List[Any], log: Log, rotulo: str
     return res
 
 
+def _mesma_caixa(a: ac.Caixa, b: ac.Caixa, tol: float = TOLERANCIA_BITMAP_MM) -> bool:
+    return all(abs(x - y) <= tol + 1e-9 for x, y in zip(a, b))
+
+
+def _medidas(caixa: ac.Caixa) -> Tuple[float, float]:
+    return caixa[2] - caixa[0], caixa[1] - caixa[3]
+
+
+def _ajustar_bitmap(bmp: Any, alvo: ac.Caixa, criados: List[Any], log: Log, rotulo: str) -> Any:
+    """Deixa o bitmap com EXATAMENTE a caixa do recipiente (`alvo`). Maior: recorta onde ele está (não
+    centraliza antes: o que sobra pode estar de um lado só). Diferença pequena que reste: ajusta o
+    tamanho. Diferença grande: ErroPeca (o original fica). Devolve o bitmap (o recorte pode trocá-lo)."""
+    largura, altura = _medidas(alvo)
+    w, h = _medidas(_caixa(bmp))
+    if max(w - largura, h - altura) > TOLERANCIA_BITMAP_MM:
+        log("Aviso: %s: o bitmap saiu %.1f x %.1f mm e o recipiente mede %.1f x %.1f mm; recortando." % (
+            rotulo, w, h, largura, altura))
+        try:
+            janela = bmp.Layer.CreateRectangle(*alvo)
+            criados.append(janela)
+            recorte = janela.Intersect(bmp, False, False)
+            if recorte is not None:
+                criados.append(recorte)
+                bmp = recorte
+                _tentar(lambda: recorte.Bitmap.Crop())      # descarta os pixels de fora, se a versão tiver
+        except Exception as e:
+            log("Aviso: %s: o CorelDRAW não recortou o bitmap (%s)." % (rotulo, type(e).__name__))
+        w, h = _medidas(_caixa(bmp))
+    sobra = max(abs(w - largura), abs(h - altura))
+    if sobra > TOLERANCIA_BITMAP_MM:
+        if sobra > max(1.0, 0.02 * max(largura, altura)):
+            raise ErroPeca("o bitmap ficou %.1f x %.1f mm e o recipiente mede %.1f x %.1f mm" % (
+                w, h, largura, altura))
+        bmp.SetSize(largura, altura)
+        log("Aviso: %s: tamanho do bitmap ajustado em %.2f mm para ficar igual ao do recipiente." % (rotulo, sobra))
+    dx, dy = ac.delta_centralizar(alvo, _caixa(bmp))
+    if abs(dx) > 1e-4 or abs(dy) > 1e-4:
+        bmp.Move(dx, dy)
+    final = _caixa(bmp)
+    if not _mesma_caixa(final, alvo):
+        raise ErroPeca("a caixa do bitmap não ficou igual à do recipiente (%s x %s)" % (
+            tuple(round(v, 2) for v in final), tuple(round(v, 2) for v in alvo)))
+    return bmp
+
+
 def _uma_pilha(ponte: Any, pilha: List[Any], dpi: int, modo: str, log: Log, rotulo: str,
-               caixas: Optional[List[ac.Caixa]] = None, no_lugar: bool = False) -> Tuple[str, Any]:
+               caixas: Optional[List[ac.Caixa]] = None, no_lugar: bool = False,
+               nome_original: bool = False) -> Tuple[str, Any]:
     """`pilha` vem da de BAIXO (a base) para a de CIMA. Devolve (mensagem, objeto resultante).
     Não depende da seleção atual nem de índices de Shapes: só das referências recebidas.
     `caixas`: as caixas da pilha (na mesma ordem), já lidas no início do lote (sem reler no Corel).
-    `no_lugar` (catálogo): o resultado fica na MESMA ordem de empilhamento e com o mesmo nome do
-    original, e o contorno (marca do material) não é desenhado dentro do bitmap."""
+    `no_lugar`: o resultado fica na MESMA ordem de empilhamento do original; `nome_original` (catálogo)
+    mantém também o nome dele.
+    O bitmap é o que se VÊ da duplicata inteira (sem o contorno da base) e tem a mesma caixa da base;
+    o recipiente novo é só o formato da base, com contorno magenta."""
     doc = ponte.doc
     base = pilha[0]
     if caixas is None:
         caixas = [_caixa(f) for f in pilha]
-    caixa_pilha = ac.uniao_caixas(caixas)
     caixa_base = caixas[0]
     criados: List[Any] = []
     etapa = "copiando base"
@@ -552,8 +600,12 @@ def _uma_pilha(ponte: Any, pilha: List[Any], dpi: int, modo: str, log: Log, rotu
         for f in pilha:
             c = f.Duplicate(0, 0)
             criados.append(c)
-            if no_lugar and _tem_contorno(c):
-                c.Outline.Type = _enum("cdrNoOutline")      # o recipiente continua com o contorno
+            if f is base:
+                if _tem_contorno(c):
+                    c.Outline.Type = _enum("cdrNoOutline")      # o contorno fica só no recipiente
+                # sem preenchimento, o bitmap sairia do tamanho do que há dentro: o fundo branco o completa
+                if _tentar(lambda c=c: int(c.Fill.Type)) == _enum("cdrNoFill"):
+                    _tentar(lambda c=c: c.Fill.ApplyUniformFill(ponte.app.CreateRGBColor(255, 255, 255)))
             partes = _preparar_copia(c, criados, log, rotulo)
             copias.extend(partes)
             # as cópias vão para a frente, uma a uma, da base ao topo: a ordem do grupo fica igual à da pilha
@@ -571,9 +623,8 @@ def _uma_pilha(ponte: Any, pilha: List[Any], dpi: int, modo: str, log: Log, rotu
         bmp = alvo.ConvertToBitmapEx(tipo, False, False, dpi, _enum("cdrNormalAntiAliasing"), False, False, 100)
         bmp = bmp if bmp is not None else alvo
         criados.append(bmp)
-        dx, dy = ac.delta_centralizar(caixa_pilha, _caixa(bmp))
-        if abs(dx) > 1e-4 or abs(dy) > 1e-4:
-            bmp.Move(dx, dy)
+        etapa = "ajustando o bitmap"
+        bmp = _ajustar_bitmap(bmp, caixa_base, criados, log, rotulo)
         # (c) o bitmap em PowerClip dentro da cópia da base
         etapa = "powerclip"
         try:
@@ -588,15 +639,20 @@ def _uma_pilha(ponte: Any, pilha: List[Any], dpi: int, modo: str, log: Log, rotu
         if not ac.posicao_igual(caixa_base, final):
             raise ErroPeca("o resultado ficou fora da posição original (%s -> %s)" % (
                 tuple(round(v, 2) for v in caixa_base), tuple(round(v, 2) for v in final)))
+        etapa = "conferindo o bitmap"
+        dentro = _conteudo_powerclip(recipiente)
+        if len(dentro) != 1:
+            raise ErroPeca("o PowerClip novo não ficou só com o bitmap")
+        if not _mesma_caixa(_caixa(dentro[0]), final):          # o Corel pode ter reposicionado
+            dentro[0].Move(*ac.delta_centralizar(final, _caixa(dentro[0])))
+            if not _mesma_caixa(_caixa(dentro[0]), final):
+                raise ErroPeca("o bitmap dentro do PowerClip não ficou com a caixa do recipiente")
+        etapa = "contorno magenta"
+        _contorno(recipiente, ac.hex_para_rgb(ac.HEX_ADESIVO))
         if no_lugar:
-            etapa = "conferindo o bitmap"
-            if not _conteudo_powerclip(recipiente):
-                raise ErroPeca("o PowerClip novo ficou vazio")
             etapa = "mantendo a ordem"
             recipiente.OrderFrontOf(base)
-            recipiente.Name = nome_forma(base) or ac.MARCA_ADESIVO
-        else:
-            recipiente.Name = ac.MARCA_ADESIVO
+        recipiente.Name = (nome_original and nome_forma(base)) or ac.MARCA_ADESIVO
     except Exception as e:
         _apagar(list(reversed(criados)))
         tipos = [_tentar(lambda f=f: int(f.Type)) for f in pilha]
@@ -690,7 +746,14 @@ def _organizar(ponte: Any, formas: List[Any], dpi: int, modo: str, reg: Log, lin
                     raise ErroPeca("etapa 'revertendo símbolo': um símbolo da pilha não pôde ser revertido")
                 if any(id(formas[i]) in ids_contorno for i in indices):
                     raise ErroPeca("etapa 'separando contorno': um efeito Contorno da pilha não pôde ser separado")
-                msg, resultado = _uma_pilha(ponte, membros, dpi, modo, reg, rotulo, [caixas[i] for i in ordenados])
+                acima: List[Any] = []
+                if len(membros) > 1 and _conteudo_powerclip(membros[0]):
+                    # a base já é um adesivo (PowerClip): só ela vira bitmap; o que está por cima é outra peça
+                    acima, membros, ordenados = membros[1:], membros[:1], ordenados[:1]
+                    reg("pilha %s: a base é um PowerClip; o que está por cima continua como outra peça." % rotulo)
+                msg, resultado = _uma_pilha(ponte, membros, dpi, modo, reg, rotulo, [caixas[i] for i in ordenados],
+                                            no_lugar=bool(acima))
+                intactos.extend(acima)
                 reg(msg)
                 resultados.append(resultado)
                 feitas += 1
@@ -736,7 +799,7 @@ def powerclips_em_bitmap(ponte: Any, formas: List[Any], dpi: int, modo_cor: str,
                 raise ErroPeca("o objeto ou a camada está travado")
             # "a base tinha PowerClip" é o normal aqui (e "base" confundiria com a do troféu)
             _uma_pilha(ponte, [forma], dpi, modo, lambda t: None if "a base tinha PowerClip" in t else log(t),
-                       rotulo, no_lugar=True)
+                       rotulo, no_lugar=True, nome_original=True)
             log("Adesivo em bitmap: %s, %d dpi %s" % (rotulo, dpi, modo.upper()))
             feitos += 1
         except Exception as e:

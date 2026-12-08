@@ -60,9 +60,37 @@ def cartao(pasta_programa: str, conectar: Conectar = None) -> Dict[str, Any]:
     return _com_corel(acao, conectar)
 
 
-def conferir(conectar: Conectar = None) -> Dict[str, Any]:
+def conferir(conectar: Conectar = None, base: Any = None) -> Dict[str, Any]:
+    """base: (nome, valores) da predefinição escolhida, para avisar que ela será criada ao exportar."""
     def acao(ponte: Any) -> Dict[str, Any]:
-        return dict(cf.conferir(corel_catalogo.ler_itens(ponte)), ok=True, mensagem="")
+        conf = cf.conferir(corel_catalogo.ler_itens(ponte), base_nome=base[0] if base else "")
+        return dict(conf, ok=True, mensagem="")
+    return _com_corel(acao, conectar)
+
+
+def criar_base_agora(base: Any, conectar: Conectar = None) -> Dict[str, Any]:
+    if not base:
+        return {"ok": False, "mensagem": "Escolha uma predefinição de base (está em 'Não criar base')."}
+
+    def acao(ponte: Any) -> Dict[str, Any]:
+        if corel_materiais.previas(ponte):
+            return {"ok": False, "mensagem": PREVIA_PENDENTE}
+        try:
+            linhas = corel_catalogo.criar_base_agora(ponte, base[0], base[1])
+        except Exception as e:
+            return {"ok": False, "mensagem": "Não criei a base: %s." % e}
+        return {"ok": True, "linhas": linhas, "conferencia": cf.conferir(corel_catalogo.ler_itens(ponte)),
+                "mensagem": "Base '%s' criada: veja no CorelDRAW. Um Ctrl+Z desfaz." % base[0]}
+    return _com_corel(acao, conectar)
+
+
+def medir_base(conectar: Conectar = None) -> Dict[str, Any]:
+    """Os 'valores' da base selecionada no Corel (não muda nada)."""
+    def acao(ponte: Any) -> Dict[str, Any]:
+        try:
+            return {"ok": True, "valores": corel_catalogo.medir_base_selecionada(ponte), "mensagem": ""}
+        except ValueError as e:
+            return {"ok": False, "mensagem": "Não medi a base: %s." % e}
     return _com_corel(acao, conectar)
 
 

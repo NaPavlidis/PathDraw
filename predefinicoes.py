@@ -159,6 +159,8 @@ def _normalizar_bases(estado: Dict[str, Any], dados: Any) -> None:
     atual = dados.get("base_atual", bases.PADRAO_NOME)
     achada = _achar_base(estado, atual)
     estado["base_atual"] = "" if atual == "" else (achada or estado["bases"][0])["nome"]
+    padrao = _achar_base(estado, dados.get("base_padrao"))
+    estado["base_padrao"] = padrao["nome"] if padrao else ""      # a que volta escolhida ao abrir o programa
 
 
 def _achar_base(estado: Dict[str, Any], nome: Any) -> Optional[Dict[str, Any]]:
@@ -180,7 +182,68 @@ def base_escolher(estado: Dict[str, Any], nome: Any) -> str:
     if b is None:
         raise ErroPredefinicao("Essa predefinição de base não existe mais.")
     estado["base_atual"] = b["nome"]
-    return "Base padrão: \"%s\"." % b["nome"]
+    return "Base escolhida: \"%s\"." % b["nome"]
+
+
+def base_padrao(estado: Dict[str, Any], nome: Any, marcar: Any) -> str:
+    """Marca (ou desmarca) a base que vem escolhida ao abrir; marcar também a escolhe agora."""
+    b = _achar_base(estado, nome)
+    if b is None:
+        raise ErroPredefinicao("Essa predefinição de base não existe mais.")
+    if marcar:
+        estado["base_padrao"] = estado["base_atual"] = b["nome"]
+        return "\"%s\" é a base padrão." % b["nome"]
+    if estado.get("base_padrao") == b["nome"]:
+        estado["base_padrao"] = ""
+    return "\"%s\" deixou de ser a padrão." % b["nome"]
+
+
+def _base_nova(estado: Dict[str, Any], nome: str, valores: Any) -> Dict[str, Any]:
+    if len(estado["bases"]) >= MAX_PREDEFINICOES:
+        raise ErroPredefinicao("A lista de bases está cheia. Exclua alguma antes.")
+    b = {"nome": nome, "valores": bases.normalizar(valores)}
+    estado["bases"].append(b)
+    estado["base_atual"] = nome
+    return b
+
+
+def base_criar(estado: Dict[str, Any], nome: Any, valores: Any) -> str:
+    """Como base_salvar, mas nunca grava por cima (usada pela base medida no Corel)."""
+    n = limpar_nome(nome)
+    if _achar_base(estado, n) is not None:
+        raise ErroPredefinicao("Já existe uma base \"%s\": escolha outro nome." % n)
+    _base_nova(estado, n, valores)
+    return "Base \"%s\" criada." % n
+
+
+def base_duplicar(estado: Dict[str, Any], nome: Any) -> str:
+    b = _achar_base(estado, nome)
+    if b is None:
+        raise ErroPredefinicao("Essa predefinição de base não existe mais.")
+    k, novo = 1, ""
+    while not novo or _achar_base(estado, novo) is not None:
+        sufixo = " (cópia)" if k == 1 else " (cópia %d)" % k
+        novo = limpar_nome(b["nome"][:MAX_NOME - len(sufixo)].rstrip() + sufixo)
+        k += 1
+        if k > MAX_PREDEFINICOES + 2:
+            raise ErroPredefinicao("Não achei um nome livre para a cópia.")
+    _base_nova(estado, novo, b["valores"])
+    return "Base \"%s\" criada." % novo
+
+
+def base_renomear(estado: Dict[str, Any], nome: Any, novo: Any) -> str:
+    b = _achar_base(estado, nome)
+    if b is None:
+        raise ErroPredefinicao("Essa predefinição de base não existe mais.")
+    n = limpar_nome(novo)
+    outra = _achar_base(estado, n)
+    if outra is not None and outra is not b:
+        raise ErroPredefinicao("Já existe uma base \"%s\": escolha outro nome." % n)
+    antigo, b["nome"] = b["nome"], n
+    for chave in ("base_atual", "base_padrao"):
+        if estado.get(chave) == antigo:
+            estado[chave] = n
+    return "Base \"%s\" agora é \"%s\"." % (antigo, n)
 
 
 def base_salvar(estado: Dict[str, Any], nome: Any, valores: Any) -> str:
@@ -204,6 +267,8 @@ def base_excluir(estado: Dict[str, Any], nome: Any) -> str:
     if len(estado["bases"]) == 1:
         raise ErroPredefinicao("Deixe pelo menos uma base (ou escolha 'Não criar base').")
     estado["bases"].remove(b)
+    if estado.get("base_padrao") == b["nome"]:
+        estado["base_padrao"] = ""
     if estado.get("base_atual") == b["nome"]:
         estado["base_atual"] = estado["bases"][0]["nome"]
     return "Base \"%s\" excluída." % b["nome"]
@@ -212,6 +277,7 @@ def base_excluir(estado: Dict[str, Any], nome: Any) -> str:
 def bases_resumo(estado: Dict[str, Any]) -> Dict[str, Any]:
     """O que a tela mostra: as bases com os valores, a escolhida e as cores possíveis."""
     return {"bases": copy.deepcopy(estado["bases"]), "base_atual": estado["base_atual"],
+            "base_padrao": estado.get("base_padrao", ""),
             "cores_base": [{"cor": c, "nome": bases.ptm.MAPA_MATERIAIS[c]["nome_material"]}
                            for c in bases.CORES_BASE]}
 
@@ -228,7 +294,10 @@ def carregar(pasta: str = configuracao.PASTA_PROJETO) -> Tuple[Dict[str, Any], O
         return _normalizar_estado({}), "O %s tem um erro e foi ignorado: %s" % (ARQUIVO, erro)
     if not isinstance(dados, dict):
         return _normalizar_estado({}), "O %s não está no formato esperado e foi ignorado." % ARQUIVO
-    return _normalizar_estado(dados), None
+    estado = _normalizar_estado(dados)
+    if estado["base_padrao"]:
+        estado["base_atual"] = estado["base_padrao"]
+    return estado, None
 
 
 def gravar(estado: Dict[str, Any], pasta: str = configuracao.PASTA_PROJETO) -> Optional[str]:

@@ -517,7 +517,11 @@ class Controlador:
                       "descartar_previa": "Descartando a prévia...", "regras": "Lendo as regras...",
                       "apagar_regra": "Apagando a regra...", "ignorar": "Tirando a seleção do SVG...",
                       "base_escolher": "Gravando a base...", "base_salvar": "Gravando a base...",
-                      "base_excluir": "Excluindo a base..."}
+                      "base_excluir": "Excluindo a base...", "base_duplicar": "Gravando a base...",
+                      "base_renomear": "Gravando a base...", "base_padrao": "Gravando a base...",
+                      "base_medir": "Medindo a base selecionada...", "base_agora": "Criando a base..."}
+    ACOES_BASE = ("base_escolher", "base_salvar", "base_excluir", "base_duplicar", "base_renomear",
+                  "base_padrao", "base_medir")
 
     def catalogo(self, acao, dados=None):
         """Seção 'Enviar ao catálogo' (um documento por vez). O resultado chega no evento 'catalogo'."""
@@ -544,6 +548,19 @@ class Controlador:
                 msg = predefinicoes.base_escolher(self.predef, dados.get("nome"))
             elif acao == "base_salvar":
                 msg = predefinicoes.base_salvar(self.predef, dados.get("nome"), dados.get("valores"))
+            elif acao == "base_duplicar":
+                msg = predefinicoes.base_duplicar(self.predef, dados.get("nome"))
+            elif acao == "base_renomear":
+                msg = predefinicoes.base_renomear(self.predef, dados.get("nome"), dados.get("novo"))
+            elif acao == "base_padrao":
+                msg = predefinicoes.base_padrao(self.predef, dados.get("nome"), dados.get("marcar"))
+            elif acao == "base_medir":
+                import servico_catalogo as s
+                nome = predefinicoes.limpar_nome(dados.get("nome"))     # antes de ir ao Corel
+                medida = s.medir_base()
+                if not medida["ok"]:
+                    return dict(predefinicoes.bases_resumo(self.predef), ok=False, mensagem=medida["mensagem"])
+                msg = predefinicoes.base_criar(self.predef, nome, medida["valores"])
             else:
                 msg = predefinicoes.base_excluir(self.predef, dados.get("nome"))
         except predefinicoes.ErroPredefinicao as e:
@@ -557,16 +574,18 @@ class Controlador:
             r = s.cartao(self.pasta)
             self._documento_catalogo = r.get("documento", "")
         elif acao == "conferir":
-            r = s.conferir()
+            r = s.conferir(base=predefinicoes.base_atual(self.predef))
         elif acao == "selecionar":
             r = s.selecionar(dados.get("ids"))
         elif acao == "limpar":
             r = s.limpar(dados=dados)
             if r["ok"]:
-                r["conferencia"] = s.conferir()
+                r["conferencia"] = s.conferir(base=predefinicoes.base_atual(self.predef))
         elif acao == "ignorar":
             r = s.ignorar_selecao()
-        elif acao in ("base_escolher", "base_salvar", "base_excluir"):
+        elif acao == "base_agora":
+            r = s.criar_base_agora(predefinicoes.base_atual(self.predef))
+        elif acao in self.ACOES_BASE:
             r = self._base_catalogo(acao, dados)
         elif acao == "exportar":
             r = s.exportar(dados, self.pasta, self._f["versao_atual"]().get("curto", ""),

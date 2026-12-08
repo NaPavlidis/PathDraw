@@ -147,14 +147,19 @@ def powerclips_pendentes(ponte: Any) -> List[Any]:
     return [s for s, _ in formas_da_pagina(ponte) if ac_corel.precisa_bitmap(s)]
 
 
-def caixa_do_trofeu(ponte: Any) -> Any:
-    """(esquerda, topo, direita, baixo) das peças com material, ou None."""
+def _caixa_forma(s: Any) -> Tuple[float, float, float, float]:
+    esq, topo = float(s.LeftX), float(s.TopY)
+    return esq, topo, esq + float(s.SizeWidth), topo - float(s.SizeHeight)
+
+
+def caixa_do_trofeu(ponte: Any, sem_base: bool = False) -> Any:
+    """(esquerda, topo, direita, baixo) das peças com material, ou None. sem_base: ignora as peças de base."""
     caixas = []
     for n, (s, _) in enumerate(formas_da_pagina(ponte), start=1):
         item = ler_item(s, n)
-        if item is not None and cf.ptm.identificar_material(item.cor):
-            esq, topo = float(s.LeftX), float(s.TopY)
-            caixas.append((esq, topo, esq + float(s.SizeWidth), topo - float(s.SizeHeight)))
+        material = cf.ptm.identificar_material(item.cor) if item is not None else None
+        if material and not (sem_base and material.get("tipo") == "BASE"):
+            caixas.append(_caixa_forma(s))
     if not caixas:
         return None
     return (min(c[0] for c in caixas), max(c[1] for c in caixas),
@@ -193,6 +198,45 @@ def criar_base(ponte: Any, retangulos: List[dict], nome: str) -> None:
         for forma in criados:
             _tentar(lambda forma=forma: forma.Delete())
         raise
+
+
+def medir_base_selecionada(ponte: Any) -> dict:
+    """Os valores de predefinição medidos da base selecionada, em relação ao troféu da página. Só lê.
+    ValueError com a explicação se a seleção não servir."""
+    colecao = _tentar(lambda: ponte.doc.SelectionRange)
+    selecao = [s for s, _ in percorrer(_itens(colecao))] if colecao is not None else []
+    retangulos = []
+    for n, s in enumerate(selecao, start=1):
+        item = ler_item(s, n)
+        if item is None or (cf.ptm.identificar_material(item.cor) or {}).get("tipo") != "BASE":
+            raise ValueError("selecione só a base (1 ou 2 retângulos com contorno de cor de base)")
+        retangulos.append({"cor": item.cor, "caixa": _caixa_forma(s)})
+    trofeu = caixa_do_trofeu(ponte, sem_base=True)
+    if trofeu is None:
+        raise ValueError("não achei o troféu (peças com material) na página")
+    return bases.medir(trofeu, retangulos)
+
+
+def criar_base_agora(ponte: Any, nome: str, valores: Any) -> List[str]:
+    """Cria a base da predefinição já, num passo de desfazer. ValueError se não houver o que fazer."""
+    if tem_base(ponte):
+        raise ValueError("a página já tem base: apague a que está lá (ou Ctrl+Z) para criar outra")
+    trofeu = caixa_do_trofeu(ponte)
+    if trofeu is None:
+        raise ValueError("não há peça com material na página")
+    retangulos = bases.calcular(trofeu, valores)
+    ponte.doc.BeginCommandGroup(NOME_DESFAZER)
+    try:
+        criar_base(ponte, retangulos, nome)
+    finally:
+        ponte.doc.EndCommandGroup()
+    _tentar(lambda: ponte.app.Refresh())
+    return _linhas_base(nome, retangulos)
+
+
+def _linhas_base(nome: str, retangulos: List[dict]) -> List[str]:
+    return ["Base criada automaticamente (%s): %s, %.1f x %.1f mm" % (
+        nome, r["material"], r["caixa"][2] - r["caixa"][0], r["caixa"][1] - r["caixa"][3]) for r in retangulos]
 
 
 def _gradientes(ponte: Any) -> List[Tuple[Any, Any, str, Any]]:
@@ -269,10 +313,7 @@ def preparar(ponte: Any, bitmap: Any = None, base: Any = None, limpeza: bool = F
                     retangulos = bases.calcular(trofeu, valores)
                     criar_base(ponte, retangulos, nome)
                     saida["base"] = nome
-                    for r in retangulos:
-                        esq, topo, dir_, baixo = r["caixa"]
-                        log.append("Base criada automaticamente (%s): %s, %.1f x %.1f mm" % (
-                            nome, r["material"], dir_ - esq, topo - baixo))
+                    log.extend(_linhas_base(nome, retangulos))
                 except Exception as e:
                     saida["erro"] = str(e)
                     log.append("ERRO: não criei a base (%s)" % e)

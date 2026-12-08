@@ -1140,6 +1140,7 @@
     pe: 'in-cat-base-pe', recuo_lado: 'in-cat-base-recuo_lado', recuo_vertical: 'in-cat-base-recuo_vertical'
   };
   var bases = [];
+  var baseNoEditor = '';
   function preencherSelect(campo, opcoes, valor) {
     campo.textContent = '';
     opcoes.forEach(function (o) {
@@ -1152,10 +1153,14 @@
   function mostrarBases(d) {
     if (!d || !d.bases) return;
     bases = d.bases;
-    preencherSelect($('sel-cat-base'), bases.map(function (b) { return { cor: b.nome, nome: b.nome }; })
-      .concat([{ cor: '', nome: 'Não criar base' }]), d.base_atual);
+    preencherSelect($('sel-cat-base'), bases.map(function (b) {
+      return { cor: b.nome, nome: b.nome === d.base_padrao ? b.nome + ' (padrão)' : b.nome };
+    }).concat([{ cor: '', nome: 'Não criar base' }]), d.base_atual);
     var atual = bases.filter(function (b) { return b.nome === d.base_atual; })[0] || bases[0];
     var v = atual.valores;
+    baseNoEditor = atual.nome;
+    $('ck-cat-base-padrao').checked = atual.nome === d.base_padrao;
+    $('ck-cat-base-padrao').disabled = !d.base_atual;
     $('in-cat-base-nome').value = atual.nome;
     preencherSelect($('sel-cat-base-externa'), d.cores_base, v.externa);
     preencherSelect($('sel-cat-base-interna'), [{ cor: '', nome: 'Nenhuma' }].concat(d.cores_base), v.interna);
@@ -1256,7 +1261,17 @@
   function mostrarCatalogo(d) {
     if (d.acao === 'faltam' || d.acao === 'pasta') { mostrarFaltam(d); return; }
     if ((d.acao === 'regras' || d.acao === 'apagar_regra') && d.ok) { mostrarRegras(d); return; }
-    if (d.acao.indexOf('base_') === 0) { mostrarBases(d); $('st-cat').textContent = d.mensagem || ''; return; }
+    if (d.acao === 'base_agora') {
+      if (d.ok) { mostrarConferencia(d.conferencia); mostrarLogCatalogo(d.linhas); }
+      $('st-cat').textContent = d.mensagem || '';
+      return;
+    }
+    if (d.acao.indexOf('base_') === 0) {
+      mostrarBases(d);
+      if (d.acao === 'base_medir' && d.ok) $('in-cat-base-medida').value = '';
+      $('st-cat').textContent = d.mensagem || '';
+      return;
+    }
     if (d.acao === 'sugerir') { mostrarMateriais(d); mostrarLogCatalogo(d.linhas); }
     if ((d.acao === 'aplicar_materiais' || d.acao === 'descartar_previa') && d.ok) {
       limparMateriais();
@@ -1310,7 +1325,16 @@
     ligar('btn-cat-limpar', function () { pedirCatalogo('limpar', opcoesBitmap()); });
     ligar('btn-cat-ignorar', function () { pedirCatalogo('ignorar'); });
     ligar('btn-cat-base-salvar', salvarBase);
-    ligar('btn-cat-base-excluir', function () { pedirCatalogo('base_excluir', { nome: $('in-cat-base-nome').value }); });
+    ligar('btn-cat-base-excluir', function () { pedirCatalogo('base_excluir', { nome: baseNoEditor }); });
+    ligar('btn-cat-base-duplicar', function () { pedirCatalogo('base_duplicar', { nome: baseNoEditor }); });
+    ligar('btn-cat-base-renomear', function () {
+      pedirCatalogo('base_renomear', { nome: baseNoEditor, novo: $('in-cat-base-nome').value });
+    });
+    ligar('btn-cat-base-agora', function () { pedirCatalogo('base_agora'); });
+    ligar('btn-cat-base-medir', function () { pedirCatalogo('base_medir', { nome: $('in-cat-base-medida').value }); });
+    $('ck-cat-base-padrao').addEventListener('change', function () {
+      pedirCatalogo('base_padrao', { nome: baseNoEditor, marcar: $('ck-cat-base-padrao').checked });
+    });
     $('sel-cat-base').addEventListener('change', function () {
       pedirCatalogo('base_escolher', { nome: $('sel-cat-base').value });
     });

@@ -776,11 +776,13 @@ def _organizar(ponte: Any, formas: List[Any], dpi: int, modo: str, reg: Log, lin
 
 # ------------------------------------------------------------------ catálogo: adesivo sempre em bitmap
 def precisa_bitmap(forma: Any) -> bool:
-    """É um PowerClip cujo conteúdo ainda não é um bitmap só?"""
+    """É um PowerClip cujo conteúdo ainda não é um bitmap só, com a mesma caixa do recipiente?"""
     dentro = _conteudo_powerclip(forma)
     if not dentro:
         return False
-    return len(dentro) > 1 or _tentar(lambda: int(dentro[0].Type)) != _enum("cdrBitmapShape")
+    if len(dentro) > 1 or _tentar(lambda: int(dentro[0].Type)) != _enum("cdrBitmapShape"):
+        return True
+    return not _tentar(lambda: _mesma_caixa(_caixa(dentro[0]), _caixa(forma)), True)
 
 
 def powerclips_em_bitmap(ponte: Any, formas: List[Any], dpi: int, modo_cor: str,

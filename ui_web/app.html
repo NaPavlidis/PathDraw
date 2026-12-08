@@ -291,11 +291,17 @@
                 <span class="com-unidade"><input id="in-cat-largura" class="campo campo-num" inputmode="decimal" autocomplete="off" title="Troféu montado; vazio = o servidor calcula"><span class="unidade suave">mm</span></span></label>
             </div>
             <label class="marcador" title="Ao Limpar e ao Exportar: o conteúdo de cada PowerClip vira um bitmap só (DPI e cor do passo Adesivo e SVG). Um Ctrl+Z desfaz"><input id="ck-cat-bitmap" type="checkbox" checked><span>Adesivo sempre em bitmap</span></label>
-            <label class="campo-rotulado" title="Se a página não tiver peça de base, ela é criada ao exportar e mostrada antes de gravar"><span class="label-md suave">Base automática</span>
+            <h3 class="label-lg destaque">Base</h3>
+            <label class="campo-rotulado" title="Se a página não tiver peça de base, ela é criada ao exportar e mostrada antes de gravar"><span class="label-md suave">Predefinição de base</span>
               <select id="sel-cat-base" class="campo"></select></label>
             <div class="linha-botoes linha-esquerda">
+              <button id="btn-cat-base-agora" type="button" class="botao botao-secundario botao-mini" title="Cria já no Corel a base da predefinição escolhida, para você ver. Um Ctrl+Z desfaz">Criar base agora</button>
+              <button id="btn-cat-base-medir" type="button" class="botao botao-secundario botao-mini" title="Desenhe a base (1 ou 2 retângulos com contorno de base) no lugar, junto do troféu, selecione só ela e clique: o PathDraw mede as proporções">Salvar base selecionada como predefinição</button>
               <button id="btn-cat-ignorar" type="button" class="botao botao-secundario botao-mini" title="Selecione no Corel a base desenhada em perspectiva: ela vai para uma camada oculta e não entra no SVG. Um Ctrl+Z desfaz">Ignorar seleção (fora do SVG)</button>
             </div>
+            <label class="campo-rotulado"><span class="label-md suave">Nome da base medida</span>
+              <input id="in-cat-base-medida" class="campo" autocomplete="off" title="Nome da predefinição criada pelo botão 'Salvar base selecionada como predefinição'"></label>
+            <label class="marcador" title="Esta predefinição vem escolhida toda vez que o programa abre"><input id="ck-cat-base-padrao" type="checkbox"><span>Padrão</span></label>
             <details class="avancado">
               <summary class="label-md suave">Editar as bases</summary>
               <div class="linha-medidas">
@@ -320,7 +326,9 @@
               </div>
               <div class="linha-botoes linha-esquerda">
                 <button id="btn-cat-base-salvar" type="button" class="botao botao-secundario botao-mini" title="Grava estes valores com este nome">Salvar base</button>
-                <button id="btn-cat-base-excluir" type="button" class="botao botao-secundario botao-mini" title="Apaga a base com este nome">Excluir base</button>
+                <button id="btn-cat-base-duplicar" type="button" class="botao botao-secundario botao-mini" title="Copia a base escolhida">Duplicar base</button>
+                <button id="btn-cat-base-renomear" type="button" class="botao botao-secundario botao-mini" title="Troca o nome da base escolhida pelo que está no campo Nome">Renomear base</button>
+                <button id="btn-cat-base-excluir" type="button" class="botao botao-secundario botao-mini" title="Apaga a base escolhida">Excluir base</button>
               </div>
             </details>
             <label class="marcador" title="Abre a janela de exportação SVG do CorelDRAW antes de gravar"><input id="ck-cat-janela" type="checkbox"><span>Mostrar as opções de SVG do Corel</span></label>

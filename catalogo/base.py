@@ -18,7 +18,7 @@ PADRAO_NOME = "Dupla 3+6 mm"
 # números em %, menos 'minimo' (mm). 'interna' vazia = base simples.
 PADRAO: Dict[str, Any] = {"externa": "#f58634", "interna": "", "margem": 8.0, "profundidade": 50.0,
                           "minimo": 60.0, "pe": 40.0, "recuo_lado": 3.5, "recuo_vertical": 6.0}
-LIMITES = {"margem": (0.0, 100.0), "profundidade": (5.0, 300.0), "minimo": (0.0, 2000.0), "pe": (1.0, 99.0),
+LIMITES = {"margem": (-90.0, 300.0), "profundidade": (5.0, 300.0), "minimo": (0.0, 2000.0), "pe": (1.0, 99.0),
            "recuo_lado": (0.0, 40.0), "recuo_vertical": (0.0, 40.0)}
 
 
@@ -46,6 +46,41 @@ def normalizar(valores: Any) -> Dict[str, Any]:
         if n == n:      # NaN fica no padrão
             v[chave] = min(max(n, menor), maior)
     return v
+
+
+def medir(trofeu: Caixa, retangulos: List[Dict[str, Any]]) -> Dict[str, Any]:
+    """O caminho inverso de `calcular`: os valores de uma predefinição a partir de uma base desenhada.
+    `retangulos`: 1 ou 2 de [{'cor', 'caixa'}] com cor de base; o maior é o de baixo. ValueError se não der."""
+    if not 1 <= len(retangulos) <= 2:
+        raise ValueError("selecione 1 ou 2 retângulos de base (achei %d)" % len(retangulos))
+    if any(r["cor"] not in CORES_BASE for r in retangulos):
+        raise ValueError("o contorno da base precisa ser de uma cor de base")
+    ordem = sorted(retangulos, key=lambda r: -(r["caixa"][2] - r["caixa"][0]) * (r["caixa"][1] - r["caixa"][3]))
+    esq, topo, dir_, baixo = ordem[0]["caixa"]
+    largura, profundidade = dir_ - esq, topo - baixo
+    largura_trofeu, pe_y = trofeu[2] - trofeu[0], trofeu[3]
+    if largura <= 0 or profundidade <= 0 or largura_trofeu <= 0:
+        raise ValueError("a base ou o troféu não tem tamanho")
+    pe = (topo - pe_y) / profundidade * 100.0
+    if not -0.5 <= pe <= 100.5:
+        raise ValueError("o lado de baixo do troféu (o pé) precisa passar por dentro da base: ponha a base "
+                         "no lugar, por trás do pé")
+    valores: Dict[str, Any] = {
+        "externa": ordem[0]["cor"], "interna": "", "margem": (largura / largura_trofeu - 1) * 100.0,
+        "profundidade": profundidade / largura * 100.0, "minimo": min(PADRAO["minimo"], profundidade),
+        "pe": pe, "recuo_lado": PADRAO["recuo_lado"], "recuo_vertical": PADRAO["recuo_vertical"]}
+    if len(ordem) == 2:
+        e, t, d, b = ordem[1]["caixa"]
+        if e < esq - 0.5 or d > dir_ + 0.5 or t > topo + 0.5 or b < baixo - 0.5:
+            raise ValueError("a segunda base precisa estar dentro da primeira")
+        valores["interna"] = ordem[1]["cor"]
+        valores["recuo_lado"] = ((e - esq) + (dir_ - d)) / 2.0 / largura * 100.0
+        valores["recuo_vertical"] = ((topo - t) + (b - baixo)) / 2.0 / profundidade * 100.0
+    for chave, (menor, maior) in LIMITES.items():
+        if chave != "pe" and not menor - 0.5 <= valores[chave] <= maior + 0.5:
+            raise ValueError("a base está fora das proporções aceitas (%s = %.0f)" % (chave, valores[chave]))
+        valores[chave] = round(valores[chave], 2)
+    return normalizar(valores)
 
 
 def calcular(trofeu: Caixa, valores: Any) -> List[Dict[str, Any]]:

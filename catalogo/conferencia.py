@@ -86,8 +86,9 @@ def corpo(itens: Sequence[Item]) -> Optional[Item]:
     return max(candidatos, key=lambda i: max(i.largura_mm, i.altura_mm), default=None)
 
 
-def conferir(itens: Sequence[Item], medir: bool = True) -> Dict[str, Any]:
-    """{'semaforo', 'avisos': [{'nivel','tipo','texto','ids'}], 'materiais', 'resina', 'soltos'}."""
+def conferir(itens: Sequence[Item], medir: bool = True, base_nome: str = "") -> Dict[str, Any]:
+    """{'semaforo', 'avisos': [{'nivel','tipo','texto','ids'}], 'materiais', 'resina', 'soltos'}.
+    base_nome: a predefinição de base escolhida (avisa que será criada se não houver base)."""
     itens = list(itens)
     com_material = {i.chave for i in itens if not i.texto and ptm.identificar_material(i.cor)} - {None}
     avisos: List[Dict[str, Any]] = []
@@ -131,6 +132,8 @@ def conferir(itens: Sequence[Item], medir: bool = True) -> Dict[str, Any]:
             lado = max(maior.largura_mm, maior.altura_mm)
             if not ALTURA_MIN_MM <= lado <= ALTURA_MAX_MM:
                 aviso(AMARELO, "tamanho", "Tamanho estranho: o corpo mede %.0f mm." % lado, [maior.ident])
+    if base_nome and lista and not any((ptm.identificar_material(i.cor) or {}).get("tipo") == "BASE" for i in itens):
+        aviso(AMARELO, "sem_base", "sem base: será criada %s" % base_nome)
     criadas = [i for i in itens if i.rotulo.startswith(MARCA_BASE)]
     if criadas:
         aviso(VERDE, "base_auto", "base criada automaticamente: %s" % criadas[0].rotulo[len(MARCA_BASE):],

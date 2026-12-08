@@ -25,7 +25,13 @@
   `/root/Catalogo`).
 - Preparação (mesma seção, `corel_catalogo.preparar`, UM passo de desfazer, em Limpar e Exportar):
   adesivo sempre em bitmap (`corel_acabamento.powerclips_em_bitmap`: reusa `_uma_pilha(no_lugar=True)`, um
-  PowerClip por vez; mantém ordem/nome; pula o que já é um bitmap só) e base automática só no Exportar
+  PowerClip por vez; mantém ordem/nome; pula o que já é um bitmap só COM a caixa do recipiente). `_uma_pilha`
+  converte a duplicata inteira (base sem contorno; sem fill ganha branco), `_ajustar_bitmap` garante caixa do
+  bitmap == recipiente (`TOLERANCIA_BITMAP_MM`; recorta com `Intersect`+`Bitmap.Crop`, ajusta com `SetSize`,
+  senão ErroPeca; a confirmar no Corel), recipiente com contorno magenta; no ADESIVOS, pilha com base PowerClip
+  converte só a base. Testes: `teste_adesivo_caixa.py`. Base: 'Criar base agora' (`criar_base_agora`), base
+  medida da seleção (`catalogo/base.medir`, `teste_base_medida.py`), predefinições com duplicar/renomear/padrão
+  (`base_padrao` volta escolhida ao abrir). Base automática só no Exportar
   (geometria e predefinições puras em `catalogo/base.py`; guardadas por `predefinicoes.py` em `bases`/
   `base_atual`, sem entrar no exportar/importar; nome `base.MARCA` = aviso na conferência; confirmação
   `confirmar: 'base'` antes de gravar). 'Ignorar seleção' = camada oculta `NOME_CAMADA_FORA`.

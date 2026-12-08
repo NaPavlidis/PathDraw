@@ -311,9 +311,13 @@ e a opção da página inteira estiver marcada, como no Encaixar):
    CMYK ou RGB (*Automática* usa o modo do documento; se o PathDraw não
    conseguir ler o modo, usa CMYK e avisa);
 4. põe esse bitmap em **PowerClip** dentro da cópia da base, **sem deslocar
-   nada**. Resultado: **um objeto por pilha** (nome "PathDraw adesivo"), que
-   fica selecionado. A cor do contorno é o botão SVG que acerta (próximo
-   passo).
+   nada**, com contorno magenta. Resultado: **um objeto por pilha** (nome
+   "PathDraw adesivo"), que fica selecionado.
+
+O bitmap tem **exatamente** a posição e o tamanho da base (até 0,2 mm): o que
+passa das bordas é recortado e o contorno da base não entra na imagem. Se a base
+já é um **PowerClip**, só ela vira bitmap; o que está por cima continua como
+outra peça.
 
 O PathDraw confere que o resultado ficou no mesmo lugar e no mesmo tamanho da
 base (até 0,3 mm) **antes** de apagar os originais. Se algo der errado numa
@@ -436,8 +440,10 @@ Seção da barra lateral (janela nova). Para troféus guardados em
 - **Regras aprendidas**: as correções viram regras no seu PC (`materiais.local.json`); clique para apagar.
 - **Adesivo sempre em bitmap** (ligado): ao Limpar e ao Exportar, o conteúdo de cada PowerClip vira um
   bitmap só, no mesmo formato e lugar (DPI e cor do passo Adesivo e SVG).
-- **Base automática**: se a página não tiver peça de base, ela é criada ao exportar (Dupla 3+6 mm, Simples
-  6 mm, Simples 3 mm ou a sua, em **Editar as bases**) e mostrada antes de gravar.
+- **Base**: se a página não tiver peça de base, ela é criada ao exportar (Dupla 3+6 mm, Simples 6 mm,
+  Simples 3 mm ou a sua) e mostrada antes de gravar; **Criar base agora** cria já (Ctrl+Z desfaz);
+  **Salvar base selecionada como predefinição** mede uma base desenhada por você. Em **Editar as bases**:
+  duplicar, renomear, excluir; **Padrão** é a que vem escolhida ao abrir.
 - **Ignorar seleção (fora do SVG)**: tira do SVG a base desenhada em perspectiva (camada oculta).
 - **Exportar para o catálogo**: grava `<CÓDIGO>/SVG/<CÓDIGO>.svg` (página atual) com a ficha dentro.
 - **Ver o que falta**: troféus sem SVG ou com SVG mais antigo que o `.cdr`.

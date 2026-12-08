@@ -87,6 +87,34 @@ um deles dentro de um grupo e dê um nome a um deles.
 4. Limpe outra vez: os que já são bitmap não são convertidos de novo.
 5. Desmarque a opção e limpe: os PowerClips não mudam.
 
+## A. Bitmap com o formato exato do adesivo
+
+1. Num documento de teste, faça um PowerClip com contorno magenta e uma imagem **bem maior** que ele, fora
+   de centro. Anote X, Y, largura e altura do recipiente.
+2. Clique em **Limpar** (ou selecione-o e clique em **ADESIVOS**).
+3. **Objeto > PowerClip > Editar**: há um bitmap só, com a **mesma** posição e tamanho do recipiente
+   (até 0,2 mm), nada sobrando por fora. Por fora, a aparência é a mesma e o contorno é magenta.
+4. Repita com um recipiente redondo, um sem preenchimento (o fundo vira branco) e um com uma peça por cima
+   (a peça continua separada, por cima).
+5. Se o log disser "recortando", "ajustado" ou "ERRO", mande a pasta Logs.
+
+## B. Criar base
+
+1. Num layout sem base, em **Enviar ao catálogo**, ache o bloco **Base** e clique em **Conferir**:
+   aparece "sem base: será criada Dupla 3+6 mm".
+2. Clique em **Criar base agora**: os retângulos aparecem no Corel. **Ctrl+Z** os remove.
+3. Clique de novo duas vezes: na segunda ele avisa que a página já tem base.
+
+## C. Predefinições de base
+
+1. Junto do troféu, desenhe a sua base: 1 ou 2 retângulos com contorno de cor de base, **no lugar** (o pé
+   do troféu tem que passar por dentro dela; a de cima dentro da de baixo).
+2. Selecione **só** a base, digite um nome em **Nome da base medida** e clique em
+   **Salvar base selecionada como predefinição**.
+3. Apague a base, clique em **Criar base agora**: ela sai igual à desenhada (centrada no troféu).
+4. Marque **Padrão**, feche e abra o app: ela vem escolhida.
+5. Em **Editar as bases**, teste **Duplicar**, **Renomear**, **Salvar** e **Excluir**.
+
 ## Base automática
 
 Use um layout seu **sem** peça de base nas cores da tabela e com a base desenhada em perspectiva.

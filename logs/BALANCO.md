@@ -6,40 +6,46 @@ Gerado automaticamente (ops/logs-balanco.sh) a partir de logs/erro-*.log e logs/
 
 | Tipo | Total | Último arquivo | Visto por último em |
 |---|---|---|---|
-| `Traceback (most recent call last):` | 16 | erro-20261207-152711.log | 2026-12-07 |
+| `Traceback (most recent call last):` | 17 | erro-20261208-163218.log | 2026-12-08 |
+
+## 2026-12-08
+
+| Tipo | Classe | Ocorrências | Arquivos | Último arquivo (geral) |
+|---|---|---|---|---|
+| `Traceback (most recent call last):` | erro | 1 | 1 | erro-20261208-163218.log |
 
 ## 2026-12-07
 
 | Tipo | Classe | Ocorrências | Arquivos | Último arquivo (geral) |
 |---|---|---|---|---|
-| `Traceback (most recent call last):` | erro | 1 | 1 | erro-20261207-152711.log |
+| `Traceback (most recent call last):` | erro | 1 | 1 | erro-20261208-163218.log |
 
 ## 2026-12-04
 
 | Tipo | Classe | Ocorrências | Arquivos | Último arquivo (geral) |
 |---|---|---|---|---|
-| `Traceback (most recent call last):` | erro | 1 | 1 | erro-20261207-152711.log |
+| `Traceback (most recent call last):` | erro | 1 | 1 | erro-20261208-163218.log |
 
 ## 2026-12-01
 
 | Tipo | Classe | Ocorrências | Arquivos | Último arquivo (geral) |
 |---|---|---|---|---|
-| `Traceback (most recent call last):` | erro | 2 | 2 | erro-20261207-152711.log |
+| `Traceback (most recent call last):` | erro | 2 | 2 | erro-20261208-163218.log |
 
 ## 2026-11-30
 
 | Tipo | Classe | Ocorrências | Arquivos | Último arquivo (geral) |
 |---|---|---|---|---|
-| `Traceback (most recent call last):` | erro | 1 | 1 | erro-20261207-152711.log |
+| `Traceback (most recent call last):` | erro | 1 | 1 | erro-20261208-163218.log |
 
 ## 2026-11-27
 
 | Tipo | Classe | Ocorrências | Arquivos | Último arquivo (geral) |
 |---|---|---|---|---|
-| `Traceback (most recent call last):` | erro | 10 | 8 | erro-20261207-152711.log |
+| `Traceback (most recent call last):` | erro | 10 | 8 | erro-20261208-163218.log |
 
 ## 2026-11-26
 
 | Tipo | Classe | Ocorrências | Arquivos | Último arquivo (geral) |
 |---|---|---|---|---|
-| `Traceback (most recent call last):` | erro | 1 | 1 | erro-20261207-152711.log |
+| `Traceback (most recent call last):` | erro | 1 | 1 | erro-20261208-163218.log |

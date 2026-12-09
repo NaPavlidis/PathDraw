@@ -1,0 +1,38 @@
+PathDraw - registro de erro
+Data: 2026-12-09 19:13:00
+Origem: janela (ler peças; CorelDRAW: CorelDRAW 2025 (27.0.121))
+Versão: 7a71013 (2026-12-08)
+Sistema: Windows 11 (10.0.26300), Python 3.14.10
+Resumo: com_error: (-2147352567, 'Exceção.', (0, 'Segment', 'O sub caminho 1 da curva não tem segmento 163', None, 0, -2147467259), None)
+
+Traceback (most recent call last):
+  File "<CAMINHO>/pathdraw_app.py", line 245, in rodar
+    tarefa()
+    ~~~~~~^^
+  File "<CAMINHO>/pathdraw_app.py", line 445, in tarefa
+    saida = self._f["ler_lista"](op, progresso=self._progresso, cancelar=self._cancelar.is_set)
+  File "<CAMINHO>/pathdraw_app.py", line 157, in <lambda>
+    ler_lista=lambda op, progresso=None, cancelar=None: servico.ler_lista(
+                                                        ~~~~~~~~~~~~~~~~~^
+        op, progresso=progresso, cancelar=cancelar, cache=self.cache),
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<CAMINHO>/servico.py", line 360, in ler_lista
+    lote = montar_lote(ponte, formas, op, cache=cache, progresso=na_leitura, cancelar=cancelar,
+                       ler_<CONFIG>s=True)
+  File "<CAMINHO>/servico.py", line 225, in montar_lote
+    lote.lidas = ponte.ler_pecas(formas, tolerancia=cfg.tolerancia, cache=cache, progresso=progresso,
+                 ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                 cancelar=cancelar)
+                                 ^^^^^^^^^^^^^^^^^^
+  File "<CAMINHO>/corel.py", line 764, in ler_pecas
+    item = ler_<CONFIG>_forma(s, tolerancia)
+  File "<CAMINHO>/corel.py", line 1125, in ler_<CONFIG>_forma
+    aneis, linhas = ler_curva(curva, tolerancia)
+                    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "<CAMINHO>/corel.py", line 1057, in ler_curva
+    c1 = (float(seg.StartingControlPointX), float(seg.StartingControlPointY))
+                                                  ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<CAMINHO>/dynamic.py", line 620, in __getattr__
+    ret = self._oleobj_.Invoke(retEntry.dispid, 0, invoke_type, 1)
+pywintypes.com_error: (-2147352567, 'Exceção.', (0, 'Segment', 'O sub caminho 1 da curva não tem segmento 163', None, 0, -2147467259), None)
+

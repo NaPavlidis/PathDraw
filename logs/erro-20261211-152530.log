@@ -1,0 +1,19 @@
+PathDraw - registro de erro
+Data: 2026-12-11 15:25:30
+Origem: janela (adesivo)
+Versão: 9b4787e (2026-12-11)
+Sistema: Windows 11 (10.0.26300), Python 3.14.10
+Resumo: adesivo: ERRO/aviso/exceção
+
+Ação: adesivo
+CorelDRAW: CorelDRAW 2025 (27.0.121)
+
+Relatório:
+Adesivo: 1 pilha(s) feita(s), 0 com erro (as com erro ficaram como eram). Para desfazer tudo, aperte Ctrl+Z uma vez no CorelDRAW.
+Aviso: o modo de cor do documento não pôde ser lido; o bitmap sai em CMYK (use o modo de cor 'rgb' se o documento for RGB).
+3 objeto(s) em 1 pilha(s).
+pilha 1 (Tipo 3 @ 23.2,-14.1 163.6x80.8; Texto @ 67.4,-43.3 75.1x15.4; Texto @ 56.3,-58.3 97.4x27.7): a base é um PowerClip; o que está por cima continua como outra peça.
+Aviso: 1 (Tipo 3 @ 23.2,-14.1 163.6x80.8; Texto @ 67.4,-43.3 75.1x15.4; Texto @ 56.3,-58.3 97.4x27.7): a base tinha PowerClip; 2 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 1 (Tipo 3 @ 23.2,-14.1 163.6x80.8; Texto @ 67.4,-43.3 75.1x15.4; Texto @ 56.3,-58.3 97.4x27.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+1 pilha(s): 1 ok, 0 erro
+

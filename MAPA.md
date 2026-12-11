@@ -49,6 +49,14 @@
   `base` = predefinição escolhida (injetada por `Controlador._acabamento`). `corel_catalogo.criar_base_na_conversao`
   só cria se nenhum objeto da página tem contorno de cor de base (`base.decidir_base_na_conversao`); senão avisa.
   Roda ANTES do SVG, num passo de desfazer próprio. Teste: `teste_base_selecao_aba.py`.
+- SVG numa CÓPIA: `servico.acabamento('svg')` chama `PonteCorel.copiar_para_pagina_nova` (Duplicate + MoveToLayer
+  numa página nova do mesmo tamanho, ordem preservada, posição conferida, página nova ativa e cópias selecionadas;
+  falhou = apaga a cópia e a página). Base, magenta e conversão só mexem nessas cópias; os originais não são tocados.
+  O ADESIVOS sozinho não copia. Passo de desfazer próprio: `NOME_DESFAZER_COPIA`.
+- Cor da base criada na conversão = cor do fundo: regra pura `catalogo/base.escolher_fundo` (maior área; PowerClip
+  empata a favor com >= 98%; sem cor legível = próximo maior; nada = preto avisado); leitura COM em
+  `corel_catalogo.cor_do_fundo` (sólido, média do gradiente, preenchimento do recipiente do PowerClip). Bitmap não
+  tem cor lida. Corel de mentira: `corel_falso_acabamento.py` agora tem páginas (Pages, AddPagesEx, MoveToLayer).
 - Material sugerido (na mesma seção): regras puras e aprendidas em `catalogo/materiais.py`
   (`materiais.local.json`, no .gitignore); COM fina em `corel_materiais.py` (a prévia são CÓPIAS com o nome
   `corel_catalogo.NOME_PREVIA`, que `formas_da_pagina` ignora; as peças só mudam no Aplicar; limpar/exportar

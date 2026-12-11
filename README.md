@@ -430,10 +430,27 @@ entende (o PathToMesh lê o **contorno** e exige a cor exata da tabela dele):
    ADESIVOS e SVG (em *Resultado*), está a opção "Criar a base ao converter para
    SVG (vale só para o botão SVG)". Ligue-a, ponha a predefinição de base escolhida
    (seção *Enviar ao catálogo > Base*) e clique **SVG**: a base é criada antes das
-   cores; sem seleção, usa as peças da página. Se algum objeto já tiver contorno de
-   cor de base, não cria e avisa. Ctrl+Z a mais desfaz a base. (Antes a opção ficava
-   dentro da seção recolhida "Adesivo e SVG" e passava despercebida; a janela Tk
-   reserva também a tem agora.)
+   cores, na página nova (veja abaixo). Se algum objeto copiado já tiver contorno de
+   cor de base, não cria e avisa. (A janela Tk reserva também tem a opção.)
+7. **O SVG trabalha numa cópia, em página nova.** Ao clicar **SVG**, os objetos
+   selecionados (ou os da página, se for o caso) são **copiados para uma página nova**
+   do documento ("PathDraw SVG", mesmo tamanho, mesmo lugar). **Tudo** (base, magenta,
+   cores, conversão) acontece só nessa cópia; os **originais ficam intactos** na página
+   de origem. No fim a **página nova fica ativa** e o relatório avisa. Para descartar, apague
+   a página nova; o Ctrl+Z desfaz uma etapa por vez (conversão, base, cópia). O botão
+   **ADESIVOS** sozinho continua como era (trabalha nos próprios objetos).
+8. **Cor da base criada**: o retângulo da base tem **o contorno de base** da predefinição e
+   o **preenchimento na cor do fundo do troféu**, não mais preto. Regra: o fundo é o
+   **maior objeto** (pela caixa) entre os copiados; se um **PowerClip** tem pelo menos 98%
+   dessa área, ele ganha o empate. A cor é a do preenchimento dele: **sólido** = a cor;
+   **gradiente** = a cor **média**; **PowerClip** = o preenchimento do recipiente (nos
+   adesivos é a cópia da base, que guarda a cor original), ou, se o recipiente não tem
+   cor, o maior objeto de dentro com cor. Se o maior não tem cor legível (bitmap,
+   sem preenchimento), vale o **próximo maior** com cor; se nenhum tem, a base fica
+   **preta** e o relatório diz isso ("base preta"). O PathDraw **não** calcula a cor
+   predominante dos pixels de um bitmap. O relatório traz a linha "Base: preenchimento = cor do
+   fundo #rrggbb (de onde veio)". Teste no PC: faça um troféu com fundo colorido
+   (sólido, gradiente e um adesivo em PowerClip) e confira a cor da base na página nova.
 
 ## Enviar ao catálogo
 

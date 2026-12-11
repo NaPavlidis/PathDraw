@@ -192,9 +192,64 @@ def _camadas_comuns(pagina: Any) -> List[Any]:
             if not _tentar(lambda: bool(c.IsSpecialLayer), False) and not _tentar(lambda: bool(c.Master), False)]
 
 
-def criar_base(ponte: Any, retangulos: List[dict], nome: str) -> None:
-    """Retângulos pretos com o contorno da base, ATRÁS de tudo (na camada mais de baixo que se pode editar).
-    `retangulos` vem do de trás para o da frente. Se algo falhar, apaga o que criou."""
+def _area(s: Any) -> float:
+    return (_tentar(lambda: float(s.SizeWidth), 0.0) or 0.0) * (_tentar(lambda: float(s.SizeHeight), 0.0) or 0.0)
+
+
+def _cor_de_preenchimento(app: Any, s: Any) -> Tuple[Any, str]:
+    """(RGB ou None, de onde veio) do preenchimento de UM objeto: sólido = a cor; gradiente = a média das
+    paradas. Sem preenchimento, bitmap ou ilegível: (None, motivo). Só lê."""
+    if _tentar(lambda: int(s.Type)) == CDR_BITMAP:
+        return None, "bitmap"
+    info = ac_corel.ler_preenchimento(app, s)
+    if info.gradiente and info.paradas:
+        return ac.cor_media_gradiente(info.paradas), "média do gradiente"
+    if info.tipo == ac_corel._enum("cdrUniformFill"):
+        rgb = _tentar(lambda: ac_corel._rgb_de(app, s.Fill.UniformColor))
+        if rgb is not None:
+            return tuple(rgb), "cor sólida"
+    return None, "sem cor sólida"
+
+
+def _cor_do_objeto(app: Any, s: Any, prof: int = 0) -> Tuple[Any, str]:
+    """Cor de fundo de um objeto de nível mais alto. PowerClip: o preenchimento do recipiente (nos adesivos é
+    a cópia da base, com a cor original); se o recipiente não tem cor, o maior objeto de DENTRO que tenha
+    (o bitmap não conta: a cor original não está mais lá). Grupo: o maior filho com cor."""
+    pc = _tentar(lambda: s.PowerClip)
+    if pc is not None:
+        cor, fonte = _cor_de_preenchimento(app, s)
+        if cor is not None:
+            return cor, "preenchimento do PowerClip: " + fonte
+        dentro = sorted(_tentar(lambda: _itens(pc.Shapes), []) or [], key=_area, reverse=True)
+        for d in dentro:
+            c, f = _cor_de_preenchimento(app, d)
+            if c is not None:
+                return c, "maior objeto dentro do PowerClip: " + f
+        return None, "PowerClip sem cor legível"
+    if _tentar(lambda: int(s.Type)) == CDR_GRUPO and prof < 3:
+        for f in sorted(_filhos_do_grupo(s), key=_area, reverse=True):
+            c, fonte = _cor_do_objeto(app, f, prof + 1)
+            if c is not None:
+                return c, "maior parte do grupo: " + fonte
+        return None, "grupo sem cor legível"
+    return _cor_de_preenchimento(app, s)
+
+
+def cor_do_fundo(ponte: Any, formas: List[Any]) -> Tuple[Any, str]:
+    """(RGB, descrição) do preenchimento da base criada na conversão: a cor do objeto de FUNDO entre as
+    `formas` (regra em catalogo.base.escolher_fundo: o de maior área; PowerClip empata a favor dele)."""
+    candidatos = []
+    for s in formas:
+        cor, fonte = _cor_do_objeto(ponte.app, s)
+        candidatos.append({"area": _area(s), "powerclip": _tentar(lambda s=s: s.PowerClip) is not None,
+                           "cor": cor, "fonte": fonte})
+    return bases.escolher_fundo(candidatos)
+
+
+def criar_base(ponte: Any, retangulos: List[dict], nome: str, cor_fundo: Any = (0, 0, 0)) -> None:
+    """Retângulos com o contorno da base e o preenchimento `cor_fundo` (preto se não for dada), ATRÁS de tudo
+    (na camada mais de baixo que se pode editar). `retangulos` vem do de trás para o da frente. Se algo
+    falhar, apaga o que criou."""
     camadas = [c for c in _camadas_comuns(ponte.pagina)
                if _tentar(lambda: bool(c.Visible), True) and _tentar(lambda: bool(c.Editable), True)]
     if not camadas:
@@ -206,7 +261,7 @@ def criar_base(ponte: Any, retangulos: List[dict], nome: str) -> None:
             esq, topo, dir_, baixo = r["caixa"]
             forma = camada.CreateRectangle(esq, topo, dir_, baixo)
             criados.append(forma)
-            forma.Fill.ApplyUniformFill(ponte.app.CreateRGBColor(0, 0, 0))
+            forma.Fill.ApplyUniformFill(ponte.app.CreateRGBColor(*cor_fundo))
             ac_corel._contorno(forma, ac.hex_para_rgb(r["cor"]))
             forma.Name = MARCA_BASE + nome
         for forma in reversed(criados):                    # o de trás vai por último para o fundo
@@ -251,9 +306,10 @@ def criar_base_agora(ponte: Any, nome: str, valores: Any) -> List[str]:
     return _linhas_base(nome, retangulos)
 
 
-def criar_base_na_conversao(ponte: Any, base: Any) -> Tuple[bool, str, List[str]]:
+def criar_base_na_conversao(ponte: Any, base: Any, formas: Any = None) -> Tuple[bool, str, List[str]]:
     """Opção 'criar a base ao converter para SVG': só cria se NENHUM objeto do desenho tem contorno de base.
-    base: (nome, valores) ou None. Devolve (criada, aviso, linhas); a base nova é um passo de desfazer."""
+    base: (nome, valores) ou None. O preenchimento da base é a cor do FUNDO do troféu entre `formas` (os
+    objetos de trabalho; sem elas, a seleção atual). Devolve (criada, aviso, linhas); um passo de desfazer."""
     criar, aviso = bases.decidir_base_na_conversao(tem_base(ponte), base)
     if not criar:
         return False, aviso, []
@@ -263,15 +319,19 @@ def criar_base_na_conversao(ponte: Any, base: Any) -> Tuple[bool, str, List[str]
         return False, "Base não criada: não achei peça com material nem objeto selecionado.", []
     try:
         retangulos = bases.calcular(trofeu, valores)
+        if formas is None:
+            colecao = _tentar(lambda: ponte.doc.SelectionRange)
+            formas = _itens(colecao) if colecao is not None else []
+        cor, descricao = cor_do_fundo(ponte, list(formas))
         ponte.doc.BeginCommandGroup(NOME_DESFAZER)
         try:
-            criar_base(ponte, retangulos, nome)
+            criar_base(ponte, retangulos, nome, cor)
         finally:
             ponte.doc.EndCommandGroup()
     except Exception as e:
         return False, "ERRO: não criei a base (%s)" % e, []
     _tentar(lambda: ponte.app.Refresh())
-    return True, "", _linhas_base(nome, retangulos)
+    return True, "", _linhas_base(nome, retangulos) + ["Base: preenchimento = " + descricao]
 
 
 def _linhas_base(nome: str, retangulos: List[dict]) -> List[str]:

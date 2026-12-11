@@ -49,6 +49,35 @@ def decidir_base_na_conversao(tem_contorno_de_base: bool, base: Any) -> Tuple[bo
     return True, ""
 
 
+COR_FUNDO_PADRAO = (0, 0, 0)                  # só quando nenhum objeto da seleção dá uma cor de fundo
+EMPATE_POWERCLIP = 0.98                       # PowerClip com >= 98% da área do maior conta como empate
+
+
+def escolher_fundo(candidatos: List[Dict[str, Any]]) -> Tuple[Tuple[int, int, int], str]:
+    """Cor de preenchimento da base criada ao converter para SVG = a cor do FUNDO do troféu.
+
+    Regra: o objeto de fundo é o de MAIOR área (caixa) da seleção; se um PowerClip tem pelo menos 98% dessa
+    área, ele ganha o empate (é a base/fundo do adesivo). Cada candidato: {'area', 'powerclip' (bool), 'cor'
+    (RGB ou None), 'fonte' (texto de onde a cor veio: cor sólida, média do gradiente, preenchimento do
+    recipiente do PowerClip...)}. Se o escolhido não tem cor (sem preenchimento, bitmap sem cor legível),
+    vale o próximo maior que tenha; se nenhum tem, preto (COR_FUNDO_PADRAO) e o texto avisa.
+    Devolve (RGB, descrição para o relatório)."""
+    ordem = sorted(candidatos, key=lambda c: float(c.get("area") or 0.0), reverse=True)
+    if not ordem:
+        return COR_FUNDO_PADRAO, "sem objeto de fundo na seleção: base preta"
+    maior = float(ordem[0].get("area") or 0.0)
+    pcs = [c for c in ordem if c.get("powerclip") and float(c.get("area") or 0.0) >= EMPATE_POWERCLIP * maior]
+    if pcs:
+        ordem = pcs[:1] + [c for c in ordem if c is not pcs[0]]
+    for k, c in enumerate(ordem):
+        if c.get("cor") is not None:
+            cor = tuple(int(v) for v in c["cor"])
+            aviso = "" if k == 0 else " (o maior objeto não tinha cor legível; usado o seguinte)"
+            return cor, "cor do fundo #%02x%02x%02x (%s)%s" % (cor + (c.get("fonte") or "objeto de fundo",
+                                                                     aviso))  # type: ignore[operator]
+    return COR_FUNDO_PADRAO, "o fundo não tem cor sólida legível (bitmap ou sem preenchimento): base preta"
+
+
 def iniciais() -> List[Dict[str, Any]]:
     return [{"nome": nome, "valores": dict(PADRAO, externa=externa, interna=interna)}
             for nome, externa, interna in ((PADRAO_NOME, "#f58634", "#3e4095"),

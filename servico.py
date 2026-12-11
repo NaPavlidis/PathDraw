@@ -24,6 +24,17 @@ from nesting import contorno, quantidades
 Progresso = Callable[[float, str], None]
 
 MSG_DESFAZER = "Para desfazer tudo, aperte Ctrl+Z uma vez no CorelDRAW."
+MSG_DESFAZER_SVG = ("Para descartar o resultado, apague a página nova (os originais não foram tocados); "
+                    "o Ctrl+Z desfaz uma etapa por vez (conversão, base, cópia).")
+NOME_PAGINA_SVG = "PathDraw SVG"
+NOME_DESFAZER_COPIA = "PathDraw: copiar para página nova"
+
+
+def _tentar_nome_pagina(pagina: Any) -> str:
+    try:
+        return str(pagina.Name)
+    except Exception:
+        return "página de origem"
 MSG_SEM_PECAS_SELECAO = ("Nenhuma peça selecionada. Selecione as peças no CorelDRAW (ou marque "
                          "\"Página inteira\") e tente de novo.")
 MSG_SEM_PECAS_PAGINA = "A página atual do CorelDRAW não tem peças para encaixar."
@@ -558,23 +569,36 @@ def acabamento(funcao: str, dados: Optional[Dict[str, Any]] = None,
                     resumo = "Adesivo: %d pilha(s) feita(s), %d com erro (as com erro ficaram como eram)." % (
                         r["feitas"], r["falhas"])
                 else:
+                    # tudo (base, magenta, conversão) acontece numa CÓPIA, em página nova; os originais ficam
+                    # como estão na página de origem. A página nova fica ativa no fim.
+                    pagina_origem = _tentar_nome_pagina(ponte.pagina)
+                    ponte.doc.BeginCommandGroup(NOME_DESFAZER_COPIA)
+                    try:
+                        _, formas = ponte.copiar_para_pagina_nova(formas, NOME_PAGINA_SVG)
+                    finally:
+                        ponte.doc.EndCommandGroup()
+                    linhas_pagina = ["Cópia: %d objeto(s) copiado(s) para a página nova '%s'; os originais "
+                                     "continuam intactos na página '%s'." % (
+                                         len(formas), NOME_PAGINA_SVG, pagina_origem)]
                     aviso_base, linhas_base = "", []
-                    if op["criar_base"]:      # antes do SVG: a seleção do usuário ainda é a original
+                    if op["criar_base"]:      # a base apoia-se nas cópias (selecionadas na página nova)
                         import corel_catalogo
                         _, aviso_base, linhas_base = corel_catalogo.criar_base_na_conversao(
-                            ponte, (dados or {}).get("base"))
+                            ponte, (dados or {}).get("base"), formas)
                     r = corel_acabamento.preparar_svg(ponte, formas, op["limite_mdf6"],
                                                       regras_antigas=op["regras_antigas"])
                     saida["ok"] = r["tratadas"] > 0
-                    resumo = "Pronto para SVG: %d peça(s) pintada(s), %d não tratada(s)." % (
-                        r["tratadas"], r["nao_tratadas"])
+                    resumo = ("Pronto para SVG numa PÁGINA NOVA ('%s', já ativa; os originais ficaram intactos "
+                              "na '%s'): %d peça(s) pintada(s), %d não tratada(s)." % (
+                                  NOME_PAGINA_SVG, pagina_origem, r["tratadas"], r["nao_tratadas"]))
                     if linhas_base:
                         resumo += " Base criada (um Ctrl+Z a mais desfaz a base)."
-                    r = dict(r, linhas=linhas_base + ([aviso_base] if aviso_base else []) + list(r["linhas"]))
+                    r = dict(r, linhas=linhas_pagina + linhas_base + ([aviso_base] if aviso_base else [])
+                             + list(r["linhas"]))
                     if aviso_base:
                         resumo += " " + aviso_base
                 saida["linhas"] = r["linhas"]
-                saida["mensagem"] = resumo + " " + MSG_DESFAZER
+                saida["mensagem"] = resumo + " " + (MSG_DESFAZER if funcao == "adesivo" else MSG_DESFAZER_SVG)
                 avisar(1.0, "Pronto.")
                 return saida
         except corel.ErroCorel as erro:

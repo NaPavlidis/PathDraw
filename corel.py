@@ -678,6 +678,51 @@ class PonteCorel:
             self.avisos.append("%d forma(s) travada(s) foram ignoradas." % travadas)
         return formas
 
+    def copiar_para_pagina_nova(self, formas: Sequence[Any], nome: str = "") -> Tuple[Any, List[Any]]:
+        """Copia `formas` (de nível mais alto) para uma PÁGINA NOVA, do mesmo tamanho, no mesmo lugar e na
+        mesma ordem de empilhamento; os originais não são tocados. A página nova fica ativa e as cópias
+        ficam selecionadas. Devolve (página nova, cópias). Se algo falhar, apaga as cópias e a página nova
+        (ErroCorel). Chamar dentro de em_milimetros()."""
+        origem = self.pagina
+        ordem = list(formas)
+        ids = {i: k for k, i in enumerate(_tentar(lambda s=s: int(s.StaticID), id(s)) for s in ordem)}
+        # de BAIXO para CIMA: Page.Shapes tem a de cima primeiro; o que não estiver lá vai ao fim
+        na_pagina = [s for s in reversed(_tentar(lambda: _itens(origem.Shapes), []) or [])
+                     if _tentar(lambda s=s: int(s.StaticID), id(s)) in ids]
+        vistos = {_tentar(lambda s=s: int(s.StaticID), id(s)) for s in na_pagina}
+        na_pagina += [s for s in ordem if _tentar(lambda s=s: int(s.StaticID), id(s)) not in vistos]
+        largura, altura = self.tamanho_pagina(origem)
+        corner_o = self.canto_superior_esquerdo(origem)
+        copias: List[Any] = []
+        nova: Any = None
+        try:
+            nova = self._novas_paginas(1, largura, altura)[0]
+            camada = self._camada_de(nova)
+            corner_n = self.canto_superior_esquerdo(nova)
+            for s in na_pagina:
+                esq, topo = float(s.LeftX), float(s.TopY)
+                c = s.Duplicate(0, 0)
+                copias.append(c)
+                c.MoveToLayer(camada)
+                dx = (esq - corner_o[0] + corner_n[0]) - float(c.LeftX)
+                dy = (topo - corner_o[1] + corner_n[1]) - float(c.TopY)
+                if abs(dx) > 0.001 or abs(dy) > 0.001:
+                    c.Move(dx, dy)
+        except Exception as erro:
+            for c in copias:
+                _tentar(lambda c=c: c.Delete())
+            if nova is not None:
+                _tentar(lambda: nova.Delete())
+            _tentar(lambda: origem.Activate())
+            raise ErroCorel("Não consegui copiar a seleção para uma página nova (%s). Nada foi alterado." % erro)
+        if nome:
+            _tentar(lambda: setattr(nova, "Name", nome))
+        _tentar(lambda: nova.Activate())
+        _tentar(lambda: self.doc.ClearSelection())
+        for c in copias:
+            _tentar(lambda c=c: c.AddToSelection())
+        return nova, copias
+
     def separar_grupos(self, formas: Sequence[Any]) -> List[Any]:
         """Troca cada grupo pelas formas de dentro dele (um nível), para cada parte
         virar uma peça. As formas que não são grupo ficam como estão."""

@@ -12,7 +12,7 @@
   <link rel="stylesheet" href="tema.css">
   <link rel="stylesheet" href="estilo.css">
 </head>
-<body>
+<body data-aba-ativa="encaixe">
   <svg xmlns="http://www.w3.org/2000/svg" class="sprite" aria-hidden="true">
     <defs>
       <symbol id="i-corel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></symbol>
@@ -43,7 +43,10 @@
         <button id="btn-barra" type="button" class="botao-icone" aria-controls="barra-lateral" aria-expanded="true" title="Recolher a barra lateral"><svg class="ic"><use href="#i-barra"/></svg></button>
         <img id="logo" class="logo" alt="" hidden>
         <span class="nome-app">PathDraw</span>
-        <span class="selo">ENCAIXE</span>
+        <nav class="abas" role="tablist" aria-label="Área do programa">
+          <button id="aba-encaixe" type="button" class="aba ativa" role="tab" aria-selected="true" data-aba-botao="encaixe" title="Encaixe das peças (nesting)">ENCAIXE</button>
+          <button id="aba-svg" type="button" class="aba" role="tab" aria-selected="false" data-aba-botao="svg" title="SVG: adesivo, cores do SVG, base e envio ao catálogo">SVG</button>
+        </nav>
       </div>
       <p id="txt-versao" class="mono-sm suave versao-topo"></p>
     </header>
@@ -53,10 +56,10 @@
     <div id="corpo-app" class="corpo-app">
       <aside id="barra-lateral" class="barra-lateral" aria-label="Opções">
         <!-- Acesso rápido: um botão por predefinição salva (preenchido pelo app.js; some sem nenhuma) -->
-        <div id="predef-rapidas" class="predef-rapidas" role="group" aria-label="Acesso rápido às predefinições" hidden></div>
+        <div id="predef-rapidas" class="predef-rapidas" data-aba="encaixe" role="group" aria-label="Acesso rápido às predefinições" hidden></div>
         <div class="barra-rolagem">
           <!-- Predefinições: seção recolhível como as outras (a única que abre aberta) -->
-          <section class="cartao secao entra" id="cartao-predef" data-secao="predef">
+          <section class="cartao secao entra" id="cartao-predef" data-secao="predef" data-aba="encaixe">
             <div class="cartao-cab">
               <h2 class="secao-titulo"><button type="button" class="secao-alternar label-lg destaque com-icone" aria-expanded="true" aria-controls="corpo-predef" title="Abrir ou fechar"><svg class="ic seta"><use href="#i-seta"/></svg><svg class="ic"><use href="#i-ajustes"/></svg><span class="secao-nome">Predefinições</span></button></h2>
               <span id="txt-resumo-predef" class="mono-sm suave secao-resumo"></span>
@@ -83,7 +86,7 @@
           </section>
 
           <!-- Passo 1: o que encaixar -->
-          <section class="cartao secao entra" id="cartao-pecas" data-secao="pecas">
+          <section class="cartao secao entra" id="cartao-pecas" data-secao="pecas" data-aba="encaixe">
             <div class="cartao-cab">
               <h2 class="secao-titulo"><button type="button" class="secao-alternar label-lg destaque com-icone" aria-expanded="true" aria-controls="corpo-pecas" title="Abrir ou fechar"><svg class="ic seta"><use href="#i-seta"/></svg><span class="passo" aria-hidden="true">1</span><span class="secao-nome">Peças e quantidades</span></button></h2>
               <span id="txt-resumo-pecas" class="mono-sm suave secao-resumo"></span>
@@ -114,7 +117,7 @@
           </section>
 
           <!-- Passo 2: onde encaixar -->
-          <section class="cartao secao entra" id="cartao-chapa" data-secao="tamanho">
+          <section class="cartao secao entra" id="cartao-chapa" data-secao="tamanho" data-aba="encaixe">
             <div class="cartao-cab">
               <h2 class="secao-titulo"><button type="button" class="secao-alternar label-lg destaque com-icone" aria-expanded="true" aria-controls="corpo-tamanho" title="Abrir ou fechar"><svg class="ic seta"><use href="#i-seta"/></svg><span class="passo" aria-hidden="true">2</span><span class="secao-nome">Tamanho da página</span></button></h2>
               <span id="txt-resumo-tamanho" class="mono-sm suave secao-resumo"></span>
@@ -148,7 +151,7 @@
           </section>
 
           <!-- Passo 3: como encaixar (o comum à vista; precisão e sobra em Avançado) -->
-          <section class="cartao secao entra" id="cartao-opcoes" data-secao="opcoes">
+          <section class="cartao secao entra" id="cartao-opcoes" data-secao="opcoes" data-aba="encaixe">
             <div class="cartao-cab">
               <h2 class="secao-titulo"><button type="button" class="secao-alternar label-lg destaque com-icone" aria-expanded="true" aria-controls="corpo-opcoes" title="Abrir ou fechar"><svg class="ic seta"><use href="#i-seta"/></svg><span class="passo" aria-hidden="true">3</span><span class="secao-nome">Como encaixar</span></button></h2>
               <span id="txt-resumo-opcoes" class="mono-sm suave secao-resumo"></span>
@@ -205,7 +208,7 @@
           </section>
 
           <!-- Passo 4: várias chapas e posição final -->
-          <section class="cartao secao entra" id="cartao-paginas" data-secao="paginas">
+          <section class="cartao secao entra" id="cartao-paginas" data-secao="paginas" data-aba="encaixe">
             <div class="cartao-cab">
               <h2 class="secao-titulo"><button type="button" class="secao-alternar label-lg destaque com-icone" aria-expanded="true" aria-controls="corpo-paginas" title="Abrir ou fechar"><svg class="ic seta"><use href="#i-seta"/></svg><span class="passo" aria-hidden="true">4</span><span class="secao-nome">Páginas e posição</span></button></h2>
               <span id="txt-resumo-paginas" class="mono-sm suave secao-resumo"></span>
@@ -230,13 +233,14 @@
           </section>
 
           <!-- Passo 5: depois do encaixe (os botões ficam ao lado do ENCAIXAR) -->
-          <section class="cartao secao entra" id="cartao-acabamento" data-secao="acabamento">
+          <section class="cartao secao entra" id="cartao-acabamento" data-secao="acabamento" data-aba="svg">
             <div class="cartao-cab">
               <h2 class="secao-titulo"><button type="button" class="secao-alternar label-lg destaque com-icone" aria-expanded="true" aria-controls="corpo-acabamento" title="Abrir ou fechar"><svg class="ic seta"><use href="#i-seta"/></svg><span class="passo" aria-hidden="true">5</span><span class="secao-nome">Adesivo e SVG</span></button></h2>
               <span id="txt-resumo-acabamento" class="mono-sm suave secao-resumo"></span>
             </div>
             <div class="secao-corpo" id="corpo-acabamento">
-            <p class="body-sm apagado dica">Opções dos botões ADESIVOS e SVG (ao lado do ENCAIXAR, em Resultado). Eles trabalham nas peças selecionadas no CorelDRAW (ou na página inteira, se escolhida no passo 1). Um Ctrl+Z desfaz cada um.</p>
+            <p class="body-sm apagado dica">Opções dos botões ADESIVOS e SVG (em Resultado, nesta aba). Eles trabalham nas peças selecionadas no CorelDRAW (ou na página inteira, se escolhida no passo 1 da aba ENCAIXE). Um Ctrl+Z desfaz cada um.</p>
+            <label class="marcador" title="Ao clicar em SVG, cria a base (predefinição escolhida em 'Base', mais abaixo) apoiada nos objetos selecionados ou, sem seleção, nas peças da página. Só cria se NENHUM objeto do desenho tiver contorno de cor de base; se já tiver, não cria e avisa. Um Ctrl+Z a mais desfaz a base"><input id="ck-svg-base" type="checkbox"><span>Criar a base ao converter para SVG</span></label>
             <div class="linha-medidas">
               <label class="campo-rotulado"><span class="label-md suave">Resolução do bitmap</span>
                 <span class="com-unidade"><input id="in-dpi" class="campo campo-num" inputmode="numeric" value="300" autocomplete="off" title="Resolução ao converter o conteúdo do adesivo em bitmap (padrão 300)"><span class="unidade suave">dpi</span></span></label>
@@ -260,7 +264,7 @@
           </section>
 
           <!-- Enviar ao catálogo: um documento por vez; o servidor acha o SVG na pasta sincronizada -->
-          <section class="cartao secao entra" id="cartao-catalogo" data-secao="catalogo">
+          <section class="cartao secao entra" id="cartao-catalogo" data-secao="catalogo" data-aba="svg">
             <div class="cartao-cab">
               <h2 class="secao-titulo"><button type="button" class="secao-alternar label-lg destaque com-icone" aria-expanded="true" aria-controls="corpo-catalogo" title="Abrir ou fechar"><svg class="ic seta"><use href="#i-seta"/></svg><span class="secao-nome">Enviar ao catálogo</span></button></h2>
               <span id="luz-catalogo" class="luz" aria-hidden="true"></span>
@@ -380,11 +384,10 @@
               <h2 class="label-lg destaque com-icone"><svg class="ic"><use href="#i-resultado"/></svg><span>Resultado</span></h2>
             </div>
             <div class="acoes">
-              <button id="btn-simular" type="button" class="botao botao-secundario botao-acao com-icone" title="Calcula e mostra as chapas aqui, sem mexer no CorelDRAW"><svg class="ic"><use href="#i-olho"/></svg><span>Simular</span></button>
-              <button id="btn-encaixar" type="button" class="botao botao-principal botao-acao botao-encaixar com-icone" title="Move as peças no CorelDRAW (um Ctrl+Z desfaz tudo)"><svg class="ic ic-titulo"><use href="#i-encaixar"/></svg><span>ENCAIXAR</span></button>
-              <span class="acoes-sep" aria-hidden="true"></span>
-              <button id="btn-adesivo" type="button" class="botao botao-secundario botao-acao" title="Organizar adesivo/gravação: para cada peça cria o contorno externo, converte o conteúdo em bitmap e põe o bitmap em PowerClip no contorno, sem mudar de lugar">ADESIVOS</button>
-              <button id="btn-svg" type="button" class="botao botao-secundario botao-acao" title="Pronto para SVG do PathToMesh: contorno magenta nos adesivos; peça de fundo branca (MDF 3 mm) ou 10% preto (MDF 6 mm); gradiente vira cor chapada com contorno vermelho (acrílico)">SVG</button>
+              <button id="btn-simular" data-aba="encaixe" type="button" class="botao botao-secundario botao-acao com-icone" title="Calcula e mostra as chapas aqui, sem mexer no CorelDRAW"><svg class="ic"><use href="#i-olho"/></svg><span>Simular</span></button>
+              <button id="btn-encaixar" data-aba="encaixe" type="button" class="botao botao-principal botao-acao botao-encaixar com-icone" title="Move as peças no CorelDRAW (um Ctrl+Z desfaz tudo)"><svg class="ic ic-titulo"><use href="#i-encaixar"/></svg><span>ENCAIXAR</span></button>
+              <button id="btn-adesivo" data-aba="svg" type="button" class="botao botao-secundario botao-acao" title="Organizar adesivo/gravação: para cada peça cria o contorno externo, converte o conteúdo em bitmap e põe o bitmap em PowerClip no contorno, sem mudar de lugar">ADESIVOS</button>
+              <button id="btn-svg" data-aba="svg" type="button" class="botao botao-secundario botao-acao" title="Pronto para SVG do PathToMesh: contorno magenta nos adesivos; peça de fundo branca (MDF 3 mm) ou 10% preto (MDF 6 mm); gradiente vira cor chapada com contorno vermelho (acrílico)">SVG</button>
             </div>
             <p id="st-acao" class="body-sm suave st-acao">Simular calcula e mostra as chapas sem mexer no CorelDRAW. ENCAIXAR move as peças (Ctrl+Z desfaz tudo de uma vez).</p>
             <div id="bloco-progresso" class="progresso" hidden>
@@ -397,14 +400,14 @@
             <pre id="txt-relatorio" class="mono-sm mensagens" hidden></pre>
             <div id="resumo" class="resumo" hidden></div>
             <!-- primeiro uso: o passo a passo (some quando aparece a pré-visualização) -->
-            <ol id="guia" class="guia" aria-label="Como usar">
+            <ol id="guia" data-aba="encaixe" class="guia" aria-label="Como usar">
               <li><span class="passo">1</span><span>No CorelDRAW, selecione as peças (ou escolha "Página inteira" no passo 1).</span></li>
               <li><span class="passo">2</span><span>Na barra ao lado, confira o tamanho, o espaço e a margem (os padrões já servem).</span></li>
               <li><span class="passo">3</span><span>Clique em <b>Simular</b> para ver aqui, sem mexer no Corel, e em <b>ENCAIXAR</b> para aplicar.</span></li>
               <li><span class="passo">4</span><span>Não gostou? Um Ctrl+Z no CorelDRAW desfaz o encaixe inteiro.</span></li>
-              <li><span class="passo">5</span><span>Para adesivo ou corte, use <b>ADESIVOS</b> e <b>SVG</b> depois do encaixe.</span></li>
+              <li><span class="passo">5</span><span>Para adesivo ou SVG, use a aba <b>SVG</b> (botões <b>ADESIVOS</b> e <b>SVG</b>) depois do encaixe.</span></li>
             </ol>
-            <div id="previa" class="previa" aria-label="Pré-visualização das chapas"></div>
+            <div id="previa" data-aba="encaixe" class="previa" aria-label="Pré-visualização das chapas"></div>
           </article>
 
       <!-- rodapé: logs (a atualização e as dependências ficam no launcher) -->

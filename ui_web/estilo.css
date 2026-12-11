@@ -424,6 +424,21 @@ html.translucido .barra-topo::after {
 /* responsivo: qualquer largura (360 a 1920 px) e alturas pequenas, sem rolagem horizontal */
 html, body { max-width: 100%; overflow-x: hidden; }
 .barra-topo { padding: 0 clamp(12px, 3vw, var(--xl)); }
+
+/* Abas do topo (ENCAIXE | SVG): mesmo visual do selo antigo; a ativa usa a cor primária */
+.abas { display: flex; gap: var(--xs, 4px); }
+.aba {
+  font-family: var(--f-mono); font-size: 11px; line-height: 16px; letter-spacing: 0.6px; cursor: pointer;
+  color: var(--on-surface-variant); background: var(--surface-container-high); border: 0;
+  padding: 2px var(--md); border-radius: var(--r-sm);
+  transition: background-color var(--t-botao), color var(--t-botao);
+}
+.aba:hover { color: var(--primary); }
+.aba:focus { outline: none; }
+.aba:focus-visible { box-shadow: var(--anel-foco); }
+.aba.ativa { color: var(--on-primary); background: var(--primary); }
+body[data-aba-ativa="encaixe"] [data-aba="svg"],
+body[data-aba-ativa="svg"] [data-aba="encaixe"] { display: none !important; }
 .nome-app { font-size: clamp(15px, 2.2vw, 17px); }
 .numeros { grid-template-columns: repeat(auto-fit, minmax(88px, 1fr)); }
 .modal-rodape { flex-wrap: wrap; padding-left: clamp(12px, 3vw, var(--xl)); padding-right: clamp(12px, 3vw, var(--xl)); }

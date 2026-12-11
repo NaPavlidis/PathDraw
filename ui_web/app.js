@@ -862,7 +862,8 @@
     $('txt-relatorio').hidden = true;
     var dados = { dpi: $('in-dpi').value, modo_cor: $('sel-modo-cor').value,
                   limite_mdf6: $('in-limite-mdf6').value, regras_antigas: $('ck-regras-antigas').checked,
-                  pagina_inteira: segmento('pagina_inteira') };
+                  pagina_inteira: segmento('pagina_inteira'),
+                  criar_base: metodo === 'preparar_svg' && $('ck-svg-base').checked };
     chamar(metodo, dados).then(function (r) {
       if (r.ok) return;
       var m = r.ocupado ? 'Aguarde: o PathDraw ainda está terminando a tarefa anterior.' : r.mensagem;
@@ -1418,7 +1419,19 @@
     });
   }
 
+  // Abas do topo: ENCAIXE e SVG mostram cada uma só o que é dela (o CSS esconde pelo data-aba)
+  function trocarAba(nome) {
+    document.body.setAttribute('data-aba-ativa', nome);
+    Array.prototype.forEach.call(document.querySelectorAll('[data-aba-botao]'), function (b) {
+      var ativa = b.getAttribute('data-aba-botao') === nome;
+      b.classList.toggle('ativa', ativa);
+      b.setAttribute('aria-selected', ativa ? 'true' : 'false');
+    });
+  }
+
   document.addEventListener('DOMContentLoaded', function () {
+    ligar('aba-encaixe', function () { trocarAba('encaixe'); });
+    ligar('aba-svg', function () { trocarAba('svg'); });
     ligar('btn-corel', function () { chamar('atualizar_corel'); });
     ligar('btn-ler-pecas', function () { lerPecas(true); });
     ligar('btn-agrupar', alternarAgrupar);

@@ -482,6 +482,10 @@ class Controlador:
         except ErroAcabamento as e:
             return {"ok": False, "mensagem": str(e)}
 
+        if funcao == "svg" and isinstance(dados, dict) and dados.get("criar_base") in (True, "true", "True", 1, "1"):
+            # a base é a predefinição escolhida na seção 'Enviar ao catálogo' (None = "Não criar base")
+            dados = dict(dados, base=predefinicoes.base_atual(self.predef))
+
         def tarefa():
             self._ultimo_progresso = (-1.0, "")
             saida = self._f["acabamento"](funcao, dados, progresso=self._progresso)

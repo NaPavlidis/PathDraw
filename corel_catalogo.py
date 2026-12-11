@@ -152,18 +152,35 @@ def _caixa_forma(s: Any) -> Tuple[float, float, float, float]:
     return esq, topo, esq + float(s.SizeWidth), topo - float(s.SizeHeight)
 
 
-def caixa_do_trofeu(ponte: Any, sem_base: bool = False) -> Any:
-    """(esquerda, topo, direita, baixo) das peças com material, ou None. sem_base: ignora as peças de base."""
+def caixas_da_selecao(ponte: Any) -> List[Tuple[float, float, float, float]]:
+    """Caixas dos objetos hoje selecionados no Corel (folhas; vazio se nada está selecionado)."""
+    colecao = _tentar(lambda: ponte.doc.SelectionRange)
+    if colecao is None:
+        return []
+    caixas = []
+    for s, _ in percorrer(_itens(colecao)):
+        camada = _tentar(lambda s=s: s.Layer)
+        if camada is not None and (_tentar(lambda: bool(camada.IsSpecialLayer), False)
+                                   or _tentar(lambda: bool(camada.Master), False)
+                                   or not _tentar(lambda: bool(camada.Visible), True)):
+            continue         # camada oculta (ex.: 'Ignorar seleção') não conta, como em formas_da_pagina
+        caixa = _tentar(lambda s=s: _caixa_forma(s))
+        if caixa is not None:
+            caixas.append(caixa)
+    return caixas
+
+
+def caixa_do_trofeu(ponte: Any, sem_base: bool = False, usar_selecao: bool = True) -> Any:
+    """(esquerda, topo, direita, baixo) em que a base se apoia, ou None. Com objetos selecionados no Corel
+    (e usar_selecao) vale o retângulo deles; sem seleção, o das peças da página com material
+    (sem_base: ignora as peças de base)."""
     caixas = []
     for n, (s, _) in enumerate(formas_da_pagina(ponte), start=1):
         item = ler_item(s, n)
         material = cf.ptm.identificar_material(item.cor) if item is not None else None
         if material and not (sem_base and material.get("tipo") == "BASE"):
             caixas.append(_caixa_forma(s))
-    if not caixas:
-        return None
-    return (min(c[0] for c in caixas), max(c[1] for c in caixas),
-            max(c[2] for c in caixas), min(c[3] for c in caixas))
+    return bases.escolher_referencia(caixas_da_selecao(ponte) if usar_selecao else [], caixas)[0]
 
 
 def tem_base(ponte: Any) -> bool:
@@ -211,7 +228,7 @@ def medir_base_selecionada(ponte: Any) -> dict:
         if item is None or (cf.ptm.identificar_material(item.cor) or {}).get("tipo") != "BASE":
             raise ValueError("selecione só a base (1 ou 2 retângulos com contorno de cor de base)")
         retangulos.append({"cor": item.cor, "caixa": _caixa_forma(s)})
-    trofeu = caixa_do_trofeu(ponte, sem_base=True)
+    trofeu = caixa_do_trofeu(ponte, sem_base=True, usar_selecao=False)     # a seleção aqui é a própria base
     if trofeu is None:
         raise ValueError("não achei o troféu (peças com material) na página")
     return bases.medir(trofeu, retangulos)
@@ -232,6 +249,29 @@ def criar_base_agora(ponte: Any, nome: str, valores: Any) -> List[str]:
         ponte.doc.EndCommandGroup()
     _tentar(lambda: ponte.app.Refresh())
     return _linhas_base(nome, retangulos)
+
+
+def criar_base_na_conversao(ponte: Any, base: Any) -> Tuple[bool, str, List[str]]:
+    """Opção 'criar a base ao converter para SVG': só cria se NENHUM objeto do desenho tem contorno de base.
+    base: (nome, valores) ou None. Devolve (criada, aviso, linhas); a base nova é um passo de desfazer."""
+    criar, aviso = bases.decidir_base_na_conversao(tem_base(ponte), base)
+    if not criar:
+        return False, aviso, []
+    nome, valores = base
+    trofeu = caixa_do_trofeu(ponte)
+    if trofeu is None:
+        return False, "Base não criada: não achei peça com material nem objeto selecionado.", []
+    try:
+        retangulos = bases.calcular(trofeu, valores)
+        ponte.doc.BeginCommandGroup(NOME_DESFAZER)
+        try:
+            criar_base(ponte, retangulos, nome)
+        finally:
+            ponte.doc.EndCommandGroup()
+    except Exception as e:
+        return False, "ERRO: não criei a base (%s)" % e, []
+    _tentar(lambda: ponte.app.Refresh())
+    return True, "", _linhas_base(nome, retangulos)
 
 
 def _linhas_base(nome: str, retangulos: List[dict]) -> List[str]:

@@ -522,7 +522,8 @@ def ler_opcoes_acabamento(dados: Optional[Dict[str, Any]]) -> Dict[str, Any]:
             "modo_cor": ac.ler_modo_cor(d.get("modo_cor", "auto")),
             "limite_mdf6": ac.ler_limite_mdf6(d.get("limite_mdf6", ac.LIMITE_MDF_6_PADRAO)),
             "regras_antigas": d.get("regras_antigas", False) in (True, "true", "True", 1, "1"),
-            "pagina_inteira": bool(d.get("pagina_inteira", False))}
+            "pagina_inteira": bool(d.get("pagina_inteira", False)),
+            "criar_base": d.get("criar_base", False) in (True, "true", "True", 1, "1")}
 
 
 def acabamento(funcao: str, dados: Optional[Dict[str, Any]] = None,
@@ -557,11 +558,21 @@ def acabamento(funcao: str, dados: Optional[Dict[str, Any]] = None,
                     resumo = "Adesivo: %d pilha(s) feita(s), %d com erro (as com erro ficaram como eram)." % (
                         r["feitas"], r["falhas"])
                 else:
+                    aviso_base, linhas_base = "", []
+                    if op["criar_base"]:      # antes do SVG: a seleção do usuário ainda é a original
+                        import corel_catalogo
+                        _, aviso_base, linhas_base = corel_catalogo.criar_base_na_conversao(
+                            ponte, (dados or {}).get("base"))
                     r = corel_acabamento.preparar_svg(ponte, formas, op["limite_mdf6"],
                                                       regras_antigas=op["regras_antigas"])
                     saida["ok"] = r["tratadas"] > 0
                     resumo = "Pronto para SVG: %d peça(s) pintada(s), %d não tratada(s)." % (
                         r["tratadas"], r["nao_tratadas"])
+                    if linhas_base:
+                        resumo += " Base criada (um Ctrl+Z a mais desfaz a base)."
+                    r = dict(r, linhas=linhas_base + ([aviso_base] if aviso_base else []) + list(r["linhas"]))
+                    if aviso_base:
+                        resumo += " " + aviso_base
                 saida["linhas"] = r["linhas"]
                 saida["mensagem"] = resumo + " " + MSG_DESFAZER
                 avisar(1.0, "Pronto.")

@@ -36,6 +36,17 @@
   `base_atual`, sem entrar no exportar/importar; nome `base.MARCA` = aviso na conferência; confirmação
   `confirmar: 'base'` antes de gravar). 'Ignorar seleção' = camada oculta `NOME_CAMADA_FORA`.
   Teste: `teste_catalogo_base.py`.
+- Abas do topo (só web): ENCAIXE | SVG (`.abas` no topo, `body[data-aba-ativa]`, `trocarAba()` em app.js; o CSS esconde
+  `[data-aba="svg"]` na aba ENCAIXE e vice-versa; ids e funções não mudaram). ENCAIXE: predef, peças, tamanho, opções,
+  páginas, Simular/ENCAIXAR, prévia. SVG: Adesivo e SVG, Enviar ao catálogo (base, ignorar seleção, exportar), ADESIVOS/SVG.
+  CorelDRAW fica nas duas. A janela Tk não tem abas.
+- Base pela seleção: `corel_catalogo.caixa_do_trofeu` usa o retângulo dos objetos selecionados (visíveis) se houver
+  seleção; sem seleção, as peças com material da página (regra pura `catalogo/base.escolher_referencia`). Medir a base
+  (`medir_base_selecionada`) NÃO usa a seleção (ela é a própria base).
+- Base ao converter para SVG: checkbox `ck-svg-base` (aba SVG) → `criar_base` em `servico.acabamento('svg')`, com
+  `base` = predefinição escolhida (injetada por `Controlador._acabamento`). `corel_catalogo.criar_base_na_conversao`
+  só cria se nenhum objeto da página tem contorno de cor de base (`base.decidir_base_na_conversao`); senão avisa.
+  Roda ANTES do SVG, num passo de desfazer próprio. Teste: `teste_base_selecao_aba.py`.
 - Material sugerido (na mesma seção): regras puras e aprendidas em `catalogo/materiais.py`
   (`materiais.local.json`, no .gitignore); COM fina em `corel_materiais.py` (a prévia são CÓPIAS com o nome
   `corel_catalogo.NOME_PREVIA`, que `formas_da_pagina` ignora; as peças só mudam no Aplicar; limpar/exportar

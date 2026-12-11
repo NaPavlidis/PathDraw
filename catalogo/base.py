@@ -22,6 +22,33 @@ LIMITES = {"margem": (-90.0, 300.0), "profundidade": (5.0, 300.0), "minimo": (0.
            "recuo_lado": (0.0, 40.0), "recuo_vertical": (0.0, 40.0)}
 
 
+def caixa_envolvente(caixas: List[Caixa]) -> Any:
+    """Retângulo (esquerda, topo, direita, baixo) que envolve todas as caixas, ou None se não houver."""
+    caixas = list(caixas)
+    if not caixas:
+        return None
+    return (min(c[0] for c in caixas), max(c[1] for c in caixas),
+            max(c[2] for c in caixas), min(c[3] for c in caixas))
+
+
+def escolher_referencia(selecao: List[Caixa], pagina: List[Caixa]) -> Tuple[Any, str]:
+    """A caixa em que a base se apoia: a dos objetos selecionados, se houver; senão a das peças da página.
+    Devolve (caixa ou None, 'selecao' | 'pagina')."""
+    if selecao:
+        return caixa_envolvente(selecao), "selecao"
+    return caixa_envolvente(pagina), "pagina"
+
+
+def decidir_base_na_conversao(tem_contorno_de_base: bool, base: Any) -> Tuple[bool, str]:
+    """Regra da opção 'criar a base ao converter para SVG': só cria se o desenho NÃO tem nenhum objeto com
+    contorno de cor de base. Devolve (criar, aviso); o aviso é '' quando cria."""
+    if base is None:
+        return False, "Base não criada: escolha uma predefinição de base (está em 'Não criar base')."
+    if tem_contorno_de_base:
+        return False, "Base não criada: o desenho já tem objeto com contorno de base."
+    return True, ""
+
+
 def iniciais() -> List[Dict[str, Any]]:
     return [{"nome": nome, "valores": dict(PADRAO, externa=externa, interna=interna)}
             for nome, externa, interna in ((PADRAO_NOME, "#f58634", "#3e4095"),

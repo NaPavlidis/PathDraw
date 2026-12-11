@@ -1,0 +1,17 @@
+PathDraw - registro de erro
+Data: 2026-12-11 16:19:53
+Origem: janela (adesivo)
+Versão: 5e1389b (2026-12-11)
+Sistema: Windows 11 (10.0.26300), Python 3.14.10
+Resumo: adesivo: ERRO/aviso/exceção
+
+Ação: adesivo
+CorelDRAW: CorelDRAW 2025 (27.0.121)
+
+Relatório:
+Adesivo: 1 pilha(s) feita(s), 0 com erro (as com erro ficaram como eram). Para desfazer tudo, aperte Ctrl+Z uma vez no CorelDRAW.
+Aviso: o modo de cor do documento não pôde ser lido; o bitmap sai em CMYK (use o modo de cor 'rgb' se o documento for RGB).
+9 objeto(s) em 1 pilha(s).
+pilha 1 (Tipo 1 @ -26.3,293.6 60.0x60.0; Tipo 1 @ -24.5,291.5 56.4x55.7; Tipo 5 @ -23.3,287.1 54.1x11.2; Texto @ -20.0,273.9 47.4x8.5; Texto @ -2.6,242.2 12.6x5.6; Objeto 1 @ -21.1,242.2 14.5x5.5; Tipo 5 @ 15.6,242.4 11.9x5.8; Texto @ -8.6,251.4 24.6x7.5; Texto @ -21.0,263.8 49.2x10.9): 9 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+1 pilha(s): 1 ok, 0 erro
+

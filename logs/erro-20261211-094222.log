@@ -1,0 +1,128 @@
+PathDraw - registro de erro
+Data: 2026-12-11 09:42:22
+Origem: janela (adesivo)
+Versão: 7a71013 (2026-12-08)
+Sistema: Windows 11 (10.0.26300), Python 3.14.10
+Resumo: adesivo: ERRO/aviso/exceção
+
+Ação: adesivo
+CorelDRAW: CorelDRAW 2025 (27.0.121)
+
+Relatório:
+Adesivo: 56 pilha(s) feita(s), 0 com erro (as com erro ficaram como eram). Para desfazer tudo, aperte Ctrl+Z uma vez no CorelDRAW.
+Aviso: o modo de cor do documento não pôde ser lido; o bitmap sai em CMYK (use o modo de cor 'rgb' se o documento for RGB).
+56 objeto(s) em 56 pilha(s).
+Aviso: 1 (Tipo 2 @ 208.9,138.7 45.0x45.0): a base tinha PowerClip; 5 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 1 (Tipo 2 @ 208.9,138.7 45.0x45.0): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 2 (Tipo 2 @ 208.9,93.7 45.0x45.0): a base tinha PowerClip; 5 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 2 (Tipo 2 @ 208.9,93.7 45.0x45.0): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 3 (Tipo 2 @ 208.9,48.7 45.0x45.0): a base tinha PowerClip; 5 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 3 (Tipo 2 @ 208.9,48.7 45.0x45.0): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 4 (Tipo 2 @ 208.9,3.7 45.0x45.0): a base tinha PowerClip; 5 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 4 (Tipo 2 @ 208.9,3.7 45.0x45.0): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 5 (Tipo 2 @ 162.9,138.7 45.0x45.0): a base tinha PowerClip; 5 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 5 (Tipo 2 @ 162.9,138.7 45.0x45.0): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 6 (Tipo 2 @ 162.9,93.7 45.0x45.0): a base tinha PowerClip; 5 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 6 (Tipo 2 @ 162.9,93.7 45.0x45.0): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 7 (Tipo 2 @ 162.9,48.7 45.0x45.0): a base tinha PowerClip; 5 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 7 (Tipo 2 @ 162.9,48.7 45.0x45.0): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 8 (Tipo 2 @ 162.9,3.7 45.0x45.0): a base tinha PowerClip; 5 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 8 (Tipo 2 @ 162.9,3.7 45.0x45.0): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 9 (Tipo 2 @ 116.9,138.7 45.0x45.0): a base tinha PowerClip; 5 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 9 (Tipo 2 @ 116.9,138.7 45.0x45.0): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 10 (Tipo 2 @ 116.9,93.7 45.0x45.0): a base tinha PowerClip; 5 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 10 (Tipo 2 @ 116.9,93.7 45.0x45.0): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 11 (Tipo 2 @ 116.9,48.7 45.0x45.0): a base tinha PowerClip; 5 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 11 (Tipo 2 @ 116.9,48.7 45.0x45.0): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 12 (Tipo 2 @ 116.9,3.7 45.0x45.0): a base tinha PowerClip; 5 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 12 (Tipo 2 @ 116.9,3.7 45.0x45.0): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 13 (Tipo 2 @ 70.9,138.7 45.0x45.0): a base tinha PowerClip; 5 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 13 (Tipo 2 @ 70.9,138.7 45.0x45.0): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 14 (Tipo 2 @ 70.9,93.7 45.0x45.0): a base tinha PowerClip; 5 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 14 (Tipo 2 @ 70.9,93.7 45.0x45.0): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 15 (Tipo 2 @ 70.9,48.7 45.0x45.0): a base tinha PowerClip; 5 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 15 (Tipo 2 @ 70.9,48.7 45.0x45.0): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 16 (Tipo 2 @ 70.9,3.7 45.0x45.0): a base tinha PowerClip; 5 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 16 (Tipo 2 @ 70.9,3.7 45.0x45.0): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 17 (Tipo 2 @ 24.9,138.7 45.0x45.0): a base tinha PowerClip; 5 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 17 (Tipo 2 @ 24.9,138.7 45.0x45.0): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 18 (Tipo 2 @ 24.9,93.7 45.0x45.0): a base tinha PowerClip; 5 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 18 (Tipo 2 @ 24.9,93.7 45.0x45.0): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 19 (Tipo 2 @ 24.9,48.7 45.0x45.0): a base tinha PowerClip; 5 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 19 (Tipo 2 @ 24.9,48.7 45.0x45.0): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 20 (Tipo 2 @ 24.9,3.7 45.0x45.0): a base tinha PowerClip; 5 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 20 (Tipo 2 @ 24.9,3.7 45.0x45.0): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 21 (Tipo 2 @ -21.1,138.7 45.0x45.0): a base tinha PowerClip; 5 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 21 (Tipo 2 @ -21.1,138.7 45.0x45.0): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 22 (Tipo 2 @ -21.1,93.7 45.0x45.0): a base tinha PowerClip; 5 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 22 (Tipo 2 @ -21.1,93.7 45.0x45.0): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 23 (Tipo 2 @ -21.1,48.7 45.0x45.0): a base tinha PowerClip; 5 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 23 (Tipo 2 @ -21.1,48.7 45.0x45.0): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 24 (Tipo 2 @ -21.1,3.7 45.0x45.0): a base tinha PowerClip; 5 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 24 (Tipo 2 @ -21.1,3.7 45.0x45.0): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 25 (Tipo 2 @ -67.1,138.7 45.0x45.0): a base tinha PowerClip; 5 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 25 (Tipo 2 @ -67.1,138.7 45.0x45.0): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 26 (Tipo 2 @ -67.1,93.7 45.0x45.0): a base tinha PowerClip; 5 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 26 (Tipo 2 @ -67.1,93.7 45.0x45.0): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 27 (Tipo 2 @ -67.1,48.7 45.0x45.0): a base tinha PowerClip; 5 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 27 (Tipo 2 @ -67.1,48.7 45.0x45.0): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 28 (Tipo 2 @ -67.1,3.7 45.0x45.0): a base tinha PowerClip; 5 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 28 (Tipo 2 @ -67.1,3.7 45.0x45.0): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 29 (Tipo 2 @ -113.1,138.7 45.0x45.0): a base tinha PowerClip; 5 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 29 (Tipo 2 @ -113.1,138.7 45.0x45.0): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 30 (Tipo 2 @ -113.1,93.7 45.0x45.0): a base tinha PowerClip; 5 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 30 (Tipo 2 @ -113.1,93.7 45.0x45.0): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 31 (Tipo 2 @ -113.1,48.7 45.0x45.0): a base tinha PowerClip; 5 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 31 (Tipo 2 @ -113.1,48.7 45.0x45.0): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 32 (Tipo 2 @ -113.1,3.7 45.0x45.0): a base tinha PowerClip; 5 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 32 (Tipo 2 @ -113.1,3.7 45.0x45.0): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 33 (Tipo 2 @ -159.1,138.7 45.0x45.0): a base tinha PowerClip; 5 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 33 (Tipo 2 @ -159.1,138.7 45.0x45.0): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 34 (Tipo 2 @ -159.1,93.7 45.0x45.0): a base tinha PowerClip; 5 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 34 (Tipo 2 @ -159.1,93.7 45.0x45.0): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 35 (Tipo 2 @ -159.1,48.7 45.0x45.0): a base tinha PowerClip; 5 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 35 (Tipo 2 @ -159.1,48.7 45.0x45.0): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 36 (Tipo 2 @ -159.1,3.7 45.0x45.0): a base tinha PowerClip; 5 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 36 (Tipo 2 @ -159.1,3.7 45.0x45.0): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 37 (Tipo 2 @ -205.1,138.7 45.0x45.0): a base tinha PowerClip; 5 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 37 (Tipo 2 @ -205.1,138.7 45.0x45.0): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 38 (Tipo 2 @ -205.1,93.7 45.0x45.0): a base tinha PowerClip; 5 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 38 (Tipo 2 @ -205.1,93.7 45.0x45.0): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 39 (Tipo 2 @ -205.1,48.7 45.0x45.0): a base tinha PowerClip; 5 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 39 (Tipo 2 @ -205.1,48.7 45.0x45.0): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 40 (Tipo 2 @ -205.1,3.7 45.0x45.0): a base tinha PowerClip; 5 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 40 (Tipo 2 @ -205.1,3.7 45.0x45.0): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 41 (Tipo 2 @ -251.1,138.7 45.0x45.0): a base tinha PowerClip; 5 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 41 (Tipo 2 @ -251.1,138.7 45.0x45.0): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 42 (Tipo 2 @ -251.1,93.7 45.0x45.0): a base tinha PowerClip; 5 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 42 (Tipo 2 @ -251.1,93.7 45.0x45.0): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 43 (Tipo 2 @ -251.1,48.7 45.0x45.0): a base tinha PowerClip; 5 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 43 (Tipo 2 @ -251.1,48.7 45.0x45.0): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 44 (Tipo 2 @ -251.1,3.7 45.0x45.0): a base tinha PowerClip; 5 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 44 (Tipo 2 @ -251.1,3.7 45.0x45.0): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 45 (Tipo 2 @ -297.1,138.7 45.0x45.0): a base tinha PowerClip; 5 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 45 (Tipo 2 @ -297.1,138.7 45.0x45.0): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 46 (Tipo 2 @ -297.1,93.7 45.0x45.0): a base tinha PowerClip; 5 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 46 (Tipo 2 @ -297.1,93.7 45.0x45.0): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 47 (Tipo 2 @ -297.1,48.7 45.0x45.0): a base tinha PowerClip; 5 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 47 (Tipo 2 @ -297.1,48.7 45.0x45.0): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 48 (Tipo 2 @ -297.1,3.7 45.0x45.0): a base tinha PowerClip; 5 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 48 (Tipo 2 @ -297.1,3.7 45.0x45.0): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 49 (Tipo 2 @ -343.1,138.7 45.0x45.0): a base tinha PowerClip; 5 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 49 (Tipo 2 @ -343.1,138.7 45.0x45.0): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 50 (Tipo 2 @ -343.1,93.7 45.0x45.0): a base tinha PowerClip; 5 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 50 (Tipo 2 @ -343.1,93.7 45.0x45.0): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 51 (Tipo 2 @ -343.1,48.7 45.0x45.0): a base tinha PowerClip; 5 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 51 (Tipo 2 @ -343.1,48.7 45.0x45.0): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 52 (Tipo 2 @ -343.1,3.7 45.0x45.0): a base tinha PowerClip; 5 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 52 (Tipo 2 @ -343.1,3.7 45.0x45.0): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 53 (Tipo 2 @ -389.1,138.7 45.0x45.0): a base tinha PowerClip; 5 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 53 (Tipo 2 @ -389.1,138.7 45.0x45.0): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 54 (Tipo 2 @ -389.1,93.7 45.0x45.0): a base tinha PowerClip; 5 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 54 (Tipo 2 @ -389.1,93.7 45.0x45.0): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 55 (Tipo 2 @ -389.1,48.7 45.0x45.0): a base tinha PowerClip; 5 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 55 (Tipo 2 @ -389.1,48.7 45.0x45.0): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 56 (Tipo 2 @ -389.1,3.7 45.0x45.0): a base tinha PowerClip; 5 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 56 (Tipo 2 @ -389.1,3.7 45.0x45.0): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+56 pilha(s): 56 ok, 0 erro
+

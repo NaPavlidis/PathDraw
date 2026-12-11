@@ -1,0 +1,40 @@
+PathDraw - registro de erro
+Data: 2026-12-11 09:41:24
+Origem: janela (adesivo)
+Versão: 7a71013 (2026-12-08)
+Sistema: Windows 11 (10.0.26300), Python 3.14.10
+Resumo: adesivo: ERRO/aviso/exceção
+
+Ação: adesivo
+CorelDRAW: CorelDRAW 2025 (27.0.121)
+
+Relatório:
+Adesivo: 12 pilha(s) feita(s), 0 com erro (as com erro ficaram como eram). Para desfazer tudo, aperte Ctrl+Z uma vez no CorelDRAW.
+Aviso: o modo de cor do documento não pôde ser lido; o bitmap sai em CMYK (use o modo de cor 'rgb' se o documento for RGB).
+12 objeto(s) em 12 pilha(s).
+Aviso: 1 (Tipo 2 @ -389.1,-57.3 75.0x75.0): a base tinha PowerClip; 4 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 1 (Tipo 2 @ -389.1,-57.3 75.0x75.0): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 2 (Tipo 2 @ -313.1,-57.3 75.0x75.0): a base tinha PowerClip; 4 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 2 (Tipo 2 @ -313.1,-57.3 75.0x75.0): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 3 (Tipo 2 @ -237.1,-57.3 75.0x75.0): a base tinha PowerClip; 4 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 3 (Tipo 2 @ -237.1,-57.3 75.0x75.0): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 4 (Tipo 2 @ -161.1,-57.3 75.0x75.0): a base tinha PowerClip; 4 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 4 (Tipo 2 @ -161.1,-57.3 75.0x75.0): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 5 (Tipo 2 @ -85.1,-57.3 75.0x75.0): a base tinha PowerClip; 4 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 5 (Tipo 2 @ -85.1,-57.3 75.0x75.0): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 6 (Tipo 2 @ -9.1,-57.3 75.0x75.0): a base tinha PowerClip; 4 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 6 (Tipo 2 @ -9.1,-57.3 75.0x75.0): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 7 (Tipo 2 @ 66.9,-57.3 75.0x75.0): a base tinha PowerClip; 4 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 7 (Tipo 2 @ 66.9,-57.3 75.0x75.0): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 8 (Tipo 2 @ 142.9,-57.3 75.0x75.0): a base tinha PowerClip; 4 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 8 (Tipo 2 @ 142.9,-57.3 75.0x75.0): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 9 (Tipo 2 @ 218.9,-57.3 75.0x75.0): a base tinha PowerClip; 4 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 9 (Tipo 2 @ 218.9,-57.3 75.0x75.0): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 10 (Tipo 2 @ 294.9,-57.3 75.0x75.0): a base tinha PowerClip; 4 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 10 (Tipo 2 @ 294.9,-57.3 75.0x75.0): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 11 (Tipo 2 @ 370.9,-57.3 75.0x75.0): a base tinha PowerClip; 4 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 11 (Tipo 2 @ 370.9,-57.3 75.0x75.0): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 12 (Tipo 2 @ 446.9,-57.3 75.0x75.0): a base tinha PowerClip; 4 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 12 (Tipo 2 @ 446.9,-57.3 75.0x75.0): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+12 pilha(s): 12 ok, 0 erro
+

@@ -240,7 +240,6 @@
             </div>
             <div class="secao-corpo" id="corpo-acabamento">
             <p class="body-sm apagado dica">Opções dos botões ADESIVOS e SVG (em Resultado, nesta aba). Eles trabalham nas peças selecionadas no CorelDRAW (ou na página inteira, se escolhida no passo 1 da aba ENCAIXE). Um Ctrl+Z desfaz cada um.</p>
-            <label class="marcador" title="Ao clicar em SVG, cria a base (predefinição escolhida em 'Base', mais abaixo) apoiada nos objetos selecionados ou, sem seleção, nas peças da página. Só cria se NENHUM objeto do desenho tiver contorno de cor de base; se já tiver, não cria e avisa. Um Ctrl+Z a mais desfaz a base"><input id="ck-svg-base" type="checkbox"><span>Criar a base ao converter para SVG</span></label>
             <div class="linha-medidas">
               <label class="campo-rotulado"><span class="label-md suave">Resolução do bitmap</span>
                 <span class="com-unidade"><input id="in-dpi" class="campo campo-num" inputmode="numeric" value="300" autocomplete="off" title="Resolução ao converter o conteúdo do adesivo em bitmap (padrão 300)"><span class="unidade suave">dpi</span></span></label>
@@ -389,6 +388,8 @@
               <button id="btn-adesivo" data-aba="svg" type="button" class="botao botao-secundario botao-acao" title="Organizar adesivo/gravação: para cada peça cria o contorno externo, converte o conteúdo em bitmap e põe o bitmap em PowerClip no contorno, sem mudar de lugar">ADESIVOS</button>
               <button id="btn-svg" data-aba="svg" type="button" class="botao botao-secundario botao-acao" title="Pronto para SVG do PathToMesh: contorno magenta nos adesivos; peça de fundo branca (MDF 3 mm) ou 10% preto (MDF 6 mm); gradiente vira cor chapada com contorno vermelho (acrílico)">SVG</button>
             </div>
+            <!-- fica aqui, junto dos botões (antes estava dentro da seção 5, que abre recolhida: ninguém via) -->
+            <label id="rot-svg-base" data-aba="svg" class="marcador marcador-acao" title="Ao clicar em SVG, cria a base (predefinição escolhida em 'Base') apoiada nos objetos selecionados ou, sem seleção, nas peças da página. Só cria se NENHUM objeto do desenho tiver contorno de cor de base; se já tiver, não cria e avisa. Um Ctrl+Z a mais desfaz a base"><input id="ck-svg-base" type="checkbox"><span>Criar a base ao converter para SVG (vale só para o botão SVG)</span></label>
             <p id="st-acao" class="body-sm suave st-acao">Simular calcula e mostra as chapas sem mexer no CorelDRAW. ENCAIXAR move as peças (Ctrl+Z desfaz tudo de uma vez).</p>
             <div id="bloco-progresso" class="progresso" hidden>
               <div class="trilho"><div id="barra-progresso" class="barra"></div></div>

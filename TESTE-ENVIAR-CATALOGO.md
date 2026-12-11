@@ -93,9 +93,11 @@ um deles dentro de um grupo e dê um nome a um deles.
    de centro. Anote X, Y, largura e altura do recipiente.
 2. Clique em **Limpar** (ou selecione-o e clique em **ADESIVOS**).
 3. **Objeto > PowerClip > Editar**: há um bitmap só, com a **mesma** posição e tamanho do recipiente
-   (até 0,2 mm), nada sobrando por fora. Por fora, a aparência é a mesma e o contorno é magenta.
-4. Repita com um recipiente redondo, um sem preenchimento (o fundo vira branco) e um com uma peça por cima
-   (a peça continua separada, por cima).
+   (até 0,2 mm), nada sobrando por fora. Por fora, a aparência é a mesma e o contorno é o **original** (o
+   adesivo não aplica mais o magenta; ele só entra no botão **SVG**).
+4. Repita com um recipiente redondo e um sem preenchimento (o fundo vira branco). Com uma peça por cima:
+   no **Limpar** do catálogo ela continua separada (material próprio); no botão **ADESIVOS**, selecionando a
+   base e as peças de cima juntas, tudo vira **um** bitmap em PowerClip na base.
 5. Se o log disser "recortando", "ajustado" ou "ERRO", mande a pasta Logs.
 
 ## B. Criar base

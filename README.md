@@ -311,13 +311,14 @@ e a opção da página inteira estiver marcada, como no Encaixar):
    CMYK ou RGB (*Automática* usa o modo do documento; se o PathDraw não
    conseguir ler o modo, usa CMYK e avisa);
 4. põe esse bitmap em **PowerClip** dentro da cópia da base, **sem deslocar
-   nada**, com contorno magenta. Resultado: **um objeto por pilha** (nome
-   "PathDraw adesivo"), que fica selecionado.
+   nada**, **mantendo o contorno original** da base (o ADESIVOS não aplica
+   mais o magenta; ele só entra ao clicar em **SVG**). Resultado: **um objeto
+   por pilha** (nome "PathDraw adesivo"), que fica selecionado.
 
 O bitmap tem **exatamente** a posição e o tamanho da base (até 0,2 mm): o que
-passa das bordas é recortado e o contorno da base não entra na imagem. Se a base
-já é um **PowerClip**, só ela vira bitmap; o que está por cima continua como
-outra peça.
+passa das bordas é recortado e o contorno da base não entra na imagem. A pilha
+**inteira** entra, mesmo que a base já seja um **PowerClip**: o conteúdo antigo
+do PowerClip, os textos, as curvas e os objetos por cima viram **um bitmap só**.
 
 O PathDraw confere que o resultado ficou no mesmo lugar e no mesmo tamanho da
 base (até 0,3 mm) **antes** de apagar os originais. Se algo der errado numa
@@ -409,7 +410,10 @@ entende (o PathToMesh lê o **contorno** e exige a cor exata da tabela dele):
 2. Selecione tudo (Ctrl+A) e clique **ADESIVOS**. Esperado: o relatório diz
    "N objeto(s) em 2 pilha(s)"; sobram **2 objetos**, cada um no mesmo lugar da
    plaquinha original (compare a posição X/Y e o tamanho), com um bitmap dentro
-   (Objeto > PowerClip > Editar PowerClip mostra o bitmap com a base e os textos).
+   (Objeto > PowerClip > Editar PowerClip mostra **um** bitmap com a base e os textos).
+   O contorno de cada um **continua o original** (sem magenta). Teste também uma
+   pilha cuja base **já é um PowerClip**, com 2 textos e outro objeto por cima: os
+   4 viram **um** bitmap em PowerClip na base, sem nada solto.
    Ctrl+Z volta tudo num passo.
 3. **Confira a ordem de empilhamento**: a cópia que recebe o PowerClip deve ter a
    forma da peça de **baixo**. Se for a de cima, avise: há uma chave
@@ -422,6 +426,14 @@ entende (o PathToMesh lê o **contorno** e exige a cor exata da tabela dele):
 5. Um objeto grande (> 320 mm) de cor única **não** deve mudar de cor (a regra
    antiga só vale ligando a opção no cartão *Avançado*). Um objeto com gradiente
    fica chapado, com contorno de acrílico.
+6. **Criar a base ao converter para SVG**: na aba **SVG**, logo abaixo dos botões
+   ADESIVOS e SVG (em *Resultado*), está a opção "Criar a base ao converter para
+   SVG (vale só para o botão SVG)". Ligue-a, ponha a predefinição de base escolhida
+   (seção *Enviar ao catálogo > Base*) e clique **SVG**: a base é criada antes das
+   cores; sem seleção, usa as peças da página. Se algum objeto já tiver contorno de
+   cor de base, não cria e avisa. Ctrl+Z a mais desfaz a base. (Antes a opção ficava
+   dentro da seção recolhida "Adesivo e SVG" e passava despercebida; a janela Tk
+   reserva também a tem agora.)
 
 ## Enviar ao catálogo
 

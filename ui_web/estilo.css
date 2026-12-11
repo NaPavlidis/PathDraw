@@ -305,6 +305,7 @@
 .acoes { display: flex; flex-wrap: wrap; align-items: stretch; gap: var(--sm); }
 .botao-acao { flex: 0 1 auto; padding: var(--md) var(--xl); font-size: 15px; }
 .botao-encaixar { flex: 1 1 180px; font-family: var(--f-titulo); font-size: 17px; letter-spacing: 0.6px; }
+.marcador-acao { margin-top: var(--md); }
 .acoes-sep { flex: none; width: 1px; margin: 6px 2px; background: var(--outline-variant); }
 /* primeiro uso: passo a passo no lugar da pré-visualização vazia */
 .guia { list-style: none; margin: 0; padding: var(--md) var(--lg); display: flex; flex-direction: column; gap: var(--sm);

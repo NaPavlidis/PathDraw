@@ -580,7 +580,7 @@ def _uma_pilha(ponte: Any, pilha: List[Any], dpi: int, modo: str, log: Log, rotu
     `no_lugar`: o resultado fica na MESMA ordem de empilhamento do original; `nome_original` (catálogo)
     mantém também o nome dele.
     O bitmap é o que se VÊ da duplicata inteira (sem o contorno da base) e tem a mesma caixa da base;
-    o recipiente novo é só o formato da base, com contorno magenta."""
+    o recipiente novo é só o formato da base, com o contorno original (sem magenta)."""
     doc = ponte.doc
     base = pilha[0]
     if caixas is None:
@@ -647,8 +647,8 @@ def _uma_pilha(ponte: Any, pilha: List[Any], dpi: int, modo: str, log: Log, rotu
             dentro[0].Move(*ac.delta_centralizar(final, _caixa(dentro[0])))
             if not _mesma_caixa(_caixa(dentro[0]), final):
                 raise ErroPeca("o bitmap dentro do PowerClip não ficou com a caixa do recipiente")
-        etapa = "contorno magenta"
-        _contorno(recipiente, ac.hex_para_rgb(ac.HEX_ADESIVO))
+        # o contorno NÃO é mexido: o recipiente é cópia da base e mantém o contorno original
+        # (o magenta só entra ao converter para SVG)
         if no_lugar:
             etapa = "mantendo a ordem"
             recipiente.OrderFrontOf(base)
@@ -746,14 +746,8 @@ def _organizar(ponte: Any, formas: List[Any], dpi: int, modo: str, reg: Log, lin
                     raise ErroPeca("etapa 'revertendo símbolo': um símbolo da pilha não pôde ser revertido")
                 if any(id(formas[i]) in ids_contorno for i in indices):
                     raise ErroPeca("etapa 'separando contorno': um efeito Contorno da pilha não pôde ser separado")
-                acima: List[Any] = []
-                if len(membros) > 1 and _conteudo_powerclip(membros[0]):
-                    # a base já é um adesivo (PowerClip): só ela vira bitmap; o que está por cima é outra peça
-                    acima, membros, ordenados = membros[1:], membros[:1], ordenados[:1]
-                    reg("pilha %s: a base é um PowerClip; o que está por cima continua como outra peça." % rotulo)
-                msg, resultado = _uma_pilha(ponte, membros, dpi, modo, reg, rotulo, [caixas[i] for i in ordenados],
-                                            no_lugar=bool(acima))
-                intactos.extend(acima)
+                # a pilha INTEIRA entra: base (mesmo que já seja PowerClip) + textos, curvas e o que estiver por cima
+                msg, resultado = _uma_pilha(ponte, membros, dpi, modo, reg, rotulo, [caixas[i] for i in ordenados])
                 reg(msg)
                 resultados.append(resultado)
                 feitas += 1

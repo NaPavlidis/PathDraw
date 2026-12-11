@@ -28,8 +28,10 @@
   PowerClip por vez; mantém ordem/nome; pula o que já é um bitmap só COM a caixa do recipiente). `_uma_pilha`
   converte a duplicata inteira (base sem contorno; sem fill ganha branco), `_ajustar_bitmap` garante caixa do
   bitmap == recipiente (`TOLERANCIA_BITMAP_MM`; recorta com `Intersect`+`Bitmap.Crop`, ajusta com `SetSize`,
-  senão ErroPeca; a confirmar no Corel), recipiente com contorno magenta; no ADESIVOS, pilha com base PowerClip
-  converte só a base. Testes: `teste_adesivo_caixa.py`. Base: 'Criar base agora' (`criar_base_agora`), base
+  senão ErroPeca; a confirmar no Corel), recipiente com o contorno ORIGINAL da base (o magenta só entra no
+  botão SVG); no ADESIVOS a pilha INTEIRA (base PowerClip + textos/curvas/objetos por cima) vira 1 bitmap.
+  Testes: `teste_adesivo_caixa.py`, `teste_adesivo_pilha_inteira.py`. A opção 'Criar a base ao converter para
+  SVG' (`ck-svg-base`) fica junto dos botões, em Resultado (aba SVG), e na janela Tk (`var_criar_base`). Base: 'Criar base agora' (`criar_base_agora`), base
   medida da seleção (`catalogo/base.medir`, `teste_base_medida.py`), predefinições com duplicar/renomear/padrão
   (`base_padrao` volta escolhida ao abrir). Base automática só no Exportar
   (geometria e predefinições puras em `catalogo/base.py`; guardadas por `predefinicoes.py` em `bases`/
@@ -74,7 +76,7 @@
   `desenharRapidas()` (app.js); clique usa `aplicarPredef(nome)`, o mesmo do seletor; o destaque vem de
   `iguais` na resposta de `guardar_opcoes` (`predefinicoes.iguais`). Teste: `teste_predefinicoes_rapidas.py`.
 - Ponte COM fina: `corel.py`; `corel_acabamento.py` (adesivo: por pilha, cópia da base + UM bitmap de
-  todos + PowerClip na cópia; SVG: PowerClip = contorno magenta, sem contorno = branco, sem preenchimento
+  todos + PowerClip na cópia, contorno original; SVG: PowerClip = contorno magenta, sem contorno = branco, sem preenchimento
   = preto, cores existentes ficam; lote robusto: captura única, uma pilha isolada da outra, resumo
   "N pilhas: X ok, Y erro", seleção restaurada, `_limpar_powerclip` esvazia a cópia da base; `PRIMEIRO_ITEM_E_O_TOPO` = ordem de Shapes a confirmar no Corel);
   símbolos no adesivo: `reverter_simbolos` (Type = cdrSymbolShape, `Symbol.RevertToShapes`, desce em grupo,

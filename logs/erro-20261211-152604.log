@@ -1,0 +1,18 @@
+PathDraw - registro de erro
+Data: 2026-12-11 15:26:04
+Origem: janela (svg)
+Versão: 9b4787e (2026-12-11)
+Sistema: Windows 11 (10.0.26300), Python 3.14.10
+Resumo: svg: ERRO/aviso/exceção
+
+Ação: svg
+CorelDRAW: CorelDRAW 2025 (27.0.121)
+
+Relatório:
+Pronto para SVG: 3 peça(s) pintada(s), 0 não tratada(s). Para desfazer tudo, aperte Ctrl+Z uma vez no CorelDRAW.
+peça 1: PowerClip, <CONFIG> MAGENTA #ec268f (preenchimento e conteúdo intactos)
+peça 2: preenchimento lido: Fill.Type=1, sem gradiente
+peça 2: já tem <CONFIG> e preenchimento, cores mantidas
+peça 3: preenchimento lido: Fill.Type=2, gradiente (por Fill.Type), 14 parada(s) [#a86e21 #c2942f #c2942f #d4ba57 #f1f79d #f3ffbf #f1f79d #d4ba57 #c2942f #b78327 #c18a26 #daaa39 #e5bc48 #aa7021], média #d0b051
+peça 3: gradiente virou cor chapada #d0b051 (média), <CONFIG> #d2ae6d (acrílico/material)
+

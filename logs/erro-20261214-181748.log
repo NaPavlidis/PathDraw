@@ -1,0 +1,30 @@
+PathDraw - registro de erro
+Data: 2026-12-14 18:17:48
+Origem: janela (adesivo)
+Versão: 7647af5 (2026-12-11)
+Sistema: Windows 11 (10.0.26300), Python 3.14.10
+Resumo: adesivo: ERRO/aviso/exceção
+
+Ação: adesivo
+CorelDRAW: CorelDRAW 2025 (27.0.121)
+
+Relatório:
+Adesivo: 6 pilha(s) feita(s), 1 com erro (as com erro ficaram como eram). Para desfazer tudo, aperte Ctrl+Z uma vez no CorelDRAW.
+Aviso: o modo de cor do documento não pôde ser lido; o bitmap sai em CMYK (use o modo de cor 'rgb' se o documento for RGB).
+16 objeto(s) em 7 pilha(s).
+Aviso: 1 (Tipo 1 @ 15.8,285.0 25.0x100.0; Texto @ 17.3,280.9 12.8x91.8; Texto @ 31.8,246.6 7.4x23.2): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 1 (Tipo 1 @ 15.8,285.0 25.0x100.0; Texto @ 17.3,280.9 12.8x91.8; Texto @ 31.8,246.6 7.4x23.2): 3 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+pilha 2 (Grupo @ 15.8,185.0 25.0x100.0): ERRO, o original foi mantido (ErroPeca: etapa 'copiando base': IndexError: list index out of range [Type dos objetos: 7])
+Aviso: 3 (Tipo 1 @ 40.8,135.0 100.0x25.0; Texto @ 56.8,133.5 68.1x13.1; Texto @ 79.2,119.0 23.2x7.4): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 3 (Tipo 1 @ 40.8,135.0 100.0x25.0; Texto @ 56.8,133.5 68.1x13.1; Texto @ 79.2,119.0 23.2x7.4): 3 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 4 (Tipo 1 @ 40.8,110.0 100.0x25.0; Texto @ 56.8,108.5 71.6x13.1; Texto @ 79.2,94.0 23.2x7.4): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 4 (Tipo 1 @ 40.8,110.0 100.0x25.0; Texto @ 56.8,108.5 71.6x13.1; Texto @ 79.2,94.0 23.2x7.4): 3 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 5 (Tipo 3 @ 44.9,222.6 85.8x85.8; Tipo 3 @ 52.6,212.8 70.3x66.1; Tipo 3 @ 108.4,288.1 85.8x85.8; Tipo 3 @ 120.6,278.5 61.4x66.6): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+Aviso: 5 (Tipo 3 @ 44.9,222.6 85.8x85.8; Tipo 3 @ 52.6,212.8 70.3x66.1; Tipo 3 @ 108.4,288.1 85.8x85.8; Tipo 3 @ 120.6,278.5 61.4x66.6): o bitmap saiu 149.4 x 151.3 mm e o recipiente mede 85.8 x 85.8 mm; recortando.
+pilha 5 (Tipo 3 @ 44.9,222.6 85.8x85.8; Tipo 3 @ 52.6,212.8 70.3x66.1; Tipo 3 @ 108.4,288.1 85.8x85.8; Tipo 3 @ 120.6,278.5 61.4x66.6): 4 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 6 (Tipo 3 @ 132.6,198.5 61.6x61.6): a base tinha PowerClip; 2 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 6 (Tipo 3 @ 132.6,198.5 61.6x61.6): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 7 (Tipo 3 @ 44.9,288.1 61.6x61.6): a base tinha PowerClip; 2 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 7 (Tipo 3 @ 44.9,288.1 61.6x61.6): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+7 pilha(s): 6 ok, 1 erro (com erro: 2 (Grupo @ 15.8,185.0 25.0x100.0))
+

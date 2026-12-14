@@ -1,0 +1,216 @@
+PathDraw - registro de erro
+Data: 2026-12-14 11:11:22
+Origem: janela (adesivo)
+Versão: 7647af5 (2026-12-11)
+Sistema: Windows 11 (10.0.26300), Python 3.14.10
+Resumo: adesivo: ERRO/aviso/exceção
+
+Ação: adesivo
+CorelDRAW: CorelDRAW 2025 (27.0.121)
+
+Relatório:
+Adesivo: 92 pilha(s) feita(s), 8 com erro (as com erro ficaram como eram). Para desfazer tudo, aperte Ctrl+Z uma vez no CorelDRAW.
+Aviso: o modo de cor do documento não pôde ser lido; o bitmap sai em CMYK (use o modo de cor 'rgb' se o documento for RGB).
+100 objeto(s) em 100 pilha(s).
+Aviso: 1 (PathDraw adesivo @ 6.0,291.9 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 1 (PathDraw adesivo @ 6.0,291.9 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 2 (PathDraw adesivo @ 6.0,260.0 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 2 (PathDraw adesivo @ 6.0,260.0 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 3 (PathDraw adesivo @ 6.0,228.0 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 3 (PathDraw adesivo @ 6.0,228.0 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 4 (PathDraw adesivo @ 6.0,196.1 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 4 (PathDraw adesivo @ 6.0,196.1 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 5 (PathDraw adesivo @ 6.0,164.1 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 5 (PathDraw adesivo @ 6.0,164.1 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 6 (PathDraw adesivo @ 103.6,291.9 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 6 (PathDraw adesivo @ 103.6,291.9 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 7 (PathDraw adesivo @ 103.6,260.0 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 7 (PathDraw adesivo @ 103.6,260.0 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 8 (PathDraw adesivo @ 103.6,228.0 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 8 (PathDraw adesivo @ 103.6,228.0 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 9 (PathDraw adesivo @ 103.6,196.1 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 9 (PathDraw adesivo @ 103.6,196.1 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 10 (PathDraw adesivo @ 103.6,164.1 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 10 (PathDraw adesivo @ 103.6,164.1 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 11 (PathDraw adesivo @ 201.1,291.9 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 11 (PathDraw adesivo @ 201.1,291.9 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 12 (PathDraw adesivo @ 201.1,260.0 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 12 (PathDraw adesivo @ 201.1,260.0 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 13 (PathDraw adesivo @ 201.1,228.0 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 13 (PathDraw adesivo @ 201.1,228.0 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 14 (PathDraw adesivo @ 201.1,196.1 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 14 (PathDraw adesivo @ 201.1,196.1 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 15 (PathDraw adesivo @ 201.1,164.1 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 15 (PathDraw adesivo @ 201.1,164.1 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 16 (PathDraw adesivo @ 298.7,291.9 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 16 (PathDraw adesivo @ 298.7,291.9 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 17 (PathDraw adesivo @ 298.7,260.0 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 17 (PathDraw adesivo @ 298.7,260.0 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 18 (PathDraw adesivo @ 298.7,228.0 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 18 (PathDraw adesivo @ 298.7,228.0 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 19 (PathDraw adesivo @ 298.7,196.1 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 19 (PathDraw adesivo @ 298.7,196.1 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 20 (PathDraw adesivo @ 298.7,164.1 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 20 (PathDraw adesivo @ 298.7,164.1 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 21 (PathDraw adesivo @ 396.2,291.9 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 21 (PathDraw adesivo @ 396.2,291.9 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 22 (PathDraw adesivo @ 396.2,260.0 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 22 (PathDraw adesivo @ 396.2,260.0 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 23 (PathDraw adesivo @ 396.2,228.0 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 23 (PathDraw adesivo @ 396.2,228.0 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 24 (PathDraw adesivo @ 396.2,196.1 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 24 (PathDraw adesivo @ 396.2,196.1 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 25 (PathDraw adesivo @ 396.2,164.1 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 25 (PathDraw adesivo @ 396.2,164.1 96.7x31.7): ERRO, o original foi mantido (ErroPeca: etapa 'ajustando o bitmap': com_error: (-2147352567, 'Exceção.', (0, 'Shape', 'O objeto mencionado não existe mais', None, 0, -2147467259), None) [Type dos objetos: 1])
+Aviso: 26 (PathDraw adesivo @ 6.0,112.6 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 26 (PathDraw adesivo @ 6.0,112.6 96.7x31.7): ERRO, o original foi mantido (ErroPeca: etapa 'ajustando o bitmap': com_error: (-2147352567, 'Exceção.', (0, 'Shape', 'O objeto mencionado não existe mais', None, 0, -2147467259), None) [Type dos objetos: 1])
+Aviso: 27 (PathDraw adesivo @ 6.0,80.7 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 27 (PathDraw adesivo @ 6.0,80.7 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 28 (PathDraw adesivo @ 6.0,48.7 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 28 (PathDraw adesivo @ 6.0,48.7 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 29 (PathDraw adesivo @ 6.0,16.8 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 29 (PathDraw adesivo @ 6.0,16.8 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 30 (PathDraw adesivo @ 6.0,-15.2 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 30 (PathDraw adesivo @ 6.0,-15.2 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 31 (PathDraw adesivo @ 103.6,112.6 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 31 (PathDraw adesivo @ 103.6,112.6 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 32 (PathDraw adesivo @ 103.6,80.7 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 32 (PathDraw adesivo @ 103.6,80.7 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 33 (PathDraw adesivo @ 103.6,48.7 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 33 (PathDraw adesivo @ 103.6,48.7 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 34 (PathDraw adesivo @ 103.6,16.8 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 34 (PathDraw adesivo @ 103.6,16.8 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 35 (PathDraw adesivo @ 103.6,-15.2 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 35 (PathDraw adesivo @ 103.6,-15.2 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 36 (PathDraw adesivo @ 201.1,112.6 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 36 (PathDraw adesivo @ 201.1,112.6 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 37 (PathDraw adesivo @ 201.1,80.7 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 37 (PathDraw adesivo @ 201.1,80.7 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 38 (PathDraw adesivo @ 201.1,48.7 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 38 (PathDraw adesivo @ 201.1,48.7 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 39 (PathDraw adesivo @ 201.1,16.8 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 39 (PathDraw adesivo @ 201.1,16.8 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 40 (PathDraw adesivo @ 201.1,-15.2 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 40 (PathDraw adesivo @ 201.1,-15.2 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 41 (PathDraw adesivo @ 298.7,112.6 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 41 (PathDraw adesivo @ 298.7,112.6 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 42 (PathDraw adesivo @ 298.7,80.7 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 42 (PathDraw adesivo @ 298.7,80.7 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 43 (PathDraw adesivo @ 298.7,48.7 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 43 (PathDraw adesivo @ 298.7,48.7 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 44 (PathDraw adesivo @ 298.7,16.8 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 44 (PathDraw adesivo @ 298.7,16.8 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 45 (PathDraw adesivo @ 298.7,-15.2 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 45 (PathDraw adesivo @ 298.7,-15.2 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 46 (PathDraw adesivo @ 396.2,112.6 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 46 (PathDraw adesivo @ 396.2,112.6 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 47 (PathDraw adesivo @ 396.2,80.7 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 47 (PathDraw adesivo @ 396.2,80.7 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 48 (PathDraw adesivo @ 396.2,48.7 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 48 (PathDraw adesivo @ 396.2,48.7 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 49 (PathDraw adesivo @ 396.2,16.8 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 49 (PathDraw adesivo @ 396.2,16.8 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 50 (PathDraw adesivo @ 396.2,-15.2 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 50 (PathDraw adesivo @ 396.2,-15.2 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 51 (PathDraw adesivo @ 514.1,291.9 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 51 (PathDraw adesivo @ 514.1,291.9 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 52 (PathDraw adesivo @ 514.1,260.0 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 52 (PathDraw adesivo @ 514.1,260.0 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 53 (PathDraw adesivo @ 514.1,228.0 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 53 (PathDraw adesivo @ 514.1,228.0 96.7x31.7): ERRO, o original foi mantido (ErroPeca: etapa 'ajustando o bitmap': com_error: (-2147352567, 'Exceção.', (0, 'Shape', 'O objeto mencionado não existe mais', None, 0, -2147467259), None) [Type dos objetos: 1])
+Aviso: 54 (PathDraw adesivo @ 514.1,196.1 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 54 (PathDraw adesivo @ 514.1,196.1 96.7x31.7): ERRO, o original foi mantido (ErroPeca: etapa 'ajustando o bitmap': com_error: (-2147352567, 'Exceção.', (0, 'Shape', 'O objeto mencionado não existe mais', None, 0, -2147467259), None) [Type dos objetos: 1])
+Aviso: 55 (PathDraw adesivo @ 514.1,164.1 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 55 (PathDraw adesivo @ 514.1,164.1 96.7x31.7): ERRO, o original foi mantido (ErroPeca: etapa 'ajustando o bitmap': com_error: (-2147352567, 'Exceção.', (0, 'Shape', 'O objeto mencionado não existe mais', None, 0, -2147467259), None) [Type dos objetos: 1])
+Aviso: 56 (PathDraw adesivo @ 611.6,291.9 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 56 (PathDraw adesivo @ 611.6,291.9 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 57 (PathDraw adesivo @ 611.6,260.0 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 57 (PathDraw adesivo @ 611.6,260.0 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 58 (PathDraw adesivo @ 611.6,228.0 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 58 (PathDraw adesivo @ 611.6,228.0 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 59 (PathDraw adesivo @ 611.6,196.1 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 59 (PathDraw adesivo @ 611.6,196.1 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 60 (PathDraw adesivo @ 611.6,164.1 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 60 (PathDraw adesivo @ 611.6,164.1 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 61 (PathDraw adesivo @ 709.2,291.9 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 61 (PathDraw adesivo @ 709.2,291.9 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 62 (PathDraw adesivo @ 709.2,260.0 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 62 (PathDraw adesivo @ 709.2,260.0 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 63 (PathDraw adesivo @ 709.2,228.0 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 63 (PathDraw adesivo @ 709.2,228.0 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 64 (PathDraw adesivo @ 709.2,196.1 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 64 (PathDraw adesivo @ 709.2,196.1 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 65 (PathDraw adesivo @ 709.2,164.1 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 65 (PathDraw adesivo @ 709.2,164.1 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 66 (PathDraw adesivo @ 806.7,291.9 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 66 (PathDraw adesivo @ 806.7,291.9 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 67 (PathDraw adesivo @ 806.7,260.0 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 67 (PathDraw adesivo @ 806.7,260.0 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 68 (PathDraw adesivo @ 806.7,228.0 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 68 (PathDraw adesivo @ 806.7,228.0 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 69 (PathDraw adesivo @ 806.7,196.1 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 69 (PathDraw adesivo @ 806.7,196.1 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 70 (PathDraw adesivo @ 806.7,164.1 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 70 (PathDraw adesivo @ 806.7,164.1 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 71 (PathDraw adesivo @ 904.3,291.9 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 71 (PathDraw adesivo @ 904.3,291.9 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 72 (PathDraw adesivo @ 904.3,260.0 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 72 (PathDraw adesivo @ 904.3,260.0 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 73 (PathDraw adesivo @ 904.3,228.0 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 73 (PathDraw adesivo @ 904.3,228.0 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 74 (PathDraw adesivo @ 904.3,196.1 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 74 (PathDraw adesivo @ 904.3,196.1 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 75 (PathDraw adesivo @ 904.3,164.1 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 75 (PathDraw adesivo @ 904.3,164.1 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 76 (PathDraw adesivo @ 514.1,112.6 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 76 (PathDraw adesivo @ 514.1,112.6 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 77 (PathDraw adesivo @ 514.1,80.7 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 77 (PathDraw adesivo @ 514.1,80.7 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 78 (PathDraw adesivo @ 514.1,48.7 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 78 (PathDraw adesivo @ 514.1,48.7 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 79 (PathDraw adesivo @ 514.1,16.8 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 79 (PathDraw adesivo @ 514.1,16.8 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 80 (PathDraw adesivo @ 514.1,-15.2 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 80 (PathDraw adesivo @ 514.1,-15.2 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 81 (PathDraw adesivo @ 611.6,112.6 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 81 (PathDraw adesivo @ 611.6,112.6 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 82 (PathDraw adesivo @ 611.6,80.7 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 82 (PathDraw adesivo @ 611.6,80.7 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 83 (PathDraw adesivo @ 611.6,48.7 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 83 (PathDraw adesivo @ 611.6,48.7 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 84 (PathDraw adesivo @ 611.6,16.8 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 84 (PathDraw adesivo @ 611.6,16.8 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 85 (PathDraw adesivo @ 611.6,-15.2 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 85 (PathDraw adesivo @ 611.6,-15.2 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 86 (PathDraw adesivo @ 709.2,112.6 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 86 (PathDraw adesivo @ 709.2,112.6 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 87 (PathDraw adesivo @ 709.2,80.7 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 87 (PathDraw adesivo @ 709.2,80.7 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 88 (PathDraw adesivo @ 709.2,48.7 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 88 (PathDraw adesivo @ 709.2,48.7 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 89 (PathDraw adesivo @ 709.2,16.8 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 89 (PathDraw adesivo @ 709.2,16.8 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 90 (PathDraw adesivo @ 709.2,-15.2 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 90 (PathDraw adesivo @ 709.2,-15.2 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 91 (PathDraw adesivo @ 806.7,112.6 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 91 (PathDraw adesivo @ 806.7,112.6 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 92 (PathDraw adesivo @ 806.7,80.7 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 92 (PathDraw adesivo @ 806.7,80.7 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 93 (PathDraw adesivo @ 806.7,48.7 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 93 (PathDraw adesivo @ 806.7,48.7 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 94 (PathDraw adesivo @ 806.7,16.8 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 94 (PathDraw adesivo @ 806.7,16.8 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 95 (PathDraw adesivo @ 806.7,-15.2 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 95 (PathDraw adesivo @ 806.7,-15.2 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 96 (PathDraw adesivo @ 904.3,112.6 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 96 (PathDraw adesivo @ 904.3,112.6 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 97 (PathDraw adesivo @ 904.3,80.7 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 97 (PathDraw adesivo @ 904.3,80.7 96.7x31.7): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 98 (PathDraw adesivo @ 904.3,48.7 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 98 (PathDraw adesivo @ 904.3,48.7 96.7x31.7): ERRO, o original foi mantido (ErroPeca: etapa 'ajustando o bitmap': com_error: (-2147352567, 'Exceção.', (0, 'Shape', 'O objeto mencionado não existe mais', None, 0, -2147467259), None) [Type dos objetos: 1])
+Aviso: 99 (PathDraw adesivo @ 904.3,16.8 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 99 (PathDraw adesivo @ 904.3,16.8 96.7x31.7): ERRO, o original foi mantido (ErroPeca: etapa 'ajustando o bitmap': com_error: (-2147352567, 'Exceção.', (0, 'Shape', 'O objeto mencionado não existe mais', None, 0, -2147467259), None) [Type dos objetos: 1])
+Aviso: 100 (PathDraw adesivo @ 904.3,-15.2 96.7x31.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 100 (PathDraw adesivo @ 904.3,-15.2 96.7x31.7): ERRO, o original foi mantido (ErroPeca: etapa 'ajustando o bitmap': com_error: (-2147352567, 'Exceção.', (0, 'Shape', 'O objeto mencionado não existe mais', None, 0, -2147467259), None) [Type dos objetos: 1])
+100 pilha(s): 92 ok, 8 erro (com erro: 25 (PathDraw adesivo @ 396.2,164.1 96.7x31.7); 26 (PathDraw adesivo @ 6.0,112.6 96.7x31.7); 53 (PathDraw adesivo @ 514.1,228.0 96.7x31.7); 54 (PathDraw adesivo @ 514.1,196.1 96.7x31.7); 55 (PathDraw adesivo @ 514.1,164.1 96.7x31.7); 98 (PathDraw adesivo @ 904.3,48.7 96.7x31.7); 99 (PathDraw adesivo @ 904.3,16.8 96.7x31.7); 100 (PathDraw adesivo @ 904.3,-15.2 96.7x31.7))
+

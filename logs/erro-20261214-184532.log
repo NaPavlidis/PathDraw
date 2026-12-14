@@ -1,0 +1,24 @@
+PathDraw - registro de erro
+Data: 2026-12-14 18:45:32
+Origem: janela (adesivo)
+Versão: 7647af5 (2026-12-11)
+Sistema: Windows 11 (10.0.26300), Python 3.14.10
+Resumo: adesivo: ERRO/aviso/exceção
+
+Ação: adesivo
+CorelDRAW: CorelDRAW 2025 (27.0.121)
+
+Relatório:
+Adesivo: 3 pilha(s) feita(s), 0 com erro (as com erro ficaram como eram). Para desfazer tudo, aperte Ctrl+Z uma vez no CorelDRAW.
+Aviso: o modo de cor do documento não pôde ser lido; o bitmap sai em CMYK (use o modo de cor 'rgb' se o documento for RGB).
+10 objeto(s) em 3 pilha(s).
+Aviso: 1 (PathDraw adesivo @ 268.5,-116.1 277.9x160.0): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 1 (PathDraw adesivo @ 268.5,-116.1 277.9x160.0): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 2 (PathDraw adesivo @ 268.5,-276.1 277.9x160.0): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 2 (PathDraw adesivo @ 268.5,-276.1 277.9x160.0): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 3 (Tipo 1 @ 268.5,-436.1 277.9x160.0; Tipo 1 @ 332.8,-571.6 33.8x23.0; Texto @ 375.6,-574.4 62.9x17.5; Tipo 5 @ 452.6,-574.4 25.8x17.4; Tipo 5 @ 335.7,-574.4 27.2x17.5; Texto @ 358.2,-450.6 182.2x55.9; Tipo 3 @ 275.8,-440.7 80.5x75.7; Texto @ 314.1,-526.6 186.8x39.0): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+Aviso: 3 (Tipo 1 @ 268.5,-436.1 277.9x160.0; Tipo 1 @ 332.8,-571.6 33.8x23.0; Texto @ 375.6,-574.4 62.9x17.5; Tipo 5 @ 452.6,-574.4 25.8x17.4; Tipo 5 @ 335.7,-574.4 27.2x17.5; Texto @ 358.2,-450.6 182.2x55.9; Tipo 3 @ 275.8,-440.7 80.5x75.7; Texto @ 314.1,-526.6 186.8x39.0): não converti a caneta de contorno em objeto (com_error); ela vai direto para o bitmap.
+Aviso: 3 (Tipo 1 @ 268.5,-436.1 277.9x160.0; Tipo 1 @ 332.8,-571.6 33.8x23.0; Texto @ 375.6,-574.4 62.9x17.5; Tipo 5 @ 452.6,-574.4 25.8x17.4; Tipo 5 @ 335.7,-574.4 27.2x17.5; Texto @ 358.2,-450.6 182.2x55.9; Tipo 3 @ 275.8,-440.7 80.5x75.7; Texto @ 314.1,-526.6 186.8x39.0): não converti a caneta de contorno em objeto (com_error); ela vai direto para o bitmap.
+pilha 3 (Tipo 1 @ 268.5,-436.1 277.9x160.0; Tipo 1 @ 332.8,-571.6 33.8x23.0; Texto @ 375.6,-574.4 62.9x17.5; Tipo 5 @ 452.6,-574.4 25.8x17.4; Tipo 5 @ 335.7,-574.4 27.2x17.5; Texto @ 358.2,-450.6 182.2x55.9; Tipo 3 @ 275.8,-440.7 80.5x75.7; Texto @ 314.1,-526.6 186.8x39.0): 8 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+3 pilha(s): 3 ok, 0 erro
+

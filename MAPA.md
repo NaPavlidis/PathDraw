@@ -60,6 +60,13 @@
   COM fina em `corel_acabamento.adesivo_para_svg` (reusa `_uma_pilha`, um PowerClip por vez; PowerClips do mais alto
   ao mais baixo; objeto por baixo, símbolo, travado ou que passa para fora fica à parte; relatório com contagem e
   motivos). Teste: `/root/co/testes/pathdraw/teste_svg_adesivo.py`.
+  Velocidade (log real: 96 s antes da 1ª chamada COM): curvas/nós só são lidos DEPOIS de a caixa deixar o objeto
+  como candidato, uma vez por objeto (cache), com atalho `caixa_se_retangulo`/`caixa_dentro` (recipiente retangular
+  + caixa cabendo = dentro sem ler o objeto); etapas `adesivo-svg: ...` e `COM ler curvas/nós (...)` no log de tempo.
+  `corel.sem_redesenho(app)` (Optimization/EventsEnabled/ScreenUpdating, sempre restaurados) envolve a cópia p/ página
+  nova, o adesivo, a base e as cores; `ler_item(..., geometria_completa=False)` na base (só cor e caixa); cache de
+  conversão CMYK por (tipo, hex) só dentro de `preparar_svg`. Testes antes/depois (Corel falso, contam chamadas COM):
+  `medir_adesivo_svg_antes_depois.py` e `medir_svg_completo_antes_depois.py` (`<raiz> gravar` num worktree da origin/main).
 - Cor da base criada na conversão = cor do fundo: regra pura `catalogo/base.escolher_fundo` (maior área; PowerClip
   empata a favor com >= 98%; sem cor legível = próximo maior; nada = preto avisado); leitura COM em
   `corel_catalogo.cor_do_fundo` (sólido, média do gradiente, preenchimento do recipiente do PowerClip). Bitmap não

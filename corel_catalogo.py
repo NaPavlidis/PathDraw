@@ -82,8 +82,9 @@ def formas_da_pagina(ponte: Any, previas: bool = False) -> List[Tuple[Any, Any]]
     return [(s, pai) for s, pai in percorrer(topo) if previas or nome_forma(s) != NOME_PREVIA]
 
 
-def ler_item(forma: Any, posicao: int) -> Any:
-    """Item da conferência (None = bitmap, que no SVG não é peça)."""
+def ler_item(forma: Any, posicao: int, geometria_completa: bool = True) -> Any:
+    """Item da conferência (None = bitmap, que no SVG não é peça). `geometria_completa=False` pula a leitura
+    da curva (nós, sub-caminhos, comprimento: item.chave/item.linha), que é cara e que só a conferência usa."""
     tipo = _tentar(lambda: int(forma.Type))
     if tipo == CDR_BITMAP:
         return None
@@ -111,13 +112,13 @@ def ler_item(forma: Any, posicao: int) -> Any:
         reta = (largura * largura + altura * altura) ** 0.5
         item.linha = (tipo == 3 and nos == 2 and partes == 1 and not item.preenchido
                       and abs(comprimento - reta) <= 0.005 * max(reta, 1.0))
-    if not item.texto:
+    if geometria_completa and not item.texto:
         _tentar(geometria)
     return item
 
 
-def ler_itens(ponte: Any) -> List[Any]:
-    itens = [ler_item(s, n) for n, (s, _) in enumerate(formas_da_pagina(ponte), start=1)]
+def ler_itens(ponte: Any, geometria_completa: bool = True) -> List[Any]:
+    itens = [ler_item(s, n, geometria_completa) for n, (s, _) in enumerate(formas_da_pagina(ponte), start=1)]
     return [i for i in itens if i is not None]
 
 
@@ -176,7 +177,7 @@ def caixa_do_trofeu(ponte: Any, sem_base: bool = False, usar_selecao: bool = Tru
     (sem_base: ignora as peças de base)."""
     caixas = []
     for n, (s, _) in enumerate(formas_da_pagina(ponte), start=1):
-        item = ler_item(s, n)
+        item = ler_item(s, n, geometria_completa=False)      # só a cor do contorno e a caixa interessam aqui
         material = cf.ptm.identificar_material(item.cor) if item is not None else None
         if material and not (sem_base and material.get("tipo") == "BASE"):
             caixas.append(_caixa_forma(s))
@@ -184,7 +185,7 @@ def caixa_do_trofeu(ponte: Any, sem_base: bool = False, usar_selecao: bool = Tru
 
 
 def tem_base(ponte: Any) -> bool:
-    return any((cf.ptm.identificar_material(i.cor) or {}).get("tipo") == "BASE" for i in ler_itens(ponte))
+    return any((cf.ptm.identificar_material(i.cor) or {}).get("tipo") == "BASE" for i in ler_itens(ponte, geometria_completa=False))
 
 
 def _camadas_comuns(pagina: Any) -> List[Any]:
@@ -328,26 +329,42 @@ def criar_base_na_conversao(ponte: Any, base: Any, formas: Any = None) -> Tuple[
     """Opção 'criar a base ao converter para SVG': só cria se NENHUM objeto do desenho tem contorno de base.
     base: (nome, valores) ou None. O preenchimento da base é a cor do FUNDO do troféu entre `formas` (os
     objetos de trabalho; sem elas, a seleção atual). Devolve (criada, aviso, linhas); um passo de desfazer."""
-    criar, aviso = bases.decidir_base_na_conversao(tem_base(ponte), base)
-    if not criar:
-        return False, aviso, []
-    nome, valores = base
-    trofeu = caixa_do_trofeu(ponte)
-    if trofeu is None:
-        return False, "Base não criada: não achei peça com material nem objeto selecionado.", []
+    app = ponte.app
+    # tela/eventos desligados durante a etapa e religados SEMPRE no finally (como no adesivo)
+    estado = {n: _tentar(lambda n=n: getattr(app, n)) for n in ("Optimization", "EventsEnabled", "ScreenUpdating")}
+    for n, v in (("Optimization", True), ("EventsEnabled", False), ("ScreenUpdating", False)):
+        if estado[n] is not None:
+            _tentar(lambda n=n, v=v: setattr(app, n, v))
     try:
-        retangulos = bases.calcular(trofeu, valores)
-        if formas is None:
-            colecao = _tentar(lambda: ponte.doc.SelectionRange)
-            formas = _itens(colecao) if colecao is not None else []
-        cor, descricao = cor_do_fundo(ponte, list(formas))
-        ponte.doc.BeginCommandGroup(NOME_DESFAZER)
+        with rt.etapa("base: ver se já existe base"):
+            ja_tem = tem_base(ponte)
+        criar, aviso = bases.decidir_base_na_conversao(ja_tem, base)
+        if not criar:
+            return False, aviso, []
+        nome, valores = base
+        with rt.etapa("base: caixa do troféu"):
+            trofeu = caixa_do_trofeu(ponte)
+        if trofeu is None:
+            return False, "Base não criada: não achei peça com material nem objeto selecionado.", []
         try:
-            fundo = criar_base(ponte, retangulos, nome, cor)
-        finally:
-            ponte.doc.EndCommandGroup()
-    except Exception as e:
-        return False, "ERRO: não criei a base (%s)" % e, []
+            retangulos = bases.calcular(trofeu, valores)
+            if formas is None:
+                colecao = _tentar(lambda: ponte.doc.SelectionRange)
+                formas = _itens(colecao) if colecao is not None else []
+            with rt.etapa("base: cor do fundo", total=len(list(formas))):
+                cor, descricao = cor_do_fundo(ponte, list(formas))
+            ponte.doc.BeginCommandGroup(NOME_DESFAZER)
+            try:
+                with rt.etapa("base: criar os retângulos"):
+                    fundo = criar_base(ponte, retangulos, nome, cor)
+            finally:
+                ponte.doc.EndCommandGroup()
+        except Exception as e:
+            return False, "ERRO: não criei a base (%s)" % e, []
+    finally:
+        for n, v in estado.items():
+            if v is not None:
+                _tentar(lambda n=n, v=v: setattr(app, n, v))
     _tentar(lambda: ponte.app.Refresh())
     return True, "", _linhas_base(nome, retangulos) + [
         "Base: preenchimento = %s; gravado em CMYK %d,%d,%d,%d, contornos também em CMYK" % ((descricao,) + tuple(fundo))]

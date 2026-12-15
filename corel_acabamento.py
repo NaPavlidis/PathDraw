@@ -21,7 +21,7 @@ import time
 from typing import Any, Callable, Dict, List, NamedTuple, Optional, Tuple
 
 import registro_tempo as rt
-from corel import CDR_GRUPO, _filhos_do_grupo, _itens, _tentar, nome_forma
+from corel import CDR_GRUPO, _filhos_do_grupo, _itens, _tentar, nome_forma, sem_redesenho
 from nesting import acabamento as ac
 
 NOME_DESFAZER_ADESIVO = "PathDraw: organizar adesivo"
@@ -1038,6 +1038,8 @@ _HEX_PARA_CMYK: Dict[str, Cmyk] = {ac.HEX_ADESIVO: MAGENTA_CMYK}
 
 
 _log_cmyk = logging.getLogger("pathdraw.cmyk")
+_CONVERSAO_CMYK: Dict[Tuple[int, str], Any] = {}     # (Color.Type, hex) -> CMYK já convertido nesta execução
+_CONVERSAO_ATIVA = [False]                            # só vale dentro de preparar_svg (um documento, um perfil)
 
 
 def _tipos_cmyk() -> Tuple[int, int]:
@@ -1153,10 +1155,18 @@ def _contorno_cmyk(forma: Any, cmyk: Cmyk) -> None:
 
 def _cor_no_lugar_para_cmyk(app: Any, cor: Any) -> bool:
     """Converte `cor` (o objeto Color da forma) para CMYK no lugar. True = converteu; False = já era CMYK."""
-    if _e_cmyk(cor):
+    tipo = _tentar(lambda: int(cor.Type))
+    if tipo is not None and tipo in _tipos_cmyk():
+        return False
+    if tipo is None and _e_cmyk(cor):
         return False
     cru = _hex_cru(cor)
-    t = cmyk_de_cor(app, cor)
+    chave = (tipo, cru) if (tipo is not None and cru and _CONVERSAO_ATIVA[0]) else None
+    t = _CONVERSAO_CMYK.get(chave) if chave else None       # mesma cor (tipo+hex) já convertida: sem ir ao Corel
+    if t is None:
+        t = cmyk_de_cor(app, cor)
+        if t is not None and chave:
+            _CONVERSAO_CMYK[chave] = t
     if t is None:
         raise ErroPeca("o CorelDRAW não converteu a cor para CMYK")
     cor.CMYKAssign(*t)
@@ -1431,18 +1441,23 @@ def preparar_svg(ponte: Any, formas: List[Any], limite: float = ac.LIMITE_MDF_6_
     tratadas = nao = 0
     ponte.doc.BeginCommandGroup(NOME_DESFAZER_SVG)
     etapa_cores = rt.abrir("cores do SVG + conversão CMYK", total=len(formas))
+    _CONVERSAO_CMYK.clear()        # a conversão guardada vale só para esta execução
+    _CONVERSAO_ATIVA[0] = True
     try:
-        for i, forma in enumerate(list(formas)):
-            rt.item(i + 1, len(formas), "convertendo cor")
-            rotulo = ac.nome_peca(nome_forma(forma), i)
-            try:
-                a, b = _tratar_svg(app, forma, rotulo, regras_antigas, limite, reg)
-                tratadas += a
-                nao += b
-            except Exception as e:
-                nao += 1
-                reg("peça %s: caso não tratado (%s)" % (rotulo, e))
+        with sem_redesenho(app):
+            for i, forma in enumerate(list(formas)):
+                rt.item(i + 1, len(formas), "convertendo cor")
+                rotulo = ac.nome_peca(nome_forma(forma), i)
+                try:
+                    a, b = _tratar_svg(app, forma, rotulo, regras_antigas, limite, reg)
+                    tratadas += a
+                    nao += b
+                except Exception as e:
+                    nao += 1
+                    reg("peça %s: caso não tratado (%s)" % (rotulo, e))
     finally:
+        _CONVERSAO_ATIVA[0] = False
+        _CONVERSAO_CMYK.clear()
         rt.fechar(etapa_cores)
         ponte.doc.EndCommandGroup()
         _tentar(lambda: app.Refresh())

@@ -14,6 +14,7 @@ esquerdo (LeftX/TopY) e deslocamos com Move(dx, dy), que é relativo.
 
 from __future__ import annotations
 
+import contextlib
 import datetime
 import math
 import os
@@ -510,6 +511,22 @@ def _tentar(funcao, padrao=None):
         return padrao
 
 
+@contextlib.contextmanager
+def sem_redesenho(app: Any):
+    """Optimization ligado e EventsEnabled/ScreenUpdating desligados durante o bloco; o que existe nesta
+    versão do Corel é SEMPRE devolvido ao valor de antes no fim (mesmo com erro)."""
+    estado = {n: _tentar(lambda n=n: getattr(app, n)) for n in ("Optimization", "EventsEnabled", "ScreenUpdating")}
+    try:
+        for n, v in (("Optimization", True), ("EventsEnabled", False), ("ScreenUpdating", False)):
+            if estado[n] is not None:
+                _tentar(lambda n=n, v=v: setattr(app, n, v))
+        yield
+    finally:
+        for n, v in estado.items():
+            if v is not None:
+                _tentar(lambda n=n, v=v: setattr(app, n, v))
+
+
 def chave_forma(forma: Any) -> Optional[str]:
     """Um identificador estável da forma no documento (Shape.StaticID), ou None se o Corel não
     tiver. Serve para o cache da geometria e para lembrar a quantidade de cada peça."""
@@ -686,12 +703,19 @@ class PonteCorel:
         (ErroCorel). Chamar dentro de em_milimetros()."""
         origem = self.pagina
         ordem = list(formas)
-        ids = {i: k for k, i in enumerate(_tentar(lambda s=s: int(s.StaticID), id(s)) for s in ordem)}
+        cache_sid: Dict[int, Any] = {}
+
+        def sid(s: Any) -> Any:                       # StaticID lido UMA vez por objeto (era 3 a 4 vezes)
+            if id(s) not in cache_sid:      # guarda o próprio objeto: o id() dele não é reaproveitado
+                cache_sid[id(s)] = (s, _tentar(lambda s=s: int(s.StaticID), id(s)))
+            return cache_sid[id(s)][1]
+
+        ids = {i: k for k, i in enumerate(sid(s) for s in ordem)}
         # de BAIXO para CIMA: Page.Shapes tem a de cima primeiro; o que não estiver lá vai ao fim
         na_pagina = [s for s in reversed(_tentar(lambda: _itens(origem.Shapes), []) or [])
-                     if _tentar(lambda s=s: int(s.StaticID), id(s)) in ids]
-        vistos = {_tentar(lambda s=s: int(s.StaticID), id(s)) for s in na_pagina}
-        na_pagina += [s for s in ordem if _tentar(lambda s=s: int(s.StaticID), id(s)) not in vistos]
+                     if sid(s) in ids]
+        vistos = {sid(s) for s in na_pagina}
+        na_pagina += [s for s in ordem if sid(s) not in vistos]
         largura, altura = self.tamanho_pagina(origem)
         corner_o = self.canto_superior_esquerdo(origem)
         copias: List[Any] = []
@@ -700,17 +724,18 @@ class PonteCorel:
             nova = self._novas_paginas(1, largura, altura)[0]
             camada = self._camada_de(nova)
             corner_n = self.canto_superior_esquerdo(nova)
-            for k, s in enumerate(na_pagina, 1):
-                rt.item(k, len(na_pagina), "copiando objeto")
-                esq, topo = float(s.LeftX), float(s.TopY)
-                with rt.com("Duplicate (cópia p/ página nova)"):
-                    c = s.Duplicate(0, 0)
-                copias.append(c)
-                c.MoveToLayer(camada)
-                dx = (esq - corner_o[0] + corner_n[0]) - float(c.LeftX)
-                dy = (topo - corner_o[1] + corner_n[1]) - float(c.TopY)
-                if abs(dx) > 0.001 or abs(dy) > 0.001:
-                    c.Move(dx, dy)
+            with sem_redesenho(self.app):               # sem redesenho/eventos a cada objeto copiado
+                for k, s in enumerate(na_pagina, 1):
+                    rt.item(k, len(na_pagina), "copiando objeto")
+                    esq, topo = float(s.LeftX), float(s.TopY)
+                    with rt.com("Duplicate (cópia p/ página nova)"):
+                        c = s.Duplicate(0, 0)
+                    copias.append(c)
+                    c.MoveToLayer(camada)
+                    dx = (esq - corner_o[0] + corner_n[0]) - float(c.LeftX)
+                    dy = (topo - corner_o[1] + corner_n[1]) - float(c.TopY)
+                    if abs(dx) > 0.001 or abs(dy) > 0.001:
+                        c.Move(dx, dy)
         except Exception as erro:
             for c in copias:
                 _tentar(lambda c=c: c.Delete())

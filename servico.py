@@ -534,7 +534,8 @@ def ler_opcoes_acabamento(dados: Optional[Dict[str, Any]]) -> Dict[str, Any]:
             "limite_mdf6": ac.ler_limite_mdf6(d.get("limite_mdf6", ac.LIMITE_MDF_6_PADRAO)),
             "regras_antigas": d.get("regras_antigas", False) in (True, "true", "True", 1, "1"),
             "pagina_inteira": bool(d.get("pagina_inteira", False)),
-            "criar_base": d.get("criar_base", False) in (True, "true", "True", 1, "1")}
+            "criar_base": d.get("criar_base", False) in (True, "true", "True", 1, "1"),
+            "adesivo_no_svg": d.get("adesivo_no_svg", False) in (True, "true", "True", 1, "1")}
 
 
 def acabamento(funcao: str, dados: Optional[Dict[str, Any]] = None,
@@ -580,6 +581,11 @@ def acabamento(funcao: str, dados: Optional[Dict[str, Any]] = None,
                     linhas_pagina = ["Cópia: %d objeto(s) copiado(s) para a página nova '%s'; os originais "
                                      "continuam intactos na página '%s'." % (
                                          len(formas), NOME_PAGINA_SVG, pagina_origem)]
+                    linhas_adesivo, resumo_adesivo = [], ""
+                    if op["adesivo_no_svg"]:   # 'Transformar em adesivo': só nas cópias, antes das cores
+                        ra = corel_acabamento.adesivo_para_svg(ponte, formas, op["dpi"], op["modo_cor"])
+                        formas = ra["formas"]
+                        linhas_adesivo, resumo_adesivo = ra["linhas"], ra["resumo"]
                     aviso_base, linhas_base = "", []
                     if op["criar_base"]:      # a base apoia-se nas cópias (selecionadas na página nova)
                         import corel_catalogo
@@ -593,8 +599,10 @@ def acabamento(funcao: str, dados: Optional[Dict[str, Any]] = None,
                                   NOME_PAGINA_SVG, pagina_origem, r["tratadas"], r["nao_tratadas"]))
                     if linhas_base:
                         resumo += " Base criada (um Ctrl+Z a mais desfaz a base)."
-                    r = dict(r, linhas=linhas_pagina + linhas_base + ([aviso_base] if aviso_base else [])
-                             + list(r["linhas"]))
+                    if resumo_adesivo:
+                        resumo += " " + resumo_adesivo
+                    r = dict(r, linhas=linhas_pagina + linhas_adesivo + linhas_base
+                             + ([aviso_base] if aviso_base else []) + list(r["linhas"]))
                     if aviso_base:
                         resumo += " " + aviso_base
                 saida["linhas"] = r["linhas"]

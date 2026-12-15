@@ -23,6 +23,7 @@ from nesting import acabamento as ac
 
 NOME_DESFAZER_ADESIVO = "PathDraw: organizar adesivo"
 NOME_DESFAZER_SVG = "PathDraw: pronto para SVG"
+NOME_DESFAZER_ADESIVO_SVG = "PathDraw: transformar em adesivo (SVG)"
 TOLERANCIA_BITMAP_MM = 0.2      # quanto a caixa do bitmap pode diferir da do recipiente do adesivo
 
 # reserva das enumerações do Corel (a confirmar no Windows; as constantes do win32com têm prioridade)
@@ -766,6 +767,165 @@ def _organizar(ponte: Any, formas: List[Any], dpi: int, modo: str, reg: Log, lin
     reg("%d pilha(s): %d ok, %d erro%s" % (feitas + falhas, feitas, falhas,
                                            " (com erro: %s)" % "; ".join(lista_falhas) if lista_falhas else ""))
     return {"feitas": feitas, "falhas": falhas, "falhas_lista": lista_falhas, "linhas": linhas}
+
+
+# ------------------------------------------------------------------ SVG com "Transformar em adesivo"
+MOTIVO_FORA = "passa para fora do contorno do adesivo (mesmo que só uma parte)"
+MOTIVO_BAIXO = "está por baixo do PowerClip (só entra o que está por cima)"
+MOTIVO_SIMBOLO = "é um símbolo (não entra; use o ADESIVOS antes para reverter)"
+MOTIVO_TRAVADO = "está travado ou em camada travada"
+MOTIVO_FALHA = "a montagem do adesivo falhou (o PowerClip ficou como era)"
+
+
+def _geometria_y_para_cima(forma: Any) -> Tuple[List[Any], List[Any]]:
+    """(anéis, polígonos com furos) do contorno da forma, em mm com y PARA CIMA (o mesmo sistema das caixas).
+    Qualquer falha na leitura = ([], []): quem chama cai na caixa."""
+    from corel import ler_contorno_forma
+    try:
+        poligonos, _linhas, _esp, achou = ler_contorno_forma(forma)
+    except Exception:
+        return [], []
+    if not achou or not poligonos:
+        return [], []
+
+    def vira(anel: Any) -> List[Tuple[float, float]]:
+        return [(x, -y) for x, y in anel]
+
+    polis = [(vira(ext), [vira(f) for f in furos]) for ext, furos in poligonos]
+    aneis = [a for ext, furos in polis for a in [ext] + furos]
+    return aneis, polis
+
+
+def adesivo_para_svg(ponte: Any, formas: List[Any], dpi: int = ac.DPI_PADRAO, modo_cor: str = "auto",
+                     log: Optional[Log] = None, tol: float = ac.TOLERANCIA_DENTRO_MM,
+                     tol_sobreposicao: float = ac.TOLERANCIA_SOBREPOSICAO_MM) -> Dict[str, Any]:
+    """Opção 'Transformar em adesivo' do botão SVG (roda na CÓPIA, antes das cores do SVG).
+    A regra do ADESIVOS em TODOS os PowerClips: os objetos POR CIMA do PowerClip que estão TOTALMENTE dentro do
+    contorno dele (o recipiente; geometria da forma, folga `tol` mm) entram, e a pilha vira 1 bitmap em
+    PowerClip no recipiente (`_uma_pilha`). Objeto que passa para fora, ainda que só uma parte, NÃO entra:
+    continua como peça à parte. Um objeto vai para o PowerClip mais alto abaixo dele que o contém.
+    Devolve {'formas' (a lista nova: o resultado no lugar do PowerClip, sem os objetos que entraram),
+    'powerclips', 'feitos', 'falhas', 'entraram', 'a_parte' ({motivo: quantos}), 'linhas', 'resumo'}.
+    Um passo de desfazer."""
+    linhas: List[str] = []
+
+    def reg(t: str) -> None:
+        linhas.append(t)
+        if log:
+            log(t)
+
+    formas = list(formas)
+    saida: Dict[str, Any] = {"formas": formas, "powerclips": 0, "feitos": 0, "falhas": 0, "entraram": 0,
+                             "a_parte": {}, "linhas": linhas, "resumo": ""}
+    pcs = [f for f in formas if _e_powerclip(f)]
+    saida["powerclips"] = len(pcs)
+    if not pcs:
+        saida["resumo"] = "Transformar em adesivo: nenhum PowerClip na cópia; nada a transformar."
+        reg(saida["resumo"])
+        return saida
+    app, doc = ponte.app, ponte.doc
+    reiniciar_cache_tipos()
+    modo = modo_cor_documento(doc, ac.ler_modo_cor(modo_cor), reg)
+    caixas = {id(f): _caixa(f) for f in formas}
+    sids = [_sid(f) for f in formas]
+    ordem = _ordem_de_baixo_para_cima(ponte, formas, reg, sids)
+    pos = {id(f): k for k, f in enumerate(ordem)}
+    membros: Dict[int, List[Any]] = {id(p): [] for p in pcs}
+    reservado: Dict[int, int] = {}                     # objeto -> PowerClip que o levou
+    motivo: Dict[int, str] = {}                        # objeto -> por que fica à parte
+    tocam = set()                                      # objetos que se sobrepõem a algum PowerClip
+    ids_pc = {id(p) for p in pcs}
+    estado = {nome: _tentar(lambda nome=nome: getattr(app, nome)) for nome in
+              ("Optimization", "EventsEnabled", "ScreenUpdating")}
+    doc.BeginCommandGroup(NOME_DESFAZER_ADESIVO_SVG)
+    resultados: Dict[int, Any] = {}
+    try:
+        for nome, valor in (("Optimization", True), ("EventsEnabled", False), ("ScreenUpdating", False)):
+            if estado[nome] is not None:
+                _tentar(lambda nome=nome, valor=valor: setattr(app, nome, valor))
+        geo_pc: Dict[int, Tuple[List[Any], List[Any]]] = {}
+        for pc in sorted(pcs, key=lambda p: pos.get(id(p), 0), reverse=True):      # do mais alto para o mais baixo
+            geo_pc[id(pc)] = _geometria_y_para_cima(pc)
+            for f in formas:
+                if f is pc or id(f) in ids_pc or id(f) in reservado:
+                    continue
+                if not ac.caixas_se_cruzam(caixas[id(pc)], caixas[id(f)], tol_sobreposicao):
+                    continue
+                tocam.add(id(f))
+                if pos.get(id(f), 0) < pos.get(id(pc), 0):
+                    motivo.setdefault(id(f), MOTIVO_BAIXO)
+                    continue
+                if _e_simbolo(f):
+                    motivo[id(f)] = MOTIVO_SIMBOLO
+                    continue
+                if _tentar(lambda f=f: bool(f.Locked), False) or not _tentar(lambda f=f: bool(f.Layer.Editable), True):
+                    motivo[id(f)] = MOTIVO_TRAVADO
+                    continue
+                aneis_f, _ = _geometria_y_para_cima(f)
+                dentro, como = ac.objeto_dentro_do_adesivo(caixas[id(f)], caixas[id(pc)], aneis_f,
+                                                           geo_pc[id(pc)][1], tol)
+                if dentro:
+                    membros[id(pc)].append(f)
+                    reservado[id(f)] = id(pc)
+                    motivo.pop(id(f), None)
+                    if "só pelo retângulo" in como:
+                        reg("Aviso: %s: %s." % (descrever_forma(f, caixas[id(f)]), como))
+                else:
+                    motivo[id(f)] = MOTIVO_FORA
+        entraram_ok = set()
+        for n, pc in enumerate(pcs, start=1):
+            seus = sorted(membros[id(pc)], key=lambda f: pos.get(id(f), 0))
+            rotulo = "%d (%s)" % (n, descrever_forma(pc, caixas[id(pc)]))
+            try:
+                if _tentar(lambda pc=pc: bool(pc.Locked), False) or not _tentar(lambda pc=pc: bool(pc.Layer.Editable), True):
+                    raise ErroPeca("o PowerClip ou a camada está travado")
+                pilha = [pc] + seus
+                msg, resultado = _uma_pilha(ponte, pilha, dpi, modo, reg, rotulo,
+                                            [caixas[id(f)] for f in pilha], no_lugar=True, nome_original=True)
+                reg(msg + ("; entraram: %s" % "; ".join(descrever_forma(f, caixas[id(f)]) for f in seus)
+                           if seus else "; nenhum objeto por cima entrou"))
+                resultados[id(pc)] = resultado
+                entraram_ok.update(id(f) for f in seus)
+                saida["feitos"] += 1
+            except Exception as e:
+                saida["falhas"] += 1
+                reg("PowerClip %s: ERRO, ficou como era (%s: %s)" % (rotulo, type(e).__name__, e))
+                for f in seus:
+                    motivo[id(f)] = MOTIVO_FALHA
+        a_parte: Dict[str, int] = {}
+        for f in formas:
+            if id(f) in ids_pc or id(f) in entraram_ok:
+                continue
+            if id(f) in motivo:
+                a_parte[motivo[id(f)]] = a_parte.get(motivo[id(f)], 0) + 1
+                reg("à parte: %s: %s" % (descrever_forma(f, caixas[id(f)]), motivo[id(f)]))
+        saida["entraram"] = len(entraram_ok)
+        saida["a_parte"] = a_parte
+        livres = sum(1 for f in formas if id(f) not in ids_pc and id(f) not in tocam)
+        novas = []
+        for f in formas:
+            if id(f) in entraram_ok:
+                continue
+            novas.append(resultados.get(id(f), f))
+        saida["formas"] = novas
+        partes = ["%d objeto(s) entraram no PowerClip" % len(entraram_ok)]
+        if a_parte:
+            partes.append("%d ficaram à parte (%s)" % (sum(a_parte.values()), "; ".join(
+                "%d: %s" % (q, m) for m, q in a_parte.items())))
+        else:
+            partes.append("nenhum ficou à parte por causa do contorno")
+        if livres:
+            partes.append("%d não encostam em nenhum PowerClip (convertidos normalmente)" % livres)
+        saida["resumo"] = "Transformar em adesivo: %d PowerClip(s) (%d ok, %d com erro); %s." % (
+            len(pcs), saida["feitos"], saida["falhas"], "; ".join(partes))
+        reg(saida["resumo"])
+    finally:
+        for nome, valor in estado.items():
+            if valor is not None:
+                _tentar(lambda nome=nome, valor=valor: setattr(app, nome, valor))
+        doc.EndCommandGroup()
+        _tentar(lambda: app.Refresh())
+    return saida
 
 
 # ------------------------------------------------------------------ catálogo: adesivo sempre em bitmap

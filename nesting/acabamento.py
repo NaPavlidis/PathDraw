@@ -292,7 +292,75 @@ def nome_peca(forma_nome: str, indice: int) -> str:
     return "%d (%s)" % (indice + 1, forma_nome) if forma_nome else str(indice + 1)
 
 
-__all__ = ["HEX_ADESIVO", "HEX_ACRILICO", "HEX_MDF_3", "HEX_MDF_6", "LIMITE_MDF_6_PADRAO", "DPI_PADRAO",
+# ------------------------------------------------------------------ SVG com "Transformar em adesivo"
+TOLERANCIA_DENTRO_MM = 0.2     # folga para "está dentro do contorno": o mesmo erro com que as curvas são achatadas
+PASSO_AMOSTRA_MM = 1.0         # as bordas do objeto são amostradas a cada tanto (mais os vértices)
+MAX_AMOSTRAS = 4000            # teto de pontos testados por objeto (curvas enormes)
+
+
+def _dist_segmento(p: Tuple[float, float], a: Tuple[float, float], b: Tuple[float, float]) -> float:
+    dx, dy = b[0] - a[0], b[1] - a[1]
+    t = 0.0 if dx == dy == 0 else max(0.0, min(1.0, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy)))
+    return ((p[0] - a[0] - t * dx) ** 2 + (p[1] - a[1] - t * dy) ** 2) ** 0.5
+
+
+def _dist_anel(p: Tuple[float, float], anel: Anel) -> float:
+    n = len(anel)
+    return min(_dist_segmento(p, anel[i], anel[(i + 1) % n]) for i in range(n)) if n else float("inf")
+
+
+def ponto_no_adesivo(p: Tuple[float, float], poligonos: Sequence, tol: float = TOLERANCIA_DENTRO_MM) -> bool:
+    """O ponto está dentro do contorno do adesivo (polígonos com furos: [(externo, [furos])])? Fora por
+    até `tol` mm, ou sobre a borda, ainda conta como dentro; dentro de um furo (a parte vazada) não."""
+    for externo, furos in poligonos:
+        if ponto_dentro(p, externo) or _dist_anel(p, externo) <= tol:
+            em_furo = any(ponto_dentro(p, f) and _dist_anel(p, f) > tol for f in furos)
+            if not em_furo:
+                return True
+    return False
+
+
+def amostras_do_contorno(aneis: Sequence[Anel], passo: float = PASSO_AMOSTRA_MM) -> List[Tuple[float, float]]:
+    """Vértices e pontos a cada `passo` mm ao longo dos lados (no máximo MAX_AMOSTRAS, espaçados)."""
+    total = sum(len(a) for a in aneis)
+    comp = sum(((a[(i + 1) % len(a)][0] - a[i][0]) ** 2 + (a[(i + 1) % len(a)][1] - a[i][1]) ** 2) ** 0.5
+               for a in aneis for i in range(len(a)))
+    passo = max(passo, comp / max(1, MAX_AMOSTRAS - total))
+    saida: List[Tuple[float, float]] = []
+    for a in aneis:
+        n = len(a)
+        for i in range(n):
+            (x1, y1), (x2, y2) = a[i], a[(i + 1) % n]
+            saida.append((x1, y1))
+            partes = int(((x2 - x1) ** 2 + (y2 - y1) ** 2) ** 0.5 // passo)
+            for k in range(1, partes + 1):
+                t = k / (partes + 1)
+                saida.append((x1 + (x2 - x1) * t, y1 + (y2 - y1) * t))
+    return saida
+
+
+def objeto_dentro_do_adesivo(caixa_obj: Caixa, caixa_rec: Caixa, aneis_obj: Sequence[Anel],
+                             poligonos_rec: Sequence, tol: float = TOLERANCIA_DENTRO_MM) -> Tuple[bool, str]:
+    """O objeto está TODO dentro do contorno do adesivo (o recipiente do PowerClip)? Devolve (sim, motivo).
+    1) pela caixa: se ela passa do retângulo do recipiente (mais `tol`), já está parcialmente fora;
+    2) sem geometria legível (aneis_obj ou poligonos_rec vazios), só vale a caixa (retângulo contra
+       retângulo) e o motivo avisa disso;
+    3) com geometria: todos os vértices e pontos a cada 1 mm das bordas do objeto têm de cair dentro do
+       contorno do recipiente (com folga `tol`; furos do recipiente contam como fora). Coordenadas: todas no
+       mesmo sistema (o da ponte: y para cima)."""
+    if (caixa_obj[0] < caixa_rec[0] - tol or caixa_obj[2] > caixa_rec[2] + tol
+            or caixa_obj[1] > caixa_rec[1] + tol or caixa_obj[3] < caixa_rec[3] - tol):
+        return False, "passa do retângulo do adesivo"
+    if not aneis_obj or not poligonos_rec:
+        return True, "dentro (só pelo retângulo: a forma não pôde ser lida)"
+    for p in amostras_do_contorno(aneis_obj):
+        if not ponto_no_adesivo(p, poligonos_rec, tol):
+            return False, "passa do contorno do adesivo"
+    return True, "dentro do contorno"
+
+
+__all__ = ["TOLERANCIA_DENTRO_MM", "ponto_no_adesivo", "amostras_do_contorno", "objeto_dentro_do_adesivo",
+           "HEX_ADESIVO", "HEX_ACRILICO", "HEX_MDF_3", "HEX_MDF_6", "LIMITE_MDF_6_PADRAO", "DPI_PADRAO",
            "MODOS_COR", "LARGURA_CONTORNO_MM", "MARCA_ADESIVO", "ErroAcabamento", "Acabamento",
            "hex_para_rgb", "rgb_para_hex", "ler_dpi", "ler_limite_mdf6", "ler_modo_cor",
            "cor_media_gradiente", "regra_fundo", "maior_lado", "aneis_externos", "delta_centralizar",

@@ -1,0 +1,49 @@
+PathDraw - registro de erro
+Data: 2026-12-15 08:33:36
+Origem: janela (svg)
+Versão: 252308f (2026-12-15)
+Sistema: Windows 11 (10.0.26300), Python 3.14.10
+Resumo: svg: ERRO/aviso/exceção
+
+Ação: svg
+CorelDRAW: CorelDRAW 2025 (27.0.121)
+
+Relatório:
+Pronto para SVG numa PÁGINA NOVA ('PathDraw SVG', já ativa; os originais ficaram intactos na 'PathDraw SVG'): 10 peça(s) pintada(s), 0 não tratada(s). Base criada (um Ctrl+Z a mais desfaz a base). Transformar em adesivo: 3 PowerClip(s) (3 ok, 0 com erro); 0 objeto(s) entraram no PowerClip; 7 ficaram à parte (3: está por baixo do PowerClip (só entra o que está por cima); 4: passa para fora do contorno do adesivo (mesmo que só uma parte)). Para descartar o resultado, apague a página nova (os originais não foram tocados); o Ctrl+Z desfaz uma etapa por vez (conversão, base, cópia).
+Cópia: 10 objeto(s) copiado(s) para a página nova 'PathDraw SVG'; os originais continuam intactos na página 'PathDraw SVG'.
+Aviso: o modo de cor do documento não pôde ser lido; o bitmap sai em CMYK (use o modo de cor 'rgb' se o documento for RGB).
+Aviso: 1 (PathDraw adesivo @ 299.6,329.1 92.3x135.6): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 1 (PathDraw adesivo @ 299.6,329.1 92.3x135.6): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base; nenhum objeto por cima entrou
+Aviso: 2 (PathDraw adesivo @ 286.8,345.7 116.9x27.9): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 2 (PathDraw adesivo @ 286.8,345.7 116.9x27.9): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base; nenhum objeto por cima entrou
+Aviso: 3 (PathDraw adesivo @ 311.5,140.7 69.7x16.9): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 3 (PathDraw adesivo @ 311.5,140.7 69.7x16.9): 1 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base; nenhum objeto por cima entrou
+à parte: Tipo 3 @ 264.8,364.2 163.0x245.3: está por baixo do PowerClip (só entra o que está por cima)
+à parte: Tipo 3 @ 267.4,361.6 157.8x240.1: está por baixo do PowerClip (só entra o que está por cima)
+à parte: Tipo 3 @ 282.6,349.2 126.3x166.8: está por baixo do PowerClip (só entra o que está por cima)
+à parte: Tipo 3 @ 272.5,275.8 147.5x154.3: passa para fora do contorno do adesivo (mesmo que só uma parte)
+à parte: Tipo 3 @ 284.9,347.6 120.7x31.7: passa para fora do contorno do adesivo (mesmo que só uma parte)
+à parte: Tipo 3 @ 307.8,294.3 79.4x50.2: passa para fora do contorno do adesivo (mesmo que só uma parte)
+à parte: Tipo 3 @ 309.3,292.8 76.3x47.2: passa para fora do contorno do adesivo (mesmo que só uma parte)
+Transformar em adesivo: 3 PowerClip(s) (3 ok, 0 com erro); 0 objeto(s) entraram no PowerClip; 7 ficaram à parte (3: está por baixo do PowerClip (só entra o que está por cima); 4: passa para fora do contorno do adesivo (mesmo que só uma parte)).
+Base criada automaticamente (Dupla 3+6 mm): Base_3MM, 166.2 x 83.1 mm
+Base criada automaticamente (Dupla 3+6 mm): Base_6MM, 154.6 x 73.1 mm
+Base: preenchimento = cor do fundo #201e1e (cor sólida)
+peça 1: preenchimento lido: Fill.Type=1, sem gradiente
+peça 1: já tem contorno e preenchimento, cores mantidas
+peça 2: preenchimento lido: Fill.Type=1, sem gradiente
+peça 2: já tem contorno e preenchimento, cores mantidas
+peça 3: preenchimento lido: Fill.Type=2, gradiente (por Fill.Type), 5 parada(s) [#d41515 #572e2c #ed3237 #e03338 #822e2f], média #b22e30
+peça 3: gradiente virou cor chapada #b22e30 (média), contorno #ed3237 (acrílico/material)
+peça 4 (PathDraw adesivo): PowerClip, contorno MAGENTA #ec268f (preenchimento e conteúdo intactos)
+peça 5: preenchimento lido: Fill.Type=2, gradiente (por Fill.Type), 5 parada(s) [#31366b #40477a #3a54a2 #31366b #354999], média #37427e
+peça 5: gradiente virou cor chapada #37427e (média), contorno #ed3237 (acrílico/material)
+peça 6: preenchimento lido: Fill.Type=1, sem gradiente
+peça 6: sem contorno: contorno BRANCO #fefefe
+peça 7 (PathDraw adesivo): PowerClip, contorno MAGENTA #ec268f (preenchimento e conteúdo intactos)
+peça 8 (PathDraw adesivo): PowerClip, contorno MAGENTA #ec268f (preenchimento e conteúdo intactos)
+peça 9: preenchimento lido: Fill.Type=1, sem gradiente
+peça 9: já tem contorno e preenchimento, cores mantidas
+peça 10: preenchimento lido: Fill.Type=2, gradiente (por Fill.Type), 7 parada(s) [#606062 #96989a #bdbfc1 #fefefe #bdbfc1 #96989a #606062], média #bdbebf
+peça 10: gradiente virou cor chapada #bdbebf (média), contorno #ed3237 (acrílico/material)
+

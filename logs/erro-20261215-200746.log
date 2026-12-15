@@ -1,0 +1,97 @@
+PathDraw - registro de erro
+Data: 2026-12-15 20:07:46
+Origem: janela (svg)
+Versão: 9299511 (2026-12-15)
+Sistema: Windows 11 (10.0.26300), Python 3.14.10
+Resumo: svg: ERRO/aviso/exceção
+
+Ação: svg
+CorelDRAW: CorelDRAW 2025 (27.0.121)
+
+Relatório:
+Pronto para SVG numa PÁGINA NOVA ('PathDraw SVG', já ativa; os originais ficaram intactos na 'PathDraw SVG'): 27 peça(s) pintada(s), 0 não tratada(s). Base criada (um Ctrl+Z a mais desfaz a base). Transformar em adesivo: nenhum PowerClip na cópia; nada a transformar. Para descartar o resultado, apague a página nova (os originais não foram tocados); o Ctrl+Z desfaz uma etapa por vez (conversão, base, cópia).
+Cópia: 1 objeto(s) copiado(s) para a página nova 'PathDraw SVG'; os originais continuam intactos na página 'PathDraw SVG'.
+Transformar em adesivo: nenhum PowerClip na cópia; nada a transformar.
+Base criada automaticamente (Dupla 3+6 mm): Base_3MM, 217.0 x 108.5 mm
+Base criada automaticamente (Dupla 3+6 mm): Base_6MM, 201.8 x 95.5 mm
+Base: preenchimento = cor do fundo CMYK 0,0,0,100 (maior parte do grupo: cor sólida); gravado em CMYK 0,0,0,100, <CONFIG>s também em CMYK
+peça 1 > 1 > 1 > 1: preenchimento lido: Fill.Type=1, sem gradiente
+peça 1 > 1 > 1 > 1: sem <CONFIG>: <CONFIG> BRANCO #fefefe
+peça 1 > 1 > 1 > 1: <CONFIG> convertido para CMYK
+peça 1 > 1 > 1 > 2: preenchimento lido: Fill.Type=1, sem gradiente
+peça 1 > 1 > 1 > 2: sem <CONFIG>: <CONFIG> BRANCO #fefefe
+peça 1 > 1 > 1 > 2: <CONFIG> convertido para CMYK
+peça 1 > 1 > 1 > 3: preenchimento lido: Fill.Type=1, sem gradiente
+peça 1 > 1 > 1 > 3: sem <CONFIG>: <CONFIG> BRANCO #fefefe
+peça 1 > 1 > 1 > 3: <CONFIG> convertido para CMYK
+peça 1 > 1 > 1 > 4: preenchimento lido: Fill.Type=1, sem gradiente
+peça 1 > 1 > 1 > 4: sem <CONFIG>: <CONFIG> BRANCO #fefefe
+peça 1 > 1 > 1 > 4: <CONFIG> convertido para CMYK
+peça 1 > 1 > 1 > 5: preenchimento lido: Fill.Type=1, sem gradiente
+peça 1 > 1 > 1 > 5: sem <CONFIG>: <CONFIG> BRANCO #fefefe
+peça 1 > 1 > 1 > 5: <CONFIG> convertido para CMYK
+peça 1 > 1 > 1 > 6: preenchimento lido: Fill.Type=1, sem gradiente
+peça 1 > 1 > 1 > 6: sem <CONFIG>: <CONFIG> BRANCO #fefefe
+peça 1 > 1 > 1 > 6: <CONFIG> convertido para CMYK
+peça 1 > 1 > 1 > 7: preenchimento lido: Fill.Type=1, sem gradiente
+peça 1 > 1 > 1 > 7: sem <CONFIG>: <CONFIG> BRANCO #fefefe
+peça 1 > 1 > 1 > 7: <CONFIG> convertido para CMYK
+peça 1 > 1 > 1 > 8: preenchimento lido: Fill.Type=1, sem gradiente
+peça 1 > 1 > 1 > 8: sem <CONFIG>: <CONFIG> BRANCO #fefefe
+peça 1 > 1 > 1 > 8: <CONFIG> convertido para CMYK
+peça 1 > 1 > 1 > 9: preenchimento lido: Fill.Type=1, sem gradiente
+peça 1 > 1 > 1 > 9: sem <CONFIG>: <CONFIG> BRANCO #fefefe
+peça 1 > 1 > 1 > 9: <CONFIG> convertido para CMYK
+peça 1 > 1 > 1 > 10: preenchimento lido: Fill.Type=1, sem gradiente
+peça 1 > 1 > 1 > 10: sem <CONFIG>: <CONFIG> BRANCO #fefefe
+peça 1 > 1 > 1 > 10: <CONFIG> convertido para CMYK
+peça 1 > 1 > 2: preenchimento lido: Fill.Type=1, sem gradiente
+peça 1 > 1 > 2: sem <CONFIG>: <CONFIG> BRANCO #fefefe
+peça 1 > 1 > 2: <CONFIG> convertido para CMYK
+peça 1 > 1 > 3: preenchimento lido: Fill.Type=1, sem gradiente
+peça 1 > 1 > 3: sem <CONFIG>: <CONFIG> BRANCO #fefefe
+peça 1 > 1 > 3: <CONFIG> convertido para CMYK
+peça 1 > 1 > 4: preenchimento lido: Fill.Type=1, sem gradiente
+peça 1 > 1 > 4: sem <CONFIG>: <CONFIG> BRANCO #fefefe
+peça 1 > 1 > 4: <CONFIG> convertido para CMYK
+peça 1 > 1 > 5: preenchimento lido: Fill.Type=1, sem gradiente
+peça 1 > 1 > 5: sem <CONFIG>: <CONFIG> BRANCO #fefefe
+peça 1 > 1 > 5: preenchimento convertido para CMYK; <CONFIG> convertido para CMYK
+peça 1 > 2: PowerClip, <CONFIG> MAGENTA CMYK 0,100,0,0 (#ec268f) (aparência do conteúdo intacta)
+peça 1 > 3: preenchimento lido: Fill.Type=1, sem gradiente
+peça 1 > 3: já tem <CONFIG> e preenchimento, cores mantidas
+peça 1 > 3: cores já em CMYK
+peça 1 > 4: preenchimento lido: Fill.Type=1, sem gradiente
+peça 1 > 4: sem <CONFIG>: <CONFIG> BRANCO #fefefe
+peça 1 > 4: preenchimento convertido para CMYK; <CONFIG> convertido para CMYK
+peça 1 > 5: preenchimento lido: Fill.Type=1, sem gradiente
+peça 1 > 5: sem <CONFIG>: <CONFIG> BRANCO #fefefe
+peça 1 > 5: preenchimento convertido para CMYK; <CONFIG> convertido para CMYK
+peça 1 > 6: preenchimento lido: Fill.Type=1, sem gradiente
+peça 1 > 6: sem <CONFIG>: <CONFIG> BRANCO #fefefe
+peça 1 > 6: preenchimento convertido para CMYK; <CONFIG> convertido para CMYK
+peça 1 > 7: preenchimento lido: Fill.Type=1, sem gradiente
+peça 1 > 7: sem <CONFIG>: <CONFIG> BRANCO #fefefe
+peça 1 > 7: preenchimento convertido para CMYK; <CONFIG> convertido para CMYK
+peça 1 > 8: preenchimento lido: Fill.Type=1, sem gradiente
+peça 1 > 8: sem <CONFIG>: <CONFIG> BRANCO #fefefe
+peça 1 > 8: preenchimento convertido para CMYK; <CONFIG> convertido para CMYK
+peça 1 > 9: preenchimento lido: Fill.Type=2, gradiente (por Fill.Type), 7 parada(s) [#606062 #96989a #bdbfc1 #fefefe #bdbfc1 #96989a #606062], média #bdbebf
+peça 1 > 9: gradiente virou cor chapada #bdbebf (média), <CONFIG> #ed3237 (acrílico/material)
+peça 1 > 9: preenchimento convertido para CMYK; <CONFIG> convertido para CMYK
+peça 1 > 10: preenchimento lido: Fill.Type=1, sem gradiente
+peça 1 > 10: já tem <CONFIG> e preenchimento, cores mantidas
+peça 1 > 10: cores já em CMYK
+peça 1 > 11: preenchimento lido: Fill.Type=1, sem gradiente
+peça 1 > 11: já tem <CONFIG> e preenchimento, cores mantidas
+peça 1 > 11: <CONFIG> convertido para CMYK
+peça 1 > 12: preenchimento lido: Fill.Type=1, sem gradiente
+peça 1 > 12: já tem <CONFIG> e preenchimento, cores mantidas
+peça 1 > 12: <CONFIG> convertido para CMYK
+peça 1 > 13: preenchimento lido: Fill.Type=1, sem gradiente
+peça 1 > 13: já tem <CONFIG> e preenchimento, cores mantidas
+peça 1 > 13: cores já em CMYK
+peça 1 > 14: preenchimento lido: Fill.Type=1, sem gradiente
+peça 1 > 14: já tem <CONFIG> e preenchimento, cores mantidas
+peça 1 > 14: cores já em CMYK
+

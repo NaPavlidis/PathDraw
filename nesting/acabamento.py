@@ -339,6 +339,33 @@ def amostras_do_contorno(aneis: Sequence[Anel], passo: float = PASSO_AMOSTRA_MM)
     return saida
 
 
+def caixa_se_retangulo(poligonos: Sequence, tol: float = 1e-3) -> Optional[Caixa]:
+    """Se o contorno do recipiente é UM retângulo alinhado aos eixos (sem furos), devolve a caixa dele
+    (esq, topo, dir, base); senão None. Serve de atalho: objeto com caixa dentro dela está dentro do adesivo
+    sem precisar ler a curva do objeto."""
+    if len(poligonos) != 1 or poligonos[0][1]:
+        return None
+    anel = list(poligonos[0][0])
+    if len(anel) == 5 and anel[0] == anel[-1]:
+        anel = anel[:-1]
+    if len(anel) != 4:
+        return None
+    xs, ys = [p[0] for p in anel], [p[1] for p in anel]
+    esq, dir_, base, topo = min(xs), max(xs), min(ys), max(ys)
+    for x, y in anel:                                  # cada vértice num canto da caixa
+        if min(abs(x - esq), abs(x - dir_)) > tol or min(abs(y - base), abs(y - topo)) > tol:
+            return None
+    if len({(round((x - esq) / max(dir_ - esq, tol)), round((y - base) / max(topo - base, tol))) for x, y in anel}) != 4:
+        return None
+    return esq, topo, dir_, base
+
+
+def caixa_dentro(interna: Caixa, externa: Caixa) -> bool:
+    """A caixa interna cabe inteira na externa (sem folga)."""
+    return (interna[0] >= externa[0] and interna[2] <= externa[2]
+            and interna[1] <= externa[1] and interna[3] >= externa[3])
+
+
 def objeto_dentro_do_adesivo(caixa_obj: Caixa, caixa_rec: Caixa, aneis_obj: Sequence[Anel],
                              poligonos_rec: Sequence, tol: float = TOLERANCIA_DENTRO_MM) -> Tuple[bool, str]:
     """O objeto está TODO dentro do contorno do adesivo (o recipiente do PowerClip)? Devolve (sim, motivo).

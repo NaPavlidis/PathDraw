@@ -17,6 +17,7 @@ quando existem; os padrões abaixo são a reserva (a confirmar no Windows).
 from __future__ import annotations
 
 import logging
+import time
 from typing import Any, Callable, Dict, List, NamedTuple, Optional, Tuple
 
 import registro_tempo as rt
@@ -834,7 +835,8 @@ def adesivo_para_svg(ponte: Any, formas: List[Any], dpi: int = ac.DPI_PADRAO, mo
     formas = list(formas)
     saida: Dict[str, Any] = {"formas": formas, "powerclips": 0, "feitos": 0, "falhas": 0, "entraram": 0,
                              "a_parte": {}, "linhas": linhas, "resumo": ""}
-    pcs = [f for f in formas if _e_powerclip(f)]
+    with rt.etapa("adesivo-svg: detectar PowerClips", total=len(formas)):
+        pcs = [f for f in formas if _e_powerclip(f)]
     saida["powerclips"] = len(pcs)
     if not pcs:
         saida["resumo"] = "Transformar em adesivo: nenhum PowerClip na cópia; nada a transformar."
@@ -842,10 +844,13 @@ def adesivo_para_svg(ponte: Any, formas: List[Any], dpi: int = ac.DPI_PADRAO, mo
         return saida
     app, doc = ponte.app, ponte.doc
     reiniciar_cache_tipos()
-    modo = modo_cor_documento(doc, ac.ler_modo_cor(modo_cor), reg)
-    caixas = {id(f): _caixa(f) for f in formas}
-    sids = [_sid(f) for f in formas]
-    ordem = _ordem_de_baixo_para_cima(ponte, formas, reg, sids)
+    with rt.etapa("adesivo-svg: modo de cor do documento"):
+        modo = modo_cor_documento(doc, ac.ler_modo_cor(modo_cor), reg)
+    with rt.etapa("adesivo-svg: ler caixas e StaticIDs", total=len(formas)):
+        caixas = {id(f): _caixa(f) for f in formas}
+        sids = [_sid(f) for f in formas]
+    with rt.etapa("adesivo-svg: ordem de empilhamento"):
+        ordem = _ordem_de_baixo_para_cima(ponte, formas, reg, sids)
     pos = {id(f): k for k, f in enumerate(ordem)}
     membros: Dict[int, List[Any]] = {id(p): [] for p in pcs}
     reservado: Dict[int, int] = {}                     # objeto -> PowerClip que o levou
@@ -860,14 +865,31 @@ def adesivo_para_svg(ponte: Any, formas: List[Any], dpi: int = ac.DPI_PADRAO, mo
         for nome, valor in (("Optimization", True), ("EventsEnabled", False), ("ScreenUpdating", False)):
             if estado[nome] is not None:
                 _tentar(lambda nome=nome, valor=valor: setattr(app, nome, valor))
-        geo_pc: Dict[int, Tuple[List[Any], List[Any]]] = {}
-        for pc in sorted(pcs, key=lambda p: pos.get(id(p), 0), reverse=True):      # do mais alto para o mais baixo
-            geo_pc[id(pc)] = _geometria_y_para_cima(pc)
+        # Leitura de curvas/nós é a parte CARA (várias chamadas COM por segmento): só acontece quando a caixa
+        # já deixou o objeto como candidato, no máximo UMA vez por objeto (cache), e é cronometrada.
+        geo_cache: Dict[int, Tuple[List[Any], List[Any]]] = {}
+        stats = {"leituras": 0, "atalho_retangulo": 0, "fora_pela_caixa": 0, "pares_testados": 0,
+                 "pares_cruzam": 0, "tempo_geometria": 0.0}
+
+        def geometria(forma: Any, nome: str) -> Tuple[List[Any], List[Any]]:
+            if id(forma) not in geo_cache:
+                t0 = time.perf_counter()
+                with rt.com("ler curvas/nós (%s)" % nome):
+                    geo_cache[id(forma)] = _geometria_y_para_cima(forma)
+                stats["leituras"] += 1
+                stats["tempo_geometria"] += time.perf_counter() - t0
+            return geo_cache[id(forma)]
+
+        with rt.etapa("adesivo-svg: sobreposição e dentro/fora (por caixa)", total=len(pcs)):
+          for pc in sorted(pcs, key=lambda p: pos.get(id(p), 0), reverse=True):      # do mais alto para o mais baixo
+            caixa_pc = caixas[id(pc)]
             for f in formas:
                 if f is pc or id(f) in ids_pc or id(f) in reservado:
                     continue
-                if not ac.caixas_se_cruzam(caixas[id(pc)], caixas[id(f)], tol_sobreposicao):
+                stats["pares_testados"] += 1
+                if not ac.caixas_se_cruzam(caixa_pc, caixas[id(f)], tol_sobreposicao):
                     continue
+                stats["pares_cruzam"] += 1
                 tocam.add(id(f))
                 if pos.get(id(f), 0) < pos.get(id(pc), 0):
                     motivo.setdefault(id(f), MOTIVO_BAIXO)
@@ -878,18 +900,36 @@ def adesivo_para_svg(ponte: Any, formas: List[Any], dpi: int = ac.DPI_PADRAO, mo
                 if _tentar(lambda f=f: bool(f.Locked), False) or not _tentar(lambda f=f: bool(f.Layer.Editable), True):
                     motivo[id(f)] = MOTIVO_TRAVADO
                     continue
-                aneis_f, _ = _geometria_y_para_cima(f)
-                dentro, como = ac.objeto_dentro_do_adesivo(caixas[id(f)], caixas[id(pc)], aneis_f,
-                                                           geo_pc[id(pc)][1], tol)
+                caixa_f = caixas[id(f)]
+                tol_c = tol
+                if (caixa_f[0] < caixa_pc[0] - tol_c or caixa_f[2] > caixa_pc[2] + tol_c
+                        or caixa_f[1] > caixa_pc[1] + tol_c or caixa_f[3] < caixa_pc[3] - tol_c):
+                    stats["fora_pela_caixa"] += 1          # a caixa já passa do recipiente: nem lê curva alguma
+                    motivo[id(f)] = MOTIVO_FORA
+                    continue
+                poligonos_pc = geometria(pc, descrever_forma(pc, caixa_pc))[1]
+                ret_pc = ac.caixa_se_retangulo(poligonos_pc)
+                if ret_pc is not None and ac.caixa_dentro(caixa_f, ret_pc):
+                    stats["atalho_retangulo"] += 1         # recipiente retangular e a caixa cabe: dentro, sem ler f
+                    membros[id(pc)].append(f)
+                    reservado[id(f)] = id(pc)
+                    motivo.pop(id(f), None)
+                    continue
+                aneis_f, _ = geometria(f, descrever_forma(f, caixa_f))
+                dentro, como = ac.objeto_dentro_do_adesivo(caixa_f, caixa_pc, aneis_f, poligonos_pc, tol)
                 if dentro:
                     membros[id(pc)].append(f)
                     reservado[id(f)] = id(pc)
                     motivo.pop(id(f), None)
                     if "só pelo retângulo" in como:
-                        reg("Aviso: %s: %s." % (descrever_forma(f, caixas[id(f)]), como))
+                        reg("Aviso: %s: %s." % (descrever_forma(f, caixa_f), como))
                 else:
                     motivo[id(f)] = MOTIVO_FORA
+        rt.nota("adesivo-svg: %(pares_testados)d pares por caixa, %(pares_cruzam)d se cruzam, "
+                "%(fora_pela_caixa)d fora só pela caixa, %(atalho_retangulo)d dentro pelo atalho do retângulo, "
+                "%(leituras)d leitura(s) de curva/nós (%(tempo_geometria).2f s)" % stats)
         entraram_ok = set()
+        etapa_pcs = rt.abrir("adesivo-svg: montar PowerClips (bitmap)", total=len(pcs))
         for n, pc in enumerate(pcs, start=1):
             rt.item(n, len(pcs), "PowerClip")
             seus = sorted(membros[id(pc)], key=lambda f: pos.get(id(f), 0))
@@ -910,6 +950,8 @@ def adesivo_para_svg(ponte: Any, formas: List[Any], dpi: int = ac.DPI_PADRAO, mo
                 reg("PowerClip %s: ERRO, ficou como era (%s: %s)" % (rotulo, type(e).__name__, e))
                 for f in seus:
                     motivo[id(f)] = MOTIVO_FALHA
+        rt.fechar(etapa_pcs)
+        rt.sem_item()
         a_parte: Dict[str, int] = {}
         for f in formas:
             if id(f) in ids_pc or id(f) in entraram_ok:

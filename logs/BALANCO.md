@@ -4,9 +4,7 @@ Gerado automaticamente (ops/logs-balanco.sh) a partir de logs/erro-*.log e logs/
 
 ## Erros abertos (vistos nos últimos 3 dias)
 
-| Tipo | Total | Último arquivo | Visto por último em |
-|---|---|---|---|
-| `Traceback (most recent call last):` | 20 | erro-20261211-092021.log | 2026-12-11 |
+Nenhum.
 
 ## 2026-12-11
 

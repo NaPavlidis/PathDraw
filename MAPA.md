@@ -185,6 +185,15 @@
   exceção (sem erro só com o arquivo `logs/registrar-tudo` ou `PATHDRAW_REGISTRAR_TUDO=1`) e chama
   `registro_erros.enviar_em_segundo_plano` (thread, trava única, mesma `enviar_logs` do launcher, sem login);
   teste `teste_logs_programa.py`.
+- Envio dos `tempo-*.log`: `Controlador._em_segundo_plano` chama `enviar_fundo` logo após `rt.fim()` (mesmo mecanismo
+  dos `erro-*.log`: `registro_erros.enviar_logs` para a branch `logs`, sem login, em thread, sem travar sem internet;
+  pendentes vão na próxima vez). `logs_locais/logs_pendentes` incluem `tempo-*.log`, mas só os prontos (com RESUMO, ou
+  parados há >= 10 min). Higienização própria `higienizar_tempo`: COM/LENTO só com rótulos conhecidos + números (o resto
+  vira `<OBJ>`), BATIMENTO só com a etapa, EXCEÇÃO só o tipo, aspas viram `<TXT>`, linhas fora do formato caem.
+- `ferramentas/balanco_tempo.py` (Python puro): `--logs <pasta> --desde AAAA-MM-DD --ate AAAA-MM-DD --saida <.md>`;
+  lê `tempo-*.log` (programa, branch logs ou resumidos), gera balanço por ação (encaixe/adesivos/svg), ranking de etapas,
+  COM mais lentas, LENTO, tempo por objeto, tendência vs. período anterior de mesmo tamanho e 3 sugestões; execução sem
+  RESUMO = 'interrompida' com a última etapa vista. Teste: `/root/co/testes/pathdraw/teste_balanco_tempo.py`.
 - Testes: `/root/co/testes/trace-draw/` (`teste_launcher_web.py`, `teste_reinicio_launcher.py`,
   `teste_abrir_programa.py`, `teste_atualizacao_logs.py`, `teste_launcher.py`, `teste_tk.py`,
   `checar_instalador.py`; `teste_acabamento.py` + `corel_falso_acabamento.py`,

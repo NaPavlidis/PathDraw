@@ -348,9 +348,87 @@ def gancho_tk(origem, pasta=PASTA_PROJETO):
 # trabalho, no índice nem nos arquivos do usuário: monta o commit com os comandos internos do git
 # (hash-object, mktree, commit-tree) e faz push direto para refs/heads/logs.
 
+IDADE_TEMPO_ABANDONADO_S = 600     # tempo-*.log sem RESUMO só sobe depois de tanto tempo parado
+
+
+# Rótulos de chamadas COM que o programa conhece; o que vem depois deles pode ter nome de objeto/cliente
+_PREFIXOS_COM = sorted((
+    "Duplicate (base) pilha", "Duplicate (cópia p/ página nova)", "Duplicate (cópia da peça)", "Duplicate pilha",
+    "ConvertToBitmapEx pilha", "AddToPowerClip (2ª tentativa) pilha", "AddToPowerClip pilha",
+    "mover/girar pelo contorno", "mover/girar peça", "AddPagesEx", "ler curvas/nós", "cores_para_cmyk",
+    "ExportEx (prepara o filtro)", "Finish (grava o SVG)",
+), key=len, reverse=True)
+_RE_SOBRA_SEGURA = re.compile(r"^\s*(\d+)?(?:\s*\((\d+ (?:dpi|página\(s\)))\))?\s*$")
+_RE_LINHA_TEMPO = re.compile(r"^(?P<cab>\S+\s+\+\s*[\d.]+(?: min [\d.]+)? ?(?:ms|s)?\s+)(?P<tipo>\S+)(?P<sp>\s+)(?P<txt>.*)$")
+_RE_ENTRE_ASPAS = re.compile(r"'[^']*'|\"[^\"]*\"")
+
+
+def _rotulo_com_seguro(rotulo):
+    """Rótulo de chamada COM sem nomes: só prefixo conhecido + números; o resto vira <OBJ>."""
+    for pref in _PREFIXOS_COM:
+        if rotulo.startswith(pref):
+            sobra = rotulo[len(pref):]
+            m = _RE_SOBRA_SEGURA.match(sobra)
+            if m:
+                return pref + sobra.rstrip()
+            return pref + " <OBJ>"
+    primeira = rotulo.split(" ", 1)[0]
+    return primeira + (" <OBJ>" if primeira != rotulo else "")
+
+
+def _linha_tempo_segura(linha):
+    """Higieniza UMA linha do log de tempo: nomes de arquivo/objeto viram contagens/<OBJ>."""
+    m = _RE_LINHA_TEMPO.match(linha)
+    if not m:
+        return None                     # linha que não é do formato do log: descarta
+    cab, tipo, sp, txt = m.group("cab"), m.group("tipo"), m.group("sp"), m.group("txt")
+    if tipo == "COM" and ": " in txt:
+        rotulo, dur = txt.rsplit(": ", 1)
+        txt = _rotulo_com_seguro(rotulo) + ": " + dur
+    elif tipo == "LENTO" and txt.startswith("COM ") and ": " in txt:
+        rotulo, dur = txt.rsplit(": ", 1)
+        txt = "COM " + _rotulo_com_seguro(rotulo[4:]) + ": " + dur
+    elif tipo == "BATIMENTO":
+        e = re.search(r"etapa '([^']*)' há ([^·]+)", txt)
+        txt = "♥ etapa '%s' há %s" % (e.group(1), e.group(2).strip()) if e else "♥"
+    elif tipo == "EXCEÇÃO":
+        txt = txt.split(":", 1)[0]
+    elif tipo == "INFO":
+        txt = _RE_ENTRE_ASPAS.sub("<TXT>", txt)
+    elif tipo in ("OBJETO", "FIM", "INÍCIO"):
+        # rótulos de objeto/etapa são fixos no código; só tira o que sobrar entre aspas
+        txt = _RE_ENTRE_ASPAS.sub("<TXT>", txt)
+    return cab + tipo + sp + txt
+
+
+def higienizar_tempo(texto, pasta=PASTA_PROJETO):
+    """Higieniza um log de tempo inteiro antes de ir para o servidor (sem caminhos, usuário nem nomes)."""
+    saida = ["PathDraw - log de tempo (higienizado)"]
+    for linha in str(texto or "").splitlines():
+        seg = _linha_tempo_segura(linha.rstrip())
+        if seg is not None:
+            saida.append(higienizar(seg, pasta))
+    return "\n".join(saida) + "\n"
+
+
+def _tempo_pronto(caminho, agora=None):
+    """tempo-*.log só sobe quando a execução acabou (tem RESUMO no fim) ou está parado há muito tempo."""
+    try:
+        idade = (agora if agora is not None else datetime.datetime.now().timestamp()) - os.path.getmtime(caminho)
+        if idade >= IDADE_TEMPO_ABANDONADO_S:
+            return True
+        with open(caminho, "rb") as f:
+            f.seek(0, os.SEEK_END)
+            f.seek(max(0, f.tell() - 4096))
+            return b"RESUMO" in f.read()
+    except OSError:
+        return False
+
+
 def logs_locais(pasta_logs=PASTA_LOGS):
     try:
-        return sorted(n for n in os.listdir(pasta_logs) if n.startswith("erro-") and n.endswith(".log"))
+        return sorted(n for n in os.listdir(pasta_logs)
+                      if n.endswith(".log") and n.startswith(("erro-", "tempo-")))
     except OSError:
         return []
 
@@ -365,7 +443,8 @@ def _ja_enviados(pasta_logs):
 
 def logs_pendentes(pasta_logs=PASTA_LOGS):
     enviados = _ja_enviados(pasta_logs)
-    return [n for n in logs_locais(pasta_logs) if n not in enviados]
+    return [n for n in logs_locais(pasta_logs) if n not in enviados
+            and (n.startswith("erro-") or _tempo_pronto(os.path.join(pasta_logs, n)))]
 
 
 def _marcar_enviados(pasta_logs, nomes):
@@ -405,8 +484,8 @@ def _criar_blob(pasta, conteudo_bytes):
 
 
 _LEIAME_LOGS = (
-    "# Logs de erro\n\n"
-    "Branch só com os logs de erro enviados pelo launcher do PathDraw (pasta `logs/`).\n"
+    "# Logs de erro e de tempo\n\n"
+    "Branch só com os logs (`erro-*.log` e `tempo-*.log`) enviados pelo PathDraw (pasta `logs/`).\n"
     "Os logs são higienizados (sem caminhos do PC, nomes de usuário nem a configuração).\n"
     "Não faça merge desta branch na main.\n"
 )
@@ -476,7 +555,9 @@ def enviar_logs(pasta=PASTA_PROJETO, remoto="origin", ramo=RAMO_LOGS):
             enviados = []
             for nome in pendentes:
                 with open(os.path.join(pasta_logs, nome), "r", encoding="utf-8", errors="replace") as f:
-                    conteudo = higienizar(f.read(), pasta)        # higieniza de novo, por segurança
+                    bruto = f.read()
+                # higieniza de novo, por segurança; o log de tempo ainda troca nomes por <OBJ>/contagens
+                conteudo = higienizar_tempo(bruto, pasta) if nome.startswith("tempo-") else higienizar(bruto, pasta)
                 destino, n = nome, 2
                 while destino in nomes_remotos:
                     destino = nome[:-4] + f"-{n}.log"
@@ -493,7 +574,7 @@ def enviar_logs(pasta=PASTA_PROJETO, remoto="origin", ramo=RAMO_LOGS):
                 nova_raiz.append(("100644", "blob", _criar_blob(pasta, _LEIAME_LOGS.encode("utf-8")), "README.md"))
             arvore = _criar_arvore(pasta, nova_raiz)
 
-            args = ["commit-tree", arvore, "-m", f"Logs de erro: {len(enviados)} novo(s)"]
+            args = ["commit-tree", arvore, "-m", f"Logs (erro/tempo): {len(enviados)} novo(s)"]
             if pai:
                 args += ["-p", pai]
             codigo, commit, erro = git(pasta, *args, env_extra=_AUTOR_LOGS)

@@ -303,6 +303,10 @@ class Controlador:
             finally:
                 if medir:
                     rt.fim()
+                    try:        # o log de tempo da execução sobe em segundo plano (sem login, sem travar)
+                        self._f["enviar_fundo"]()
+                    except Exception:
+                        pass
                 with self._trava:
                     self._ocupado[faixa] = False
                 self.emitir({"tipo": "ocupado", "faixa": faixa, "ativo": False})

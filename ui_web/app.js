@@ -863,7 +863,8 @@
     var dados = { dpi: $('in-dpi').value, modo_cor: $('sel-modo-cor').value,
                   limite_mdf6: $('in-limite-mdf6').value, regras_antigas: $('ck-regras-antigas').checked,
                   pagina_inteira: segmento('pagina_inteira'),
-                  criar_base: metodo === 'preparar_svg' && $('ck-svg-base').checked };
+                  criar_base: metodo === 'preparar_svg' && $('ck-svg-base').checked,
+                  adesivo_no_svg: metodo === 'preparar_svg' && $('ck-svg-adesivo').checked };
     chamar(metodo, dados).then(function (r) {
       if (r.ok) return;
       var m = r.ocupado ? 'Aguarde: o PathDraw ainda está terminando a tarefa anterior.' : r.mensagem;

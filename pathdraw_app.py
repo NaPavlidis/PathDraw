@@ -1188,6 +1188,11 @@ class JanelaTk(tk.Tk if tk else object):
                        "botão SVG)", bg=COR_CARTAO, fg=COR_TEXTO,
                        activebackground=COR_CARTAO, activeforeground=COR_TEXTO, selectcolor=COR_CAMPO,
                        highlightthickness=0, bd=0, font=self.fontes["suave"], anchor="w").pack(fill="x")
+        self.var_adesivo_svg = tk.BooleanVar(value=False)
+        tk.Checkbutton(c, variable=self.var_adesivo_svg, text="Transformar em adesivo (vale só para o botão SVG; "
+                       "só entra o que está TODO dentro do contorno)", bg=COR_CARTAO, fg=COR_TEXTO,
+                       activebackground=COR_CARTAO, activeforeground=COR_TEXTO, selectcolor=COR_CAMPO,
+                       highlightthickness=0, bd=0, font=self.fontes["suave"], anchor="w").pack(fill="x")
         self.lbl_acab = self._rotulo(c, "ADESIVOS e SVG trabalham nas peças selecionadas no CorelDRAW. Ctrl+Z desfaz.", wraplength=520)
         self.lbl_acab.pack(fill="x", pady=(4, 0))
 
@@ -1434,6 +1439,7 @@ class JanelaTk(tk.Tk if tk else object):
                  "pagina_inteira": bool(self.opcoes().get("pagina_inteira"))}
         if not adesivo:
             dados["criar_base"] = bool(getattr(self, "var_criar_base", None) and self.var_criar_base.get())
+            dados["adesivo_no_svg"] = bool(getattr(self, "var_adesivo_svg", None) and self.var_adesivo_svg.get())
         r = self.c.organizar_adesivo(dados) if adesivo else self.c.preparar_svg(dados)
         if not r.get("ok") and r.get("mensagem"):
             self.lbl_acab.configure(text="⚠ " + r["mensagem"], fg=COR_AVISO)

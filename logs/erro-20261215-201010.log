@@ -1,0 +1,17 @@
+PathDraw - registro de erro
+Data: 2026-12-15 20:10:10
+Origem: janela (adesivo)
+Versão: 9299511 (2026-12-15)
+Sistema: Windows 11 (10.0.26300), Python 3.14.10
+Resumo: adesivo: ERRO/aviso/exceção
+
+Ação: adesivo
+CorelDRAW: CorelDRAW 2025 (27.0.121)
+
+Relatório:
+Adesivo: 1 pilha(s) feita(s), 0 com erro (as com erro ficaram como eram). Para desfazer tudo, aperte Ctrl+Z uma vez no CorelDRAW.
+Aviso: o modo de cor do documento não pôde ser lido; o bitmap sai em CMYK (use o modo de cor 'rgb' se o documento for RGB).
+26 objeto(s) em 1 pilha(s).
+pilha 1 (Tipo 3 @ 0.9,310.7 212.7x260.0; Tipo 3 @ 5.8,310.7 163.3x165.7; Tipo 3 @ 11.3,306.2 100.1x93.1; Tipo 3 @ 81.3,233.4 83.9x83.9; Tipo 3 @ 4.4,144.5 205.8x91.4; Tipo 3 @ 8.9,139.9 196.7x82.3; Tipo 3 @ 16.8,88.1 66.5x22.5; Tipo 3 @ 130.0,110.2 67.7x43.1; Tipo 3 @ 53.6,108.5 72.0x20.3; Tipo 3 @ 82.1,86.9 69.7x17.0; Tipo 3 @ 57.8,132.0 29.3x21.1; Tipo 2 @ 86.4,228.3 73.7x73.7; Tipo 3 @ 89.3,200.8 67.9x24.9; Tipo 3 @ 91.4,198.7 62.7x12.0; Tipo 3 @ 94.2,198.6 61.2x8.3; Tipo 3 @ 150.8,198.5 3.8x1.2; Tipo 3 @ 152.1,198.3 1.1x0.9; Tipo 3 @ 101.4,200.3 55.4x1.1; Tipo 3 @ 89.8,186.0 58.5x1.1; Tipo 3 @ 127.9,182.8 4.4x1.3; Tipo 3 @ 111.0,183.0 17.6x6.8; Tipo 3 @ 96.1,182.2 13.9x4.6; Tipo 3 @ 106.8,180.6 11.2x2.8; Tipo 3 @ 121.9,181.1 17.9x3.0; Tipo 3 @ 98.3,182.9 15.8x3.5; Tipo 3 @ 104.0,184.8 33.1x1.4): 26 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+1 pilha(s): 1 ok, 0 erro
+

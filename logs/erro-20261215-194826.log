@@ -1,0 +1,63 @@
+PathDraw - registro de erro
+Data: 2026-12-15 19:48:26
+Origem: janela (svg)
+Versão: 4c4c616 (2026-12-15)
+Sistema: Windows 11 (10.0.26300), Python 3.14.10
+Resumo: svg: ERRO/aviso/exceção
+
+Ação: svg
+CorelDRAW: CorelDRAW 2025 (27.0.121)
+
+Relatório:
+Pronto para SVG numa PÁGINA NOVA ('PathDraw SVG', já ativa; os originais ficaram intactos na 'PathDraw SVG'): 13 peça(s) pintada(s), 0 não tratada(s). Base criada (um Ctrl+Z a mais desfaz a base). Transformar em adesivo: 1 PowerClip(s) (1 ok, 0 com erro); 1 objeto(s) entraram no PowerClip; 5 ficaram à parte (5: está por baixo do PowerClip (só entra o que está por cima)); 7 não encostam em nenhum PowerClip (convertidos normalmente). Para descartar o resultado, apague a página nova (os originais não foram tocados); o Ctrl+Z desfaz uma etapa por vez (conversão, base, cópia).
+Cópia: 14 objeto(s) copiado(s) para a página nova 'PathDraw SVG'; os originais continuam intactos na página 'PathDraw SVG'.
+Aviso: o modo de cor do documento não pôde ser lido; o bitmap sai em CMYK (use o modo de cor 'rgb' se o documento for RGB).
+Aviso: 1 (Tipo 2 @ 86.4,228.3 73.7x73.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 1 (Tipo 2 @ 86.4,228.3 73.7x73.7): 2 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base; entraram: objeto @ 89.4,200.7 67.7x24.9
+à parte: Tipo 3 @ 0.9,310.7 212.7x260.0: está por baixo do PowerClip (só entra o que está por cima)
+à parte: Tipo 3 @ 5.8,310.7 163.3x165.7: está por baixo do PowerClip (só entra o que está por cima)
+à parte: Tipo 3 @ 11.3,306.2 100.1x93.1: está por baixo do PowerClip (só entra o que está por cima)
+à parte: Tipo 3 @ 81.3,233.4 83.9x83.9: está por baixo do PowerClip (só entra o que está por cima)
+à parte: Tipo 3 @ 85.8,229.0 74.9x74.9: está por baixo do PowerClip (só entra o que está por cima)
+Transformar em adesivo: 1 PowerClip(s) (1 ok, 0 com erro); 1 objeto(s) entraram no PowerClip; 5 ficaram à parte (5: está por baixo do PowerClip (só entra o que está por cima)); 7 não encostam em nenhum PowerClip (convertidos normalmente).
+Base criada automaticamente (Dupla 3+6 mm): Base_3MM, 217.0 x 108.5 mm
+Base criada automaticamente (Dupla 3+6 mm): Base_6MM, 201.8 x 95.5 mm
+Base: preenchimento = cor do fundo CMYK 0,0,0,100 (cor sólida); gravado em CMYK 0,0,0,100, <CONFIG>s também em CMYK
+peça 1: preenchimento lido: Fill.Type=1, sem gradiente
+peça 1: já tem <CONFIG> e preenchimento, cores mantidas
+peça 1: cores já em CMYK
+peça 2: preenchimento lido: Fill.Type=1, sem gradiente
+peça 2: já tem <CONFIG> e preenchimento, cores mantidas
+peça 2: cores já em CMYK
+peça 3: preenchimento lido: Fill.Type=1, sem gradiente
+peça 3: já tem <CONFIG> e preenchimento, cores mantidas
+peça 3: <CONFIG> convertido para CMYK
+peça 4: preenchimento lido: Fill.Type=1, sem gradiente
+peça 4: já tem <CONFIG> e preenchimento, cores mantidas
+peça 4: <CONFIG> convertido para CMYK
+peça 5: preenchimento lido: Fill.Type=1, sem gradiente
+peça 5: já tem <CONFIG> e preenchimento, cores mantidas
+peça 5: cores já em CMYK
+peça 6: preenchimento lido: Fill.Type=2, gradiente (por Fill.Type), 7 parada(s) [#606062 #96989a #bdbfc1 #fefefe #bdbfc1 #96989a #606062], média #bdbebf
+peça 6: gradiente virou cor chapada #bdbebf (média), <CONFIG> #ed3237 (acrílico/material)
+peça 6: preenchimento convertido para CMYK; <CONFIG> convertido para CMYK
+peça 7: preenchimento lido: Fill.Type=1, sem gradiente
+peça 7: sem <CONFIG>: <CONFIG> BRANCO #fefefe
+peça 7: preenchimento convertido para CMYK; <CONFIG> convertido para CMYK
+peça 8: preenchimento lido: Fill.Type=1, sem gradiente
+peça 8: sem <CONFIG>: <CONFIG> BRANCO #fefefe
+peça 8: preenchimento convertido para CMYK; <CONFIG> convertido para CMYK
+peça 9: preenchimento lido: Fill.Type=1, sem gradiente
+peça 9: sem <CONFIG>: <CONFIG> BRANCO #fefefe
+peça 9: preenchimento convertido para CMYK; <CONFIG> convertido para CMYK
+peça 10: preenchimento lido: Fill.Type=1, sem gradiente
+peça 10: sem <CONFIG>: <CONFIG> BRANCO #fefefe
+peça 10: preenchimento convertido para CMYK; <CONFIG> convertido para CMYK
+peça 11: preenchimento lido: Fill.Type=1, sem gradiente
+peça 11: sem <CONFIG>: <CONFIG> BRANCO #fefefe
+peça 11: preenchimento convertido para CMYK; <CONFIG> convertido para CMYK
+peça 12: preenchimento lido: Fill.Type=1, sem gradiente
+peça 12: já tem <CONFIG> e preenchimento, cores mantidas
+peça 12: cores já em CMYK
+peça 13 (PathDraw adesivo): PowerClip, <CONFIG> MAGENTA CMYK 0,100,0,0 (#ec268f) (aparência do conteúdo intacta)
+

@@ -24,6 +24,7 @@ import subprocess
 from contextlib import contextmanager
 from typing import Any, Callable, Dict, Iterator, List, Optional, Sequence, Tuple
 
+import registro_tempo as rt
 from nesting import Peca, Resultado
 from nesting.centralizar import deslocamento_centro
 from nesting.contorno import Cancelado
@@ -699,9 +700,11 @@ class PonteCorel:
             nova = self._novas_paginas(1, largura, altura)[0]
             camada = self._camada_de(nova)
             corner_n = self.canto_superior_esquerdo(nova)
-            for s in na_pagina:
+            for k, s in enumerate(na_pagina, 1):
+                rt.item(k, len(na_pagina), "copiando objeto")
                 esq, topo = float(s.LeftX), float(s.TopY)
-                c = s.Duplicate(0, 0)
+                with rt.com("Duplicate (cópia p/ página nova)"):
+                    c = s.Duplicate(0, 0)
                 copias.append(c)
                 c.MoveToLayer(camada)
                 dx = (esq - corner_o[0] + corner_n[0]) - float(c.LeftX)
@@ -907,7 +910,8 @@ class PonteCorel:
                 for _ in range(q - len(lista)):
                     # a cópia nasce no mesmo lugar da original (ainda não mexida): o mesmo ponto de
                     # referência e o mesmo giro valem para ela
-                    lista.append((formas[base].Duplicate(0, 0), base))
+                    with rt.com("Duplicate (cópia da peça)"):
+                        lista.append((formas[base].Duplicate(0, 0), base))
                     avancar()
                 instancias[pid] = lista
 
@@ -940,13 +944,15 @@ class PonteCorel:
                 dx, dy = centro.get(c.chapa, (0.0, 0.0))
                 esq, topo = esq + dx, topo - dy
                 if c.ref_x is not None and ref_de in self.referencias:
-                    self._mover_pelo_contorno(forma, c, esq + deslocamento, topo, self.referencias[ref_de])
+                    with rt.com("mover/girar pelo contorno"):
+                        self._mover_pelo_contorno(forma, c, esq + deslocamento, topo, self.referencias[ref_de])
                 else:
-                    if c.girada:
-                        forma.Rotate(90)
-                    alvo_x = esq + deslocamento + c.x
-                    alvo_y = topo - c.y
-                    forma.Move(alvo_x - float(forma.LeftX), alvo_y - float(forma.TopY))
+                    with rt.com("mover/girar peça"):
+                        if c.girada:
+                            forma.Rotate(90)
+                        alvo_x = esq + deslocamento + c.x
+                        alvo_y = topo - c.y
+                        forma.Move(alvo_x - float(forma.LeftX), alvo_y - float(forma.TopY))
                 avancar()
             if marcar_sobra and centralizar:
                 self.avisos.append(AVISO_SOBRA_CENTRALIZADA)
@@ -1015,7 +1021,8 @@ class PonteCorel:
     def _novas_paginas(self, quantidade: int, largura: float, altura: float) -> List[Any]:
         doc = self.doc
         antes = int(doc.Pages.Count)
-        _tentar(lambda: doc.AddPagesEx(quantidade, largura, altura))
+        with rt.com("AddPagesEx (%d página(s))" % quantidade):
+            _tentar(lambda: doc.AddPagesEx(quantidade, largura, altura))
         if int(doc.Pages.Count) < antes + quantidade:  # versão sem AddPagesEx
             doc.AddPages(quantidade)
         novas = [doc.Pages.Item(antes + k) for k in range(1, quantidade + 1)]

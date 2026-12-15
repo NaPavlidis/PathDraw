@@ -18,6 +18,7 @@ from __future__ import annotations
 
 from typing import Any, Callable, Dict, List, NamedTuple, Optional, Tuple
 
+import registro_tempo as rt
 from corel import CDR_GRUPO, _filhos_do_grupo, _itens, _tentar, nome_forma
 from nesting import acabamento as ac
 
@@ -592,7 +593,8 @@ def _uma_pilha(ponte: Any, pilha: List[Any], dpi: int, modo: str, log: Log, rotu
     etapa = "copiando base"
     try:
         # (a) a cópia da base: só a forma, no mesmo lugar (recipiente do PowerClip)
-        copia_base = base.Duplicate(0, 0)
+        with rt.com("Duplicate (base) pilha %s" % rotulo.split(" (")[0]):
+            copia_base = base.Duplicate(0, 0)
         criados.append(copia_base)
         recipiente = _forma_unica(copia_base, criados, log, rotulo)
         recipiente = _desfazer_simbolo(recipiente, criados, log, rotulo)
@@ -600,7 +602,8 @@ def _uma_pilha(ponte: Any, pilha: List[Any], dpi: int, modo: str, log: Log, rotu
         etapa = "copiando objetos"
         copias = []
         for f in pilha:
-            c = f.Duplicate(0, 0)
+            with rt.com("Duplicate pilha %s" % rotulo.split(" (")[0]):
+                c = f.Duplicate(0, 0)
             criados.append(c)
             if f is base:
                 if _tem_contorno(c):
@@ -622,7 +625,8 @@ def _uma_pilha(ponte: Any, pilha: List[Any], dpi: int, modo: str, log: Log, rotu
             alvo = copias[0]
         etapa = "convertendo bitmap"
         tipo = _enum("cdrCMYKColorImage" if modo == "cmyk" else "cdrRGBColorImage")
-        bmp = alvo.ConvertToBitmapEx(tipo, False, False, dpi, _enum("cdrNormalAntiAliasing"), False, False, 100)
+        with rt.com("ConvertToBitmapEx pilha %s (%d dpi)" % (rotulo.split(" (")[0], dpi)):
+            bmp = alvo.ConvertToBitmapEx(tipo, False, False, dpi, _enum("cdrNormalAntiAliasing"), False, False, 100)
         bmp = bmp if bmp is not None else alvo
         criados.append(bmp)
         etapa = "ajustando o bitmap"
@@ -630,13 +634,15 @@ def _uma_pilha(ponte: Any, pilha: List[Any], dpi: int, modo: str, log: Log, rotu
         # (c) o bitmap em PowerClip dentro da cópia da base
         etapa = "powerclip"
         try:
-            bmp.AddToPowerClip(recipiente, _enum("cdrTriggerNone"))
+            with rt.com("AddToPowerClip pilha %s" % rotulo.split(" (")[0]):
+                bmp.AddToPowerClip(recipiente, _enum("cdrTriggerNone"))
         except Exception:
             # E_FAIL com a base ainda símbolo: reverte a cópia e tenta UMA vez de novo
             if not _e_simbolo(recipiente):
                 raise
             recipiente = _desfazer_simbolo(recipiente, criados, log, rotulo)
-            bmp.AddToPowerClip(recipiente, _enum("cdrTriggerNone"))
+            with rt.com("AddToPowerClip (2ª tentativa) pilha %s" % rotulo.split(" (")[0]):
+                bmp.AddToPowerClip(recipiente, _enum("cdrTriggerNone"))
         final = _caixa(recipiente)
         if not ac.posicao_igual(caixa_base, final):
             raise ErroPeca("o resultado ficou fora da posição original (%s -> %s)" % (
@@ -718,27 +724,32 @@ def _organizar(ponte: Any, formas: List[Any], dpi: int, modo: str, reg: Log, lin
     intactos: List[Any] = []
     try:
         # símbolos da seleção viram objetos comuns (só instâncias da seleção; a definição fica)
-        formas, simbolos_falhos, n_rev = reverter_simbolos(formas, reg, ponte)
+        with rt.etapa("revertendo símbolos", total=len(formas)):
+            formas, simbolos_falhos, n_rev = reverter_simbolos(formas, reg, ponte)
         if n_rev or simbolos_falhos:
             reg("%d símbolo(s) revertido(s) em objetos comuns%s." % (
                 n_rev, "; %d não reverteu" % len(simbolos_falhos) if simbolos_falhos else ""))
         # efeito Contorno: controle e contorno gerado viram objetos comuns, os dois dentro das pilhas
         sids_simbolos = {_sid(f) for f in simbolos_falhos}
-        formas, contornos_falhos, n_sep = separar_contornos(formas, reg, ponte)
+        with rt.etapa("separando efeitos Contorno", total=len(formas)):
+            formas, contornos_falhos, n_sep = separar_contornos(formas, reg, ponte)
         if n_sep:
             reg("%d efeito(s) Contorno separado(s)." % n_sep)
             simbolos_falhos = [f for f in formas if _sid(f) in sids_simbolos]
         ids_falhos = {id(f) for f in simbolos_falhos}
         ids_contorno = {id(f) for f in contornos_falhos}
-        caixas = [_caixa(f) for f in formas]
-        pilhas = ac.agrupar_pilhas(caixas, tol_sobreposicao)    # SÓ caixas: nenhuma curva/contorno é lida aqui
-        if any(len(p) > 1 for p in pilhas):
-            sids = [_sid(f) for f in formas]               # cada StaticID é lido UMA vez
-            pos_ordem = {id(f): k for k, f in enumerate(_ordem_de_baixo_para_cima(ponte, formas, reg, sids))}
-        else:
-            pos_ordem = {id(f): k for k, f in enumerate(formas)}
+        with rt.etapa("lendo caixas e agrupando pilhas", total=len(formas)):
+            caixas = [_caixa(f) for f in formas]
+            pilhas = ac.agrupar_pilhas(caixas, tol_sobreposicao)    # SÓ caixas: nenhuma curva/contorno é lida aqui
+            if any(len(p) > 1 for p in pilhas):
+                sids = [_sid(f) for f in formas]               # cada StaticID é lido UMA vez
+                pos_ordem = {id(f): k for k, f in enumerate(_ordem_de_baixo_para_cima(ponte, formas, reg, sids))}
+            else:
+                pos_ordem = {id(f): k for k, f in enumerate(formas)}
         reg("%d objeto(s) em %d pilha(s)." % (len(formas), len(pilhas)))
+        etapa_pilhas = rt.abrir("adesivo/PowerClip: pilhas", total=len(pilhas))
         for n, indices in enumerate(pilhas):
+            rt.item(n + 1, len(pilhas), "PowerClip")
             rotulo = "%d" % (n + 1)
             try:
                 ordenados = sorted(indices, key=lambda i: pos_ordem.get(id(formas[i]), 0))
@@ -758,7 +769,9 @@ def _organizar(ponte: Any, formas: List[Any], dpi: int, modo: str, reg: Log, lin
                 lista_falhas.append(rotulo)
                 intactos.extend(formas[i] for i in indices)
                 reg("pilha %s: ERRO, o original foi mantido (%s: %s)" % (rotulo, type(e).__name__, e))
+        rt.fechar(etapa_pilhas)
     finally:
+        rt.sem_item()
         for nome, valor in estado.items():
             if valor is not None:
                 _tentar(lambda nome=nome, valor=valor: setattr(app, nome, valor))
@@ -875,6 +888,7 @@ def adesivo_para_svg(ponte: Any, formas: List[Any], dpi: int = ac.DPI_PADRAO, mo
                     motivo[id(f)] = MOTIVO_FORA
         entraram_ok = set()
         for n, pc in enumerate(pcs, start=1):
+            rt.item(n, len(pcs), "PowerClip")
             seus = sorted(membros[id(pc)], key=lambda f: pos.get(id(f), 0))
             rotulo = "%d (%s)" % (n, descrever_forma(pc, caixas[id(pc)]))
             try:
@@ -950,6 +964,7 @@ def powerclips_em_bitmap(ponte: Any, formas: List[Any], dpi: int, modo_cor: str,
     modo = modo_cor_documento(ponte.doc, ac.ler_modo_cor(modo_cor), log)
     feitos = falhas = 0
     for n, forma in enumerate(formas, start=1):
+        rt.item(n, len(formas), "PowerClip em bitmap")
         rotulo = "%d (%s)" % (n, descrever_forma(forma))
         try:
             if _tentar(lambda: bool(forma.Locked), False) or not _tentar(lambda: bool(forma.Layer.Editable), True):
@@ -962,6 +977,7 @@ def powerclips_em_bitmap(ponte: Any, formas: List[Any], dpi: int, modo_cor: str,
         except Exception as e:
             log("ERRO: adesivo %s não virou bitmap; o original foi mantido (%s)" % (rotulo, e))
             falhas += 1
+    rt.sem_item()
     return feitos, falhas
 
 
@@ -1314,7 +1330,8 @@ def _tratar_svg(app: Any, forma: Any, rotulo: str, regras_antigas: bool, limite:
 
 def _cmyk_na_folha(app: Any, forma: Any, rotulo: str, reg: Log) -> None:
     """Último passo de cada peça do SVG: preenchimento chapado e contorno em CMYK (erro = peça não tratada)."""
-    notas = cores_para_cmyk(app, forma)
+    with rt.com("cores_para_cmyk %s" % rotulo):
+        notas = cores_para_cmyk(app, forma)
     reg("peça %s: %s" % (rotulo, "; ".join(notas) if notas else "cores já em CMYK"))
 
 
@@ -1333,8 +1350,10 @@ def preparar_svg(ponte: Any, formas: List[Any], limite: float = ac.LIMITE_MDF_6_
     app = ponte.app
     tratadas = nao = 0
     ponte.doc.BeginCommandGroup(NOME_DESFAZER_SVG)
+    etapa_cores = rt.abrir("cores do SVG + conversão CMYK", total=len(formas))
     try:
         for i, forma in enumerate(list(formas)):
+            rt.item(i + 1, len(formas), "convertendo cor")
             rotulo = ac.nome_peca(nome_forma(forma), i)
             try:
                 a, b = _tratar_svg(app, forma, rotulo, regras_antigas, limite, reg)
@@ -1344,6 +1363,7 @@ def preparar_svg(ponte: Any, formas: List[Any], limite: float = ac.LIMITE_MDF_6_
                 nao += 1
                 reg("peça %s: caso não tratado (%s)" % (rotulo, e))
     finally:
+        rt.fechar(etapa_cores)
         ponte.doc.EndCommandGroup()
         _tentar(lambda: app.Refresh())
     return {"tratadas": tratadas, "nao_tratadas": nao, "linhas": linhas}

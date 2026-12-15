@@ -18,6 +18,7 @@ from __future__ import annotations
 from typing import Any, List, Tuple
 
 import corel_acabamento as ac_corel
+import registro_tempo as rt
 from catalogo import base as bases, conferencia as cf
 from catalogo.base import MARCA as MARCA_BASE
 from corel import CDR_GRUPO, _filhos_do_grupo, _itens, _tentar, nome_forma
@@ -381,7 +382,8 @@ def achatar_gradientes(ponte: Any, lidas: List[Tuple[Any, Any, str, Any]], log: 
     """Cada gradiente vira cor chapada (média) com contorno de acrílico. Quem chama abre o passo de desfazer.
     Devolve quantas falharam."""
     falhas = 0
-    for forma, item, _, info in lidas:
+    for k, (forma, item, _, info) in enumerate(lidas, 1):
+        rt.item(k, len(lidas), "gradiente")
         if not _a_achatar(forma, item, info):
             continue
         # metades separadas (preenchimento sem contorno + contorno igual por cima): o contorno vai na outra
@@ -405,8 +407,10 @@ def preparar(ponte: Any, bitmap: Any = None, base: Any = None, limpeza: bool = F
     (que falharam), 'base' (nome criado ou ''), 'erro' (da base)}."""
     log: List[str] = []
     saida = {"linhas": log, "diagnostico": [], "falhas": 0, "gradientes": 0, "base": "", "erro": ""}
-    falta_base = base is not None and not tem_base(ponte)
-    lidas = _gradientes(ponte)
+    with rt.etapa("preparação: conferir base e ler preenchimentos"):
+        falta_base = base is not None and not tem_base(ponte)
+        lidas = _gradientes(ponte)
+        rt.nota("%d objeto(s) lido(s)" % len(lidas))
     saida["diagnostico"] = [x[2] for x in lidas]
     tem_gradiente = any(_a_achatar(f, i, info) for f, i, _, info in lidas)
     if not (limpeza or falta_base or tem_gradiente or (bitmap and powerclips_pendentes(ponte))):
@@ -415,12 +419,16 @@ def preparar(ponte: Any, bitmap: Any = None, base: Any = None, limpeza: bool = F
     doc.BeginCommandGroup(NOME_DESFAZER)
     try:
         if limpeza:
-            _limpar(ponte, log)
-            lidas = _gradientes(ponte)       # a limpeza junta metades e converte texto: lê de novo
-        saida["gradientes"] = achatar_gradientes(ponte, lidas, log)
+            with rt.etapa("preparação: limpeza"):
+                _limpar(ponte, log)
+                lidas = _gradientes(ponte)       # a limpeza junta metades e converte texto: lê de novo
+        with rt.etapa("preparação: achatar gradientes", total=len(lidas)):
+            saida["gradientes"] = achatar_gradientes(ponte, lidas, log)
         if bitmap:
-            _, saida["falhas"] = ac_corel.powerclips_em_bitmap(
-                ponte, powerclips_pendentes(ponte), bitmap["dpi"], bitmap["modo_cor"], log.append)
+            pendentes = powerclips_pendentes(ponte)
+            with rt.etapa("preparação: adesivo/PowerClip em bitmap", total=len(pendentes)):
+                _, saida["falhas"] = ac_corel.powerclips_em_bitmap(
+                    ponte, pendentes, bitmap["dpi"], bitmap["modo_cor"], log.append)
         if falta_base:
             nome, valores = base
             trofeu = caixa_do_trofeu(ponte)
@@ -535,9 +543,12 @@ def _limpar(ponte: Any, log: List[str]) -> None:
 
 def exportar_svg(ponte: Any, destino: str, mostrar_janela: bool = False) -> bool:
     """Exporta a página ativa para 'destino'. False se o usuário cancelou a janela do Corel."""
-    filtro = ponte.doc.ExportEx(destino, _constante("cdrSVG", CDR_SVG),
-                                _constante("cdrCurrentPage", CDR_PAGINA_ATUAL))
-    if mostrar_janela and filtro.HasDialog and not filtro.ShowDialog():
-        return False
-    filtro.Finish()
+    with rt.etapa("exportação do SVG"):
+        with rt.com("ExportEx (prepara o filtro)"):
+            filtro = ponte.doc.ExportEx(destino, _constante("cdrSVG", CDR_SVG),
+                                        _constante("cdrCurrentPage", CDR_PAGINA_ATUAL))
+        if mostrar_janela and filtro.HasDialog and not filtro.ShowDialog():
+            return False
+        with rt.com("Finish (grava o SVG)"):
+            filtro.Finish()
     return True

@@ -18,6 +18,7 @@ from typing import Any, Callable, Dict, List, Optional
 
 import configuracao
 import corel
+import registro_tempo as rt
 from nesting import ErroEncaixe, Resultado, encaixar, verificar
 from nesting import contorno, quantidades
 
@@ -274,6 +275,7 @@ def calcular(ponte: "corel.PonteCorel", formas: List[Any], op: Dict[str, Any], l
     leitura = fatia * 0.3 if precisa_ler else 0.0   # da fatia, a leitura dos contornos fica com 30%
 
     def na_leitura(lidas: int, total: int) -> None:
+        rt.item(lidas, total, "lendo contorno")
         avisar(inicio + leitura * lidas / max(1, total), "Lendo os contornos... (%d/%d)" % (lidas, total))
 
     if lote is None:
@@ -308,6 +310,7 @@ def calcular(ponte: "corel.PonteCorel", formas: List[Any], op: Dict[str, Any], l
     avisar(inicio + leitura, texto)
 
     def no_calculo(feitas: int, total: int) -> None:
+        rt.item(feitas, total, "encaixando peça")
         if cancelar is not None and cancelar():
             raise contorno.Cancelado()
         avisar(inicio + leitura + (fatia - leitura) * feitas / max(1, total), "%s (%d%%)"
@@ -449,12 +452,15 @@ def rodar(op: Dict[str, Any], simular: bool, conectar: Optional[Callable[[], Any
     with corel.com_na_thread():
         try:
             avisar(0.0, "Conectando ao CorelDRAW...")
-            ponte = corel.PonteCorel(conectar())
+            with rt.etapa("conectar ao CorelDRAW"):
+                ponte = corel.PonteCorel(conectar())
             with ponte.em_milimetros():
                 avisar(0.02, "Lendo as peças...")
-                formas = ponte.ler_formas(pagina_inteira=op["pagina_inteira"])
-                if op.get("separar_grupos"):
-                    formas = ponte.separar_grupos(formas)
+                with rt.etapa("encaixe: ler as peças"):
+                    formas = ponte.ler_formas(pagina_inteira=op["pagina_inteira"])
+                    if op.get("separar_grupos"):
+                        formas = ponte.separar_grupos(formas)
+                rt.nota("%d peça(s) lida(s)" % len(formas))
                 saida["n_pecas_lidas"] = len(formas)
                 if not formas:
                     saida["avisos"] = list(ponte.avisos)
@@ -471,9 +477,10 @@ def rodar(op: Dict[str, Any], simular: bool, conectar: Optional[Callable[[], Any
                         saida["avisos"] = list(ponte.avisos)
                         saida["mensagem"] = str(erro)
                         return saida
-                res, problemas, avisos, lote = calcular(ponte, formas, op, largura, altura, avisar,
-                                                        0.04, leitura - 0.04 + fatia_calculo, cancelar,
-                                                        cache=cache)
+                with rt.etapa("encaixe: contornos e cálculo", total=len(formas)):
+                    res, problemas, avisos, lote = calcular(ponte, formas, op, largura, altura, avisar,
+                                                            0.04, leitura - 0.04 + fatia_calculo, cancelar,
+                                                            cache=cache)
                 saida["avisos"] = list(ponte.avisos) + avisos
                 if problemas:  # não deveria acontecer; protege o desenho
                     saida["mensagem"] = ("Erro interno no encaixe; nada foi movido.\n"
@@ -496,17 +503,20 @@ def rodar(op: Dict[str, Any], simular: bool, conectar: Optional[Callable[[], Any
                 avisar(inicio, TEXTO_MOVENDO + "...")
 
                 def no_mover(movidas: int, total: int) -> None:
+                    rt.item(movidas, total, "movendo peça")
                     avisar(inicio + (1.0 - inicio) * movidas / max(1, total),
                            TEXTO_MOVENDO + "... (%d/%d)" % (movidas, total))
 
                 avisos_antes = len(ponte.avisos)
-                ponte.aplicar(res, formas,
-                              ajustar_pagina=bool(op["chapa"]) and op["ajustar_pagina"],
-                              mesma_pagina=op["mesma_pagina"], progresso=no_mover,
-                              exemplares=lote.exemplares, paginas_por_peca=bool(op.get("separar_paginas")),
-                              marcar_sobra=bool(op.get("marcar_sobra")),
-                              centralizar_h=bool(op.get("centralizar_h")),
-                              centralizar_v=bool(op.get("centralizar_v")))
+                with rt.etapa("encaixe: mover as peças no Corel", total=len(res.colocacoes)):
+                    ponte.aplicar(res, formas,
+                                  ajustar_pagina=bool(op["chapa"]) and op["ajustar_pagina"],
+                                  mesma_pagina=op["mesma_pagina"], progresso=no_mover,
+                                  exemplares=lote.exemplares, paginas_por_peca=bool(op.get("separar_paginas")),
+                                  marcar_sobra=bool(op.get("marcar_sobra")),
+                                  centralizar_h=bool(op.get("centralizar_h")),
+                                  centralizar_v=bool(op.get("centralizar_v")))
+                rt.sem_item()
                 saida["avisos"] += ponte.avisos[avisos_antes:]
                 saida["ok"] = True
                 saida["mensagem"] = "Pronto. " + MSG_DESFAZER
@@ -556,16 +566,20 @@ def acabamento(funcao: str, dados: Optional[Dict[str, Any]] = None,
     with corel.com_na_thread():
         try:
             avisar(0.0, "Conectando ao CorelDRAW...")
-            ponte = corel.PonteCorel(conectar())
+            with rt.etapa("conectar ao CorelDRAW"):
+                ponte = corel.PonteCorel(conectar())
             with ponte.em_milimetros():
-                formas = ponte.ler_formas(pagina_inteira=op["pagina_inteira"])
+                with rt.etapa("ler a seleção"):
+                    formas = ponte.ler_formas(pagina_inteira=op["pagina_inteira"])
+                rt.nota("%d objeto(s) lido(s)" % len(formas))
                 saida["avisos"] = list(ponte.avisos)
                 if not formas:
                     saida["mensagem"] = MSG_SEM_PECAS_PAGINA if op["pagina_inteira"] else MSG_SEM_PECAS_SELECAO
                     return saida
                 avisar(0.1, "Trabalhando em %d peça(s)..." % len(formas))
                 if funcao == "adesivo":
-                    r = corel_acabamento.organizar_adesivo(ponte, formas, op["dpi"], op["modo_cor"])
+                    with rt.etapa("adesivo", total=len(formas)):
+                        r = corel_acabamento.organizar_adesivo(ponte, formas, op["dpi"], op["modo_cor"])
                     saida["ok"] = r["feitas"] > 0
                     resumo = "Adesivo: %d pilha(s) feita(s), %d com erro (as com erro ficaram como eram)." % (
                         r["feitas"], r["falhas"])
@@ -575,7 +589,8 @@ def acabamento(funcao: str, dados: Optional[Dict[str, Any]] = None,
                     pagina_origem = _tentar_nome_pagina(ponte.pagina)
                     ponte.doc.BeginCommandGroup(NOME_DESFAZER_COPIA)
                     try:
-                        _, formas = ponte.copiar_para_pagina_nova(formas, NOME_PAGINA_SVG)
+                        with rt.etapa("SVG: copiar para página nova", total=len(formas)):
+                            _, formas = ponte.copiar_para_pagina_nova(formas, NOME_PAGINA_SVG)
                     finally:
                         ponte.doc.EndCommandGroup()
                     linhas_pagina = ["Cópia: %d objeto(s) copiado(s) para a página nova '%s'; os originais "
@@ -583,16 +598,19 @@ def acabamento(funcao: str, dados: Optional[Dict[str, Any]] = None,
                                          len(formas), NOME_PAGINA_SVG, pagina_origem)]
                     linhas_adesivo, resumo_adesivo = [], ""
                     if op["adesivo_no_svg"]:   # 'Transformar em adesivo': só nas cópias, antes das cores
-                        ra = corel_acabamento.adesivo_para_svg(ponte, formas, op["dpi"], op["modo_cor"])
+                        with rt.etapa("SVG: transformar em adesivo", total=len(formas)):
+                            ra = corel_acabamento.adesivo_para_svg(ponte, formas, op["dpi"], op["modo_cor"])
                         formas = ra["formas"]
                         linhas_adesivo, resumo_adesivo = ra["linhas"], ra["resumo"]
                     aviso_base, linhas_base = "", []
                     if op["criar_base"]:      # a base apoia-se nas cópias (selecionadas na página nova)
                         import corel_catalogo
-                        _, aviso_base, linhas_base = corel_catalogo.criar_base_na_conversao(
-                            ponte, (dados or {}).get("base"), formas)
-                    r = corel_acabamento.preparar_svg(ponte, formas, op["limite_mdf6"],
-                                                      regras_antigas=op["regras_antigas"])
+                        with rt.etapa("SVG: criar a base"):
+                            _, aviso_base, linhas_base = corel_catalogo.criar_base_na_conversao(
+                                ponte, (dados or {}).get("base"), formas)
+                    with rt.etapa("SVG: cores e CMYK", total=len(formas)):
+                        r = corel_acabamento.preparar_svg(ponte, formas, op["limite_mdf6"],
+                                                          regras_antigas=op["regras_antigas"])
                     saida["ok"] = r["tratadas"] > 0
                     resumo = ("Pronto para SVG numa PÁGINA NOVA ('%s', já ativa; os originais ficaram intactos "
                               "na '%s'): %d peça(s) pintada(s), %d não tratada(s)." % (

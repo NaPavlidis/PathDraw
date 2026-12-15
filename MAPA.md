@@ -64,6 +64,19 @@
   empata a favor com >= 98%; sem cor legível = próximo maior; nada = preto avisado); leitura COM em
   `corel_catalogo.cor_do_fundo` (sólido, média do gradiente, preenchimento do recipiente do PowerClip). Bitmap não
   tem cor lida. Corel de mentira: `corel_falso_acabamento.py` agora tem páginas (Pages, AddPagesEx, MoveToLayer).
+- CMYK (base e SVG): a BASE criada (agora, na conversão, automática no Exportar) sai SEMPRE em CMYK (preenchimento e
+  contornos; `corel_catalogo.criar_base`, que devolve o CMYK do preenchimento; falhou converter = base não criada, nunca
+  cai para RGB). No botão SVG, na CÓPIA, todo preenchimento chapado e todo contorno que não seja CMYK (RGB, HSB, Lab,
+  cinza, Pantone/spot: tudo o que não é CMYK) vira CMYK pela conversão do Corel (`corel_acabamento.cores_para_cmyk`,
+  último passo de cada peça em `_tratar_svg`; grupos peça a peça; conteúdo vetorial de PowerClip e paradas de gradiente
+  que fica = melhor esforço; bitmap fora; o que já é CMYK não é tocado; preenchimento que não é chapado nem gradiente
+  fica e é avisado). Magenta do adesivo = CMYK 0,100,0,0 (`MAGENTA_CMYK`). Comparação NORMALIZADA: `hex_normalizado`
+  (usada por `corel_catalogo.hex_da_cor` e `cor_contorno_hex`) devolve o hex da tabela para uma cor CMYK (1: CMYK que o
+  próprio PathDraw gravou, guardado em `_CMYK_PARA_HEX`; magenta 0,100,0,0 = `#ec268f`; 2: hex lido a até
+  `TOLERANCIA_HEX_CMYK` por canal de uma cor da tabela do PathToMesh), então `tem_base`/material/magenta continuam
+  funcionando. A cor do fundo da base é lida em CMYK exato (4 valores; gradiente = média em RGB, convertida na criação).
+  Pontos a confirmar no Corel: `Color.Type` (cdrColorCMYK/cdrColorRGB), `CMYKAssign`, `ConvertToCMYK`,
+  `CreateCMYKColor`. Testes: `teste_base_cmyk.py` (+ Corel de mentira com `Cor.PERDA` = ida e volta com perda).
 - Material sugerido (na mesma seção): regras puras e aprendidas em `catalogo/materiais.py`
   (`materiais.local.json`, no .gitignore); COM fina em `corel_materiais.py` (a prévia são CÓPIAS com o nome
   `corel_catalogo.NOME_PREVIA`, que `formas_da_pagina` ignora; as peças só mudam no Aplicar; limpar/exportar

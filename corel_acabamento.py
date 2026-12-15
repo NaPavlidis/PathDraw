@@ -31,6 +31,7 @@ PADROES_ENUM = {
     "cdrCMYKColorImage": 5, "cdrRGBColorImage": 4, "cdrNormalAntiAliasing": 1,
     "cdrBitmapShape": 5, "cdrNoFill": 0, "cdrUniformFill": 1, "cdrFountainFill": 2,
     "cdrOutline": 1, "cdrNoOutline": 0, "cdrTriggerNone": 0,
+    "cdrColorCMYK": 5, "cdrColorRGB": 4,      # cdrColorType (Color.Type); a confirmar no Windows
 }
 
 # Na coleção Shapes da página, o item 1 é o objeto de CIMA (a confirmar no Windows; se for o contrário,
@@ -964,6 +965,166 @@ def powerclips_em_bitmap(ponte: Any, formas: List[Any], dpi: int, modo_cor: str,
     return feitos, falhas
 
 
+# ------------------------------------------------------------------ CMYK (base e SVG)
+# Regra do SVG (na cópia): TODA cor de preenchimento chapado e de contorno que não seja CMYK (RGB, HSB, Lab,
+# escala de cinza, Pantone/spot...) vira CMYK pela conversão do próprio Corel; o que já é CMYK não é tocado.
+# Bitmaps não entram. O magenta do adesivo é CMYK exato 0,100,0,0.
+Cmyk = Tuple[int, int, int, int]
+MAGENTA_CMYK: Cmyk = (0, 100, 0, 0)
+TOLERANCIA_HEX_CMYK = 6     # por canal: cor CMYK lida de volta em RGB ainda "é" a cor da tabela do PathToMesh
+_CMYK_PARA_HEX: Dict[Cmyk, str] = {MAGENTA_CMYK: ac.HEX_ADESIVO}
+_HEX_PARA_CMYK: Dict[str, Cmyk] = {ac.HEX_ADESIVO: MAGENTA_CMYK}
+
+
+def _e_cmyk(cor: Any) -> bool:
+    return _tentar(lambda: int(cor.Type)) == _enum("cdrColorCMYK")
+
+
+def _ler_cmyk(cor: Any) -> Optional[Cmyk]:
+    return _tentar(lambda: (int(round(float(cor.CMYKCyan))), int(round(float(cor.CMYKMagenta))),
+                            int(round(float(cor.CMYKYellow))), int(round(float(cor.CMYKBlack)))))
+
+
+def cmyk_de_cor(app: Any, cor: Any) -> Optional[Cmyk]:
+    """CMYK (0-100) de uma cor do Corel SEM mexer nela: já CMYK = lê; senão converte uma CÓPIA."""
+    if _e_cmyk(cor):
+        lido = _ler_cmyk(cor)
+        if lido is not None:
+            return lido
+
+    def por_createcolor() -> Any:
+        novo = app.CreateColor()
+        novo.CopyAssign(cor)
+        novo.ConvertToCMYK()
+        return novo
+
+    def por_getcopy() -> Any:
+        novo = cor.GetCopy()
+        novo.ConvertToCMYK()
+        return novo
+    copia = _tentar(por_createcolor)
+    t = _ler_cmyk(copia) if copia is not None and _e_cmyk(copia) else None
+    if t is None:
+        copia = _tentar(por_getcopy)
+        t = _ler_cmyk(copia) if copia is not None and _e_cmyk(copia) else None
+    return t
+
+
+def cmyk_do_hex(app: Any, hex_cor: str) -> Cmyk:
+    """CMYK de uma cor '#rrggbb' (conversão do Corel, guardada: a mesma cor dá sempre o mesmo CMYK).
+    O magenta do adesivo é CMYK 0,100,0,0. ErroPeca se o Corel não converter."""
+    chave = hex_cor.strip().lower()
+    if chave not in _HEX_PARA_CMYK:
+        t = cmyk_de_cor(app, app.CreateRGBColor(*ac.hex_para_rgb(chave)))
+        if t is None:
+            raise ErroPeca("não consegui converter %s para CMYK" % chave)
+        _HEX_PARA_CMYK[chave] = t
+        _CMYK_PARA_HEX.setdefault(t, chave)
+    return _HEX_PARA_CMYK[chave]
+
+
+def _hex_cru(cor: Any) -> str:
+    texto = (_tentar(lambda: str(cor.HexValue)) or "").strip().lower().lstrip("#")
+    return "#" + texto if len(texto) == 6 else ""
+
+
+def hex_normalizado(cor: Any) -> str:
+    """'#rrggbb' de uma cor do Corel para COMPARAR com a tabela de materiais ('' = ilegível). Cor CMYK:
+    (1) o CMYK que o próprio PathDraw gravou volta ao hex de origem (magenta 0,100,0,0 = #ec268f);
+    (2) senão, o hex lido que cai a até TOLERANCIA_HEX_CMYK por canal de uma cor da tabela vira essa cor
+    (a ida e volta CMYK->RGB não é exata). Cor que não é CMYK: o hex como está."""
+    cru = _hex_cru(cor)
+    if not _e_cmyk(cor):
+        return cru
+    t = _ler_cmyk(cor)
+    if t is not None and t in _CMYK_PARA_HEX:
+        return _CMYK_PARA_HEX[t]
+    if cru:
+        from vendor.pathtomesh import infos_svg as ptm
+        rgb = ac.hex_para_rgb(cru)
+        for alvo in ptm.MAPA_MATERIAIS:
+            if max(abs(a - b) for a, b in zip(rgb, ac.hex_para_rgb(alvo))) <= TOLERANCIA_HEX_CMYK:
+                return alvo
+    return cru
+
+
+def _contorno_cmyk(forma: Any, cmyk: Cmyk) -> None:
+    largura = _tentar(lambda: float(forma.Outline.Width), 0.0) or 0.0
+    forma.Outline.Type = _enum("cdrOutline")
+    forma.Outline.Width = max(largura, ac.LARGURA_CONTORNO_MM)
+    forma.Outline.Color.CMYKAssign(*cmyk)
+
+
+def _cor_no_lugar_para_cmyk(app: Any, cor: Any) -> bool:
+    """Converte `cor` (o objeto Color da forma) para CMYK no lugar. True = converteu; False = já era CMYK."""
+    if _e_cmyk(cor):
+        return False
+    cru = _hex_cru(cor)
+    t = cmyk_de_cor(app, cor)
+    if t is None:
+        raise ErroPeca("o CorelDRAW não converteu a cor para CMYK")
+    cor.CMYKAssign(*t)
+    if not _e_cmyk(cor):
+        raise ErroPeca("a cor não ficou em CMYK")
+    if cru:
+        _CMYK_PARA_HEX.setdefault(t, cru)
+    return True
+
+
+def _paradas_para_cmyk(app: Any, forma: Any) -> int:
+    """Gradiente que fica (adesivo): converte as cores das paradas, sem tocar na posição. Só tenta (best effort)."""
+    fonte = _tentar(lambda: forma.Fill.Fountain)
+    if fonte is None:
+        return 0
+    cores = [_tentar(lambda: fonte.StartColor), _tentar(lambda: fonte.EndColor)]
+    colecao = _tentar(lambda: fonte.Colors)
+    for i in range(1, (_tentar(lambda: int(colecao.Count), 0) or 0) + 1):
+        cores.append(_tentar(lambda i=i: colecao.Item(i).Color))
+    feitas = 0
+    for c in cores:
+        if c is not None and _tentar(lambda c=c: _cor_no_lugar_para_cmyk(app, c)):
+            feitas += 1
+    return feitas
+
+
+def cores_para_cmyk(app: Any, forma: Any, contorno: bool = True) -> List[str]:
+    """Preenchimento chapado e contorno de UMA forma (não grupo) para CMYK. Devolve as notas do que mudou.
+    Bitmap fora; sem preenchimento/contorno = nada a fazer. ErroPeca se uma cor não converter."""
+    if _tentar(lambda: int(forma.Type)) == _enum("cdrBitmapShape"):
+        return []
+    notas: List[str] = []
+    tipo = _tentar(lambda: int(forma.Fill.Type))
+    if tipo == _enum("cdrUniformFill"):
+        if _cor_no_lugar_para_cmyk(app, forma.Fill.UniformColor):
+            notas.append("preenchimento convertido para CMYK")
+    elif tipo == _enum("cdrFountainFill"):
+        n = _paradas_para_cmyk(app, forma)
+        if n:
+            notas.append("gradiente mantido: %d cor(es) das paradas convertida(s) para CMYK" % n)
+    elif tipo not in (None, _enum("cdrNoFill")):
+        notas.append("preenchimento tipo %s não é cor chapada: não convertido" % tipo)
+    if contorno and _tem_contorno(forma) and _cor_no_lugar_para_cmyk(app, forma.Outline.Color):
+        notas.append("contorno convertido para CMYK")
+    return notas
+
+
+def _cores_do_powerclip_para_cmyk(app: Any, forma: Any, nivel: int = 0) -> int:
+    """Conteúdo vetorial do PowerClip (best effort; bitmap fora). Devolve quantas cores converteu."""
+    pc = _tentar(lambda: forma.PowerClip)
+    if pc is None or nivel > 5:
+        return 0
+    feitas = 0
+    for d in _tentar(lambda: _itens(pc.Shapes), []) or []:
+        if _tentar(lambda d=d: int(d.Type)) == CDR_GRUPO:
+            filhos = _filhos_do_grupo(d)
+        else:
+            filhos = [d]
+        for f in filhos:
+            feitas += len(_tentar(lambda f=f: cores_para_cmyk(app, f), []) or [])
+            feitas += _cores_do_powerclip_para_cmyk(app, f, nivel + 1)
+    return feitas
+
+
 # ------------------------------------------------------------------ função 2: cores do PathToMesh
 def _rgb_de(app: Any, cor: Any) -> ac.Cor:
     """RGB de uma cor do Corel, convertendo uma CÓPIA (se a cópia falhar, nunca usa a cor vazia dela)."""
@@ -1046,9 +1207,9 @@ def cor_contorno_hex(app: Any, forma: Any) -> str:
     """'#rrggbb' do contorno ('' = sem contorno ou ilegível)."""
     if not _tem_contorno(forma):
         return ""
-    texto = (_tentar(lambda: str(forma.Outline.Color.HexValue)) or "").strip().lower().lstrip("#")
-    if len(texto) == 6:
-        return "#" + texto
+    normal = hex_normalizado(forma.Outline.Color)       # contorno CMYK: compara já normalizado
+    if normal:
+        return normal
     return _tentar(lambda: ac.rgb_para_hex(_rgb_de(app, forma.Outline.Color))) or ""
 
 
@@ -1107,8 +1268,13 @@ def _tem_preenchimento(forma: Any) -> bool:
 def _tratar_svg(app: Any, forma: Any, rotulo: str, regras_antigas: bool, limite: float, reg: Log) -> Tuple[int, int]:
     """Devolve (tratadas, não tratadas) contando as formas de verdade (grupo = as partes dele)."""
     if _e_powerclip(forma):
-        _contorno(forma, ac.hex_para_rgb(ac.HEX_ADESIVO))
-        reg("peça %s: PowerClip, contorno MAGENTA %s (preenchimento e conteúdo intactos)" % (rotulo, ac.HEX_ADESIVO))
+        _contorno_cmyk(forma, MAGENTA_CMYK)
+        extra = cores_para_cmyk(app, forma, contorno=False)
+        dentro = _cores_do_powerclip_para_cmyk(app, forma)
+        if dentro:
+            extra.append("%d cor(es) do conteúdo convertida(s) para CMYK" % dentro)
+        reg("peça %s: PowerClip, contorno MAGENTA CMYK %d,%d,%d,%d (%s) (aparência do conteúdo intacta%s)" % (
+            (rotulo,) + MAGENTA_CMYK + (ac.HEX_ADESIVO, "; " + "; ".join(extra) if extra else "")))
         return 1, 0
     if _tentar(lambda: int(forma.Type)) == CDR_GRUPO:
         t = n = 0
@@ -1125,12 +1291,14 @@ def _tratar_svg(app: Any, forma: Any, rotulo: str, regras_antigas: bool, limite:
             reg("peça %s: %s" % (rotulo, feito))
             if not _tem_contorno(forma):
                 raise ErroPeca("o contorno não foi aplicado")
+            _cmyk_na_folha(app, forma, rotulo, reg)
             return 1, 0
         notas.append("adesivo (contorno magenta): gradiente mantido")
     elif regras_antigas and info.tipo == _enum("cdrUniformFill"):
         ab = ac.regra_fundo(float(forma.SizeWidth), float(forma.SizeHeight), "uniforme", limite)
         _pintar(forma, ab)
         reg("peça %s: [regra antiga] %s" % (rotulo, ab.texto))
+        _cmyk_na_folha(app, forma, rotulo, reg)
         return 1, 0
     decisao = ac.decidir_svg(False, _tem_contorno(forma), _tem_preenchimento(forma))
     if decisao["contorno"] is not None:
@@ -1140,7 +1308,14 @@ def _tratar_svg(app: Any, forma: Any, rotulo: str, regras_antigas: bool, limite:
         forma.Fill.ApplyUniformFill(app.CreateRGBColor(*decisao["preenchimento"]))
         notas.append("sem preenchimento: preenchimento PRETO %s" % ac.HEX_PREENCHIMENTO_PADRAO)
     reg("peça %s: %s" % (rotulo, "; ".join(notas) if notas else "já tem contorno e preenchimento, cores mantidas"))
+    _cmyk_na_folha(app, forma, rotulo, reg)
     return 1, 0
+
+
+def _cmyk_na_folha(app: Any, forma: Any, rotulo: str, reg: Log) -> None:
+    """Último passo de cada peça do SVG: preenchimento chapado e contorno em CMYK (erro = peça não tratada)."""
+    notas = cores_para_cmyk(app, forma)
+    reg("peça %s: %s" % (rotulo, "; ".join(notas) if notas else "cores já em CMYK"))
 
 
 def preparar_svg(ponte: Any, formas: List[Any], limite: float = ac.LIMITE_MDF_6_PADRAO,

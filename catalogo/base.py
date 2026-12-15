@@ -71,10 +71,12 @@ def escolher_fundo(candidatos: List[Dict[str, Any]]) -> Tuple[Tuple[int, int, in
         ordem = pcs[:1] + [c for c in ordem if c is not pcs[0]]
     for k, c in enumerate(ordem):
         if c.get("cor") is not None:
-            cor = tuple(int(v) for v in c["cor"])
+            cor = tuple(int(round(v)) for v in c["cor"])
             aviso = "" if k == 0 else " (o maior objeto não tinha cor legível; usado o seguinte)"
-            return cor, "cor do fundo #%02x%02x%02x (%s)%s" % (cor + (c.get("fonte") or "objeto de fundo",
-                                                                     aviso))  # type: ignore[operator]
+            fonte = c.get("fonte") or "objeto de fundo"
+            if len(cor) == 4:                      # CMYK (c, m, y, k de 0 a 100)
+                return cor, "cor do fundo CMYK %d,%d,%d,%d (%s)%s" % (cor + (fonte, aviso))  # type: ignore[operator]
+            return cor, "cor do fundo #%02x%02x%02x (%s)%s" % (cor + (fonte, aviso))  # type: ignore[operator]
     return COR_FUNDO_PADRAO, "o fundo não tem cor sólida legível (bitmap ou sem preenchimento): base preta"
 
 

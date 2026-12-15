@@ -44,10 +44,9 @@ def _constante(nome: str, reserva: int) -> int:
 
 def hex_da_cor(cor: Any) -> str:
     """'#rrggbb' de uma cor do Corel, sem mudar o documento ('?' se não der para ler)."""
-    texto = _tentar(lambda: str(cor.HexValue)) or ""
-    texto = texto.strip().lower()
-    if len(texto.lstrip("#")) == 6:
-        return "#" + texto.lstrip("#")
+    normal = ac_corel.hex_normalizado(cor)      # cor CMYK: já normalizada (magenta/materiais voltam ao hex da tabela)
+    if normal:
+        return normal
 
     def rgb() -> str:
         copia = cor.GetCopy()
@@ -205,6 +204,9 @@ def _cor_de_preenchimento(app: Any, s: Any) -> Tuple[Any, str]:
     if info.gradiente and info.paradas:
         return ac.cor_media_gradiente(info.paradas), "média do gradiente"
     if info.tipo == ac_corel._enum("cdrUniformFill"):
+        cmyk = _tentar(lambda: ac_corel.cmyk_de_cor(app, s.Fill.UniformColor))   # CMYK exato (sem passar por RGB)
+        if cmyk is not None:
+            return tuple(cmyk), "cor sólida"
         rgb = _tentar(lambda: ac_corel._rgb_de(app, s.Fill.UniformColor))
         if rgb is not None:
             return tuple(rgb), "cor sólida"
@@ -246,10 +248,24 @@ def cor_do_fundo(ponte: Any, formas: List[Any]) -> Tuple[Any, str]:
     return bases.escolher_fundo(candidatos)
 
 
-def criar_base(ponte: Any, retangulos: List[dict], nome: str, cor_fundo: Any = (0, 0, 0)) -> None:
-    """Retângulos com o contorno da base e o preenchimento `cor_fundo` (preto se não for dada), ATRÁS de tudo
-    (na camada mais de baixo que se pode editar). `retangulos` vem do de trás para o da frente. Se algo
-    falhar, apaga o que criou."""
+def _fundo_cmyk(app: Any, cor_fundo: Any) -> Tuple[int, int, int, int]:
+    """O preenchimento da base em CMYK: 4 valores já são CMYK; 3 valores são RGB e passam pela conversão do Corel."""
+    if len(cor_fundo) == 4:
+        return tuple(int(round(v)) for v in cor_fundo)          # type: ignore[return-value]
+    t = ac_corel.cmyk_de_cor(app, app.CreateRGBColor(*cor_fundo))
+    if t is None:
+        raise RuntimeError("não consegui converter a cor do fundo %s para CMYK" % (tuple(cor_fundo),))
+    return t
+
+
+def criar_base(ponte: Any, retangulos: List[dict], nome: str, cor_fundo: Any = (0, 0, 0)) -> Tuple[int, int, int, int]:
+    """Retângulos com o contorno da base e o preenchimento `cor_fundo` (RGB de 3 valores ou CMYK de 4; preto se
+    não for dada), SEMPRE em CMYK (o 3D converte depois para RGB), ATRÁS de tudo (na camada mais de baixo que se
+    pode editar). `retangulos` vem do de trás para o da frente. Se algo falhar (inclusive converter para CMYK),
+    apaga o que criou. Devolve o CMYK do preenchimento."""
+    app = ponte.app
+    fundo = _fundo_cmyk(app, cor_fundo)
+    contornos = {r["cor"]: ac_corel.cmyk_do_hex(app, r["cor"]) for r in retangulos}
     camadas = [c for c in _camadas_comuns(ponte.pagina)
                if _tentar(lambda: bool(c.Visible), True) and _tentar(lambda: bool(c.Editable), True)]
     if not camadas:
@@ -261,8 +277,8 @@ def criar_base(ponte: Any, retangulos: List[dict], nome: str, cor_fundo: Any = (
             esq, topo, dir_, baixo = r["caixa"]
             forma = camada.CreateRectangle(esq, topo, dir_, baixo)
             criados.append(forma)
-            forma.Fill.ApplyUniformFill(ponte.app.CreateRGBColor(*cor_fundo))
-            ac_corel._contorno(forma, ac.hex_para_rgb(r["cor"]))
+            forma.Fill.ApplyUniformFill(app.CreateCMYKColor(*fundo))
+            ac_corel._contorno_cmyk(forma, contornos[r["cor"]])
             forma.Name = MARCA_BASE + nome
         for forma in reversed(criados):                    # o de trás vai por último para o fundo
             forma.OrderToBack()
@@ -270,6 +286,7 @@ def criar_base(ponte: Any, retangulos: List[dict], nome: str, cor_fundo: Any = (
         for forma in criados:
             _tentar(lambda forma=forma: forma.Delete())
         raise
+    return fundo
 
 
 def medir_base_selecionada(ponte: Any) -> dict:
@@ -325,13 +342,14 @@ def criar_base_na_conversao(ponte: Any, base: Any, formas: Any = None) -> Tuple[
         cor, descricao = cor_do_fundo(ponte, list(formas))
         ponte.doc.BeginCommandGroup(NOME_DESFAZER)
         try:
-            criar_base(ponte, retangulos, nome, cor)
+            fundo = criar_base(ponte, retangulos, nome, cor)
         finally:
             ponte.doc.EndCommandGroup()
     except Exception as e:
         return False, "ERRO: não criei a base (%s)" % e, []
     _tentar(lambda: ponte.app.Refresh())
-    return True, "", _linhas_base(nome, retangulos) + ["Base: preenchimento = " + descricao]
+    return True, "", _linhas_base(nome, retangulos) + [
+        "Base: preenchimento = %s; gravado em CMYK %d,%d,%d,%d, contornos também em CMYK" % ((descricao,) + tuple(fundo))]
 
 
 def _linhas_base(nome: str, retangulos: List[dict]) -> List[str]:

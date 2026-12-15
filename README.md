@@ -432,6 +432,30 @@ entende (o PathToMesh lê o **contorno** e exige a cor exata da tabela dele):
    (seção *Enviar ao catálogo > Base*) e clique **SVG**: a base é criada antes das
    cores, na página nova (veja abaixo). Se algum objeto copiado já tiver contorno de
    cor de base, não cria e avisa. (A janela Tk reserva também tem a opção.)
+6b. **Transformar em adesivo** (na aba **SVG**, ao lado de "Criar a base ao converter para
+   SVG"; também na janela Tk). Marcado, o botão **SVG** (que trabalha na cópia "PathDraw SVG")
+   aplica a regra do **ADESIVO a TODOS os PowerClips da cópia**: os objetos que estão **por
+   cima** do PowerClip e **totalmente dentro do contorno dele** entram junto, viram **1 bitmap
+   em PowerClip** no recipiente e ele recebe o contorno **magenta** do SVG. **Exceção:** objeto
+   que passa para **fora** do contorno do adesivo (o recipiente), **mesmo que só uma parte**,
+   **não entra** e continua como peça à parte, convertida pelo SVG como sempre. Um objeto que
+   está **por baixo** do PowerClip também fica à parte. Vale a **forma** do recipiente (não só
+   o retângulo): as bordas do objeto (vértices e pontos a cada 1 mm) têm de cair dentro do
+   contorno, com **folga de 0,2 mm** (a mesma do achatamento das curvas); os furos do
+   recipiente contam como fora. Se a forma não puder ser lida, vale só a caixa (retângulo) e o
+   relatório avisa. Um PowerClip sem nada por cima também vira bitmap (como no ADESIVOS).
+   Desmarcado, o SVG é o de sempre. O botão **ADESIVOS** sozinho não muda. O relatório diz
+   quantos objetos entraram e quantos ficaram à parte, com o motivo (passa para fora do
+   contorno, por baixo, símbolo, travado, falha na montagem). Antes de criar a base, no mesmo
+   clique; um Ctrl+Z desfaz a transformação.
+   **Teste no PC:** faça um PowerClip (um retângulo ou forma com algo dentro); ponha por cima
+   dele (a) um texto/objeto totalmente dentro, (b) um objeto que atravessa a borda, (c) um objeto
+   bem longe e (d) um objeto por baixo. Selecione tudo, marque "Transformar em adesivo" e clique
+   **SVG**. Na página nova "PathDraw SVG" deve haver: o PowerClip com **1 bitmap** e contorno
+   magenta (o objeto (a) entrou), e os objetos (b), (c) e (d) soltos, convertidos como sempre.
+   O relatório diz "1 objeto(s) entraram ... 2 ficaram à parte". Repita com a opção desmarcada:
+   tudo igual ao SVG de antes. Com uma forma não retangular (círculo/triângulo), um objeto
+   dentro da caixa mas fora da forma deve ficar à parte. Confira também o ADESIVOS sozinho.
 7. **O SVG trabalha numa cópia, em página nova.** Ao clicar **SVG**, os objetos
    selecionados (ou os da página, se for o caso) são **copiados para uma página nova**
    do documento ("PathDraw SVG", mesmo tamanho, mesmo lugar). **Tudo** (base, magenta,

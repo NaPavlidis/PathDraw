@@ -53,6 +53,13 @@
   numa página nova do mesmo tamanho, ordem preservada, posição conferida, página nova ativa e cópias selecionadas;
   falhou = apaga a cópia e a página). Base, magenta e conversão só mexem nessas cópias; os originais não são tocados.
   O ADESIVOS sozinho não copia. Passo de desfazer próprio: `NOME_DESFAZER_COPIA`.
+- 'Transformar em adesivo' (aba SVG `ck-svg-adesivo`; Tk `var_adesivo_svg`; chave `adesivo_no_svg` em
+  `servico.ler_opcoes_acabamento`): só no botão SVG, na cópia, ANTES da base e das cores. Regra pura em
+  `nesting/acabamento.py` (`objeto_dentro_do_adesivo`, `ponto_no_adesivo`, `amostras_do_contorno`,
+  `TOLERANCIA_DENTRO_MM` 0,2): objeto TODO dentro do contorno (geometria da forma; caixa se não der para ler);
+  COM fina em `corel_acabamento.adesivo_para_svg` (reusa `_uma_pilha`, um PowerClip por vez; PowerClips do mais alto
+  ao mais baixo; objeto por baixo, símbolo, travado ou que passa para fora fica à parte; relatório com contagem e
+  motivos). Teste: `/root/co/testes/pathdraw/teste_svg_adesivo.py`.
 - Cor da base criada na conversão = cor do fundo: regra pura `catalogo/base.escolher_fundo` (maior área; PowerClip
   empata a favor com >= 98%; sem cor legível = próximo maior; nada = preto avisado); leitura COM em
   `corel_catalogo.cor_do_fundo` (sólido, média do gradiente, preenchimento do recipiente do PowerClip). Bitmap não

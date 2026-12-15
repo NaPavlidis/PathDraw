@@ -16,6 +16,7 @@ quando existem; os padrões abaixo são a reserva (a confirmar no Windows).
 """
 from __future__ import annotations
 
+import logging
 from typing import Any, Callable, Dict, List, NamedTuple, Optional, Tuple
 
 import registro_tempo as rt
@@ -32,7 +33,9 @@ PADROES_ENUM = {
     "cdrCMYKColorImage": 5, "cdrRGBColorImage": 4, "cdrNormalAntiAliasing": 1,
     "cdrBitmapShape": 5, "cdrNoFill": 0, "cdrUniformFill": 1, "cdrFountainFill": 2,
     "cdrOutline": 1, "cdrNoOutline": 0, "cdrTriggerNone": 0,
-    "cdrColorCMYK": 5, "cdrColorRGB": 4,      # cdrColorType (Color.Type); a confirmar no Windows
+    # cdrColorType (Color.Type): reserva só se o typelib não responder; a confirmar no Windows. Os valores
+    # antigos (CMYK=5, RGB=4) estavam errados: no Corel real o CMYK não era reconhecido e era reconvertido.
+    "cdrColorCMYK": 2, "cdrColorCMYK255": 3, "cdrColorCMY": 4, "cdrColorRGB": 5,
 }
 
 # Na coleção Shapes da página, o item 1 é o objeto de CIMA (a confirmar no Windows; se for o contrário,
@@ -992,13 +995,48 @@ _CMYK_PARA_HEX: Dict[Cmyk, str] = {MAGENTA_CMYK: ac.HEX_ADESIVO}
 _HEX_PARA_CMYK: Dict[str, Cmyk] = {ac.HEX_ADESIVO: MAGENTA_CMYK}
 
 
+_log_cmyk = logging.getLogger("pathdraw.cmyk")
+
+
+def _tipos_cmyk() -> Tuple[int, int]:
+    return _enum("cdrColorCMYK"), _enum("cdrColorCMYK255")
+
+
 def _e_cmyk(cor: Any) -> bool:
-    return _tentar(lambda: int(cor.Type)) == _enum("cdrColorCMYK")
+    """A cor já é CMYK (cdrColorCMYK ou cdrColorCMYK255)? Tipo ilegível: tenta o nome do modelo
+    (Name/Model com 'CMYK'); na dúvida, False. Nunca levanta."""
+    tipo = _tentar(lambda: int(cor.Type))
+    if tipo is not None:
+        return tipo in _tipos_cmyk()
+    for campo in ("Model", "Name"):
+        texto = _tentar(lambda campo=campo: str(getattr(cor, campo)))
+        if texto and "cmyk" in texto.lower():
+            return True
+    return False
 
 
 def _ler_cmyk(cor: Any) -> Optional[Cmyk]:
-    return _tentar(lambda: (int(round(float(cor.CMYKCyan))), int(round(float(cor.CMYKMagenta))),
-                            int(round(float(cor.CMYKYellow))), int(round(float(cor.CMYKBlack)))))
+    lido = _tentar(lambda: (float(cor.CMYKCyan), float(cor.CMYKMagenta),
+                            float(cor.CMYKYellow), float(cor.CMYKBlack)))
+    if lido is None:
+        return None
+    if _tentar(lambda: int(cor.Type)) == _enum("cdrColorCMYK255"):
+        lido = tuple(v * 100.0 / 255.0 for v in lido)
+    return tuple(int(round(v)) for v in lido)    # type: ignore[return-value]
+
+
+def _converter_cmyk(cor: Any, origem: str) -> bool:
+    """ConvertToCMYK protegido: só converte se a cor NÃO for CMYK. True = a cor está em CMYK ao fim.
+    Erro do Corel vira aviso claro no log e não derruba a etapa."""
+    if _e_cmyk(cor):
+        return True
+    try:
+        cor.ConvertToCMYK()
+        return True
+    except Exception as e:
+        _log_cmyk.warning("AVISO: o CorelDRAW não converteu a cor (%s) para CMYK; sigo sem converter (%s)",
+                          origem, e)
+        return False
 
 
 def cmyk_de_cor(app: Any, cor: Any) -> Optional[Cmyk]:
@@ -1011,12 +1049,12 @@ def cmyk_de_cor(app: Any, cor: Any) -> Optional[Cmyk]:
     def por_createcolor() -> Any:
         novo = app.CreateColor()
         novo.CopyAssign(cor)
-        novo.ConvertToCMYK()
+        _converter_cmyk(novo, "cópia")
         return novo
 
     def por_getcopy() -> Any:
         novo = cor.GetCopy()
-        novo.ConvertToCMYK()
+        _converter_cmyk(novo, "cópia")
         return novo
     copia = _tentar(por_createcolor)
     t = _ler_cmyk(copia) if copia is not None and _e_cmyk(copia) else None

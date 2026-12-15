@@ -75,8 +75,11 @@
   próprio PathDraw gravou, guardado em `_CMYK_PARA_HEX`; magenta 0,100,0,0 = `#ec268f`; 2: hex lido a até
   `TOLERANCIA_HEX_CMYK` por canal de uma cor da tabela do PathToMesh), então `tem_base`/material/magenta continuam
   funcionando. A cor do fundo da base é lida em CMYK exato (4 valores; gradiente = média em RGB, convertida na criação).
+  Cor que já é CMYK (`cdrColorCMYK` ou `cdrColorCMYK255`; tipo ilegível: nome do modelo) NUNCA passa por
+  `ConvertToCMYK` (o Corel real dá erro): só lê os valores; a conversão é protegida (`_converter_cmyk`, aviso no log).
+  Valores de reserva do enum: CMYK=2, CMYK255=3, CMY=4, RGB=5 (o typelib do win32com tem prioridade).
   Pontos a confirmar no Corel: `Color.Type` (cdrColorCMYK/cdrColorRGB), `CMYKAssign`, `ConvertToCMYK`,
-  `CreateCMYKColor`. Testes: `teste_base_cmyk.py` (+ Corel de mentira com `Cor.PERDA` = ida e volta com perda).
+  `CreateCMYKColor`. Testes: `teste_cmyk_pular.py`, `teste_base_cmyk.py` (+ Corel de mentira com `Cor.PERDA` = ida e volta com perda).
 - Material sugerido (na mesma seção): regras puras e aprendidas em `catalogo/materiais.py`
   (`materiais.local.json`, no .gitignore); COM fina em `corel_materiais.py` (a prévia são CÓPIAS com o nome
   `corel_catalogo.NOME_PREVIA`, que `formas_da_pagina` ignora; as peças só mudam no Aplicar; limpar/exportar

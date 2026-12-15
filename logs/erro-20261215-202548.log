@@ -1,0 +1,44 @@
+PathDraw - registro de erro
+Data: 2026-12-15 20:25:48
+Origem: janela (svg)
+Versão: 9299511 (2026-12-15)
+Sistema: Windows 11 (10.0.26300), Python 3.14.10
+Resumo: svg: ERRO/aviso/exceção
+
+Ação: svg
+CorelDRAW: CorelDRAW 2025 (27.0.121)
+
+Relatório:
+Pronto para SVG numa PÁGINA NOVA ('PathDraw SVG', já ativa; os originais ficaram intactos na 'LAYOUT'): 7 peça(s) pintada(s), 0 não tratada(s). Base criada (um Ctrl+Z a mais desfaz a base). Transformar em adesivo: 1 PowerClip(s) (1 ok, 0 com erro); 14 objeto(s) entraram no PowerClip; 4 ficaram à parte (4: está por baixo do PowerClip (só entra o que está por cima)); 2 não encostam em nenhum PowerClip (convertidos normalmente). Para descartar o resultado, apague a página nova (os originais não foram tocados); o Ctrl+Z desfaz uma etapa por vez (conversão, base, cópia).
+Cópia: 21 objeto(s) copiado(s) para a página nova 'PathDraw SVG'; os originais continuam intactos na página 'LAYOUT'.
+Aviso: o modo de cor do documento não pôde ser lido; o bitmap sai em CMYK (use o modo de cor 'rgb' se o documento for RGB).
+Aviso: 1 (Tipo 2 @ 86.4,228.3 73.7x73.7): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 1 (Tipo 2 @ 86.4,228.3 73.7x73.7): 15 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base; entraram: objeto @ 90.2,200.4 66.2x24.3; objeto @ 92.2,198.5 61.1x11.7; objeto @ 94.9,198.4 59.7x8.1; objeto @ 150.1,198.2 3.7x1.2; objeto @ 151.4,198.1 1.1x0.9; objeto @ 102.0,200.0 54.0x1.1; objeto @ 90.6,186.0 57.0x1.1; objeto @ 127.8,182.9 4.3x1.3; objeto @ 111.3,183.2 17.2x6.6; objeto @ 96.7,182.3 13.5x4.5; objeto @ 107.2,180.8 11.0x2.7; objeto @ 121.9,181.2 17.4x2.9; objeto @ 99.0,183.1 15.4x3.4; objeto @ 104.5,184.9 32.3x1.3
+à parte: Tipo 3 @ 0.9,310.7 212.7x260.0: está por baixo do PowerClip (só entra o que está por cima)
+à parte: Tipo 3 @ 5.8,310.7 163.3x165.7: está por baixo do PowerClip (só entra o que está por cima)
+à parte: Tipo 3 @ 11.3,306.2 100.1x93.1: está por baixo do PowerClip (só entra o que está por cima)
+à parte: Tipo 3 @ 81.3,233.4 83.9x83.9: está por baixo do PowerClip (só entra o que está por cima)
+Transformar em adesivo: 1 PowerClip(s) (1 ok, 0 com erro); 14 objeto(s) entraram no PowerClip; 4 ficaram à parte (4: está por baixo do PowerClip (só entra o que está por cima)); 2 não encostam em nenhum PowerClip (convertidos normalmente).
+Base criada automaticamente (Dupla 3+6 mm): Base_3MM, 217.0 x 108.5 mm
+Base criada automaticamente (Dupla 3+6 mm): Base_6MM, 201.8 x 95.5 mm
+Base: preenchimento = cor do fundo CMYK 0,0,0,100 (cor sólida); gravado em CMYK 0,0,0,100, <CONFIG>s também em CMYK
+peça 1: preenchimento lido: Fill.Type=1, sem gradiente
+peça 1: já tem <CONFIG> e preenchimento, cores mantidas
+peça 1: cores já em CMYK
+peça 2: preenchimento lido: Fill.Type=1, sem gradiente
+peça 2: já tem <CONFIG> e preenchimento, cores mantidas
+peça 2: cores já em CMYK
+peça 3: preenchimento lido: Fill.Type=1, sem gradiente
+peça 3: já tem <CONFIG> e preenchimento, cores mantidas
+peça 3: <CONFIG> convertido para CMYK
+peça 4: preenchimento lido: Fill.Type=1, sem gradiente
+peça 4: já tem <CONFIG> e preenchimento, cores mantidas
+peça 4: <CONFIG> convertido para CMYK
+peça 5: preenchimento lido: Fill.Type=1, sem gradiente
+peça 5: já tem <CONFIG> e preenchimento, cores mantidas
+peça 5: cores já em CMYK
+peça 6: preenchimento lido: Fill.Type=2, gradiente (por Fill.Type), 7 parada(s) [#606062 #96989a #bdbfc1 #fefefe #bdbfc1 #96989a #606062], média #bdbebf
+peça 6: gradiente virou cor chapada #bdbebf (média), <CONFIG> #ed3237 (acrílico/material)
+peça 6: preenchimento convertido para CMYK; <CONFIG> convertido para CMYK
+peça 7 (PathDraw adesivo): PowerClip, <CONFIG> MAGENTA CMYK 0,100,0,0 (#ec268f) (aparência do conteúdo intacta)
+

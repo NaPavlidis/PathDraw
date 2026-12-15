@@ -1,0 +1,46 @@
+PathDraw - registro de erro
+Data: 2026-12-15 20:23:39
+Origem: janela (catálogo (exportar))
+Versão: 9299511 (2026-12-15)
+Sistema: Windows 11 (10.0.26300), Python 3.14.10
+Resumo: catálogo (exportar): ERRO/aviso/exceção
+
+Ação: catálogo (exportar)
+CorelDRAW: CorelDRAW 2025 (27.0.121)
+
+Relatório:
+objeto 18: gradiente virou cor chapada #bdbebf (média), <CONFIG> #ed3237 (acrílico/material)
+Aviso: o modo de cor do documento não pôde ser lido; o bitmap sai em CMYK (use o modo de cor 'rgb' se o documento for RGB).
+Adesivo em bitmap: 1 (Tipo 1 @ 42.0,46.1 126.1x29.2), 300 dpi CMYK
+Adesivo em bitmap: 2 (Tipo 2 @ 86.4,228.3 73.7x73.7), 300 dpi CMYK
+Base criada automaticamente (Dupla 3+6 mm): Base_3MM, 217.0 x 108.5 mm
+Base criada automaticamente (Dupla 3+6 mm): Base_6MM, 201.8 x 95.5 mm
+peça objeto 1 (Type 6): preenchimento lido: Fill.Type=1, sem gradiente
+peça objeto 2 (Type 1): preenchimento lido: Fill.Type=0, sem gradiente
+peça objeto 3 (Type 3): preenchimento lido: Fill.Type=1, sem gradiente
+peça objeto 4 (Type 3): preenchimento lido: Fill.Type=1, sem gradiente
+peça objeto 5 (Type 3): preenchimento lido: Fill.Type=1, sem gradiente
+peça objeto 6 (Type 3): preenchimento lido: Fill.Type=1, sem gradiente
+peça objeto 7 (Type 3): preenchimento lido: Fill.Type=1, sem gradiente
+peça objeto 8 (Type 3): preenchimento lido: Fill.Type=1, sem gradiente
+peça objeto 9 (Type 3): preenchimento lido: Fill.Type=1, sem gradiente
+peça objeto 10 (Type 3): preenchimento lido: Fill.Type=1, sem gradiente
+peça objeto 11 (Type 3): preenchimento lido: Fill.Type=1, sem gradiente
+peça objeto 12 (Type 3): preenchimento lido: Fill.Type=1, sem gradiente
+peça objeto 13 (Type 3): preenchimento lido: Fill.Type=1, sem gradiente
+peça objeto 14 (Type 3): preenchimento lido: Fill.Type=1, sem gradiente
+peça objeto 15 (Type 3): preenchimento lido: Fill.Type=1, sem gradiente
+peça objeto 16 (Type 3): preenchimento lido: Fill.Type=1, sem gradiente
+peça objeto 17 (Type 2): preenchimento lido: Fill.Type=1, sem gradiente
+peça objeto 18 (Type 3): preenchimento lido: Fill.Type=2, gradiente (por Fill.Type), 7 parada(s) [#606062 #96989a #bdbfc1 #fefefe #bdbfc1 #96989a #606062], média #bdbebf
+peça objeto 19 (Type 3): preenchimento lido: Fill.Type=1, sem gradiente
+peça objeto 20 (Type 3): preenchimento lido: Fill.Type=1, sem gradiente
+peça objeto 21 (Type 3): preenchimento lido: Fill.Type=1, sem gradiente
+peça objeto 22 (Type 3): preenchimento lido: Fill.Type=1, sem gradiente
+peça objeto 23 (Type 3): preenchimento lido: Fill.Type=1, sem gradiente
+peça objeto 24 (Type 1): preenchimento lido: Fill.Type=1, sem gradiente
+peça objeto 25 (Type 1): preenchimento lido: Fill.Type=1, sem gradiente
+peça objeto 26 (Type 1): preenchimento lido: Fill.Type=1, sem gradiente
+peça objeto 27 (Type 1): preenchimento lido: Fill.Type=1, sem gradiente
+peça objeto 28 (Type 1): preenchimento lido: Fill.Type=1, sem gradiente
+

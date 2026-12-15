@@ -1,0 +1,71 @@
+PathDraw - registro de erro
+Data: 2026-12-15 19:07:55
+Origem: janela (svg)
+Versão: 252308f (2026-12-15)
+Sistema: Windows 11 (10.0.26300), Python 3.14.10
+Resumo: svg: ERRO/aviso/exceção
+
+Ação: svg
+CorelDRAW: CorelDRAW 2025 (27.0.121)
+
+Relatório:
+Pronto para SVG numa PÁGINA NOVA ('PathDraw SVG', já ativa; os originais ficaram intactos na 'Página 5'): 27 peça(s) pintada(s), 0 não tratada(s). Base criada (um Ctrl+Z a mais desfaz a base). Transformar em adesivo: nenhum PowerClip na cópia; nada a transformar. Para descartar o resultado, apague a página nova (os originais não foram tocados); o Ctrl+Z desfaz uma etapa por vez (conversão, base, cópia).
+Cópia: 1 objeto(s) copiado(s) para a página nova 'PathDraw SVG'; os originais continuam intactos na página 'Página 5'.
+Transformar em adesivo: nenhum PowerClip na cópia; nada a transformar.
+Base criada automaticamente (Dupla 3+6 mm): Base_3MM, 217.0 x 108.5 mm
+Base criada automaticamente (Dupla 3+6 mm): Base_6MM, 201.8 x 95.5 mm
+Base: preenchimento = cor do fundo #373435 (maior parte do grupo: cor sólida)
+peça 1 > 1: preenchimento lido: Fill.Type=1, sem gradiente
+peça 1 > 1: sem <CONFIG>: <CONFIG> BRANCO #fefefe
+peça 1 > 2: preenchimento lido: Fill.Type=1, sem gradiente
+peça 1 > 2: sem <CONFIG>: <CONFIG> BRANCO #fefefe
+peça 1 > 3: preenchimento lido: Fill.Type=1, sem gradiente
+peça 1 > 3: sem <CONFIG>: <CONFIG> BRANCO #fefefe
+peça 1 > 4: preenchimento lido: Fill.Type=1, sem gradiente
+peça 1 > 4: sem <CONFIG>: <CONFIG> BRANCO #fefefe
+peça 1 > 5: preenchimento lido: Fill.Type=1, sem gradiente
+peça 1 > 5: sem <CONFIG>: <CONFIG> BRANCO #fefefe
+peça 1 > 6: preenchimento lido: Fill.Type=1, sem gradiente
+peça 1 > 6: sem <CONFIG>: <CONFIG> BRANCO #fefefe
+peça 1 > 7: preenchimento lido: Fill.Type=1, sem gradiente
+peça 1 > 7: sem <CONFIG>: <CONFIG> BRANCO #fefefe
+peça 1 > 8: preenchimento lido: Fill.Type=1, sem gradiente
+peça 1 > 8: sem <CONFIG>: <CONFIG> BRANCO #fefefe
+peça 1 > 9: preenchimento lido: Fill.Type=1, sem gradiente
+peça 1 > 9: sem <CONFIG>: <CONFIG> BRANCO #fefefe
+peça 1 > 10: preenchimento lido: Fill.Type=1, sem gradiente
+peça 1 > 10: sem <CONFIG>: <CONFIG> BRANCO #fefefe
+peça 1 > 11: preenchimento lido: Fill.Type=1, sem gradiente
+peça 1 > 11: sem <CONFIG>: <CONFIG> BRANCO #fefefe
+peça 1 > 12: preenchimento lido: Fill.Type=1, sem gradiente
+peça 1 > 12: sem <CONFIG>: <CONFIG> BRANCO #fefefe
+peça 1 > 13: preenchimento lido: Fill.Type=1, sem gradiente
+peça 1 > 13: sem <CONFIG>: <CONFIG> BRANCO #fefefe
+peça 1 > 14: preenchimento lido: Fill.Type=1, sem gradiente
+peça 1 > 14: sem <CONFIG>: <CONFIG> BRANCO #fefefe
+peça 1 > 15: PowerClip, <CONFIG> MAGENTA #ec268f (preenchimento e conteúdo intactos)
+peça 1 > 16: preenchimento lido: Fill.Type=1, sem gradiente
+peça 1 > 16: já tem <CONFIG> e preenchimento, cores mantidas
+peça 1 > 17: preenchimento lido: Fill.Type=1, sem gradiente
+peça 1 > 17: sem <CONFIG>: <CONFIG> BRANCO #fefefe
+peça 1 > 18: preenchimento lido: Fill.Type=1, sem gradiente
+peça 1 > 18: sem <CONFIG>: <CONFIG> BRANCO #fefefe
+peça 1 > 19: preenchimento lido: Fill.Type=1, sem gradiente
+peça 1 > 19: sem <CONFIG>: <CONFIG> BRANCO #fefefe
+peça 1 > 20: preenchimento lido: Fill.Type=1, sem gradiente
+peça 1 > 20: sem <CONFIG>: <CONFIG> BRANCO #fefefe
+peça 1 > 21: preenchimento lido: Fill.Type=1, sem gradiente
+peça 1 > 21: sem <CONFIG>: <CONFIG> BRANCO #fefefe
+peça 1 > 22: preenchimento lido: Fill.Type=2, gradiente (por Fill.Type), 7 parada(s) [#606062 #96989a #bdbfc1 #fefefe #bdbfc1 #96989a #606062], média #bdbebf
+peça 1 > 22: gradiente virou cor chapada #bdbebf (média), <CONFIG> #ed3237 (acrílico/material)
+peça 1 > 23: preenchimento lido: Fill.Type=1, sem gradiente
+peça 1 > 23: já tem <CONFIG> e preenchimento, cores mantidas
+peça 1 > 24: preenchimento lido: Fill.Type=1, sem gradiente
+peça 1 > 24: já tem <CONFIG> e preenchimento, cores mantidas
+peça 1 > 25: preenchimento lido: Fill.Type=1, sem gradiente
+peça 1 > 25: já tem <CONFIG> e preenchimento, cores mantidas
+peça 1 > 26: preenchimento lido: Fill.Type=1, sem gradiente
+peça 1 > 26: já tem <CONFIG> e preenchimento, cores mantidas
+peça 1 > 27: preenchimento lido: Fill.Type=1, sem gradiente
+peça 1 > 27: já tem <CONFIG> e preenchimento, cores mantidas
+

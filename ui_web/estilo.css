@@ -440,6 +440,14 @@ html, body { max-width: 100%; overflow-x: hidden; }
 .aba.ativa { color: var(--on-primary); background: var(--primary); }
 body[data-aba-ativa="encaixe"] [data-aba="svg"],
 body[data-aba-ativa="svg"] [data-aba="encaixe"] { display: none !important; }
+/* aba LOG: só o painel do log (o resto, inclusive o Resultado, fica escondido) */
+body:not([data-aba-ativa="log"]) [data-aba="log"],
+body[data-aba-ativa="log"] [data-aba="encaixe"],
+body[data-aba-ativa="log"] [data-aba="svg"],
+body[data-aba-ativa="log"] .cartao-resultado { display: none !important; }
+.log-vivo { max-height: 62vh; min-height: 220px; overflow: auto; white-space: pre-wrap; word-break: break-word; user-select: text; }
+.acoes-log { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sm, 8px); margin: var(--sm, 8px) 0; }
+.aba.novo::after { content: " •"; }
 .nome-app { font-size: clamp(15px, 2.2vw, 17px); }
 .numeros { grid-template-columns: repeat(auto-fit, minmax(88px, 1fr)); }
 .modal-rodape { flex-wrap: wrap; padding-left: clamp(12px, 3vw, var(--xl)); padding-right: clamp(12px, 3vw, var(--xl)); }

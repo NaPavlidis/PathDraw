@@ -159,6 +159,17 @@
   tudo, e `.recolhivel` (grid 0fr→1fr). Nada anima height/width (só o trilho do progresso). `animarAltura`
   em `app.js` agora só faz fade. Responsivo: clamp/auto-fit/flex-wrap e medias de 480 px (largura e altura).
   Testes: `teste_animacoes_responsivas.py`, `teste_transicoes.py`, `teste_sem_nome_antigo.py`.
+- Log de tempo em tempo real (`registro_tempo.py`, Python puro; `REGISTRO` único, atalhos `rt.iniciar/fim/etapa/abrir/fechar/
+  item/com/nota`; fora de uma execução tudo é no-op): cada ação do Controlador (`_em_segundo_plano`, menos "conferir Corel")
+  abre uma execução e grava `logs/tempo-AAAAMMDD-HHMMSS-<ação>.log` linha a linha (rotação: últimos 20 `tempo-*.log`; os
+  `erro-*.log` não são tocados). Etapas (INÍCIO/FIM + duração, contagem de objetos), objeto atual (`rt.item(i, total, rótulo)`,
+  só uma atribuição; linha por objeto só no nível 'detalhado'), chamadas COM cronometradas (`with rt.com(...)`; >= 2 s =
+  LENTO em qualquer nível), batimento ♥ a cada ~5 s por thread (etapa, objeto e há quanto tempo), resumo com as 5 etapas mais
+  lentas. Pontos instrumentados: `servico.rodar/acabamento`, `corel.aplicar/copiar_para_pagina_nova`,
+  `corel_acabamento._organizar/_uma_pilha/adesivo_para_svg/powerclips_em_bitmap/preparar_svg`, `corel_catalogo.preparar/
+  exportar_svg`. Tela: aba LOG (web; `#cartao-log`, eventos `log`/`log_inicio`, `Controlador.log_estado/log_nivel/log_copiar/
+  log_abrir_pasta`); a Tk só grava o arquivo. Nível padrão 'detalhado' (checkbox `ck-log-detalhado`). Teste:
+  `/root/co/testes/pathdraw/teste_log_tempo.py`.
 - Logs do programa: `Controlador._registrar_acao` (pathdraw_app.py) grava `logs/erro-*.log` (ação, relatório,
   versão do Corel; exceção via `gravar_excecao`) quando encaixar/simular/ADESIVOS/SVG têm ERRO, aviso ou
   exceção (sem erro só com o arquivo `logs/registrar-tudo` ou `PATHDRAW_REGISTRAR_TUDO=1`) e chama

@@ -1353,10 +1353,52 @@
     ligar('btn-cat-pasta', function () { chamar('catalogo_escolher_pasta'); });
   }
 
+  // ------------------------------------------------------------------ log de tempo ao vivo (aba LOG)
+  var linhasLog = [];
+  var MAX_LINHAS_LOG = 2000;      // a tela guarda só as últimas; o arquivo logs/tempo-*.log tem tudo
+  function pintarLog() {
+    var caixa = $('txt-log');
+    if (!caixa) return;
+    var noFim = caixa.scrollTop + caixa.clientHeight >= caixa.scrollHeight - 24;
+    caixa.textContent = linhasLog.join('\n');
+    if (noFim) caixa.scrollTop = caixa.scrollHeight;
+  }
+  function logLinhas(linhas, arquivo) {
+    Array.prototype.push.apply(linhasLog, linhas);
+    if (linhasLog.length > MAX_LINHAS_LOG) linhasLog.splice(0, linhasLog.length - MAX_LINHAS_LOG);
+    if (arquivo) $('txt-log-arquivo').textContent = 'Arquivo desta execução: ' + arquivo;
+    pintarLog();
+    if (document.body.getAttribute('data-aba-ativa') !== 'log') $('aba-log').classList.add('novo');
+  }
+  function logInicio(arquivo) {
+    linhasLog = [];
+    pintarLog();
+    $('txt-log-arquivo').textContent = 'Arquivo desta execução: ' + (arquivo || '(não foi possível gravar o arquivo)');
+  }
+  function ligarLog() {
+    ligar('btn-log-pasta', function () { chamar('log_abrir_pasta'); });
+    ligar('btn-log-copiar', function () {
+      chamar('log_copiar').then(function (r) { if (r && r.mensagem) mensagem(r.mensagem); });
+    });
+    ligar('btn-log-limpar', function () { linhasLog = []; pintarLog(); });
+    $('ck-log-detalhado').addEventListener('change', function () {
+      chamar('log_nivel', $('ck-log-detalhado').checked ? 'detalhado' : 'normal');
+    });
+    // ao abrir (ou se o programa recarregar a página), recupera o que já foi gravado nesta sessão
+    chamar('log_estado').then(function (r) {
+      if (!r) return;
+      $('ck-log-detalhado').checked = r.nivel !== 'normal';
+      if (r.linhas && r.linhas.length) { linhasLog = r.linhas.slice(-MAX_LINHAS_LOG); pintarLog(); }
+      if (r.arquivo) $('txt-log-arquivo').textContent = 'Arquivo desta execução: ' + r.arquivo;
+    });
+  }
+
   // ------------------------------------------------------------------ eventos do Python
   window.pathDraw = {
     evento: function (d) {
       try {
+        if (d.tipo === 'log') { logLinhas(d.linhas || [], d.arquivo); return; }
+        if (d.tipo === 'log_inicio') { logInicio(d.arquivo); return; }
         if (d.tipo === 'versao') $('txt-versao').textContent = d.texto;
         else if (d.tipo === 'mensagem') mensagem(d.texto);
         else if (d.tipo === 'ocupado') {
@@ -1428,11 +1470,14 @@
       b.classList.toggle('ativa', ativa);
       b.setAttribute('aria-selected', ativa ? 'true' : 'false');
     });
+    if (nome === 'log') { $('aba-log').classList.remove('novo'); pintarLog(); }
   }
 
   document.addEventListener('DOMContentLoaded', function () {
     ligar('aba-encaixe', function () { trocarAba('encaixe'); });
     ligar('aba-svg', function () { trocarAba('svg'); });
+    ligar('aba-log', function () { trocarAba('log'); });
+    ligarLog();
     ligar('btn-corel', function () { chamar('atualizar_corel'); });
     ligar('btn-ler-pecas', function () { lerPecas(true); });
     ligar('btn-agrupar', alternarAgrupar);

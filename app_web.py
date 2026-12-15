@@ -99,6 +99,18 @@ class Api:
     def abrir_pasta_logs(self):
         return self._c.abrir_pasta_logs()
 
+    def log_estado(self):
+        return self._c.log_estado()
+
+    def log_nivel(self, nivel):
+        return self._c.log_nivel(nivel)
+
+    def log_copiar(self):
+        return self._c.log_copiar()
+
+    def log_abrir_pasta(self):
+        return self._c.log_abrir_pasta()
+
     def atualizar_corel(self):
         return self._c.atualizar_corel()
 

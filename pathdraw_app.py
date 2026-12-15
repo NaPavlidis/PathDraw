@@ -30,6 +30,7 @@ import configuracao
 import corel
 import predefinicoes
 import registro_erros as reg
+import registro_tempo as rt
 import servico
 import tema_janela
 from tema_janela import TEMA
@@ -175,6 +176,41 @@ class Controlador:
         self._ultimo_progresso = (-1.0, "")
         self._diagnostico_gravado = False
         self._cancelar = threading.Event()
+        # log de tempo em tempo real (registro_tempo): as linhas vão à tela em lotes pelo evento 'log'
+        self.pasta_logs = os.path.join(pasta, "logs")
+        rt.REGISTRO.pasta = self.pasta_logs
+        rt.REGISTRO.sink = self._enviar_log
+
+    # ------------------------------------------------------------ log de tempo
+    def _enviar_log(self, linhas):
+        self.emitir({"tipo": "log", "linhas": list(linhas), "arquivo": rt.REGISTRO.caminho or ""})
+
+    def log_estado(self):
+        """O que a aba de log mostra ao abrir: nível, arquivo da execução atual/última e as linhas."""
+        r = rt.REGISTRO
+        return {"ok": True, "nivel": r.nivel, "arquivo": r.caminho or "", "pasta": self.pasta_logs,
+                "ativo": r.ativo, "linhas": list(r.linhas)}
+
+    def log_nivel(self, nivel):
+        """Liga/desliga o nível 'detalhado' (uma linha por objeto e por chamada COM); 'normal' = só etapas."""
+        return {"ok": True, "nivel": rt.definir_nivel(nivel)}
+
+    def log_copiar(self):
+        texto = "\n".join(rt.REGISTRO.linhas)
+        if not texto:
+            return {"ok": False, "mensagem": "O log ainda está vazio: rode alguma ação primeiro."}
+        try:
+            ok, msg = self._f["copiar"](texto)
+        except Exception as e:
+            ok, msg = False, f"Não deu para copiar ({e})."
+        return {"ok": bool(ok), "mensagem": msg.replace("Diagnóstico copiado", "Log copiado")}
+
+    def log_abrir_pasta(self):
+        try:
+            self._f["abrir_pasta"](self.pasta_logs)
+            return {"ok": True, "pasta": self.pasta_logs}
+        except OSError as e:
+            return {"ok": False, "mensagem": f"Não deu para abrir a pasta de logs: {e}"}
 
     # ------------------------------------------------------------ eventos e threads
     def emitir(self, dados):
@@ -241,9 +277,14 @@ class Controlador:
         self.emitir({"tipo": "ocupado", "faixa": faixa, "ativo": True, "texto": texto})
 
         def rodar():
+            medir = acao != "conferir Corel"       # conferir o Corel é rápido e acontece o tempo todo
             try:
+                if medir:
+                    rt.iniciar(acao, self.pasta_logs)
+                    self.emitir({"tipo": "log_inicio", "acao": acao, "arquivo": rt.REGISTRO.caminho or ""})
                 tarefa()
             except Exception as e:
+                rt.nota("EXCEÇÃO: %s: %s" % (type(e).__name__, e))
                 # log com a ação (e a versão do Corel) na origem, mais o traceback; envio silencioso
                 caminho = None
                 try:
@@ -260,6 +301,8 @@ class Controlador:
                              "mensagem": f"{e}\n\nSe alguma peça já tinha sido movida, aperte Ctrl+Z "
                                          f"uma vez no CorelDRAW para desfazer.{detalhe}"})
             finally:
+                if medir:
+                    rt.fim()
                 with self._trava:
                     self._ocupado[faixa] = False
                 self.emitir({"tipo": "ocupado", "faixa": faixa, "ativo": False})
@@ -500,7 +543,8 @@ class Controlador:
                                       + ["⚠ " + a for a in saida.get("avisos", [])])
                 self._registrar_acao("adesivo" if funcao == "adesivo" else "svg", relatorio,
                                      problema=bool(ruins or saida.get("avisos") or gradientes))
-            self._ler_corel()
+            with rt.etapa("reconferir o estado do Corel"):
+                self._ler_corel()
 
         return self._em_segundo_plano("corel", tarefa, texto, acao="adesivo" if funcao == "adesivo" else "svg")
 
@@ -534,7 +578,8 @@ class Controlador:
         dados = dados if isinstance(dados, dict) else {}
 
         def tarefa():
-            saida = self._f["catalogo"](acao, dados)
+            with rt.etapa("catálogo: " + acao):
+                saida = self._f["catalogo"](acao, dados)
             saida["tipo"], saida["acao"] = "catalogo", acao
             self.emitir(saida)
             falhas = [x for x in saida.get("linhas", []) if x.startswith("ERRO")]
@@ -1486,6 +1531,8 @@ class JanelaTk(tk.Tk if tk else object):
         tipo = d.get("tipo")
         if tipo == "versao":
             self.lbl_versao.configure(text=d["texto"])
+        elif tipo == "log" or tipo == "log_inicio":
+            pass    # a janela Tk não tem aba de log ao vivo; o arquivo logs/tempo-*.log tem tudo
         elif tipo == "mensagem":
             self._mostrar(d["texto"])
         elif tipo == "ocupado" and d.get("faixa") == "corel":

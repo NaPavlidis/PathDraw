@@ -46,6 +46,7 @@
         <nav class="abas" role="tablist" aria-label="Área do programa">
           <button id="aba-encaixe" type="button" class="aba ativa" role="tab" aria-selected="true" data-aba-botao="encaixe" title="Encaixe das peças (nesting)">ENCAIXE</button>
           <button id="aba-svg" type="button" class="aba" role="tab" aria-selected="false" data-aba-botao="svg" title="SVG: adesivo, cores do SVG, base e envio ao catálogo">SVG</button>
+          <button id="aba-log" type="button" class="aba" role="tab" aria-selected="false" data-aba-botao="log" title="Log de tempo ao vivo: onde o programa está e quanto cada etapa demora">LOG</button>
         </nav>
       </div>
       <p id="txt-versao" class="mono-sm suave versao-topo"></p>
@@ -378,6 +379,21 @@
       <div id="fundo-barra" class="fundo-barra" hidden></div>
 
       <main class="area area-principal">
+          <!-- Aba LOG: o log de tempo em tempo real (registro_tempo.py); o mesmo texto vai para logs/tempo-*.log -->
+          <article id="cartao-log" class="cartao cartao-log entra" data-aba="log">
+            <div class="cartao-cab">
+              <h2 class="label-lg destaque com-icone"><svg class="ic"><use href="#i-nota"/></svg><span>Log de tempo (ao vivo)</span></h2>
+            </div>
+            <div class="acoes-log">
+              <button id="btn-log-pasta" type="button" class="botao botao-secundario botao-mini" title="Abre a pasta logs, onde ficam os arquivos tempo-*.log (os últimos 20)">Abrir a pasta</button>
+              <button id="btn-log-copiar" type="button" class="botao botao-secundario botao-mini" title="Copia o log desta execução para colar numa mensagem">Copiar</button>
+              <button id="btn-log-limpar" type="button" class="botao botao-secundario botao-mini" title="Só limpa a tela; o arquivo continua na pasta">Limpar a tela</button>
+              <label class="marcador marcador-acao" title="Ligado: uma linha por objeto e por chamada ao Corel. Desligado: só etapas, chamadas lentas (mais de 2 s), batimento e resumo"><input id="ck-log-detalhado" type="checkbox" checked><span>Detalhado</span></label>
+            </div>
+            <p id="txt-log-arquivo" class="mono-sm suave">Arquivo desta execução: (nenhuma ainda)</p>
+            <pre id="txt-log" class="mono-sm log-vivo" aria-live="off">Rode ENCAIXAR, ADESIVOS ou SVG: as etapas aparecem aqui enquanto trabalham.
+A linha ♥ (batimento) sai a cada ~5 s e mostra a etapa e o objeto atuais: se ela continua saindo e o objeto não muda, é ali que está demorando.</pre>
+          </article>
           <article class="cartao cartao-resultado entra">
             <div class="cartao-cab">
               <h2 class="label-lg destaque com-icone"><svg class="ic"><use href="#i-resultado"/></svg><span>Resultado</span></h2>

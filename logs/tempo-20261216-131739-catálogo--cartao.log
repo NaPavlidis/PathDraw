@@ -1,0 +1,6 @@
+PathDraw - log de tempo (higienizado)
+13:17:39.376 +     2 ms  EXECUÇÃO catálogo (cartao) (nível detalhado; batimento a cada 5 s; LENTO > 2 s)
+13:17:39.376 +     2 ms  INÍCIO   catálogo: cartao
+13:17:40.507 +   1.13 s  FIM      catálogo: cartao: 1.13 s
+13:17:40.507 +   1.13 s  RESUMO   execução concluída em 1.13 s; 0 chamada(s) COM cronometrada(s)
+13:17:40.507 +   1.13 s  RESUMO   1. catálogo: cartao: 1.13 s

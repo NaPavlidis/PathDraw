@@ -1,0 +1,21 @@
+PathDraw - registro de erro
+Data: 2026-12-16 13:17:16
+Origem: janela (catálogo (exportar))
+Versão: 49c34d2 (2026-12-15)
+Sistema: Windows 11 (10.0.26300), Python 3.14.10
+Resumo: catálogo (exportar): ERRO/aviso/exceção
+
+Ação: catálogo (exportar)
+CorelDRAW: CorelDRAW 2025 (27.0.121)
+
+Relatório:
+Aviso: o modo de cor do documento não pôde ser lido; o bitmap sai em CMYK (use o modo de cor 'rgb' se o documento for RGB).
+Aviso: 1 (Tipo 2 @ 98.0,290.1 53.5x53.5): não consegui apagar o conteúdo antigo do PowerClip da cópia da base (travado ou formato não tratado).
+ERRO: adesivo 1 (Tipo 2 @ 98.0,290.1 53.5x53.5) não virou bitmap; o original foi mantido (etapa 'copiando base': ErroPeca: o PowerClip da base tem conteúdo antigo que não pôde ser apagado [Type dos objetos: 2])
+peça objeto 1 (Type 2): preenchimento lido: Fill.Type=1, sem gradiente
+peça objeto 2 (Type 3): preenchimento lido: Fill.Type=1, sem gradiente
+peça objeto 3 (Type 3): preenchimento lido: Fill.Type=1, sem gradiente
+peça objeto 4 (Type 3): preenchimento lido: Fill.Type=1, sem gradiente
+peça PathDraw base automática: Dupla 3+6 mm (Type 1): preenchimento lido: Fill.Type=1, sem gradiente
+peça PathDraw base automática: Dupla 3+6 mm (Type 1): preenchimento lido: Fill.Type=1, sem gradiente
+

@@ -1,0 +1,22 @@
+PathDraw - registro de erro
+Data: 2026-12-16 08:33:59
+Origem: janela (adesivo)
+Versão: 49c34d2 (2026-12-15)
+Sistema: Windows 11 (10.0.26300), Python 3.14.10
+Resumo: adesivo: ERRO/aviso/exceção
+
+Ação: adesivo
+CorelDRAW: CorelDRAW 2025 (27.0.121)
+
+Relatório:
+Adesivo: 3 pilha(s) feita(s), 0 com erro (as com erro ficaram como eram). Para desfazer tudo, aperte Ctrl+Z uma vez no CorelDRAW.
+Aviso: o modo de cor do documento não pôde ser lido; o bitmap sai em CMYK (use o modo de cor 'rgb' se o documento for RGB).
+6 objeto(s) em 3 pilha(s).
+Aviso: 1 (Tipo 1 @ -65.2,151.4 100.0x25.0; Texto @ -27.0,145.3 25.3x12.9): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 1 (Tipo 1 @ -65.2,151.4 100.0x25.0; Texto @ -27.0,145.3 25.3x12.9): 2 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 2 (Tipo 1 @ 34.8,151.4 100.0x25.0; Texto @ 73.0,145.3 25.3x12.9): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 2 (Tipo 1 @ 34.8,151.4 100.0x25.0; Texto @ 73.0,145.3 25.3x12.9): 2 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+Aviso: 3 (Tipo 1 @ 134.8,151.4 100.0x25.0; Texto @ 173.0,145.3 25.3x12.9): a base tinha PowerClip; 1 objeto(s) antigo(s) foram tirados da CÓPIA (o bitmap já os inclui; o original da base não foi tocado).
+pilha 3 (Tipo 1 @ 134.8,151.4 100.0x25.0; Texto @ 173.0,145.3 25.3x12.9): 2 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+3 pilha(s): 3 ok, 0 erro
+

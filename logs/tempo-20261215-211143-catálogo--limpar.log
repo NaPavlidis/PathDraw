@@ -1,0 +1,57 @@
+PathDraw - log de tempo (higienizado)
+21:11:43.045 +     2 ms  EXECUÇÃO catálogo (limpar) (nível detalhado; batimento a cada 5 s; LENTO > 2 s)
+21:11:43.045 +     2 ms  INÍCIO   catálogo: limpar
+21:11:43.811 +   768 ms  INÍCIO   catálogo: limpar > preparação: conferir base e ler preenchimentos
+21:11:47.649 +   4.61 s  INFO     14 objeto(s) lido(s)
+21:11:47.649 +   4.61 s  FIM      catálogo: limpar > preparação: conferir base e ler preenchimentos: 3.84 s  LENTO
+21:11:47.665 +   4.62 s  INÍCIO   catálogo: limpar > preparação: limpeza
+21:11:48.171 +   5.13 s  BATIMENTO ♥ etapa 'catálogo: limpar > preparação: limpeza' há 506 ms
+21:11:53.257 +  10.21 s  BATIMENTO ♥ etapa 'catálogo: limpar > preparação: limpeza' há 5.59 s
+21:11:54.513 +  11.47 s  FIM      catálogo: limpar > preparação: limpeza: 6.85 s  LENTO
+21:11:54.513 +  11.47 s  INÍCIO   catálogo: limpar > preparação: achatar gradientes (14 objetos)
+21:11:54.513 +  11.47 s  OBJETO   gradiente 1/14: 0 ms
+21:11:54.513 +  11.47 s  OBJETO   gradiente 2/14: 0 ms
+21:11:54.513 +  11.47 s  OBJETO   gradiente 3/14: 0 ms
+21:11:54.513 +  11.47 s  OBJETO   gradiente 4/14: 0 ms
+21:11:54.867 +  11.82 s  OBJETO   gradiente 5/14: 354 ms
+21:11:54.867 +  11.82 s  OBJETO   gradiente 6/14: 0 ms
+21:11:54.867 +  11.82 s  OBJETO   gradiente 7/14: 0 ms
+21:11:54.867 +  11.82 s  OBJETO   gradiente 8/14: 0 ms
+21:11:54.867 +  11.82 s  OBJETO   gradiente 9/14: 0 ms
+21:11:54.867 +  11.82 s  OBJETO   gradiente 10/14: 0 ms
+21:11:54.867 +  11.82 s  OBJETO   gradiente 11/14: 0 ms
+21:11:55.170 +  12.13 s  OBJETO   gradiente 12/14: 303 ms
+21:11:55.170 +  12.13 s  OBJETO   gradiente 13/14: 0 ms
+21:11:55.170 +  12.13 s  OBJETO   gradiente 14/14: 0 ms
+21:11:55.170 +  12.13 s  FIM      catálogo: limpar > preparação: achatar gradientes: 658 ms
+21:11:55.846 +  12.80 s  INÍCIO   catálogo: limpar > preparação: adesivo/PowerClip em bitmap (4 objetos)
+21:11:55.956 +  12.91 s  COM      Duplicate (base) pilha 1: 44 ms
+21:11:56.428 +  13.38 s  COM      Duplicate pilha 1: 24 ms
+21:11:56.782 +  13.74 s  COM      ConvertToBitmapEx pilha 1 (300 dpi): 207 ms
+21:11:56.890 +  13.85 s  COM      AddToPowerClip pilha 1: 15 ms
+21:11:57.142 +  14.10 s  OBJETO   PowerClip em bitmap 1/4: 1.26 s
+21:11:57.192 +  14.15 s  COM      Duplicate (base) pilha 2: 21 ms
+21:11:57.478 +  14.43 s  COM      Duplicate pilha 2: 18 ms
+21:11:57.715 +  14.67 s  COM      ConvertToBitmapEx pilha 2 (300 dpi): 119 ms
+21:11:57.795 +  14.75 s  COM      AddToPowerClip pilha 2: 17 ms
+21:11:58.004 +  14.96 s  OBJETO   PowerClip em bitmap 2/4: 862 ms
+21:11:58.056 +  15.01 s  COM      Duplicate (base) pilha 3: 22 ms
+21:11:58.402 +  15.36 s  BATIMENTO ♥ etapa 'catálogo: limpar > preparação: adesivo/PowerClip em bitmap' há 2.56 s
+21:11:58.430 +  15.39 s  COM      Duplicate pilha 3: 15 ms
+21:11:58.719 +  15.68 s  COM      ConvertToBitmapEx pilha 3 (300 dpi): 139 ms
+21:11:58.813 +  15.77 s  COM      AddToPowerClip pilha 3: 44 ms
+21:11:59.141 +  16.10 s  OBJETO   PowerClip em bitmap 3/4: 1.14 s
+21:11:59.214 +  16.17 s  COM      Duplicate (base) pilha 4: 43 ms
+21:11:59.779 +  16.74 s  COM      Duplicate pilha 4: 20 ms
+21:12:00.152 +  17.11 s  COM      ConvertToBitmapEx pilha 4 (300 dpi): 181 ms
+21:12:00.286 +  17.24 s  COM      AddToPowerClip pilha 4: 18 ms
+21:12:00.668 +  17.62 s  OBJETO   PowerClip em bitmap 4/4: 1.53 s
+21:12:00.668 +  17.62 s  FIM      catálogo: limpar > preparação: adesivo/PowerClip em bitmap: 4.82 s  LENTO
+21:12:03.530 +  20.49 s  BATIMENTO ♥ etapa 'catálogo: limpar' há 20.48 s
+21:12:04.346 +  21.30 s  FIM      catálogo: limpar: 21.30 s  LENTO
+21:12:04.461 +  21.42 s  RESUMO   execução concluída em 21.42 s; 16 chamada(s) COM cronometrada(s)
+21:12:04.461 +  21.42 s  RESUMO   1. catálogo: limpar: 21.30 s
+21:12:04.461 +  21.42 s  RESUMO   2. catálogo: limpar > preparação: limpeza: 6.85 s
+21:12:04.461 +  21.42 s  RESUMO   3. catálogo: limpar > preparação: adesivo/PowerClip em bitmap: 4.82 s
+21:12:04.461 +  21.42 s  RESUMO   4. catálogo: limpar > preparação: conferir base e ler preenchimentos: 3.84 s
+21:12:04.461 +  21.42 s  RESUMO   5. catálogo: limpar > preparação: achatar gradientes: 658 ms

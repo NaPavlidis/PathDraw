@@ -1,0 +1,109 @@
+PathDraw - log de tempo (higienizado)
+20:34:39.234 +     2 ms  EXECUÇÃO encaixar (nível detalhado; batimento a cada 5 s; LENTO > 2 s)
+20:34:39.234 +     2 ms  INÍCIO   conectar ao CorelDRAW
+20:34:39.512 +   280 ms  FIM      conectar ao CorelDRAW: 277 ms
+20:34:39.521 +   290 ms  INÍCIO   encaixe: ler as peças
+20:34:40.285 +   1.05 s  FIM      encaixe: ler as peças: 764 ms
+20:34:40.285 +   1.05 s  INFO     36 peça(s) lida(s)
+20:34:40.285 +   1.05 s  INÍCIO   encaixe: contornos e cálculo (36 objetos)
+20:34:40.845 +   1.61 s  OBJETO   encaixando peça 1/20: 0 ms
+20:34:40.845 +   1.61 s  OBJETO   encaixando peça 2/20: 0 ms
+20:34:40.846 +   1.61 s  OBJETO   encaixando peça 3/20: 0 ms
+20:34:40.846 +   1.61 s  OBJETO   encaixando peça 4/20: 0 ms
+20:34:40.846 +   1.61 s  OBJETO   encaixando peça 5/20: 0 ms
+20:34:40.846 +   1.61 s  OBJETO   encaixando peça 6/20: 0 ms
+20:34:40.847 +   1.62 s  OBJETO   encaixando peça 7/20: 0 ms
+20:34:40.847 +   1.62 s  OBJETO   encaixando peça 8/20: 0 ms
+20:34:40.847 +   1.62 s  OBJETO   encaixando peça 9/20: 0 ms
+20:34:40.847 +   1.62 s  OBJETO   encaixando peça 10/20: 0 ms
+20:34:40.847 +   1.62 s  OBJETO   encaixando peça 11/20: 0 ms
+20:34:40.848 +   1.62 s  OBJETO   encaixando peça 12/20: 0 ms
+20:34:40.848 +   1.62 s  OBJETO   encaixando peça 13/20: 0 ms
+20:34:40.848 +   1.62 s  OBJETO   encaixando peça 14/20: 0 ms
+20:34:40.848 +   1.62 s  OBJETO   encaixando peça 15/20: 0 ms
+20:34:40.848 +   1.62 s  OBJETO   encaixando peça 16/20: 0 ms
+20:34:40.849 +   1.62 s  OBJETO   encaixando peça 17/20: 0 ms
+20:34:40.849 +   1.62 s  OBJETO   encaixando peça 18/20: 0 ms
+20:34:40.849 +   1.62 s  OBJETO   encaixando peça 19/20: 0 ms
+20:34:40.849 +   1.62 s  OBJETO   encaixando peça 20/20: 0 ms
+20:34:40.849 +   1.62 s  FIM      encaixe: contornos e cálculo: 564 ms
+20:34:40.850 +   1.62 s  INÍCIO   encaixe: mover as peças no Corel (36 objetos)
+20:34:40.959 +   1.73 s  COM      AddPagesEx (2 página(s)): 25 ms
+20:34:41.087 +   1.86 s  COM      mover/girar peça: 11 ms
+20:34:41.100 +   1.87 s  COM      mover/girar peça: 11 ms
+20:34:41.100 +   1.87 s  OBJETO   movendo peça 1/36: 12 ms
+20:34:41.112 +   1.88 s  COM      mover/girar peça: 11 ms
+20:34:41.112 +   1.88 s  OBJETO   movendo peça 2/36: 12 ms
+20:34:41.124 +   1.89 s  COM      mover/girar peça: 11 ms
+20:34:41.124 +   1.89 s  OBJETO   movendo peça 3/36: 12 ms
+20:34:41.137 +   1.91 s  COM      mover/girar peça: 12 ms
+20:34:41.137 +   1.91 s  OBJETO   movendo peça 4/36: 13 ms
+20:34:41.150 +   1.92 s  COM      mover/girar peça: 12 ms
+20:34:41.150 +   1.92 s  OBJETO   movendo peça 5/36: 13 ms
+20:34:41.167 +   1.94 s  COM      mover/girar peça: 16 ms
+20:34:41.167 +   1.94 s  OBJETO   movendo peça 6/36: 17 ms
+20:34:41.183 +   1.95 s  COM      mover/girar peça: 15 ms
+20:34:41.184 +   1.95 s  OBJETO   movendo peça 7/36: 16 ms
+20:34:41.195 +   1.96 s  COM      mover/girar peça: 11 ms
+20:34:41.196 +   1.96 s  OBJETO   movendo peça 8/36: 12 ms
+20:34:41.208 +   1.98 s  COM      mover/girar peça: 11 ms
+20:34:41.208 +   1.98 s  OBJETO   movendo peça 9/36: 13 ms
+20:34:41.221 +   1.99 s  COM      mover/girar peça: 11 ms
+20:34:41.221 +   1.99 s  OBJETO   movendo peça 10/36: 13 ms
+20:34:41.234 +   2.00 s  COM      mover/girar peça: 12 ms
+20:34:41.234 +   2.00 s  OBJETO   movendo peça 11/36: 13 ms
+20:34:41.247 +   2.01 s  COM      mover/girar peça: 12 ms
+20:34:41.247 +   2.01 s  OBJETO   movendo peça 12/36: 13 ms
+20:34:41.259 +   2.03 s  COM      mover/girar peça: 11 ms
+20:34:41.259 +   2.03 s  OBJETO   movendo peça 13/36: 13 ms
+20:34:41.272 +   2.04 s  COM      mover/girar peça: 12 ms
+20:34:41.272 +   2.04 s  OBJETO   movendo peça 14/36: 13 ms
+20:34:41.337 +   2.11 s  COM      mover/girar peça: 12 ms
+20:34:41.337 +   2.11 s  OBJETO   movendo peça 15/36: 65 ms
+20:34:41.368 +   2.14 s  COM      mover/girar peça: 12 ms
+20:34:41.369 +   2.14 s  OBJETO   movendo peça 16/36: 31 ms
+20:34:41.399 +   2.17 s  COM      mover/girar peça: 11 ms
+20:34:41.399 +   2.17 s  OBJETO   movendo peça 17/36: 31 ms
+20:34:41.432 +   2.20 s  COM      mover/girar peça: 12 ms
+20:34:41.432 +   2.20 s  OBJETO   movendo peça 18/36: 33 ms
+20:34:41.470 +   2.24 s  COM      mover/girar peça: 12 ms
+20:34:41.471 +   2.24 s  OBJETO   movendo peça 19/36: 39 ms
+20:34:41.514 +   2.28 s  COM      mover/girar peça: 14 ms
+20:34:41.515 +   2.28 s  OBJETO   movendo peça 20/36: 44 ms
+20:34:41.560 +   2.33 s  COM      mover/girar peça: 13 ms
+20:34:41.560 +   2.33 s  OBJETO   movendo peça 21/36: 46 ms
+20:34:41.608 +   2.38 s  COM      mover/girar peça: 15 ms
+20:34:41.608 +   2.38 s  OBJETO   movendo peça 22/36: 48 ms
+20:34:41.654 +   2.42 s  COM      mover/girar peça: 16 ms
+20:34:41.654 +   2.42 s  OBJETO   movendo peça 23/36: 46 ms
+20:34:41.694 +   2.46 s  COM      mover/girar peça: 10 ms
+20:34:41.695 +   2.46 s  OBJETO   movendo peça 24/36: 40 ms
+20:34:41.737 +   2.51 s  COM      mover/girar peça: 12 ms
+20:34:41.737 +   2.51 s  OBJETO   movendo peça 25/36: 42 ms
+20:34:41.778 +   2.55 s  COM      mover/girar peça: 11 ms
+20:34:41.778 +   2.55 s  OBJETO   movendo peça 26/36: 42 ms
+20:34:41.822 +   2.59 s  COM      mover/girar peça: 12 ms
+20:34:41.822 +   2.59 s  OBJETO   movendo peça 27/36: 44 ms
+20:34:41.867 +   2.63 s  COM      mover/girar peça: 11 ms
+20:34:41.867 +   2.63 s  OBJETO   movendo peça 28/36: 44 ms
+20:34:41.908 +   2.68 s  COM      mover/girar peça: 11 ms
+20:34:41.908 +   2.68 s  OBJETO   movendo peça 29/36: 42 ms
+20:34:41.985 +   2.75 s  COM      mover/girar peça: 17 ms
+20:34:41.985 +   2.75 s  OBJETO   movendo peça 30/36: 77 ms
+20:34:42.020 +   2.79 s  COM      mover/girar peça: 12 ms
+20:34:42.020 +   2.79 s  OBJETO   movendo peça 31/36: 35 ms
+20:34:42.051 +   2.82 s  COM      mover/girar peça: 11 ms
+20:34:42.051 +   2.82 s  OBJETO   movendo peça 32/36: 31 ms
+20:34:42.082 +   2.85 s  COM      mover/girar peça: 11 ms
+20:34:42.082 +   2.85 s  OBJETO   movendo peça 33/36: 31 ms
+20:34:42.114 +   2.88 s  COM      mover/girar peça: 11 ms
+20:34:42.114 +   2.88 s  OBJETO   movendo peça 34/36: 32 ms
+20:34:42.146 +   2.91 s  COM      mover/girar peça: 11 ms
+20:34:42.146 +   2.91 s  OBJETO   movendo peça 35/36: 32 ms
+20:34:42.279 +   3.05 s  OBJETO   movendo peça 36/36: 132 ms
+20:34:42.279 +   3.05 s  FIM      encaixe: mover as peças no Corel: 1.43 s
+20:34:42.772 +   3.54 s  RESUMO   execução concluída em 3.54 s; 37 chamada(s) COM cronometrada(s)
+20:34:42.773 +   3.54 s  RESUMO   1. encaixe: mover as peças no Corel: 1.43 s
+20:34:42.773 +   3.54 s  RESUMO   2. encaixe: ler as peças: 764 ms
+20:34:42.773 +   3.54 s  RESUMO   3. encaixe: contornos e cálculo: 564 ms
+20:34:42.773 +   3.54 s  RESUMO   4. conectar ao CorelDRAW: 277 ms

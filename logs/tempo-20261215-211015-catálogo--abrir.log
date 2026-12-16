@@ -1,0 +1,6 @@
+PathDraw - log de tempo (higienizado)
+21:10:15.735 +     3 ms  EXECUÇÃO catálogo (abrir) (nível detalhado; batimento a cada 5 s; LENTO > 2 s)
+21:10:15.736 +     3 ms  INÍCIO   catálogo: abrir
+21:10:18.671 +   2.94 s  FIM      catálogo: abrir: 2.94 s  LENTO
+21:10:18.671 +   2.94 s  RESUMO   execução concluída em 2.94 s; 0 chamada(s) COM cronometrada(s)
+21:10:18.672 +   2.94 s  RESUMO   1. catálogo: abrir: 2.94 s

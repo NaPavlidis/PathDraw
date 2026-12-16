@@ -1,0 +1,64 @@
+PathDraw - log de tempo (higienizado)
+13:18:31.848 +     2 ms  EXECUÇÃO svg (nível detalhado; batimento a cada 5 s; LENTO > 2 s)
+13:18:31.848 +     3 ms  INÍCIO   conectar ao CorelDRAW
+13:18:32.141 +   295 ms  FIM      conectar ao CorelDRAW: 293 ms
+13:18:32.148 +   302 ms  INÍCIO   ler a seleção
+13:18:32.254 +   408 ms  FIM      ler a seleção: 106 ms
+13:18:32.254 +   408 ms  INFO     4 objeto(s) lido(s)
+13:18:32.273 +   428 ms  INÍCIO   SVG: copiar para página nova (4 objetos)
+13:18:32.407 +   562 ms  COM      AddPagesEx (1 página(s)): 19 ms
+13:18:32.533 +   687 ms  COM      Duplicate (cópia p/ página nova): 6 ms
+13:18:32.546 +   701 ms  OBJETO   copiando objeto 1/4: 26 ms
+13:18:32.558 +   713 ms  COM      Duplicate (cópia p/ página nova): 7 ms
+13:18:32.571 +   726 ms  OBJETO   copiando objeto 2/4: 25 ms
+13:18:32.584 +   738 ms  COM      Duplicate (cópia p/ página nova): 6 ms
+13:18:32.598 +   752 ms  OBJETO   copiando objeto 3/4: 26 ms
+13:18:32.611 +   766 ms  COM      Duplicate (cópia p/ página nova): 8 ms
+13:18:32.689 +   844 ms  OBJETO   copiando objeto 4/4: 92 ms
+13:18:32.689 +   844 ms  FIM      SVG: copiar para página nova: 416 ms
+13:18:32.698 +   852 ms  INÍCIO   SVG: transformar em adesivo (4 objetos)
+13:18:32.698 +   852 ms  INÍCIO   SVG: transformar em adesivo > adesivo-svg: detectar PowerClips (4 objetos)
+13:18:32.766 +   920 ms  FIM      SVG: transformar em adesivo > adesivo-svg: detectar PowerClips: 68 ms
+13:18:32.766 +   920 ms  INÍCIO   SVG: transformar em adesivo > adesivo-svg: modo de cor do documento
+13:18:32.799 +   953 ms  FIM      SVG: transformar em adesivo > adesivo-svg: modo de cor do documento: 33 ms
+13:18:32.799 +   953 ms  INÍCIO   SVG: transformar em adesivo > adesivo-svg: ler caixas e StaticIDs (4 objetos)
+13:18:32.835 +   990 ms  FIM      SVG: transformar em adesivo > adesivo-svg: ler caixas e StaticIDs: 37 ms
+13:18:32.836 +   990 ms  INÍCIO   SVG: transformar em adesivo > adesivo-svg: ordem de empilhamento
+13:18:32.869 +   1.02 s  FIM      SVG: transformar em adesivo > adesivo-svg: ordem de empilhamento: 33 ms
+13:18:32.874 +   1.03 s  INÍCIO   SVG: transformar em adesivo > adesivo-svg: sobreposição e dentro/fora (por caixa) (1 objetos)
+13:18:32.874 +   1.03 s  FIM      SVG: transformar em adesivo > adesivo-svg: sobreposição e dentro/fora (por caixa): 0 ms
+13:18:32.874 +   1.03 s  INFO     adesivo-svg: 3 pares por caixa, 2 se cruzam, 0 fora só pela caixa, 0 dentro pelo atalho do retângulo, 0 leitura(s) de curva/nós (0.00 s)
+13:18:32.874 +   1.03 s  INÍCIO   SVG: transformar em adesivo > adesivo-svg: montar PowerClips (bitmap) (1 objetos)
+13:18:32.903 +   1.06 s  COM      Duplicate (base) pilha 1: 6 ms
+13:18:33.066 +   1.22 s  OBJETO   PowerClip 1/1: 192 ms
+13:18:33.066 +   1.22 s  FIM      SVG: transformar em adesivo > adesivo-svg: montar PowerClips (bitmap): 192 ms
+13:18:33.104 +   1.26 s  FIM      SVG: transformar em adesivo: 406 ms
+13:18:33.104 +   1.26 s  INÍCIO   SVG: criar a base
+13:18:33.126 +   1.28 s  INÍCIO   SVG: criar a base > base: ver se já existe base
+13:18:33.589 +   1.74 s  FIM      SVG: criar a base > base: ver se já existe base: 464 ms
+13:18:33.589 +   1.74 s  INÍCIO   SVG: criar a base > base: caixa do troféu
+13:18:34.184 +   2.34 s  FIM      SVG: criar a base > base: caixa do troféu: 595 ms
+13:18:34.184 +   2.34 s  INÍCIO   SVG: criar a base > base: cor do fundo (4 objetos)
+13:18:34.587 +   2.74 s  FIM      SVG: criar a base > base: cor do fundo: 402 ms
+13:18:34.588 +   2.74 s  INÍCIO   SVG: criar a base > base: criar os retângulos
+13:18:34.772 +   2.93 s  FIM      SVG: criar a base > base: criar os retângulos: 184 ms
+13:18:34.821 +   2.98 s  FIM      SVG: criar a base: 1.72 s
+13:18:34.821 +   2.98 s  INÍCIO   SVG: cores e CMYK (4 objetos)
+13:18:34.824 +   2.98 s  INÍCIO   SVG: cores e CMYK > cores do SVG + conversão CMYK (4 objetos)
+13:18:34.963 +   3.12 s  COM      cores_para_cmyk 1: 55 ms
+13:18:34.963 +   3.12 s  OBJETO   convertendo cor 1/4: 129 ms
+13:18:35.044 +   3.20 s  COM      cores_para_cmyk 2: 38 ms
+13:18:35.044 +   3.20 s  OBJETO   convertendo cor 2/4: 81 ms
+13:18:35.554 +   3.71 s  COM      cores_para_cmyk 3: 122 ms
+13:18:35.554 +   3.71 s  OBJETO   convertendo cor 3/4: 510 ms
+13:18:36.359 +   4.51 s  OBJETO   convertendo cor 4/4: 805 ms
+13:18:36.359 +   4.51 s  FIM      SVG: cores e CMYK > cores do SVG + conversão CMYK: 1.54 s
+13:18:36.380 +   4.53 s  FIM      SVG: cores e CMYK: 1.56 s
+13:18:36.517 +   4.67 s  INÍCIO   reconferir o estado do Corel
+13:18:36.985 +   5.14 s  FIM      reconferir o estado do Corel: 468 ms
+13:18:36.985 +   5.14 s  RESUMO   execução concluída em 5.14 s; 9 chamada(s) COM cronometrada(s)
+13:18:36.985 +   5.14 s  RESUMO   1. SVG: criar a base: 1.72 s
+13:18:36.985 +   5.14 s  RESUMO   2. SVG: cores e CMYK: 1.56 s
+13:18:36.985 +   5.14 s  RESUMO   3. SVG: cores e CMYK > cores do SVG + conversão CMYK: 1.54 s
+13:18:36.986 +   5.14 s  RESUMO   4. SVG: criar a base > base: caixa do troféu: 595 ms
+13:18:36.986 +   5.14 s  RESUMO   5. reconferir o estado do Corel: 468 ms

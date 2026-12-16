@@ -1,0 +1,90 @@
+PathDraw - log de tempo (higienizado)
+09:43:32.256 +     2 ms  EXECUÇÃO encaixar (nível detalhado; batimento a cada 5 s; LENTO > 2 s)
+09:43:32.256 +     2 ms  INÍCIO   conectar ao CorelDRAW
+09:43:32.550 +   296 ms  FIM      conectar ao CorelDRAW: 293 ms
+09:43:32.559 +   305 ms  INÍCIO   encaixe: ler as peças
+09:43:32.810 +   556 ms  FIM      encaixe: ler as peças: 250 ms
+09:43:32.810 +   556 ms  INFO     9 peça(s) lida(s)
+09:43:32.810 +   556 ms  INÍCIO   encaixe: contornos e cálculo (9 objetos)
+09:43:32.944 +   690 ms  OBJETO   encaixando peça 1/55: 0 ms
+09:43:32.945 +   691 ms  OBJETO   encaixando peça 2/55: 0 ms
+09:43:32.946 +   692 ms  OBJETO   encaixando peça 3/55: 0 ms
+09:43:32.946 +   692 ms  OBJETO   encaixando peça 4/55: 0 ms
+09:43:32.946 +   692 ms  OBJETO   encaixando peça 5/55: 0 ms
+09:43:32.946 +   692 ms  OBJETO   encaixando peça 6/55: 0 ms
+09:43:32.946 +   693 ms  OBJETO   encaixando peça 7/55: 0 ms
+09:43:32.947 +   693 ms  OBJETO   encaixando peça 8/55: 0 ms
+09:43:32.947 +   693 ms  OBJETO   encaixando peça 9/55: 0 ms
+09:43:32.947 +   693 ms  OBJETO   encaixando peça 10/55: 0 ms
+09:43:32.947 +   693 ms  OBJETO   encaixando peça 11/55: 0 ms
+09:43:32.947 +   693 ms  OBJETO   encaixando peça 12/55: 0 ms
+09:43:32.947 +   693 ms  OBJETO   encaixando peça 13/55: 0 ms
+09:43:32.947 +   693 ms  OBJETO   encaixando peça 14/55: 0 ms
+09:43:32.948 +   694 ms  OBJETO   encaixando peça 15/55: 0 ms
+09:43:32.948 +   694 ms  OBJETO   encaixando peça 16/55: 0 ms
+09:43:32.949 +   695 ms  OBJETO   encaixando peça 17/55: 0 ms
+09:43:32.949 +   695 ms  OBJETO   encaixando peça 18/55: 0 ms
+09:43:32.950 +   696 ms  OBJETO   encaixando peça 19/55: 0 ms
+09:43:32.950 +   697 ms  OBJETO   encaixando peça 20/55: 0 ms
+09:43:32.951 +   697 ms  OBJETO   encaixando peça 21/55: 0 ms
+09:43:32.952 +   698 ms  OBJETO   encaixando peça 22/55: 0 ms
+09:43:32.952 +   698 ms  OBJETO   encaixando peça 23/55: 0 ms
+09:43:32.953 +   699 ms  OBJETO   encaixando peça 24/55: 1 ms
+09:43:32.954 +   700 ms  OBJETO   encaixando peça 25/55: 0 ms
+09:43:32.954 +   700 ms  OBJETO   encaixando peça 26/55: 0 ms
+09:43:32.955 +   701 ms  OBJETO   encaixando peça 27/55: 0 ms
+09:43:32.955 +   701 ms  OBJETO   encaixando peça 28/55: 0 ms
+09:43:32.956 +   702 ms  OBJETO   encaixando peça 29/55: 0 ms
+09:43:32.956 +   702 ms  OBJETO   encaixando peça 30/55: 0 ms
+09:43:32.957 +   703 ms  OBJETO   encaixando peça 31/55: 0 ms
+09:43:32.957 +   704 ms  OBJETO   encaixando peça 32/55: 0 ms
+09:43:32.958 +   704 ms  OBJETO   encaixando peça 33/55: 0 ms
+09:43:32.958 +   705 ms  OBJETO   encaixando peça 34/55: 0 ms
+09:43:32.959 +   705 ms  OBJETO   encaixando peça 35/55: 0 ms
+09:43:32.960 +   706 ms  OBJETO   encaixando peça 36/55: 0 ms
+09:43:32.960 +   706 ms  OBJETO   encaixando peça 37/55: 0 ms
+09:43:32.961 +   707 ms  OBJETO   encaixando peça 38/55: 0 ms
+09:43:32.961 +   707 ms  OBJETO   encaixando peça 39/55: 0 ms
+09:43:32.962 +   708 ms  OBJETO   encaixando peça 40/55: 0 ms
+09:43:32.962 +   708 ms  OBJETO   encaixando peça 41/55: 0 ms
+09:43:32.963 +   709 ms  OBJETO   encaixando peça 42/55: 0 ms
+09:43:32.963 +   710 ms  OBJETO   encaixando peça 43/55: 1 ms
+09:43:32.964 +   710 ms  OBJETO   encaixando peça 44/55: 0 ms
+09:43:32.965 +   711 ms  OBJETO   encaixando peça 45/55: 0 ms
+09:43:32.965 +   711 ms  OBJETO   encaixando peça 46/55: 0 ms
+09:43:32.966 +   712 ms  OBJETO   encaixando peça 47/55: 0 ms
+09:43:32.966 +   712 ms  OBJETO   encaixando peça 48/55: 0 ms
+09:43:32.966 +   712 ms  OBJETO   encaixando peça 49/55: 0 ms
+09:43:32.967 +   713 ms  OBJETO   encaixando peça 50/55: 0 ms
+09:43:32.967 +   713 ms  OBJETO   encaixando peça 51/55: 0 ms
+09:43:32.967 +   713 ms  OBJETO   encaixando peça 52/55: 0 ms
+09:43:32.968 +   714 ms  OBJETO   encaixando peça 53/55: 0 ms
+09:43:32.968 +   714 ms  OBJETO   encaixando peça 54/55: 0 ms
+09:43:32.968 +   714 ms  OBJETO   encaixando peça 55/55: 0 ms
+09:43:32.969 +   715 ms  OBJETO   encaixando peça 55/55: 0 ms
+09:43:32.969 +   715 ms  FIM      encaixe: contornos e cálculo: 159 ms
+09:43:32.969 +   715 ms  INÍCIO   encaixe: mover as peças no Corel (9 objetos)
+09:43:33.048 +   794 ms  COM      mover/girar peça: 13 ms
+09:43:33.063 +   809 ms  COM      mover/girar peça: 13 ms
+09:43:33.063 +   809 ms  OBJETO   movendo peça 1/9: 15 ms
+09:43:33.077 +   823 ms  COM      mover/girar peça: 12 ms
+09:43:33.077 +   823 ms  OBJETO   movendo peça 2/9: 14 ms
+09:43:33.091 +   837 ms  COM      mover/girar peça: 13 ms
+09:43:33.091 +   837 ms  OBJETO   movendo peça 3/9: 14 ms
+09:43:33.109 +   855 ms  COM      mover/girar peça: 15 ms
+09:43:33.109 +   855 ms  OBJETO   movendo peça 4/9: 18 ms
+09:43:33.123 +   869 ms  COM      mover/girar peça: 13 ms
+09:43:33.123 +   869 ms  OBJETO   movendo peça 5/9: 15 ms
+09:43:33.141 +   887 ms  COM      mover/girar peça: 15 ms
+09:43:33.141 +   887 ms  OBJETO   movendo peça 6/9: 17 ms
+09:43:33.156 +   902 ms  COM      mover/girar peça: 14 ms
+09:43:33.156 +   902 ms  OBJETO   movendo peça 7/9: 16 ms
+09:43:33.169 +   915 ms  COM      mover/girar peça: 11 ms
+09:43:33.169 +   915 ms  OBJETO   movendo peça 8/9: 13 ms
+09:43:33.249 +   995 ms  OBJETO   movendo peça 9/9: 80 ms
+09:43:33.249 +   995 ms  FIM      encaixe: mover as peças no Corel: 280 ms
+09:43:34.020 +   1.77 s  RESUMO   execução concluída em 1.77 s; 9 chamada(s) COM cronometrada(s)
+09:43:34.020 +   1.77 s  RESUMO   1. conectar ao CorelDRAW: 293 ms
+09:43:34.020 +   1.77 s  RESUMO   2. encaixe: mover as peças no Corel: 280 ms
+09:43:34.020 +   1.77 s  RESUMO   3. encaixe: ler as peças: 250 ms
+09:43:34.020 +   1.77 s  RESUMO   4. encaixe: contornos e cálculo: 159 ms

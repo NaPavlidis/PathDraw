@@ -18,6 +18,7 @@ from typing import Any, Callable, Dict, List, Optional
 
 import configuracao
 import corel
+import progresso_etapas
 import registro_tempo as rt
 from nesting import ErroEncaixe, Resultado, encaixar, verificar
 from nesting import contorno, quantidades
@@ -552,10 +553,28 @@ def acabamento(funcao: str, dados: Optional[Dict[str, Any]] = None,
                conectar: Optional[Callable[[], Any]] = None,
                progresso: Optional[Progresso] = None) -> Dict[str, Any]:
     """Roda 'adesivo' (organizar adesivo/gravação) ou 'svg' (pronto para o SVG do PathToMesh) na seleção.
-    Devolve {'ok', 'mensagem', 'linhas' (o relatório, uma por peça), 'avisos'}. Erro de valor/Corel vira ok=False."""
-    import corel_acabamento
+    Devolve {'ok', 'mensagem', 'linhas' (o relatório, uma por peça), 'avisos'}. Erro de valor/Corel vira ok=False.
+
+    A barra de progresso segue as etapas do log de tempo (`progresso_etapas`, pesos por etapa): o Andamento é
+    ligado como observador do registro de tempo só durante a ação e sempre desligado no fim (erro inclusive)."""
     from nesting import acabamento as ac
     avisar = progresso or (lambda fracao, texto: None)
+    try:
+        op0 = ler_opcoes_acabamento(dados)
+        andamento = progresso_etapas.Andamento(
+            avisar, progresso_etapas.plano(funcao, op0["adesivo_no_svg"], op0["criar_base"]))
+    except ac.ErroAcabamento:
+        return _acabamento(funcao, dados, conectar, avisar, None)
+    progresso_etapas.ligar(rt.REGISTRO, andamento)
+    try:
+        return _acabamento(funcao, dados, conectar, avisar, andamento)
+    finally:
+        progresso_etapas.ligar(rt.REGISTRO, None)
+
+
+def _acabamento(funcao, dados, conectar, avisar, andamento) -> Dict[str, Any]:
+    import corel_acabamento
+    from nesting import acabamento as ac
     conectar = conectar or (lambda: corel.conectar(abrir=False))
     saida: Dict[str, Any] = {"ok": False, "mensagem": "", "linhas": [], "avisos": []}
     try:
@@ -576,7 +595,6 @@ def acabamento(funcao: str, dados: Optional[Dict[str, Any]] = None,
                 if not formas:
                     saida["mensagem"] = MSG_SEM_PECAS_PAGINA if op["pagina_inteira"] else MSG_SEM_PECAS_SELECAO
                     return saida
-                avisar(0.1, "Trabalhando em %d peça(s)..." % len(formas))
                 if funcao == "adesivo":
                     with rt.etapa("adesivo", total=len(formas)):
                         r = corel_acabamento.organizar_adesivo(ponte, formas, op["dpi"], op["modo_cor"])
@@ -625,7 +643,8 @@ def acabamento(funcao: str, dados: Optional[Dict[str, Any]] = None,
                         resumo += " " + aviso_base
                 saida["linhas"] = r["linhas"]
                 saida["mensagem"] = resumo + " " + (MSG_DESFAZER if funcao == "adesivo" else MSG_DESFAZER_SVG)
-                avisar(1.0, "Pronto.")
+                if saida["ok"]:      # 100% só quando deu certo; erro volta ao estado normal pela tela
+                    andamento.concluir() if andamento else avisar(1.0, "Pronto.")
                 return saida
         except corel.ErroCorel as erro:
             saida["mensagem"] = str(erro)

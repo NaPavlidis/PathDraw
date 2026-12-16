@@ -79,6 +79,17 @@ class Registro:
         self._thread: Optional[threading.Thread] = None
         self._ultimo_batimento = 0.0
         self.contagem_com = 0
+        # Observador do andamento (barra de progresso): observador(evento, nome, i, total), com evento
+        # 'inicio'/'fim' (etapa) ou 'item'. Funciona mesmo sem log ativo; erro nele nunca atrapalha o trabalho.
+        self.observador: Optional[Callable[[str, str, Optional[int], Optional[int]], None]] = None
+
+    def _avisar(self, evento: str, nome: str, i: Optional[int], total: Optional[int]) -> None:
+        obs = self.observador
+        if obs is not None:
+            try:
+                obs(evento, nome, i, total)
+            except Exception:
+                pass
 
     # ------------------------------------------------------------ configuração
     def definir_nivel(self, nivel: str) -> str:
@@ -233,9 +244,10 @@ class Registro:
 
     # ------------------------------------------------------------ etapas
     def _abrir_etapa(self, nome: str, total: Optional[int]) -> Optional[_Etapa]:
+        self._avisar("inicio", nome, None, total)
         with self._trava:
-            if not self._ativo:
-                return None
+            if not self._ativo:      # sem log: só um marcador, para o observador receber o 'fim'
+                return _Etapa(nome, nome, 0.0, total) if self.observador is not None else None
             caminho = (self._pilha[-1].caminho + " > " + nome) if self._pilha else nome
             e = _Etapa(nome, caminho, self.relogio(), total)
             self._pilha.append(e)
@@ -253,6 +265,7 @@ class Registro:
             dur = e.fim - e.inicio
             self._escrever("FIM", "%s: %s%s%s" % (e.caminho, _ms(dur), " (%s)" % nota if nota else "",
                                                   "  LENTO" if dur >= self.limite_lento else ""))
+        self._avisar("fim", e.nome, None, e.total)
 
     def abrir(self, nome: str, total: Optional[int] = None) -> Optional[_Etapa]:
         """Forma sem `with` (para laços grandes sem reindentar): guarde o retorno e chame fechar(e) num finally."""
@@ -263,6 +276,8 @@ class Registro:
             return
         with self._trava:
             if e not in self._pilha:
+                if not self._ativo:
+                    self._avisar("fim", e.nome, None, e.total)
                 return
             # fecha também subetapas que ficaram abertas por exceção
             while self._pilha and self._pilha[-1] is not e:
@@ -292,6 +307,8 @@ class Registro:
 
     def item(self, i: int, total: Optional[int] = None, rotulo: str = "objeto") -> None:
         """Marca o objeto atual. Barato: sem log por objeto no nível normal (só LENTO e o batimento)."""
+        if self.observador is not None:
+            self._avisar("item", rotulo, i, total)
         if not self._ativo:
             return
         with self._trava:

@@ -873,6 +873,11 @@
   }
 
   function mostrarAcabamento(d) {
+    // a barra termina em 100% se deu certo; com erro volta ao normal (some)
+    var bloco = $('bloco-progresso');
+    $('btn-cancelar').hidden = true;
+    if (d.ok) { bloco.hidden = false; bloco.classList.add('pronto'); $('barra-progresso').style.width = '100%'; }
+    else bloco.hidden = true;
     aviso('st-acab', d.mensagem, d.ok ? 'ok' : 'aviso');
     var t = $('txt-acab');
     t.textContent = (d.linhas || []).concat(d.avisos || []).join('\n');
@@ -938,7 +943,12 @@
   function ocupadoCorel(ativo, texto) {
     estado.ocupadoCorel = !!ativo;
     ['btn-simular', 'btn-encaixar', 'btn-corel', 'btn-ler-pecas', 'btn-agrupar', 'btn-adesivo', 'btn-svg'].forEach(function (id) { $(id).disabled = !!ativo; });
-    if (!ativo) { $('btn-cancelar').hidden = true; return; }
+    if (!ativo) {
+      $('btn-cancelar').hidden = true;
+      // erro inesperado/cancelamento sem resultado: a barra não fica parada no meio
+      if (!$('bloco-progresso').classList.contains('pronto')) $('bloco-progresso').hidden = true;
+      return;
+    }
     if (texto === TEXTO_CONFERINDO) {
       luzCorel('procurando');
       return;

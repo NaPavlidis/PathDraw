@@ -190,6 +190,14 @@
   pendentes vão na próxima vez). `logs_locais/logs_pendentes` incluem `tempo-*.log`, mas só os prontos (com RESUMO, ou
   parados há >= 10 min). Higienização própria `higienizar_tempo`: COM/LENTO só com rótulos conhecidos + números (o resto
   vira `<OBJ>`), BATIMENTO só com a etapa, EXCEÇÃO só o tipo, aspas viram `<TXT>`, linhas fora do formato caem.
+- Barra de progresso de ADESIVOS e SVG (`progresso_etapas.py`, Python puro): `registro_tempo.REGISTRO.observador`
+  (evento 'inicio'/'fim' de etapa e 'item' i/n; funciona mesmo sem log ativo) alimenta um `Andamento` com PESOS por
+  etapa folha (planos `PLANO_*`, escolhidos por `plano(funcao, adesivo_no_svg, criar_base)`); texto da etapa + "(i/n)";
+  nunca diminui, teto 99% até `concluir()` (100% só com ok); etapas embrulho (`GRUPOS`) dão as filhas puladas como feitas.
+  Ligado/desligado (finally) em `servico.acabamento` (a lógica antiga está em `_acabamento`). Limite de eventos: o
+  `Controlador._progresso` (1% ou troca de etapa). Telas: web `mostrarAcabamento`/`ocupadoCorel(false)` e Tk
+  `tratar('acabamento'/'erro')` fecham a barra (100% se ok, zero/some se erro). Exportar SVG (catálogo) não usa essa barra.
+  Nome de etapa nova no log = incluir no plano (senão não pesa). Teste: `teste_progresso_adesivo_svg.py`.
 - `ferramentas/balanco_tempo.py` (Python puro): `--logs <pasta> --desde AAAA-MM-DD --ate AAAA-MM-DD --saida <.md>`;
   lê `tempo-*.log` (programa, branch logs ou resumidos), gera balanço por ação (encaixe/adesivos/svg), ranking de etapas,
   COM mais lentas, LENTO, tempo por objeto, tendência vs. período anterior de mesmo tamanho e 3 sugestões; execução sem

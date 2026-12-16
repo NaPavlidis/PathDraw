@@ -1,0 +1,133 @@
+"""Andamento da barra de progresso dos botões ADESIVOS e SVG (Python puro, sem COM).
+
+Reaproveita as etapas e contagens que o log de tempo (`registro_tempo`) já marca: este módulo é ligado como
+`REGISTRO.observador` durante a ação e traduz "etapa começou / terminou / objeto i de n" em fração 0..1 com PESOS
+por etapa (o que demora mais pesa mais), mais o texto da etapa atual. Só etapas folha (as que trabalham) pesam;
+as etapas "embrulho" ficam de fora. Etapa planejada que não roda (ex.: nenhum PowerClip) é dada como feita ao
+fechar o grupo dela, e a fração nunca diminui.
+
+Custo: um dicionário e uma conta por objeto; quem limita a frequência dos eventos para a tela é o Controlador.
+"""
+from typing import Callable, Dict, List, Optional, Tuple
+
+Aviso = Callable[[float, str], None]
+
+# (nome da etapa no log, peso, texto mostrado, rótulo da contagem "i/n" ou None)
+_CONECTAR = [("conectar ao CorelDRAW", 2, "Conectando ao CorelDRAW", None),
+             ("ler a seleção", 3, "Lendo a seleção", None)]
+
+PLANO_ADESIVO: List[Tuple[str, float, str, Optional[str]]] = _CONECTAR + [
+    ("revertendo símbolos", 2, "Revertendo símbolos", "objeto"),
+    ("separando efeitos Contorno", 2, "Separando efeitos Contorno", "objeto"),
+    ("lendo caixas e agrupando pilhas", 3, "Agrupando as pilhas", None),
+    ("adesivo/PowerClip: pilhas", 88, "Montando o adesivo (PowerClip)", "pilha"),
+]
+
+PLANO_SVG_COPIA: List[Tuple[str, float, str, Optional[str]]] = _CONECTAR + [
+    ("SVG: copiar para página nova", 15, "Copiando objetos para a página nova", "objeto"),
+]
+PLANO_SVG_ADESIVO: List[Tuple[str, float, str, Optional[str]]] = [
+    ("adesivo-svg: detectar PowerClips", 3, "Detectando PowerClips", None),
+    ("adesivo-svg: modo de cor do documento", 1, "Lendo o modo de cor", None),
+    ("adesivo-svg: ler caixas e StaticIDs", 3, "Lendo caixas dos objetos", None),
+    ("adesivo-svg: ordem de empilhamento", 1, "Lendo a ordem dos objetos", None),
+    ("adesivo-svg: sobreposição e dentro/fora (por caixa)", 5, "Conferindo sobreposição", None),
+    ("adesivo-svg: montar PowerClips (bitmap)", 35, "Convertendo PowerClips em bitmap", "PowerClip"),
+]
+PLANO_SVG_BASE: List[Tuple[str, float, str, Optional[str]]] = [
+    ("base: ver se já existe base", 1, "Conferindo a base", None),
+    ("base: caixa do troféu", 1, "Medindo a base", None),
+    ("base: cor do fundo", 1, "Lendo a cor do fundo", None),
+    ("base: criar os retângulos", 2, "Criando a base", None),
+]
+PLANO_SVG_CORES: List[Tuple[str, float, str, Optional[str]]] = [
+    ("cores do SVG + conversão CMYK", 30, "Pintando e convertendo as cores", "objeto"),
+]
+
+# etapa "embrulho" -> etapas folha que ela contém (se o embrulho fecha, as que não rodaram contam como feitas)
+GRUPOS = {"SVG: transformar em adesivo": [p[0] for p in PLANO_SVG_ADESIVO],
+          "SVG: criar a base": [p[0] for p in PLANO_SVG_BASE]}
+
+# limite da fração enquanto o trabalho não terminou: o 100% só sai com `concluir()`
+TETO = 0.99
+
+
+def plano(funcao: str, adesivo_no_svg: bool = False, criar_base: bool = False):
+    """Etapas planejadas para a ação ('adesivo' ou 'svg') com as opções escolhidas."""
+    if funcao == "adesivo":
+        return list(PLANO_ADESIVO)
+    p = list(PLANO_SVG_COPIA)
+    if adesivo_no_svg:
+        p += PLANO_SVG_ADESIVO
+    if criar_base:
+        p += PLANO_SVG_BASE
+    return p + PLANO_SVG_CORES
+
+
+class Andamento:
+    """Recebe os eventos do log de tempo (`observador`) e chama `avisar(fracao, texto)`."""
+
+    def __init__(self, avisar: Aviso, etapas, inicio: float = 0.0) -> None:
+        self.avisar = avisar
+        self._info: Dict[str, Tuple[float, str, Optional[str]]] = {n: (w, t, r) for n, w, t, r in etapas}
+        self._total = float(sum(w for _, w, _, _ in etapas)) or 1.0
+        self._feito = 0.0                         # peso das etapas já encerradas
+        self._fechadas = set()
+        self._atual: Optional[str] = None
+        self._itens = 0.0                         # fração (0..1) já feita da etapa atual
+        self._ultima = max(0.0, inicio)
+        self._ultimo_texto = ""
+
+    # ---- cálculo
+    def fracao(self) -> float:
+        peso_atual = self._info[self._atual][0] * self._itens if self._atual else 0.0
+        f = (self._feito + peso_atual) / self._total
+        self._ultima = max(self._ultima, min(TETO, f))      # nunca volta
+        return self._ultima
+
+    def _texto(self, i: Optional[int] = None, n: Optional[int] = None) -> str:
+        if self._atual is None:
+            return self._ultimo_texto
+        _, texto, rotulo = self._info[self._atual]
+        if rotulo and i and n:
+            return "%s (%d/%d)" % (texto, i, n)
+        return texto + "..."
+
+    def _emitir(self, i: Optional[int] = None, n: Optional[int] = None) -> None:
+        self._ultimo_texto = self._texto(i, n)
+        self.avisar(self.fracao(), self._ultimo_texto)
+
+    # ---- o observador do log de tempo
+    def __call__(self, evento: str, nome: str, i: Optional[int], total: Optional[int]) -> None:
+        if evento == "inicio":
+            if nome in self._info and nome not in self._fechadas:
+                self._atual, self._itens = nome, 0.0
+                self._emitir()
+        elif evento == "item":
+            if self._atual is not None and total and i:
+                # o item i é anunciado ao COMEÇAR: i-1 já foram feitos
+                self._itens = min(1.0, max(0.0, (i - 1) / float(total)))
+                self._emitir(i, total)
+        elif evento == "fim":
+            if nome in self._info:
+                if nome not in self._fechadas:
+                    self._fechadas.add(nome)
+                    self._feito += self._info[nome][0]
+                if self._atual == nome:
+                    self._atual, self._itens = None, 0.0
+                self.avisar(self.fracao(), self._ultimo_texto)
+            elif nome in GRUPOS:
+                for filha in GRUPOS[nome]:
+                    if filha in self._info and filha not in self._fechadas:
+                        self._fechadas.add(filha)
+                        self._feito += self._info[filha][0]
+                self.avisar(self.fracao(), self._ultimo_texto)
+
+    def concluir(self, texto: str = "Pronto.") -> None:
+        self._ultima = 1.0
+        self.avisar(1.0, texto)
+
+
+def ligar(registro, andamento: Optional[Andamento]) -> None:
+    """Liga/desliga o observador no registro de tempo (chame com None no `finally`)."""
+    registro.observador = andamento

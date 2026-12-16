@@ -1570,10 +1570,14 @@ class JanelaTk(tk.Tk if tk else object):
             texto = d.get("mensagem", "")
             if d.get("linhas"):
                 texto += "\n" + "\n".join(d["linhas"])
+            self._mostrar_cancelar(False)
+            self._barra(1.0 if d.get("ok") else 0.0)       # 100% se deu certo; erro volta ao normal
             self.lbl_acab.configure(text=texto, fg=COR_SUAVE if d.get("ok") else COR_AVISO)
             # o relatório também aparece na área Resultado, como o do ENCAIXAR
             self.lbl_resultado.configure(text=texto, fg=COR_TEXTO if d.get("ok") else COR_AVISO)
         elif tipo == "erro":
+            self._barra(0.0)
+            self._mostrar_cancelar(False)
             if messagebox:
                 messagebox.showerror(d.get("titulo", "Erro"), d.get("mensagem", ""), parent=self)
         elif tipo == "aviso":

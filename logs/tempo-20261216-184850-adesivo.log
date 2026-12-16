@@ -1,0 +1,38 @@
+PathDraw - log de tempo (higienizado)
+18:48:50.383 +     2 ms  EXECUÇÃO adesivo (nível detalhado; batimento a cada 5 s; LENTO > 2 s)
+18:48:50.384 +     3 ms  INÍCIO   conectar ao CorelDRAW
+18:48:50.738 +   357 ms  FIM      conectar ao CorelDRAW: 354 ms
+18:48:50.755 +   374 ms  INÍCIO   ler a seleção
+18:48:51.087 +   706 ms  FIM      ler a seleção: 332 ms
+18:48:51.087 +   706 ms  INFO     8 objeto(s) lido(s)
+18:48:51.088 +   707 ms  INÍCIO   adesivo (8 objetos)
+18:48:51.179 +   797 ms  INÍCIO   adesivo > revertendo símbolos (8 objetos)
+18:48:51.945 +   1.56 s  FIM      adesivo > revertendo símbolos: 767 ms
+18:48:51.946 +   1.56 s  INÍCIO   adesivo > separando efeitos Contorno (8 objetos)
+18:48:52.093 +   1.71 s  FIM      adesivo > separando efeitos Contorno: 147 ms
+18:48:52.093 +   1.71 s  INÍCIO   adesivo > lendo caixas e agrupando pilhas (8 objetos)
+18:48:52.600 +   2.22 s  FIM      adesivo > lendo caixas e agrupando pilhas: 507 ms
+18:48:52.600 +   2.22 s  INÍCIO   adesivo > adesivo/PowerClip: pilhas (1 objetos)
+18:48:52.665 +   2.28 s  COM      Duplicate (base) pilha 1: 16 ms
+18:48:52.973 +   2.59 s  COM      Duplicate pilha 1: 6 ms
+18:48:53.089 +   2.71 s  COM      Duplicate pilha 1: 12 ms
+18:48:53.136 +   2.75 s  COM      Duplicate pilha 1: 13 ms
+18:48:53.224 +   2.84 s  COM      Duplicate pilha 1: 16 ms
+18:48:53.281 +   2.90 s  COM      Duplicate pilha 1: 13 ms
+18:48:53.338 +   2.96 s  COM      Duplicate pilha 1: 11 ms
+18:48:53.431 +   3.05 s  COM      Duplicate pilha 1: 10 ms
+18:48:53.530 +   3.15 s  COM      Duplicate pilha 1: 14 ms
+18:48:53.694 +   3.31 s  COM      ConvertToBitmapEx pilha 1 (300 dpi): 58 ms
+18:48:53.749 +   3.37 s  COM      AddToPowerClip pilha 1: 11 ms
+18:48:53.959 +   3.58 s  OBJETO   PowerClip 1/1: 1.36 s
+18:48:53.959 +   3.58 s  FIM      adesivo > adesivo/PowerClip: pilhas: 1.36 s
+18:48:54.048 +   3.67 s  FIM      adesivo: 2.96 s  LENTO
+18:48:54.213 +   3.83 s  INÍCIO   reconferir o estado do Corel
+18:48:55.450 +   5.07 s  BATIMENTO ♥ etapa 'reconferir o estado do Corel' há 1.24 s
+18:48:55.851 +   5.47 s  FIM      reconferir o estado do Corel: 1.64 s
+18:48:55.852 +   5.47 s  RESUMO   execução concluída em 5.47 s; 11 chamada(s) COM cronometrada(s)
+18:48:55.852 +   5.47 s  RESUMO   1. adesivo: 2.96 s
+18:48:55.852 +   5.47 s  RESUMO   2. reconferir o estado do Corel: 1.64 s
+18:48:55.852 +   5.47 s  RESUMO   3. adesivo > adesivo/PowerClip: pilhas: 1.36 s
+18:48:55.852 +   5.47 s  RESUMO   4. adesivo > revertendo símbolos: 767 ms
+18:48:55.852 +   5.47 s  RESUMO   5. adesivo > lendo caixas e agrupando pilhas: 507 ms

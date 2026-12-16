@@ -1,0 +1,19 @@
+PathDraw - registro de erro
+Data: 2026-12-16 13:13:20
+Origem: janela (catálogo (sugerir))
+Versão: 49c34d2 (2026-12-15)
+Sistema: Windows 11 (10.0.26300), Python 3.14.10
+Resumo: catálogo (sugerir): ERRO/aviso/exceção
+
+Ação: catálogo (sugerir)
+CorelDRAW: CorelDRAW 2025 (27.0.121)
+
+Relatório:
+peça objeto 1 (Type 3): preenchimento lido: Fill.Type=1, sem gradiente
+peça objeto 2 (Type 3): preenchimento lido: Fill.Type=1, sem gradiente
+peça objeto 3 (Type 3): preenchimento lido: Fill.Type=1, sem gradiente
+peça objeto 4 (Type 3): preenchimento lido: Fill.Type=1, sem gradiente
+peça objeto 5 (Type 3): preenchimento lido: Fill.Type=1, sem gradiente
+peça PathDraw base automática: Dupla 3+6 mm (Type 1): preenchimento lido: Fill.Type=1, sem gradiente
+peça PathDraw base automática: Dupla 3+6 mm (Type 1): preenchimento lido: Fill.Type=1, sem gradiente
+

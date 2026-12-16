@@ -1,0 +1,6 @@
+PathDraw - log de tempo (higienizado)
+13:16:15.872 +     2 ms  EXECUÇÃO catálogo (exportar) (nível detalhado; batimento a cada 5 s; LENTO > 2 s)
+13:16:15.872 +     2 ms  INÍCIO   catálogo: exportar
+13:16:16.241 +   372 ms  FIM      catálogo: exportar: 369 ms
+13:16:16.242 +   372 ms  RESUMO   execução concluída em 372 ms; 0 chamada(s) COM cronometrada(s)
+13:16:16.242 +   372 ms  RESUMO   1. catálogo: exportar: 369 ms

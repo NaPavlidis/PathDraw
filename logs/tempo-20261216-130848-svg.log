@@ -1,0 +1,28 @@
+PathDraw - log de tempo (higienizado)
+13:08:48.928 +     2 ms  EXECUÇÃO svg (nível detalhado; batimento a cada 5 s; LENTO > 2 s)
+13:08:48.929 +     3 ms  INÍCIO   conectar ao CorelDRAW
+13:08:49.201 +   275 ms  FIM      conectar ao CorelDRAW: 272 ms
+13:08:49.207 +   281 ms  INÍCIO   ler a seleção
+13:08:49.240 +   314 ms  FIM      ler a seleção: 33 ms
+13:08:49.240 +   314 ms  INFO     1 objeto(s) lido(s)
+13:08:49.254 +   328 ms  INÍCIO   SVG: copiar para página nova (1 objetos)
+13:08:49.339 +   413 ms  COM      AddPagesEx (1 página(s)): 21 ms
+13:08:49.446 +   520 ms  COM      Duplicate (cópia p/ página nova): 7 ms
+13:08:49.525 +   599 ms  OBJETO   copiando objeto 1/1: 92 ms
+13:08:49.525 +   599 ms  FIM      SVG: copiar para página nova: 271 ms
+13:08:49.538 +   612 ms  INÍCIO   SVG: cores e CMYK (1 objetos)
+13:08:49.541 +   615 ms  INÍCIO   SVG: cores e CMYK > cores do SVG + conversão CMYK (1 objetos)
+13:08:49.879 +   953 ms  COM      cores_para_cmyk <OBJ>: 61 ms
+13:08:50.227 +   1.30 s  COM      cores_para_cmyk <OBJ>: 61 ms
+13:08:50.342 +   1.42 s  COM      cores_para_cmyk <OBJ>: 64 ms
+13:08:50.345 +   1.42 s  OBJETO   convertendo cor 1/1: 770 ms
+13:08:50.345 +   1.42 s  FIM      SVG: cores e CMYK > cores do SVG + conversão CMYK: 803 ms
+13:08:50.376 +   1.45 s  FIM      SVG: cores e CMYK: 838 ms
+13:08:50.439 +   1.51 s  INÍCIO   reconferir o estado do Corel
+13:08:50.798 +   1.87 s  FIM      reconferir o estado do Corel: 359 ms
+13:08:50.798 +   1.87 s  RESUMO   execução concluída em 1.87 s; 5 chamada(s) COM cronometrada(s)
+13:08:50.798 +   1.87 s  RESUMO   1. SVG: cores e CMYK: 838 ms
+13:08:50.799 +   1.87 s  RESUMO   2. SVG: cores e CMYK > cores do SVG + conversão CMYK: 803 ms
+13:08:50.799 +   1.87 s  RESUMO   3. reconferir o estado do Corel: 359 ms
+13:08:50.799 +   1.87 s  RESUMO   4. conectar ao CorelDRAW: 272 ms
+13:08:50.799 +   1.87 s  RESUMO   5. SVG: copiar para página nova: 271 ms

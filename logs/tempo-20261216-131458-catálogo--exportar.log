@@ -1,0 +1,38 @@
+PathDraw - log de tempo (higienizado)
+13:14:58.264 +     2 ms  EXECUÇÃO catálogo (exportar) (nível detalhado; batimento a cada 5 s; LENTO > 2 s)
+13:14:58.264 +     2 ms  INÍCIO   catálogo: exportar
+13:14:58.834 +   572 ms  INÍCIO   catálogo: exportar > preparação: conferir base e ler preenchimentos
+13:15:00.707 +   2.44 s  INFO     7 objeto(s) lido(s)
+13:15:00.707 +   2.44 s  FIM      catálogo: exportar > preparação: conferir base e ler preenchimentos: 1.87 s
+13:15:01.101 +   2.84 s  INÍCIO   catálogo: exportar > preparação: achatar gradientes (7 objetos)
+13:15:01.102 +   2.84 s  OBJETO   gradiente 1/7: 0 ms
+13:15:01.102 +   2.84 s  OBJETO   gradiente 2/7: 0 ms
+13:15:01.102 +   2.84 s  OBJETO   gradiente 3/7: 0 ms
+13:15:01.102 +   2.84 s  OBJETO   gradiente 4/7: 0 ms
+13:15:01.102 +   2.84 s  OBJETO   gradiente 5/7: 0 ms
+13:15:01.102 +   2.84 s  OBJETO   gradiente 6/7: 0 ms
+13:15:01.102 +   2.84 s  OBJETO   gradiente 7/7: 0 ms
+13:15:01.102 +   2.84 s  FIM      catálogo: exportar > preparação: achatar gradientes: 0 ms
+13:15:01.479 +   3.22 s  INÍCIO   catálogo: exportar > preparação: adesivo/PowerClip em bitmap (2 objetos)
+13:15:01.535 +   3.27 s  COM      Duplicate (base) pilha 1: 12 ms
+13:15:01.695 +   3.43 s  COM      Duplicate pilha 1: 3 ms
+13:15:01.967 +   3.70 s  COM      ConvertToBitmapEx pilha 1 (300 dpi): 132 ms
+13:15:02.036 +   3.77 s  COM      AddToPowerClip pilha 1: 45 ms
+13:15:02.322 +   4.06 s  OBJETO   PowerClip em bitmap 1/2: 814 ms
+13:15:02.383 +   4.12 s  COM      Duplicate (base) pilha 2: 15 ms
+13:15:02.654 +   4.39 s  COM      Duplicate pilha 2: 11 ms
+13:15:03.072 +   4.81 s  COM      ConvertToBitmapEx pilha 2 (300 dpi): 335 ms
+13:15:03.294 +   5.03 s  COM      AddToPowerClip pilha 2: 60 ms
+13:15:03.402 +   5.14 s  BATIMENTO ♥ etapa 'catálogo: exportar > preparação: adesivo/PowerClip em bitmap' há 1.92 s
+13:15:03.570 +   5.31 s  OBJETO   PowerClip em bitmap 2/2: 1.25 s
+13:15:03.570 +   5.31 s  FIM      catálogo: exportar > preparação: adesivo/PowerClip em bitmap: 2.09 s  LENTO
+13:15:04.661 +   6.40 s  INÍCIO   catálogo: exportar > exportação do SVG
+13:15:04.671 +   6.41 s  COM      ExportEx (prepara o filtro): 10 ms
+13:15:04.671 +   6.41 s  FIM      catálogo: exportar > exportação do SVG: 10 ms
+13:15:04.674 +   6.41 s  FIM      catálogo: exportar: 6.41 s  LENTO
+13:15:04.674 +   6.41 s  RESUMO   execução concluída em 6.41 s; 9 chamada(s) COM cronometrada(s)
+13:15:04.675 +   6.41 s  RESUMO   1. catálogo: exportar: 6.41 s
+13:15:04.675 +   6.41 s  RESUMO   2. catálogo: exportar > preparação: adesivo/PowerClip em bitmap: 2.09 s
+13:15:04.675 +   6.41 s  RESUMO   3. catálogo: exportar > preparação: conferir base e ler preenchimentos: 1.87 s
+13:15:04.675 +   6.41 s  RESUMO   4. catálogo: exportar > exportação do SVG: 10 ms
+13:15:04.675 +   6.41 s  RESUMO   5. catálogo: exportar > preparação: achatar gradientes: 0 ms

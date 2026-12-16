@@ -1,0 +1,57 @@
+PathDraw - log de tempo (higienizado)
+12:10:25.042 +     4 ms  EXECUÇÃO adesivo (nível detalhado; batimento a cada 5 s; LENTO > 2 s)
+12:10:25.043 +     5 ms  INÍCIO   conectar ao CorelDRAW
+12:10:25.384 +   346 ms  FIM      conectar ao CorelDRAW: 341 ms
+12:10:25.396 +   358 ms  INÍCIO   ler a seleção
+12:10:25.893 +   856 ms  FIM      ler a seleção: 497 ms
+12:10:25.893 +   856 ms  INFO     16 objeto(s) lido(s)
+12:10:25.893 +   856 ms  INÍCIO   adesivo (16 objetos)
+12:10:25.952 +   914 ms  INÍCIO   adesivo > revertendo símbolos (16 objetos)
+12:10:26.082 +   1.04 s  FIM      adesivo > revertendo símbolos: 130 ms
+12:10:26.082 +   1.04 s  INÍCIO   adesivo > separando efeitos Contorno (16 objetos)
+12:10:26.219 +   1.18 s  FIM      adesivo > separando efeitos Contorno: 137 ms
+12:10:26.219 +   1.18 s  INÍCIO   adesivo > lendo caixas e agrupando pilhas (16 objetos)
+12:10:26.462 +   1.42 s  FIM      adesivo > lendo caixas e agrupando pilhas: 243 ms
+12:10:26.462 +   1.42 s  INÍCIO   adesivo > adesivo/PowerClip: pilhas (4 objetos)
+12:10:26.479 +   1.44 s  COM      Duplicate (base) pilha 1: 5 ms
+12:10:26.490 +   1.45 s  COM      Duplicate pilha 1: 2 ms
+12:10:26.557 +   1.52 s  COM      Duplicate pilha 1: 5 ms
+12:10:26.600 +   1.56 s  COM      Duplicate pilha 1: 5 ms
+12:10:26.661 +   1.62 s  COM      Duplicate pilha 1: 6 ms
+12:10:26.741 +   1.70 s  COM      ConvertToBitmapEx pilha 1 (300 dpi): 29 ms
+12:10:26.770 +   1.73 s  COM      AddToPowerClip pilha 1: 5 ms
+12:10:26.844 +   1.81 s  OBJETO   PowerClip 1/4: 381 ms
+12:10:26.860 +   1.82 s  COM      Duplicate (base) pilha 2: 5 ms
+12:10:26.871 +   1.83 s  COM      Duplicate pilha 2: 2 ms
+12:10:26.933 +   1.90 s  COM      Duplicate pilha 2: 6 ms
+12:10:26.977 +   1.94 s  COM      Duplicate pilha 2: 6 ms
+12:10:27.026 +   1.99 s  COM      Duplicate pilha 2: 7 ms
+12:10:27.101 +   2.06 s  COM      ConvertToBitmapEx pilha 2 (300 dpi): 27 ms
+12:10:27.130 +   2.09 s  COM      AddToPowerClip pilha 2: 5 ms
+12:10:27.200 +   2.16 s  OBJETO   PowerClip 2/4: 356 ms
+12:10:27.216 +   2.18 s  COM      Duplicate (base) pilha 3: 5 ms
+12:10:27.227 +   2.19 s  COM      Duplicate pilha 3: 2 ms
+12:10:27.288 +   2.25 s  COM      Duplicate pilha 3: 6 ms
+12:10:27.337 +   2.30 s  COM      Duplicate pilha 3: 6 ms
+12:10:27.385 +   2.35 s  COM      Duplicate pilha 3: 6 ms
+12:10:27.460 +   2.42 s  COM      ConvertToBitmapEx pilha 3 (300 dpi): 28 ms
+12:10:27.489 +   2.45 s  COM      AddToPowerClip pilha 3: 5 ms
+12:10:27.559 +   2.52 s  OBJETO   PowerClip 3/4: 360 ms
+12:10:27.578 +   2.54 s  COM      Duplicate (base) pilha 4: 5 ms
+12:10:27.589 +   2.55 s  COM      Duplicate pilha 4: 2 ms
+12:10:27.649 +   2.61 s  COM      Duplicate pilha 4: 6 ms
+12:10:27.697 +   2.66 s  COM      Duplicate pilha 4: 6 ms
+12:10:27.745 +   2.71 s  COM      Duplicate pilha 4: 7 ms
+12:10:27.821 +   2.78 s  COM      ConvertToBitmapEx pilha 4 (300 dpi): 29 ms
+12:10:27.852 +   2.81 s  COM      AddToPowerClip pilha 4: 5 ms
+12:10:27.921 +   2.88 s  OBJETO   PowerClip 4/4: 362 ms
+12:10:27.921 +   2.88 s  FIM      adesivo > adesivo/PowerClip: pilhas: 1.46 s
+12:10:27.980 +   2.94 s  FIM      adesivo: 2.09 s  LENTO
+12:10:28.363 +   3.33 s  INÍCIO   reconferir o estado do Corel
+12:10:28.866 +   3.83 s  FIM      reconferir o estado do Corel: 504 ms
+12:10:28.867 +   3.83 s  RESUMO   execução concluída em 3.83 s; 28 chamada(s) COM cronometrada(s)
+12:10:28.867 +   3.83 s  RESUMO   1. adesivo: 2.09 s
+12:10:28.867 +   3.83 s  RESUMO   2. adesivo > adesivo/PowerClip: pilhas: 1.46 s
+12:10:28.867 +   3.83 s  RESUMO   3. reconferir o estado do Corel: 504 ms
+12:10:28.867 +   3.83 s  RESUMO   4. ler a seleção: 497 ms
+12:10:28.867 +   3.83 s  RESUMO   5. conectar ao CorelDRAW: 341 ms

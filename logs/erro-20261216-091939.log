@@ -1,0 +1,22 @@
+PathDraw - registro de erro
+Data: 2026-12-16 09:19:39
+Origem: janela (adesivo)
+Versão: 49c34d2 (2026-12-15)
+Sistema: Windows 11 (10.0.26300), Python 3.14.10
+Resumo: adesivo: ERRO/aviso/exceção
+
+Ação: adesivo
+CorelDRAW: CorelDRAW 2025 (27.0.121)
+
+Relatório:
+Adesivo: 6 pilha(s) feita(s), 0 com erro (as com erro ficaram como eram). Para desfazer tudo, aperte Ctrl+Z uma vez no CorelDRAW.
+Aviso: o modo de cor do documento não pôde ser lido; o bitmap sai em CMYK (use o modo de cor 'rgb' se o documento for RGB).
+66 objeto(s) em 6 pilha(s).
+pilha 1 (Tipo 1 @ -7.3,293.7 140.0x43.3; Tipo 3 @ -5.2,291.5 135.9x39.0; Tipo 1 @ 25.1,267.9 76.7x9.6; Texto @ 28.9,266.7 69.2x7.2; Texto @ 23.6,276.3 79.8x6.2; Tipo 5 @ 109.1,262.0 20.5x8.8; Texto @ 20.5,257.4 86.0x4.1; Tipo 3 @ -4.5,266.9 27.8x13.0; Texto @ 0.2,289.5 124.9x4.1; Texto @ 54.4,282.3 18.3x2.6; Tipo 1 @ 52.2,283.4 22.5x4.8): 11 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+pilha 2 (Tipo 1 @ -7.3,250.3 140.0x43.3; Tipo 3 @ -5.2,248.2 135.9x39.0; Tipo 1 @ 25.1,224.6 76.7x9.6; Texto @ 28.9,223.4 69.2x7.2; Texto @ 29.9,233.0 67.3x6.1; Tipo 5 @ 109.1,218.7 20.5x8.8; Texto @ 20.5,214.1 86.0x4.1; Tipo 3 @ -4.5,223.6 27.8x13.0; Texto @ 0.2,246.1 124.9x4.1; Texto @ 54.4,238.9 18.3x2.6; Tipo 1 @ 52.2,240.1 22.5x4.8): 11 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+pilha 3 (Tipo 1 @ -7.3,207.0 140.0x43.3; Tipo 3 @ -5.2,204.8 135.9x39.0; Tipo 1 @ 25.1,181.2 76.7x9.6; Texto @ 28.9,180.0 69.2x7.2; Texto @ 28.5,189.7 70.0x6.1; Tipo 5 @ 109.1,175.4 20.5x8.8; Texto @ 20.5,170.7 86.0x4.1; Tipo 3 @ -4.5,180.2 27.8x13.0; Texto @ 0.2,202.8 124.9x4.1; Texto @ 54.4,195.6 18.3x2.6; Tipo 1 @ 52.2,196.7 22.5x4.8): 11 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+pilha 4 (Tipo 1 @ 136.7,293.7 140.0x43.3; Tipo 3 @ 138.8,291.5 135.9x39.0; Tipo 1 @ 169.2,267.9 76.7x9.6; Texto @ 170.2,267.2 74.8x6.7; Texto @ 167.6,276.3 79.8x6.2; Tipo 5 @ 253.1,262.0 20.5x8.8; Texto @ 164.6,257.4 86.0x4.1; Tipo 3 @ 139.5,266.9 27.8x13.0; Texto @ 144.3,289.5 124.9x4.1; Texto @ 198.4,282.3 18.3x2.6; Tipo 1 @ 196.3,283.4 22.5x4.8): 11 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+pilha 5 (Tipo 1 @ 136.7,250.3 140.0x43.3; Tipo 3 @ 138.8,248.2 135.9x39.0; Tipo 1 @ 169.2,224.6 76.7x9.6; Texto @ 173.9,233.0 67.3x6.1; Tipo 5 @ 253.1,218.7 20.5x8.8; Texto @ 164.6,214.1 86.0x4.1; Tipo 3 @ 139.5,223.6 27.8x13.0; Texto @ 144.3,246.1 124.9x4.1; Texto @ 198.4,238.9 18.3x2.6; Tipo 1 @ 196.3,240.1 22.5x4.8; Texto @ 170.2,223.7 74.8x6.7): 11 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+pilha 6 (Tipo 1 @ 136.7,207.0 140.0x43.3; Tipo 3 @ 138.8,204.8 135.9x39.0; Tipo 1 @ 169.2,181.2 76.7x9.6; Texto @ 172.5,189.7 70.0x6.1; Tipo 5 @ 253.1,175.4 20.5x8.8; Texto @ 164.6,170.7 86.0x4.1; Tipo 3 @ 139.5,180.2 27.8x13.0; Texto @ 144.3,202.8 124.9x4.1; Texto @ 198.4,195.6 18.3x2.6; Tipo 1 @ 196.3,196.7 22.5x4.8; Texto @ 170.2,180.4 74.8x6.7): 11 objeto(s) viraram 1 bitmap 300 dpi CMYK em PowerClip dentro da cópia da base
+6 pilha(s): 6 ok, 0 erro
+

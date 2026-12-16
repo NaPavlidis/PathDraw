@@ -1,0 +1,24 @@
+PathDraw - log de tempo (higienizado)
+13:17:45.424 +     2 ms  EXECUÇÃO catálogo (exportar) (nível detalhado; batimento a cada 5 s; LENTO > 2 s)
+13:17:45.424 +     2 ms  INÍCIO   catálogo: exportar
+13:17:45.969 +   547 ms  INÍCIO   catálogo: exportar > preparação: conferir base e ler preenchimentos
+13:17:47.527 +   2.11 s  INFO     6 objeto(s) lido(s)
+13:17:47.527 +   2.11 s  FIM      catálogo: exportar > preparação: conferir base e ler preenchimentos: 1.56 s
+13:17:47.747 +   2.33 s  INÍCIO   catálogo: exportar > preparação: achatar gradientes (6 objetos)
+13:17:47.747 +   2.33 s  OBJETO   gradiente 1/6: 0 ms
+13:17:47.747 +   2.33 s  OBJETO   gradiente 2/6: 0 ms
+13:17:47.747 +   2.33 s  OBJETO   gradiente 3/6: 0 ms
+13:17:47.747 +   2.33 s  OBJETO   gradiente 4/6: 0 ms
+13:17:47.747 +   2.33 s  OBJETO   gradiente 5/6: 0 ms
+13:17:47.747 +   2.33 s  OBJETO   gradiente 6/6: 0 ms
+13:17:47.747 +   2.33 s  FIM      catálogo: exportar > preparação: achatar gradientes: 0 ms
+13:17:47.979 +   2.56 s  INÍCIO   catálogo: exportar > preparação: adesivo/PowerClip em bitmap (1 objetos)
+13:17:48.057 +   2.64 s  COM      Duplicate (base) pilha 1: 12 ms
+13:17:48.334 +   2.91 s  OBJETO   PowerClip em bitmap 1/1: 311 ms
+13:17:48.334 +   2.91 s  FIM      catálogo: exportar > preparação: adesivo/PowerClip em bitmap: 355 ms
+13:17:49.222 +   3.80 s  FIM      catálogo: exportar: 3.80 s  LENTO
+13:17:49.325 +   3.90 s  RESUMO   execução concluída em 3.90 s; 1 chamada(s) COM cronometrada(s)
+13:17:49.325 +   3.90 s  RESUMO   1. catálogo: exportar: 3.80 s
+13:17:49.325 +   3.90 s  RESUMO   2. catálogo: exportar > preparação: conferir base e ler preenchimentos: 1.56 s
+13:17:49.325 +   3.90 s  RESUMO   3. catálogo: exportar > preparação: adesivo/PowerClip em bitmap: 355 ms
+13:17:49.325 +   3.90 s  RESUMO   4. catálogo: exportar > preparação: achatar gradientes: 0 ms

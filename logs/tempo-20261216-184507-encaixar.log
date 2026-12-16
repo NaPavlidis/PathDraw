@@ -1,0 +1,66 @@
+PathDraw - log de tempo (higienizado)
+18:45:07.136 +     2 ms  EXECUÇÃO encaixar (nível detalhado; batimento a cada 5 s; LENTO > 2 s)
+18:45:07.137 +     3 ms  INÍCIO   conectar ao CorelDRAW
+18:45:07.452 +   318 ms  FIM      conectar ao CorelDRAW: 315 ms
+18:45:07.466 +   332 ms  INÍCIO   encaixe: ler as peças
+18:45:08.049 +   915 ms  FIM      encaixe: ler as peças: 583 ms
+18:45:08.049 +   915 ms  INFO     15 peça(s) lida(s)
+18:45:08.049 +   915 ms  INÍCIO   encaixe: contornos e cálculo (15 objetos)
+18:45:08.397 +   1.26 s  OBJETO   encaixando peça 1/20: 0 ms
+18:45:08.397 +   1.26 s  OBJETO   encaixando peça 2/20: 0 ms
+18:45:08.399 +   1.27 s  OBJETO   encaixando peça 3/20: 0 ms
+18:45:08.400 +   1.27 s  OBJETO   encaixando peça 4/20: 0 ms
+18:45:08.400 +   1.27 s  OBJETO   encaixando peça 5/20: 0 ms
+18:45:08.400 +   1.27 s  OBJETO   encaixando peça 6/20: 0 ms
+18:45:08.400 +   1.27 s  OBJETO   encaixando peça 7/20: 0 ms
+18:45:08.400 +   1.27 s  OBJETO   encaixando peça 8/20: 0 ms
+18:45:08.400 +   1.27 s  OBJETO   encaixando peça 9/20: 0 ms
+18:45:08.401 +   1.27 s  OBJETO   encaixando peça 10/20: 0 ms
+18:45:08.401 +   1.27 s  OBJETO   encaixando peça 11/20: 0 ms
+18:45:08.401 +   1.27 s  OBJETO   encaixando peça 12/20: 0 ms
+18:45:08.401 +   1.27 s  OBJETO   encaixando peça 13/20: 0 ms
+18:45:08.401 +   1.27 s  OBJETO   encaixando peça 14/20: 0 ms
+18:45:08.401 +   1.27 s  OBJETO   encaixando peça 15/20: 0 ms
+18:45:08.401 +   1.27 s  OBJETO   encaixando peça 16/20: 0 ms
+18:45:08.401 +   1.27 s  OBJETO   encaixando peça 17/20: 0 ms
+18:45:08.401 +   1.27 s  OBJETO   encaixando peça 18/20: 0 ms
+18:45:08.401 +   1.27 s  OBJETO   encaixando peça 19/20: 0 ms
+18:45:08.401 +   1.27 s  OBJETO   encaixando peça 20/20: 0 ms
+18:45:08.401 +   1.27 s  FIM      encaixe: contornos e cálculo: 352 ms
+18:45:08.401 +   1.27 s  INÍCIO   encaixe: mover as peças no Corel (15 objetos)
+18:45:08.512 +   1.38 s  COM      mover/girar peça: 19 ms
+18:45:08.533 +   1.40 s  COM      mover/girar peça: 19 ms
+18:45:08.533 +   1.40 s  OBJETO   movendo peça 1/15: 21 ms
+18:45:08.556 +   1.42 s  COM      mover/girar peça: 22 ms
+18:45:08.557 +   1.42 s  OBJETO   movendo peça 2/15: 23 ms
+18:45:08.577 +   1.44 s  COM      mover/girar peça: 18 ms
+18:45:08.577 +   1.44 s  OBJETO   movendo peça 3/15: 20 ms
+18:45:08.598 +   1.46 s  COM      mover/girar peça: 19 ms
+18:45:08.598 +   1.46 s  OBJETO   movendo peça 4/15: 21 ms
+18:45:08.620 +   1.49 s  COM      mover/girar peça: 20 ms
+18:45:08.620 +   1.49 s  OBJETO   movendo peça 5/15: 22 ms
+18:45:08.642 +   1.51 s  COM      mover/girar peça: 19 ms
+18:45:08.642 +   1.51 s  OBJETO   movendo peça 6/15: 22 ms
+18:45:08.662 +   1.53 s  COM      mover/girar peça: 18 ms
+18:45:08.662 +   1.53 s  OBJETO   movendo peça 7/15: 20 ms
+18:45:08.693 +   1.56 s  COM      mover/girar peça: 28 ms
+18:45:08.693 +   1.56 s  OBJETO   movendo peça 8/15: 30 ms
+18:45:08.719 +   1.59 s  COM      mover/girar peça: 24 ms
+18:45:08.719 +   1.59 s  OBJETO   movendo peça 9/15: 26 ms
+18:45:08.742 +   1.61 s  COM      mover/girar peça: 20 ms
+18:45:08.743 +   1.61 s  OBJETO   movendo peça 10/15: 24 ms
+18:45:08.765 +   1.63 s  COM      mover/girar peça: 19 ms
+18:45:08.765 +   1.63 s  OBJETO   movendo peça 11/15: 22 ms
+18:45:08.784 +   1.65 s  COM      mover/girar peça: 17 ms
+18:45:08.784 +   1.65 s  OBJETO   movendo peça 12/15: 19 ms
+18:45:08.803 +   1.67 s  COM      mover/girar peça: 15 ms
+18:45:08.803 +   1.67 s  OBJETO   movendo peça 13/15: 19 ms
+18:45:08.823 +   1.69 s  COM      mover/girar peça: 17 ms
+18:45:08.823 +   1.69 s  OBJETO   movendo peça 14/15: 20 ms
+18:45:08.968 +   1.83 s  OBJETO   movendo peça 15/15: 144 ms
+18:45:08.968 +   1.83 s  FIM      encaixe: mover as peças no Corel: 567 ms
+18:45:10.604 +   3.47 s  RESUMO   execução concluída em 3.47 s; 15 chamada(s) COM cronometrada(s)
+18:45:10.604 +   3.47 s  RESUMO   1. encaixe: ler as peças: 583 ms
+18:45:10.604 +   3.47 s  RESUMO   2. encaixe: mover as peças no Corel: 567 ms
+18:45:10.604 +   3.47 s  RESUMO   3. encaixe: contornos e cálculo: 352 ms
+18:45:10.605 +   3.47 s  RESUMO   4. conectar ao CorelDRAW: 315 ms

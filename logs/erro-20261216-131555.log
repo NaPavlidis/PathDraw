@@ -1,0 +1,33 @@
+PathDraw - registro de erro
+Data: 2026-12-16 13:15:55
+Origem: janela (svg)
+Versão: 49c34d2 (2026-12-15)
+Sistema: Windows 11 (10.0.26300), Python 3.14.10
+Resumo: svg: ERRO/aviso/exceção
+
+Ação: svg
+CorelDRAW: CorelDRAW 2025 (27.0.121)
+
+Relatório:
+Pronto para SVG numa PÁGINA NOVA ('PathDraw SVG', já ativa; os originais ficaram intactos na 'LAYOUT'): 4 peça(s) pintada(s), 0 não tratada(s). Base criada (um Ctrl+Z a mais desfaz a base). Transformar em adesivo: 1 PowerClip(s) (0 ok, 1 com erro); 0 objeto(s) entraram no PowerClip; 2 ficaram à parte (2: está por baixo do PowerClip (só entra o que está por cima)); 1 não encostam em nenhum PowerClip (convertidos normalmente). Para descartar o resultado, apague a página nova (os originais não foram tocados); o Ctrl+Z desfaz uma etapa por vez (conversão, base, cópia).
+Cópia: 4 objeto(s) copiado(s) para a página nova 'PathDraw SVG'; os originais continuam intactos na página 'LAYOUT'.
+Aviso: o modo de cor do documento não pôde ser lido; o bitmap sai em CMYK (use o modo de cor 'rgb' se o documento for RGB).
+Aviso: 1 (Tipo 2 @ 98.0,290.1 53.5x53.5): não consegui apagar o conteúdo antigo do PowerClip da cópia da base (travado ou formato não tratado).
+PowerClip 1 (Tipo 2 @ 98.0,290.1 53.5x53.5): ERRO, ficou como era (ErroPeca: etapa 'copiando base': ErroPeca: o PowerClip da base tem conteúdo antigo que não pôde ser apagado [Type dos objetos: 2])
+à parte: Tipo 3 @ 61.0,312.3 100.0x260.0: está por baixo do PowerClip (só entra o que está por cima)
+à parte: Tipo 3 @ 61.0,312.2 80.3x259.9: está por baixo do PowerClip (só entra o que está por cima)
+Transformar em adesivo: 1 PowerClip(s) (0 ok, 1 com erro); 0 objeto(s) entraram no PowerClip; 2 ficaram à parte (2: está por baixo do PowerClip (só entra o que está por cima)); 1 não encostam em nenhum PowerClip (convertidos normalmente).
+Base criada automaticamente (Dupla 3+6 mm): Base_3MM, 102.0 x 60.0 mm
+Base criada automaticamente (Dupla 3+6 mm): Base_6MM, 94.9 x 52.8 mm
+Base: preenchimento = cor do fundo CMYK 100,100,100,100 (cor sólida); gravado em CMYK 100,100,100,100, contornos também em CMYK
+peça 1: preenchimento lido: Fill.Type=1, sem gradiente
+peça 1: já tem contorno e preenchimento, cores mantidas
+peça 1: cores já em CMYK
+peça 2: preenchimento lido: Fill.Type=10, sem gradiente
+peça 2: já tem contorno e preenchimento, cores mantidas
+peça 2: preenchimento tipo 10 não é cor chapada: não convertido
+peça 3: preenchimento lido: Fill.Type=2, gradiente (por Fill.Type), 7 parada(s) [#201e1e #96989a #bdbfc1 #fefefe #bdbfc1 #96989a #606062], média #bbbcbd
+peça 3: gradiente virou cor chapada #bbbcbd (média), contorno #ed3237 (acrílico/material)
+peça 3: preenchimento convertido para CMYK; contorno convertido para CMYK
+peça 4: PowerClip, contorno MAGENTA CMYK 0,100,0,0 (#ec268f) (aparência do conteúdo intacta; 1 cor(es) do conteúdo convertida(s) para CMYK)
+

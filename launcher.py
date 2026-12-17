@@ -579,6 +579,13 @@ def verificar_tracedraw(pasta=PASTA, verificar=None):
         return False, f"Não deu para conferir o TraceDraw: {e}"
 
 
+def guardar_pasta_tracedraw(pasta_tracedraw, pasta=PASTA):
+    """O botão 'Indicar pasta' do cartão do TraceDraw: guarda a pasta escolhida no config.local.json
+    (chave tracedraw_pasta; vazio = esquecer). Devolve (ok, erro)."""
+    import motor_tracedraw
+    return motor_tracedraw.gravar_pasta_manual(pasta_tracedraw, pasta)
+
+
 # Segundos esperando o programa: se ele ainda estiver aberto depois disso, abriu bem
 ESPERA_ABRIR = 4.0
 # Saída do programa (prints e erros do Python antes de a janela abrir), para mostrar se ele falhar
@@ -760,6 +767,7 @@ class Launcher(tk.Tk if tk else object):
 
         self.lbl_tracedraw, linha = self._cartao(corpo, "✏ TraceDraw (opcional)")
         self._botao(linha, "Conferir de novo", lambda: self._em_segundo_plano(self._verificar_tracedraw))
+        self._botao(linha, "Indicar pasta...", self._indicar_pasta_tracedraw)
 
         self.lbl_logs, linha = self._cartao(corpo, "📝 Logs de erro")
         self._botao(linha, "Abrir pasta de logs", lambda: abrir_pasta(reg.PASTA_LOGS))
@@ -1036,6 +1044,17 @@ class Launcher(tk.Tk if tk else object):
     def _verificar_tracedraw(self):
         ok, msg = verificar_tracedraw()
         self._ui(self._status, self.lbl_tracedraw, msg, ok)
+
+    def _indicar_pasta_tracedraw(self):
+        from tkinter import filedialog
+        escolhida = filedialog.askdirectory(title="Pasta de preferências do TraceDraw (a que tem o mcp-window.json)")
+        if not escolhida:
+            return
+        ok, erro = guardar_pasta_tracedraw(escolhida)
+        if not ok:
+            self._ui(self._status, self.lbl_tracedraw, erro, False)
+            return
+        self._em_segundo_plano(self._verificar_tracedraw)
 
     def _enviar_logs(self):
         pendentes = reg.logs_pendentes()

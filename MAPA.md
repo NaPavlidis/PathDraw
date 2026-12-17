@@ -9,7 +9,17 @@
   proxy/Origin, timeout; `TransporteStdio` = `tracedraw --mcp` só nos testes), `PonteTraceDraw` (mesmas operações
   do encaixe; 1 run_script `JS_LER` com caixa/PathData/id/nome/cor, 1 `JS_APLICAR` com cópias, giros, movimentos
   e sobra = 1 Ctrl+Z; caminho SVG achatado em `subcaminhos_svg`; formas `FormaTD` imitam LeftX/TopY/StaticID),
-  `verificar()` (launcher) e `estado()`. Limite: chapas extras lado a lado (sem mover entre páginas).
+  `verificar()` (launcher) e `estado()`. DETECÇÃO em qualquer instalação: `tracedraw_deteccao.py` (Python puro; E/S na
+  classe `Sistema`, trocada por falso nos testes): `achar_instalacoes` (setup, portátil, Store via
+  `Get-AppxPackage *TraceDraw*` sem listar WindowsApps + alias `tracedraw-cli.exe`, winget, choco, registro
+  Uninstall), `pastas_de_conexao` (TRACEDRAW_CONFIG_DIR, `tracedraw_pasta` do config.local.json = pasta indicada,
+  %APPDATA%\TraceDraw, `%LOCALAPPDATA%\Packages\*TraceDraw*\LocalCache\Roaming\TraceDraw`, `tracedraw-settings` ao
+  lado de cada exe), `detectar` (entre vários `mcp-window.json`: pid não morto + porta responde, o mais recente).
+  `motor_tracedraw.cliente_detectado/verificar_detectando/mensagem_falha` usam isso (pasta fixa = legado de
+  testes); `ClienteMcp.conferir_ferramentas` (tools/list: exige `run_script`, senão `MSG_ANTIGA`). Cartão do
+  launcher mostra instalação/versão, onde achou/procurou e o que falta; botão "Indicar pasta..." (web
+  `ApiLauncher.indicar_pasta_tracedraw`, Tk `_indicar_pasta_tracedraw`, `launcher.guardar_pasta_tracedraw`).
+  Teste: `teste_tracedraw_deteccao.py`. Limite: chapas extras lado a lado (sem mover entre páginas).
   Só o ENCAIXE: `Controlador._em_breve` devolve "em breve no TraceDraw" para adesivo/SVG/base/catálogo/materiais
   (web: seções `inert` + botões desligados, `aplicarMotor` no app.js; Tk: botões de opção + texto nos botões).
   Seletor: web `#sel-motor` (seção CorelDRAW), Tk `var_motor`; `Controlador.escolher_motor`. Launcher: cartão

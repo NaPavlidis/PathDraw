@@ -65,6 +65,7 @@ class ApiLauncher:
                        instalar_dependencias=launcher.instalar_dependencias,
                        verificar_corel=launcher.verificar_corel,
                        verificar_tracedraw=launcher.verificar_tracedraw,
+                       guardar_pasta_tracedraw=launcher.guardar_pasta_tracedraw,
                        atualizar=launcher.atualizar, abrir_app=launcher.abrir_app,
                        logs_locais=reg.logs_locais, logs_pendentes=reg.logs_pendentes,
                        enviar_logs=reg.enviar_logs, assinatura=launcher.assinatura_launcher,
@@ -236,6 +237,33 @@ class ApiLauncher:
 
     def conferir_tracedraw(self):
         return self._em_segundo_plano(self._verificar_tracedraw)
+
+    def _dialogo_pasta(self):
+        """Diálogo de escolher pasta (None se cancelou). Os testes trocam esta função."""
+        import webview
+        if self._janela is None:
+            return None
+        enum = getattr(webview, "FileDialog", None)
+        r = self._janela.create_file_dialog(enum.FOLDER if enum else webview.FOLDER_DIALOG)
+        if not r:
+            return None
+        return r if isinstance(r, str) else r[0]
+
+    def indicar_pasta_tracedraw(self):
+        """Botão 'Indicar pasta': guarda a pasta de preferências do TraceDraw e confere de novo."""
+        try:
+            pasta = self._dialogo_pasta()
+        except Exception as e:
+            self._status("tracedraw", f"Não deu para abrir o seletor de pastas: {e}", False)
+            return {"ok": False}
+        if not pasta:
+            return {"ok": False}
+        ok, erro = self._f["guardar_pasta_tracedraw"](pasta)
+        if not ok:
+            self._status("tracedraw", erro, False)
+            return {"ok": False}
+        self._em_segundo_plano(self._verificar_tracedraw)
+        return {"ok": True}
 
     def enviar_logs(self):
         return self._em_segundo_plano(self._enviar_logs)

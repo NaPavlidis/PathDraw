@@ -204,6 +204,7 @@
     ligar('btn-instalar', function () { chamar('instalar_dependencias'); });
     ligar('btn-corel', function () { chamar('conferir_corel'); });
     ligar('btn-tracedraw', function () { chamar('conferir_tracedraw'); });
+    ligar('btn-tracedraw-pasta', function () { chamar('indicar_pasta_tracedraw'); });
     ligar('btn-pasta-logs', function () { chamar('abrir_pasta_logs'); });
     ligar('btn-enviar-logs', function () { chamar('enviar_logs'); });
     ligar('btn-abrir', function () { $('btn-abrir').disabled = true; chamar('abrir_app'); });

@@ -14,9 +14,19 @@ O CorelDRAW continua sendo o padrão e nada muda nele. O TraceDraw é opcional.
    que o TraceDraw grava em `%APPDATA%\TraceDraw\mcp-window.json`). Desligue quando não for usar.
 
 ## 3. Conferir no launcher
-Abra o launcher do PathDraw: o cartão **TraceDraw (opcional)** diz se ele foi encontrado, se a opção está ligada e
-se a janela respondeu. "Conferir de novo" refaz a conferência. Se o TraceDraw estiver numa pasta diferente, ponha
-o caminho em `config.local.json`: `"tracedraw_exe": "D:\\Programas\\TraceDraw\\tracedraw.exe"`.
+Abra o launcher do PathDraw (com o TraceDraw ABERTO e a opção ligada): o cartão **TraceDraw (opcional)** diz qual
+instalação achou (instalador, portátil, **Microsoft Store**, winget, Chocolatey) e a versão, em que pasta achou o
+arquivo de conexão (`mcp-window.json`), e se a janela respondeu e tem a ferramenta `run_script`. Funciona com
+qualquer forma de instalação; na Store o arquivo fica em
+`%LOCALAPPDATA%\Packages\<pacote>\LocalCache\Roaming\TraceDraw` (o PathDraw procura sozinho).
+"Conferir de novo" refaz a conferência. Se não achar nada, o cartão lista cada pasta onde procurou e o que falta;
+use **Indicar pasta...** para escolher à mão a pasta de preferências do TraceDraw (a que tem o `mcp-window.json`,
+ou a pasta do pacote da Store). Também dá para pôr o exe em `config.local.json`:
+`"tracedraw_exe": "D:\\Programas\\TraceDraw\\tracedraw.exe"`.
+Versão antiga (sem `run_script`): o cartão avisa para atualizar o TraceDraw.
+
+**Se ainda falhar**, mande o texto inteiro do cartão do TraceDraw (ele lista instalação e pastas procuradas) e o
+arquivo mais novo de `logs/` do PathDraw (`erro-*.log`/`tempo-*.log`).
 
 ## 4. Testar o encaixe
 1. No TraceDraw: abra ou desenhe algumas peças e **selecione** as que vão ser encaixadas.

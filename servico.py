@@ -573,25 +573,82 @@ def ler_opcoes_acabamento(dados: Optional[Dict[str, Any]]) -> Dict[str, Any]:
 
 def acabamento(funcao: str, dados: Optional[Dict[str, Any]] = None,
                conectar: Optional[Callable[[], Any]] = None,
-               progresso: Optional[Progresso] = None) -> Dict[str, Any]:
+               progresso: Optional[Progresso] = None,
+               motor: Optional["motores.Motor"] = None) -> Dict[str, Any]:
     """Roda 'adesivo' (organizar adesivo/gravação) ou 'svg' (pronto para o SVG do PathToMesh) na seleção.
     Devolve {'ok', 'mensagem', 'linhas' (o relatório, uma por peça), 'avisos'}. Erro de valor/Corel vira ok=False.
+    motor: sem ele (ou Corel), o CorelDRAW exatamente como antes; o TraceDraw vai para `_acabamento_td`.
 
     A barra de progresso segue as etapas do log de tempo (`progresso_etapas`, pesos por etapa): o Andamento é
     ligado como observador do registro de tempo só durante a ação e sempre desligado no fim (erro inclusive)."""
     from nesting import acabamento as ac
     avisar = progresso or (lambda fracao, texto: None)
+    td = motor is not None and motor.nome != motores.COREL
+    if td:
+        avisar = (lambda a0: lambda fracao, texto: a0(fracao, motores.trocar_nome(texto, motor)))(avisar)
+    rodar = (lambda an: _acabamento_td(funcao, dados, motor, avisar, an)) if td else (
+        lambda an: _acabamento(funcao, dados, conectar, avisar, an))
     try:
         op0 = ler_opcoes_acabamento(dados)
         andamento = progresso_etapas.Andamento(
-            avisar, progresso_etapas.plano(funcao, op0["adesivo_no_svg"], op0["criar_base"]))
+            avisar, progresso_etapas.plano(funcao, op0["adesivo_no_svg"], op0["criar_base"],
+                                           motor=motor.nome if td else motores.COREL))
     except ac.ErroAcabamento:
-        return _acabamento(funcao, dados, conectar, avisar, None)
+        return rodar(None)
     progresso_etapas.ligar(rt.REGISTRO, andamento)
     try:
-        return _acabamento(funcao, dados, conectar, avisar, andamento)
+        return rodar(andamento)
     finally:
         progresso_etapas.ligar(rt.REGISTRO, None)
+
+
+def _acabamento_td(funcao, dados, motor, avisar, andamento) -> Dict[str, Any]:
+    """SVG (e a base na conversão) no TraceDraw: mesmas regras do Corel, um run_script por etapa
+    (tracedraw_acabamento.py). ADESIVOS e 'Transformar em adesivo': em breve no TraceDraw."""
+    import tracedraw_acabamento as tda
+    from nesting import acabamento as ac
+    saida: Dict[str, Any] = {"ok": False, "mensagem": "", "linhas": [], "avisos": []}
+    try:
+        op = ler_opcoes_acabamento(dados)
+    except ac.ErroAcabamento as erro:
+        saida["mensagem"] = str(erro)
+        return saida
+    if funcao == "adesivo" or op["adesivo_no_svg"]:
+        return dict(saida, em_breve=True, mensagem=motores.msg_em_breve("adesivo"))
+    nome = lambda texto: motores.trocar_nome(texto, motor)  # noqa: E731
+    with motor.na_thread():
+        try:
+            avisar(0.0, nome("Conectando ao CorelDRAW..."))
+            with rt.etapa(nome("conectar ao CorelDRAW")):
+                ponte = motor.conectar()
+            r = tda.preparar_svg(ponte.cliente, pagina_inteira=op["pagina_inteira"], criar_base_op=op["criar_base"],
+                                 base=(dados or {}).get("base"), regras_antigas=op["regras_antigas"],
+                                 limite=op["limite_mdf6"], nome_pagina=NOME_PAGINA_SVG)
+        except motor.Erro as erro:
+            saida["mensagem"] = str(erro)
+            return saida
+    saida["avisos"] = list(r["avisos"])
+    if not r["copiadas"]:
+        saida["mensagem"] = nome(MSG_SEM_PECAS_PAGINA if op["pagina_inteira"] else MSG_SEM_PECAS_SELECAO)
+        return saida
+    saida["ok"] = r["ok"]
+    resumo = ("Pronto para SVG numa PÁGINA NOVA ('%s', já ativa; os originais ficaram intactos na '%s'): %d peça(s) "
+              "pintada(s), %d não tratada(s)." % (NOME_PAGINA_SVG, r["origem"], r["tratadas"], r["nao_tratadas"]))
+    if r["base_criada"]:
+        resumo += " Base criada (um Ctrl+Z a mais desfaz a base)."
+    if r["aviso_base"]:
+        resumo += " " + r["aviso_base"]
+    if r["arquivo"]:
+        resumo += " SVG exportado em %s." % r["arquivo"]
+    if r["cores_exatas"] is False:
+        resumo += " ATENÇÃO: alguma cor de material não saiu exata no SVG (veja o relatório)."
+    saida["linhas"] = ["Cópia: %d objeto(s) copiado(s) para a página nova '%s'; os originais continuam intactos na "
+                       "página '%s'." % (r["copiadas"], NOME_PAGINA_SVG, r["origem"])] + r["linhas"]
+    saida["arquivo"] = r["arquivo"]
+    saida["mensagem"] = resumo + " " + nome(MSG_DESFAZER_SVG)
+    if saida["ok"]:
+        andamento.concluir() if andamento else avisar(1.0, "Pronto.")
+    return saida
 
 
 def _acabamento(funcao, dados, conectar, avisar, andamento) -> Dict[str, Any]:

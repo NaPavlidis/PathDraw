@@ -866,6 +866,11 @@ class MotorTraceDraw(motor_base.Motor):
         self.sis = sis
         self.deteccao: Optional["det.Deteccao"] = None
 
+    FUNCOES = ("encaixe", "svg", "base")      # o resto (adesivo, catálogo, materiais): em breve
+
+    def suporta(self, funcao: str) -> bool:
+        return funcao in self.FUNCOES
+
     def _cliente(self, timeout: float = TIMEOUT_PADRAO) -> ClienteMcp:
         if self.fabrica is not None:
             return self.fabrica()

@@ -161,7 +161,8 @@ class Controlador:
                        ler_lista=lambda op, progresso=None, cancelar=None: servico.ler_lista(
                            op, progresso=progresso, cancelar=cancelar, cache=self.cache, motor=self.motor()),
                        acabamento=lambda funcao, dados, progresso=None: servico.acabamento(
-                           funcao, dados, progresso=progresso),
+                           funcao, dados, progresso=progresso,
+                           motor=None if self.motor_nome == motores.COREL else self.motor()),
                        versao_atual=reg.versao_atual, catalogo=self._catalogo,
                        abrir_pasta=abrir_pasta, copiar=copiar_texto, gravar_log=reg.gravar_log,
                        gravar_excecao=reg.gravar_excecao,
@@ -566,6 +567,9 @@ class Controlador:
         from nesting.acabamento import ErroAcabamento
         import servico as _s
         breve = self._em_breve("adesivo" if funcao == "adesivo" else "svg")
+        if not breve and funcao == "svg" and isinstance(dados, dict) and dados.get("adesivo_no_svg") in (
+                True, "true", "True", 1, "1"):
+            breve = self._em_breve("adesivo")       # 'Transformar em adesivo' precisa do adesivo
         if breve:
             return breve
         try:
@@ -662,7 +666,7 @@ class Controlador:
             elif acao == "base_medir":
                 import servico_catalogo as s
                 nome = predefinicoes.limpar_nome(dados.get("nome"))     # antes de ir ao Corel
-                medida = s.medir_base()
+                medida = s.medir_base() if self.motor_nome == motores.COREL else self._medir_base_td()
                 if not medida["ok"]:
                     return dict(predefinicoes.bases_resumo(self.predef), ok=False, mensagem=medida["mensagem"])
                 msg = predefinicoes.base_criar(self.predef, nome, medida["valores"])
@@ -672,6 +676,37 @@ class Controlador:
             return dict(predefinicoes.bases_resumo(self.predef), ok=False, mensagem=str(e))
         erro = predefinicoes.gravar(self.predef, self.pasta)
         return dict(predefinicoes.bases_resumo(self.predef), ok=not erro, mensagem=erro or msg)
+
+    def _base_agora_td(self, base):
+        """'Criar base agora' no TraceDraw (as regras do Corel; tracedraw_acabamento.py)."""
+        import tracedraw_acabamento as tda
+        from catalogo import conferencia as cf
+        if not base:
+            return {"ok": False, "mensagem": "Escolha uma predefinição de base (está em 'Não criar base')."}
+        m = self.motor()
+        try:
+            with m.na_thread():
+                ponte = m.conectar()
+                linhas, arv = tda.criar_base_agora(ponte.cliente, base[0], base[1])
+        except m.Erro as e:
+            return {"ok": False, "mensagem": str(e)}
+        except Exception as e:
+            return {"ok": False, "mensagem": "Não criei a base: %s." % e}
+        return {"ok": True, "linhas": linhas, "conferencia": cf.conferir(tda.itens_conferencia(arv)),
+                "mensagem": "Base '%s' criada: veja no TraceDraw. Um Ctrl+Z desfaz." % base[0]}
+
+    def _medir_base_td(self):
+        """'Salvar base selecionada como predefinição' no TraceDraw (só lê)."""
+        import tracedraw_acabamento as tda
+        m = self.motor()
+        try:
+            with m.na_thread():
+                ponte = m.conectar()
+                return {"ok": True, "valores": tda.medir_base(ponte.cliente), "mensagem": ""}
+        except m.Erro as e:
+            return {"ok": False, "mensagem": str(e)}
+        except ValueError as e:
+            return {"ok": False, "mensagem": "Não medi a base: %s." % e}
 
     def _catalogo(self, acao, dados):
         import servico_catalogo as s
@@ -688,6 +723,8 @@ class Controlador:
                 r["conferencia"] = s.conferir(base=predefinicoes.base_atual(self.predef))
         elif acao == "ignorar":
             r = s.ignorar_selecao()
+        elif acao == "base_agora" and self.motor_nome != motores.COREL:
+            r = self._base_agora_td(predefinicoes.base_atual(self.predef))
         elif acao == "base_agora":
             r = s.criar_base_agora(predefinicoes.base_atual(self.predef))
         elif acao in self.ACOES_BASE:

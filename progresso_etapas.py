@@ -52,8 +52,21 @@ GRUPOS = {"SVG: transformar em adesivo": [p[0] for p in PLANO_SVG_ADESIVO],
 TETO = 0.99
 
 
-def plano(funcao: str, adesivo_no_svg: bool = False, criar_base: bool = False):
-    """Etapas planejadas para a ação ('adesivo' ou 'svg') com as opções escolhidas."""
+PLANO_TD_SVG: List[Tuple[str, float, str, Optional[str]]] = [
+    ("conectar ao TraceDraw", 2, "Conectando ao TraceDraw", None),
+    ("SVG: copiar para página nova", 15, "Copiando objetos para a página nova", None),
+    ("SVG: ler paradas dos gradientes", 5, "Lendo as cores dos gradientes", None),
+]
+PLANO_TD_FIM: List[Tuple[str, float, str, Optional[str]]] = [
+    ("SVG: exportar", 10, "Exportando o SVG", None),
+]
+
+
+def plano(funcao: str, adesivo_no_svg: bool = False, criar_base: bool = False, motor: str = "corel"):
+    """Etapas planejadas para a ação ('adesivo' ou 'svg') com as opções escolhidas. motor='tracedraw': o SVG do
+    TraceDraw (cópia, paradas dos gradientes, base, cores e exportação; sem adesivo)."""
+    if motor == "tracedraw":
+        return PLANO_TD_SVG + (PLANO_SVG_BASE if criar_base else []) + PLANO_SVG_CORES + PLANO_TD_FIM
     if funcao == "adesivo":
         return list(PLANO_ADESIVO)
     p = list(PLANO_SVG_COPIA)

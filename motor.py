@@ -16,8 +16,8 @@ sempre as mesmas operações do encaixe:
 As formas devolvidas têm StaticID e Name (corel.chave_forma/nome_forma funcionam com as duas pontes).
 
 `MotorCorel` só embrulha o corel.py atual: NADA muda no comportamento do Corel. `motor_tracedraw.MotorTraceDraw`
-fala com a janela aberta do TraceDraw (MCP por HTTP local). Por enquanto o TraceDraw só faz o ENCAIXE; as outras
-funções (base, SVG, adesivo, catálogo, materiais) respondem EM_BREVE.
+fala com a janela aberta do TraceDraw (MCP por HTTP local). O TraceDraw faz o ENCAIXE, o SVG e a base
+(tracedraw_acabamento.py); adesivo/PowerClip em bitmap, catálogo e materiais respondem EM_BREVE.
 
 A escolha fica no config.local.json, chave 'motor' ('corel' | 'tracedraw'); o padrão é o Corel.
 """
@@ -55,8 +55,8 @@ def msg_em_breve(funcao: str = "") -> str:
     nomes = {"adesivo": "ADESIVOS", "svg": "SVG", "base": "a base", "catalogo": "enviar ao catálogo",
              "materiais": "o material sugerido"}
     alvo = nomes.get(funcao, "esta função")
-    return "%s: %s. Por enquanto o TraceDraw só faz o ENCAIXE; para isso, escolha o CorelDRAW." % (
-        alvo[0].upper() + alvo[1:], EM_BREVE)
+    return ("%s: %s. Por enquanto o TraceDraw faz o ENCAIXE, o SVG (sem 'Transformar em adesivo') e a base; para "
+            "esta função, escolha o CorelDRAW." % (alvo[0].upper() + alvo[1:], EM_BREVE))
 
 
 def trocar_nome(texto: str, motor: "Motor") -> str:

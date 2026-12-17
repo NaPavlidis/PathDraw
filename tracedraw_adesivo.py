@@ -1,0 +1,609 @@
+"""ADESIVO no TraceDraw (pelo MCP), com as MESMAS regras do Corel (`corel_acabamento`).
+
+ADESIVOS: os objetos são agrupados em PILHAS só pelas caixas (`nesting.acabamento.agrupar_pilhas`); cada pilha
+INTEIRA (a base, que é o objeto de baixo, mais letras e o que estiver por cima) vira UM bitmap no dpi escolhido,
+dentro de um quadro de recorte (o PowerClip do TraceDraw) com o formato da base. O contorno da base continua o
+original (o magenta só entra no SVG). 'Transformar em adesivo' (botão SVG, na cópia): todo PowerClip segue a mesma
+regra; o que está POR CIMA e TODO dentro do contorno dele entra; o que passa para fora, mesmo que só uma parte,
+fica à parte como peça própria.
+
+O TraceDraw não converte em bitmap com dpi por script; o contorno, por pilha:
+    molde      UM run_script cria, para cada pilha, um quadro de recorte retangular com a caixa EXATA da base
+               (sem contorno nem preenchimento) e cópias da pilha dentro (a cópia da base sem contorno; sem
+               preenchimento, ganha branco, como no Corel)
+    exportar   cada molde é selecionado e a ferramenta `export` grava a seleção em PNG no dpi pedido (a caixa da
+               seleção é a do molde: o PNG cobre exatamente a base)
+    desfazer   a ferramenta `undo` tira os moldes (conferido: a página volta a ter só o que tinha; se não, os
+               objetos novos são apagados e há um aviso)
+    montar     UM run_script (= um Ctrl+Z): ImportBitmap de cada PNG, SetSize/SetPosition na caixa da base,
+               conferida a 0,1 mm; o bitmap entra no quadro da PRÓPRIA base (mantém a ordem de empilhamento; o
+               TraceDraw não tem OrderFrontOf), contorno e preenchimento originais regravados, conteúdo antigo e
+               os outros objetos da pilha apagados. Pilha com erro: o que ela criou sai e os originais ficam.
+
+Dentro/fora do contorno (só no SVG): triagem pela caixa antes (fora da caixa = fora; recipiente retangular com a
+caixa cabendo = dentro, sem ler a forma), depois a forma (`PathData`, um run_script para todos os candidatos)
+com o shapely, se estiver instalado, ou a lógica pura de `nesting.acabamento`. O TraceDraw não tem
+soldar/interseção/aparar: a geometria é feita aqui, só para o teste.
+
+Limites: o bitmap sai em RGB (PNG; o TraceDraw não faz bitmap CMYK); símbolos e efeitos entram como são vistos
+(o PNG é o desenho renderizado, então não precisam ser revertidos).
+"""
+from __future__ import annotations
+
+import json
+import os
+import shutil
+import tempfile
+import time
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
+
+import motor_tracedraw as td
+import registro_tempo as rt
+import tracedraw_acabamento as tda
+from nesting import acabamento as ac
+from nesting.geometria import ponto_dentro
+
+Log = Callable[[str], None]
+Caixa = ac.Caixa
+
+TOLERANCIA_ALINHAMENTO_MM = 0.1     # caixa do bitmap x caixa da base (o pedido: conferir ao 0,1 mm)
+NOME_MOLDE = "PathDraw molde (temporário)"
+
+# os mesmos motivos do Corel (corel_acabamento), para o relatório sair igual
+MOTIVO_FORA = "passa para fora do contorno do adesivo (mesmo que só uma parte)"
+MOTIVO_BAIXO = "está por baixo do PowerClip (só entra o que está por cima)"
+MOTIVO_TRAVADO = "está travado ou em camada travada"
+MOTIVO_FALHA = "a montagem do adesivo falhou (o PowerClip ficou como era)"
+
+
+# ---------------------------------------------------------------- geometria (Python puro)
+try:   # opcional (o launcher instala; sem ele, a lógica pura de nesting.acabamento)
+    from shapely.geometry import LineString, Polygon            # type: ignore
+    from shapely.ops import unary_union                          # type: ignore
+    TEM_SHAPELY = True
+except Exception:                                                # pragma: no cover - depende da instalação
+    TEM_SHAPELY = False
+
+
+def aneis_do_caminho(d: str) -> List[List[Tuple[float, float]]]:
+    """Os anéis (subcaminhos achatados, y para cima) do PathData; os de menos de 2 pontos saem."""
+    saida = []
+    for pontos, _fechado in td.subcaminhos_svg(d or ""):
+        p = list(pontos)
+        if len(p) > 1 and p[0] == p[-1]:
+            p = p[:-1]
+        if len(p) >= 2:
+            saida.append(p)
+    return saida
+
+
+def _area(anel: Sequence[Tuple[float, float]]) -> float:
+    n = len(anel)
+    return abs(sum(anel[i][0] * anel[(i + 1) % n][1] - anel[(i + 1) % n][0] * anel[i][1] for i in range(n))) / 2.0
+
+
+def poligonos_de_aneis(aneis: Sequence[Sequence[Tuple[float, float]]]) -> List[Tuple[List, List]]:
+    """[(externo, [furos])] pela regra par-ímpar: um anel dentro de um número ímpar de outros é furo do menor que
+    o contém; par = contorno externo (ilha dentro de furo inclusive)."""
+    fechados = [list(a) for a in aneis if len(a) >= 3 and _area(a) > 1e-9]
+    pontos = [_ponto_de_teste(a) for a in fechados]
+    contem = [[j for j in range(len(fechados)) if j != i and ponto_dentro(pontos[i], fechados[j])]
+              for i in range(len(fechados))]
+    externos: Dict[int, List] = {}
+    for i, pais in enumerate(contem):
+        if len(pais) % 2 == 0:
+            externos[i] = []
+    for i, pais in enumerate(contem):
+        if len(pais) % 2 == 1:
+            candidatos = [j for j in pais if j in externos]
+            if candidatos:
+                externos[min(candidatos, key=lambda j: _area(fechados[j]))].append(fechados[i])
+    return [(fechados[i], furos) for i, furos in sorted(externos.items())]
+
+
+def _ponto_de_teste(anel: Sequence[Tuple[float, float]]) -> Tuple[float, float]:
+    """Um ponto logo dentro do anel (meio de um lado, deslocado para dentro), para o teste par-ímpar."""
+    n = len(anel)
+    for i in range(n):
+        (x1, y1), (x2, y2) = anel[i], anel[(i + 1) % n]
+        comp = ((x2 - x1) ** 2 + (y2 - y1) ** 2) ** 0.5
+        if comp < 1e-6:
+            continue
+        mx, my = (x1 + x2) / 2.0, (y1 + y2) / 2.0
+        nx, ny = -(y2 - y1) / comp, (x2 - x1) / comp
+        eps = min(1e-3, comp / 10.0)
+        for s in (1.0, -1.0):
+            p = (mx + s * nx * eps, my + s * ny * eps)
+            if ponto_dentro(p, anel):
+                return p
+    return anel[0]
+
+
+def _dentro_shapely(aneis_obj: Sequence, poligonos_rec: Sequence, tol: float) -> bool:
+    area = unary_union([Polygon(ext, furos) for ext, furos in poligonos_rec]).buffer(tol)
+    for a in aneis_obj:
+        g = LineString(list(a) + [a[0]]) if len(a) >= 3 else LineString(a)
+        if not area.covers(g):
+            return False
+    return True
+
+
+def dentro_do_adesivo(caixa_obj: Caixa, caixa_rec: Caixa, aneis_obj: Sequence, poligonos_rec: Sequence,
+                      tol: float = ac.TOLERANCIA_DENTRO_MM, usar_shapely: Optional[bool] = None) -> Tuple[bool, str]:
+    """A regra do Corel (`ac.objeto_dentro_do_adesivo`): pela caixa primeiro, sem forma legível só a caixa; com
+    forma, todo o contorno do objeto dentro do recipiente (folga `tol`; furos = fora). Com o shapely (se houver)
+    o mesmo teste é exato nos lados (não só nas amostras)."""
+    if usar_shapely is None:
+        usar_shapely = TEM_SHAPELY
+    if not usar_shapely or not aneis_obj or not poligonos_rec:
+        return ac.objeto_dentro_do_adesivo(caixa_obj, caixa_rec, aneis_obj, poligonos_rec, tol)
+    if (caixa_obj[0] < caixa_rec[0] - tol or caixa_obj[2] > caixa_rec[2] + tol
+            or caixa_obj[1] > caixa_rec[1] + tol or caixa_obj[3] < caixa_rec[3] - tol):
+        return False, "passa do retângulo do adesivo"
+    try:
+        ok = _dentro_shapely(aneis_obj, poligonos_rec, tol)
+    except Exception:            # geometria que o shapely recusa: a lógica pura
+        return ac.objeto_dentro_do_adesivo(caixa_obj, caixa_rec, aneis_obj, poligonos_rec, tol)
+    return (True, "dentro do contorno") if ok else (False, "passa do contorno do adesivo")
+
+
+def alinhado(a: Caixa, b: Caixa, tol: float = TOLERANCIA_ALINHAMENTO_MM) -> bool:
+    return all(abs(x - y) <= tol for x, y in zip(a, b))
+
+
+def descrever(o: Dict[str, Any]) -> str:
+    esq, topo, dir_, base = tda.caixa(o)
+    nome = (o.get("nome") or "").strip()
+    return "%s%s %.1fx%.1f mm em (%.1f; %.1f)" % (o.get("tipo") or "?", " '%s'" % nome if nome else "",
+                                                 dir_ - esq, topo - base, esq, base)
+
+
+# ---------------------------------------------------------------- os scripts
+# Os moldes: um quadro retangular com a caixa da base e cópias da pilha dentro (da base ao topo).
+JS_MOLDES = r"""
+const P = %(pilhas)s;
+const saida = [];
+P.forEach(p => {
+  let m = null;
+  try {
+    m = new Layer(p.camada).CreateClipFrame(p.x, p.y, p.w, p.h);
+    m.Name = P_NOME;
+    m.Outline.SetNoOutline(); m.Fill.ApplyNoFill();
+    p.ids.forEach((id, k) => {
+      const c = new Shape(id).Duplicate(0, 0);
+      if (k === 0) {
+        try { c.Outline.SetNoOutline(); } catch (e) {}
+        if (p.branco) { try { c.Fill.ApplyUniformFill(Color.RGB(255, 255, 255)); } catch (e) {} }
+      }
+      c.PlaceInsideFrame(m, false);
+    });
+    const b = m.Bounds;
+    saida.push({molde: m.id, x: b.left, y: b.bottom, w: b.width, h: b.height});
+  } catch (e) { saida.push({molde: m ? m.id : null, erro: String(e)}); }
+});
+print(JSON.stringify(saida));
+""".replace("P_NOME", json.dumps(NOME_MOLDE))
+
+JS_SELECIONAR = r"""
+new Shape(%(id)s).CreateSelection();
+print(JSON.stringify(ActiveDocument.Selection.ids));
+"""
+
+JS_IDS = r"""
+const ids = [];
+ActivePage.Layers.forEach(l => l.Shapes.ids.forEach(i => ids.push(i)));
+print(JSON.stringify(ids));
+"""
+
+JS_APAGAR = r"""
+const A = %(ids)s;
+let n = 0;
+A.forEach(i => { try { new Shape(i).Delete(); n++; } catch (e) {} });
+print(JSON.stringify({apagados: n}));
+"""
+
+JS_CAMINHOS = r"""
+const A = %(ids)s;
+const out = {};
+A.forEach(i => { try { out[i] = new Shape(i).PathData; } catch (e) { out[i] = null; } });
+print(JSON.stringify(out));
+"""
+
+# A montagem: o bitmap na caixa da base, dentro do quadro da própria base. Tudo num run_script (um Ctrl+Z).
+JS_MONTAR = r"""
+const D = %(dados)s;
+const T = D.tol, TP = D.tol_pos;
+const res = [];
+function perto(b, p, t) { return Math.abs(b.left - p.x) <= t && Math.abs(b.bottom - p.y) <= t &&
+                                  Math.abs(b.width - p.w) <= t && Math.abs(b.height - p.h) <= t; }
+D.pilhas.forEach(p => {
+  let bmp = null, colocado = false, etapa = 'importando o PNG';
+  try {
+    const base = new Shape(p.base);
+    bmp = new Layer(p.camada).ImportBitmap(p.png);
+    etapa = 'ajustando o bitmap';
+    bmp.SetSize(p.w, p.h); bmp.SetPosition(p.x, p.y);
+    if (!perto(bmp.Bounds, p, T)) throw new Error('o bitmap não ficou na caixa da base');
+    const ehQuadro = !!base.IsClipFrame;
+    const antigos = ehQuadro ? base.FrameContents.map(s => s.id) : [];
+    let ow = 0, oc = null, ft = 'none', fc = null;
+    if (!ehQuadro) {
+      try { ow = base.Outline.Width || 0; if (ow > 0) oc = base.Outline.Color; } catch (e) {}
+      try { ft = base.Fill.Type; if (ft === 'uniform') fc = base.Fill.UniformColor; } catch (e) {}
+    }
+    etapa = 'powerclip';
+    bmp.PlaceInsideFrame(base, false); colocado = true;
+    if (!ehQuadro) {        // a forma virou quadro: contorno e preenchimento originais de volta
+      if (ow > 0 && oc) base.Outline.SetProperties(ow, oc);
+      if (fc) base.Fill.ApplyUniformFill(fc);
+    }
+    etapa = 'conferindo o bitmap';
+    if (base.FrameContents.map(s => s.id).indexOf(bmp.id) < 0) throw new Error('o bitmap não entrou no PowerClip');
+    let b = bmp.Bounds;
+    if (!perto(b, p, T)) { bmp.Move(p.x - b.left, p.y - b.bottom); b = bmp.Bounds; }
+    if (!perto(b, p, T)) throw new Error('o bitmap dentro do PowerClip não ficou com a caixa da base');
+    if (!perto(base.Bounds, p, TP)) throw new Error('o resultado ficou fora da posição original');
+    etapa = 'apagando o resto da pilha';
+    antigos.forEach(i => { try { new Shape(i).Delete(); } catch (e) {} });
+    const ficaram = [];
+    p.membros.forEach(i => { try { new Shape(i).Delete(); } catch (e) { ficaram.push(i); } });
+    if (base.FrameContents.length !== 1) throw new Error('o PowerClip novo não ficou só com o bitmap');
+    if (p.nome !== null) base.Name = p.nome;
+    const bb = base.Bounds;
+    res.push({ok: true, base: base.id, bitmap: bmp.id, ehQuadro: ehQuadro, ficaram: ficaram,
+              bmp: {x: b.left, y: b.bottom, w: b.width, h: b.height},
+              caixa: {x: bb.left, y: bb.bottom, w: bb.width, h: bb.height}});
+  } catch (e) {
+    if (bmp) {
+      if (colocado) { try { bmp.ExtractFromFrame(); } catch (e2) {} }
+      try { bmp.Delete(); } catch (e2) {}
+    }
+    res.push({ok: false, erro: "etapa '" + etapa + "': " + String(e), virou_quadro: colocado});
+  }
+});
+try { if (D.selecionar.length) new ShapeRange(D.selecionar.filter(i => { try { new Shape(i).Bounds; return true; }
+      catch (e) { return false; } })).CreateSelection(); } catch (e) {}
+print(JSON.stringify(res));
+"""
+
+
+def _js(modelo: str, **valores: Any) -> str:
+    return modelo % {k: json.dumps(v) for k, v in valores.items()}
+
+
+# ---------------------------------------------------------------- a máquina de bitmaps (molde, export, montar)
+def _caixa_xywh(o: Dict[str, Any]) -> Dict[str, float]:
+    return {"x": float(o.get("x") or 0.0), "y": float(o.get("y") or 0.0),
+            "w": float(o.get("w") or 0.0), "h": float(o.get("h") or 0.0)}
+
+
+def _sem_preenchimento(o: Dict[str, Any]) -> bool:
+    """A base precisa do fundo branco no molde? Só forma comum sem preenchimento (o quadro de recorte guarda o
+    preenchimento por dentro e o TraceDraw não o mostra no script: não se mexe)."""
+    return not o.get("quadro") and (o.get("ft") or "none") == "none"
+
+
+def pilhas_em_bitmap(cliente: td.ClienteMcp, arv: tda.Arvore, pilhas: List[Dict[str, Any]], dpi: int,
+                     reg: Log, selecionar_extra: Sequence[int] = ()) -> List[Dict[str, Any]]:
+    """Cada pilha {'ids': [base, ..., topo] (de baixo para cima), 'nome': str|None, 'rotulo'} vira 1 bitmap no
+    quadro da base. Devolve, na mesma ordem, {'ok', 'erro', 'bitmap', 'caixa'}. Um run_script de montagem só
+    (os moldes são desfeitos antes)."""
+    resultados: List[Dict[str, Any]] = [{"ok": False, "erro": ""} for _ in pilhas]
+    if not pilhas:
+        return resultados
+    antes = set(arv.topo)
+    pasta = tempfile.mkdtemp(prefix="pathdraw-adesivo-")
+    try:
+        dados = []
+        for p in pilhas:
+            base = arv.obj(p["ids"][0])
+            cam = arv.camada_de.get(int(p["ids"][0])) or {}
+            dados.append(dict(_caixa_xywh(base), ids=[int(i) for i in p["ids"]], camada=cam.get("id"),
+                              branco=_sem_preenchimento(base)))
+        with rt.etapa("adesivo: moldes das pilhas", total=len(pilhas)):
+            with rt.com("MCP criar %d molde(s)" % len(pilhas)):
+                moldes = cliente.script_json(_js(JS_MOLDES, pilhas=dados))
+        pngs: List[Optional[str]] = [None] * len(pilhas)
+        etapa = rt.abrir("adesivo: exportar PNG", total=len(pilhas))
+        try:
+            for k, m in enumerate(moldes):
+                rt.item(k + 1, len(pilhas), "pilha")
+                if m.get("erro") or not m.get("molde"):
+                    resultados[k]["erro"] = "etapa 'molde': %s" % (m.get("erro") or "sem molde")
+                    continue
+                alvo = (dados[k]["x"], dados[k]["y"] + dados[k]["h"], dados[k]["x"] + dados[k]["w"], dados[k]["y"])
+                feito = (m["x"], m["y"] + m["h"], m["x"] + m["w"], m["y"])
+                if not alinhado(alvo, feito):
+                    resultados[k]["erro"] = "etapa 'molde': o molde não ficou com a caixa da base"
+                    continue
+                caminho = os.path.join(pasta, "pilha-%03d.png" % (k + 1))
+                try:
+                    with rt.com("MCP export PNG pilha %d (%d dpi)" % (k + 1, dpi)):
+                        cliente.script_json(_js(JS_SELECIONAR, id=int(m["molde"])))
+                        cliente.ferramenta("export", path=caminho, selection=True, dpi=float(dpi))
+                    if not os.path.isfile(caminho) or os.path.getsize(caminho) == 0:
+                        raise td.ErroTraceDraw("o PNG não foi gravado")
+                    pngs[k] = caminho
+                except td.ErroTraceDraw as e:
+                    resultados[k]["erro"] = "etapa 'exportar PNG': %s" % e
+        finally:
+            rt.fechar(etapa)
+            rt.sem_item()
+        with rt.etapa("adesivo: desfazer os moldes"):
+            _tirar_moldes(cliente, antes, [m.get("molde") for m in moldes], reg)
+        montar = [k for k in range(len(pilhas)) if pngs[k]]
+        if montar:
+            selecionar = [int(pilhas[k]["ids"][0]) for k in montar] + [int(i) for i in selecionar_extra]
+            for k in range(len(pilhas)):
+                if k not in montar:
+                    selecionar += [int(i) for i in pilhas[k]["ids"]]
+            d = {"tol": TOLERANCIA_ALINHAMENTO_MM, "tol_pos": ac.TOLERANCIA_POSICAO_MM, "selecionar": selecionar,
+                 "pilhas": [dict(dados[k], base=dados[k]["ids"][0], membros=dados[k]["ids"][1:], png=pngs[k],
+                                 nome=pilhas[k].get("nome")) for k in montar]}
+            with rt.etapa("adesivo: montar PowerClips (bitmap)", total=len(montar)):
+                with rt.com("MCP montar %d PowerClip(s)" % len(montar)):
+                    r = cliente.script_json(_js(JS_MONTAR, dados=d))
+            for k, rk in zip(montar, r):
+                resultados[k] = dict(rk, erro=rk.get("erro", ""))
+                if rk.get("ok"):
+                    alvo = (dados[k]["x"], dados[k]["y"] + dados[k]["h"], dados[k]["x"] + dados[k]["w"],
+                            dados[k]["y"])
+                    b = rk["bmp"]
+                    resultados[k]["desvio_mm"] = max(abs(x - y) for x, y in zip(
+                        alvo, (b["x"], b["y"] + b["h"], b["x"] + b["w"], b["y"])))
+    finally:
+        shutil.rmtree(pasta, ignore_errors=True)
+    return resultados
+
+
+def _tirar_moldes(cliente: td.ClienteMcp, antes: set, moldes: Sequence[Optional[int]], reg: Log) -> None:
+    """Desfaz o run_script dos moldes (a página volta a ser o que era). Se o `undo` não bater, refaz e apaga o
+    que é novo (fica um passo a mais no Ctrl+Z, com aviso)."""
+    if not any(m for m in moldes) and set(cliente.script_json(JS_IDS)) == antes:
+        return          # nada foi criado: o undo desfaria o que é do usuário
+    with rt.com("MCP undo (moldes)"):
+        cliente.ferramenta("undo")
+    depois = set(cliente.script_json(JS_IDS))
+    if depois == antes:
+        return
+    with rt.com("MCP redo (moldes)"):
+        cliente.ferramenta("redo")
+    sobra = sorted(set(cliente.script_json(JS_IDS)) - antes)
+    if sobra:
+        cliente.script_json(_js(JS_APAGAR, ids=sobra))
+    reg("Aviso: os moldes temporários foram apagados um a um (o Ctrl+Z tem um passo a mais).")
+
+
+# ---------------------------------------------------------------- ADESIVOS
+def _escolhidos(arv: tda.Arvore, pagina_inteira: bool) -> Tuple[List[int], int]:
+    """Os objetos de nível mais alto da seleção (ou da página), em camada visível; (ids, travados)."""
+    base = arv.topo if pagina_inteira else [i for i in arv.selecao if i in arv.camada_de]
+    ids, travados = [], 0
+    for i in base:
+        cam = arv.camada_de.get(int(i)) or {}
+        if not cam.get("visivel", True):
+            continue
+        if cam.get("travada"):
+            travados += 1
+            continue
+        ids.append(int(i))
+    return ids, travados
+
+
+def organizar_adesivo(cliente: td.ClienteMcp, pagina_inteira: bool = False, dpi: int = ac.DPI_PADRAO,
+                      modo_cor: str = "auto", log: Optional[Log] = None,
+                      tol_sobreposicao: float = ac.TOLERANCIA_SOBREPOSICAO_MM) -> Dict[str, Any]:
+    """O botão ADESIVOS no TraceDraw. Devolve {'feitas', 'falhas', 'falhas_lista', 'linhas', 'lidas', 'avisos'}
+    (as mesmas chaves do Corel, mais quantos objetos foram lidos). Um Ctrl+Z desfaz tudo."""
+    linhas: List[str] = []
+    avisos: List[str] = []
+
+    def reg(t: str) -> None:
+        linhas.append(t)
+        if log:
+            log(t)
+
+    saida: Dict[str, Any] = {"feitas": 0, "falhas": 0, "falhas_lista": [], "linhas": linhas, "lidas": 0,
+                             "avisos": avisos}
+    with rt.etapa("ler a seleção"):
+        with rt.com("MCP ler a página"):
+            arv = tda.ler(cliente)
+        ids, travados = _escolhidos(arv, pagina_inteira)
+    if travados:
+        avisos.append("%d forma(s) em camada travada foram ignoradas." % travados)
+    saida["lidas"] = len(ids)
+    if not ids:
+        return saida
+    if ac.ler_modo_cor(modo_cor) == "cmyk":
+        reg("Aviso: o TraceDraw grava o bitmap em RGB (PNG); o modo CMYK fica para o CorelDRAW.")
+    with rt.etapa("lendo caixas e agrupando pilhas", total=len(ids)):
+        caixas = [tda.caixa(arv.obj(i)) for i in ids]
+        grupos = ac.agrupar_pilhas(caixas, tol_sobreposicao)
+        ordem = {i: k for k, i in enumerate(arv.topo)}
+    reg("%d objeto(s) em %d pilha(s)." % (len(ids), len(grupos)))
+    pilhas = []
+    for n, g in enumerate(grupos):
+        membros = sorted((ids[i] for i in g), key=lambda i: ordem.get(i, 0))
+        rotulo = "%d (%s)" % (n + 1, "; ".join(descrever(arv.obj(i)) for i in membros))
+        pilhas.append({"ids": membros, "nome": ac.MARCA_ADESIVO, "rotulo": rotulo})
+    res = pilhas_em_bitmap(cliente, arv, pilhas, int(dpi), reg)
+    for p, r in zip(pilhas, res):
+        if r.get("ok"):
+            saida["feitas"] += 1
+            reg("pilha %s: %d objeto(s) viraram 1 bitmap %d dpi RGB em PowerClip na base (alinhado a %.3f mm)" % (
+                p["rotulo"], len(p["ids"]), int(dpi), r.get("desvio_mm", 0.0)))
+        else:
+            saida["falhas"] += 1
+            saida["falhas_lista"].append(p["rotulo"])
+            extra = " (a base virou quadro vazio: Ctrl+Z para voltar)" if r.get("virou_quadro") else ""
+            reg("pilha %s: ERRO, o original foi mantido (%s)%s" % (p["rotulo"], r.get("erro") or "?", extra))
+    reg("%d pilha(s): %d ok, %d erro%s" % (len(pilhas), saida["feitas"], saida["falhas"],
+                                           " (com erro: %s)" % "; ".join(saida["falhas_lista"])
+                                           if saida["falhas_lista"] else ""))
+    return saida
+
+
+# ---------------------------------------------------------------- 'Transformar em adesivo' (SVG)
+def decidir_membros(arv: tda.Arvore, formas: Sequence[int], caminhos: Callable[[Sequence[int]], Dict[int, str]],
+                    tol: float = ac.TOLERANCIA_DENTRO_MM, tol_sobreposicao: float = ac.TOLERANCIA_SOBREPOSICAO_MM,
+                    usar_shapely: Optional[bool] = None) -> Dict[str, Any]:
+    """A regra do Corel (`adesivo_para_svg`), sem tocar no desenho: para cada PowerClip (do mais alto ao mais
+    baixo), quem está POR CIMA e TODO dentro do contorno entra; um objeto vai para o PowerClip mais alto que o
+    contém. `caminhos(ids)` devolve o PathData dos ids pedidos (uma chamada só, para todos os candidatos).
+    Devolve {'pcs', 'membros' {pc: [ids de baixo p/ cima]}, 'motivo' {id: texto}, 'tocam', 'avisos', 'stats'}."""
+    formas = [int(i) for i in formas]
+    ordem = {i: k for k, i in enumerate(arv.topo)}
+    pos = lambda i: ordem.get(int(i), 0)   # noqa: E731
+    pcs = [i for i in formas if arv.obj(i).get("quadro")]
+    caixas = {i: tda.caixa(arv.obj(i)) for i in formas}
+    travada = {i: bool((arv.camada_de.get(i) or {}).get("travada")) for i in formas}
+    stats = {"pares_testados": 0, "pares_cruzam": 0, "fora_pela_caixa": 0, "atalho_retangulo": 0, "leituras": 0,
+             "tempo_geometria": 0.0}
+    altos = sorted(pcs, key=pos, reverse=True)
+    # 1) triagem só pelas caixas: quem precisa da forma (o PowerClip e os objetos com a caixa dentro da dele)
+    precisa = set()
+    for pc in altos:
+        cp = caixas[pc]
+        for f in formas:
+            if f == pc or f in pcs or not ac.caixas_se_cruzam(cp, caixas[f], tol_sobreposicao) or pos(f) < pos(pc):
+                continue
+            cf = caixas[f]
+            if not (cf[0] < cp[0] - tol or cf[2] > cp[2] + tol or cf[1] > cp[1] + tol or cf[3] < cp[3] - tol):
+                precisa.update((pc, f))
+    t0 = time.perf_counter()
+    d = caminhos(sorted(precisa)) if precisa else {}
+    stats["tempo_geometria"] = time.perf_counter() - t0
+    geo: Dict[int, List] = {}
+
+    def aneis(i: int) -> List:
+        if i not in geo:
+            geo[i] = aneis_do_caminho(d.get(i) or "")
+            stats["leituras"] += 1
+        return geo[i]
+
+    membros: Dict[int, List[int]] = {pc: [] for pc in pcs}
+    reservado: Dict[int, int] = {}
+    motivo: Dict[int, str] = {}
+    tocam = set()
+    avisos: List[str] = []
+    for pc in altos:
+        cp = caixas[pc]
+        for f in formas:
+            if f == pc or f in pcs or f in reservado:
+                continue
+            stats["pares_testados"] += 1
+            if not ac.caixas_se_cruzam(cp, caixas[f], tol_sobreposicao):
+                continue
+            stats["pares_cruzam"] += 1
+            tocam.add(f)
+            if pos(f) < pos(pc):
+                motivo.setdefault(f, MOTIVO_BAIXO)
+                continue
+            if travada[f]:
+                motivo[f] = MOTIVO_TRAVADO
+                continue
+            cf = caixas[f]
+            if cf[0] < cp[0] - tol or cf[2] > cp[2] + tol or cf[1] > cp[1] + tol or cf[3] < cp[3] - tol:
+                stats["fora_pela_caixa"] += 1
+                motivo[f] = MOTIVO_FORA
+                continue
+            polis = poligonos_de_aneis(aneis(pc))
+            ret = ac.caixa_se_retangulo(polis)
+            if ret is not None and ac.caixa_dentro(cf, ret):
+                stats["atalho_retangulo"] += 1
+                dentro, como = True, "dentro (recipiente retangular)"
+            else:
+                dentro, como = dentro_do_adesivo(cf, cp, aneis(f), polis, tol, usar_shapely)
+            if dentro:
+                membros[pc].append(f)
+                reservado[f] = pc
+                motivo.pop(f, None)
+                if "só pelo retângulo" in como:
+                    avisos.append("Aviso: %s: %s." % (descrever(arv.obj(f)), como))
+            else:
+                motivo[f] = MOTIVO_FORA
+    for pc in pcs:
+        membros[pc].sort(key=pos)
+    return {"pcs": pcs, "membros": membros, "motivo": motivo, "tocam": tocam, "avisos": avisos, "stats": stats}
+
+
+def ler_caminhos(cliente: td.ClienteMcp, ids: Sequence[int]) -> Dict[int, str]:
+    with rt.com("MCP ler PathData de %d objeto(s)" % len(ids)):
+        r = cliente.script_json(_js(JS_CAMINHOS, ids=[int(i) for i in ids]))
+    return {int(k): v for k, v in (r or {}).items() if v}
+
+
+def adesivo_para_svg(cliente: td.ClienteMcp, arv: tda.Arvore, formas: Sequence[int], dpi: int = ac.DPI_PADRAO,
+                     modo_cor: str = "auto", log: Optional[Log] = None, tol: float = ac.TOLERANCIA_DENTRO_MM,
+                     tol_sobreposicao: float = ac.TOLERANCIA_SOBREPOSICAO_MM) -> Dict[str, Any]:
+    """'Transformar em adesivo' do botão SVG no TraceDraw (na cópia, antes da base e das cores). As mesmas chaves
+    do Corel: {'formas' (ids que seguem: o PowerClip no lugar, sem os que entraram), 'powerclips', 'feitos',
+    'falhas', 'entraram', 'a_parte', 'linhas', 'resumo'}. Um Ctrl+Z (a montagem)."""
+    linhas: List[str] = []
+
+    def reg(t: str) -> None:
+        linhas.append(t)
+        if log:
+            log(t)
+
+    formas = [int(i) for i in formas]
+    saida: Dict[str, Any] = {"formas": formas, "powerclips": 0, "feitos": 0, "falhas": 0, "entraram": 0,
+                             "a_parte": {}, "linhas": linhas, "resumo": ""}
+    with rt.etapa("adesivo-svg: detectar PowerClips", total=len(formas)):
+        pcs = [i for i in formas if arv.obj(i).get("quadro")]
+    saida["powerclips"] = len(pcs)
+    if not pcs:
+        saida["resumo"] = "Transformar em adesivo: nenhum PowerClip na cópia; nada a transformar."
+        reg(saida["resumo"])
+        return saida
+    if ac.ler_modo_cor(modo_cor) == "cmyk":
+        reg("Aviso: o TraceDraw grava o bitmap em RGB (PNG); o modo CMYK fica para o CorelDRAW.")
+    with rt.etapa("adesivo-svg: sobreposição e dentro/fora (por caixa)", total=len(pcs)):
+        dec = decidir_membros(arv, formas, lambda ids: ler_caminhos(cliente, ids), tol, tol_sobreposicao)
+    rt.nota("adesivo-svg: %(pares_testados)d pares por caixa, %(pares_cruzam)d se cruzam, %(fora_pela_caixa)d fora "
+            "só pela caixa, %(atalho_retangulo)d dentro pelo atalho do retângulo, %(leituras)d forma(s) lida(s) "
+            "(%(tempo_geometria).2f s)" % dec["stats"])
+    for a in dec["avisos"]:
+        reg(a)
+    motivo = dict(dec["motivo"])
+    pilhas = []
+    for n, pc in enumerate(pcs, start=1):
+        pilhas.append({"ids": [pc] + dec["membros"][pc], "nome": None,
+                       "rotulo": "%d (%s)" % (n, descrever(arv.obj(pc)))})
+    res = pilhas_em_bitmap(cliente, arv, pilhas, int(dpi), reg)
+    entraram = set()
+    for p, r in zip(pilhas, res):
+        seus = p["ids"][1:]
+        if r.get("ok"):
+            saida["feitos"] += 1
+            entraram.update(seus)
+            reg("pilha %s: %d objeto(s) viraram 1 bitmap %d dpi RGB em PowerClip na base%s" % (
+                p["rotulo"], len(p["ids"]), int(dpi),
+                "; entraram: %s" % "; ".join(descrever(arv.obj(f)) for f in seus) if seus
+                else "; nenhum objeto por cima entrou"))
+        else:
+            saida["falhas"] += 1
+            reg("PowerClip %s: ERRO, ficou como era (%s)" % (p["rotulo"], r.get("erro") or "?"))
+            for f in seus:
+                motivo[f] = MOTIVO_FALHA
+    a_parte: Dict[str, int] = {}
+    for f in formas:
+        if f in pcs or f in entraram or f not in motivo:
+            continue
+        a_parte[motivo[f]] = a_parte.get(motivo[f], 0) + 1
+        reg("à parte: %s: %s" % (descrever(arv.obj(f)), motivo[f]))
+    saida["entraram"], saida["a_parte"] = len(entraram), a_parte
+    saida["formas"] = [f for f in formas if f not in entraram]
+    livres = sum(1 for f in formas if f not in pcs and f not in dec["tocam"])
+    partes = ["%d objeto(s) entraram no PowerClip" % len(entraram)]
+    if a_parte:
+        partes.append("%d ficaram à parte (%s)" % (sum(a_parte.values()), "; ".join(
+            "%d: %s" % (q, m) for m, q in a_parte.items())))
+    else:
+        partes.append("nenhum ficou à parte por causa do contorno")
+    if livres:
+        partes.append("%d não encostam em nenhum PowerClip (convertidos normalmente)" % livres)
+    saida["resumo"] = "Transformar em adesivo: %d PowerClip(s) (%d ok, %d com erro); %s." % (
+        len(pcs), saida["feitos"], saida["falhas"], "; ".join(partes))
+    reg(saida["resumo"])
+    return saida

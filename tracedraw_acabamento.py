@@ -21,8 +21,8 @@ TRACEDRAW, as cores de MATERIAL do PathToMesh (contornos e preenchimentos #fefef
 são gravadas em RGB EXATO (o SVG exportado é conferido). O magenta do adesivo é CMYK 0,100,0,0 (sai #ec008c no
 SVG, que o PathToMesh aceita).
 
-Limites (TraceDraw v0.61): sem 'Transformar em adesivo' (PowerClip em bitmap): em breve; gradiente só tem as
-paradas lidas pelo SVG exportado.
+'Transformar em adesivo' (PowerClip em bitmap) fica em `tracedraw_adesivo.py`, chamado logo depois da cópia.
+Limites (TraceDraw v0.61): gradiente só tem as paradas lidas pelo SVG exportado.
 """
 from __future__ import annotations
 
@@ -744,12 +744,15 @@ def _exportar(cliente: td.ClienteMcp, caminho: str, indice_pagina: int) -> str:
 
 def preparar_svg(cliente: td.ClienteMcp, pagina_inteira: bool = False, criar_base_op: bool = False,
                  base: Any = None, regras_antigas: bool = False, limite: float = ac.LIMITE_MDF_6_PADRAO,
-                 pasta_saida: str = "", nome_pagina: str = NOME_PAGINA_SVG) -> Dict[str, Any]:
+                 pasta_saida: str = "", nome_pagina: str = NOME_PAGINA_SVG, adesivo_no_svg: bool = False,
+                 dpi: int = ac.DPI_PADRAO, modo_cor: str = "auto") -> Dict[str, Any]:
     """O botão SVG no TraceDraw. Devolve {'ok', 'tratadas', 'nao_tratadas', 'linhas', 'avisos', 'arquivo',
-    'copiadas', 'origem', 'base_criada', 'aviso_base', 'cores_exatas'}. Cada etapa = um run_script."""
+    'copiadas', 'origem', 'base_criada', 'aviso_base', 'cores_exatas', 'resumo_adesivo'}. Cada etapa = um
+    run_script (= um Ctrl+Z). `adesivo_no_svg`: 'Transformar em adesivo' (tracedraw_adesivo) logo depois da
+    cópia, antes da base e das cores, como no Corel."""
     saida: Dict[str, Any] = {"ok": False, "tratadas": 0, "nao_tratadas": 0, "linhas": [], "avisos": [],
                              "arquivo": "", "copiadas": 0, "origem": "", "base_criada": False, "aviso_base": "",
-                             "cores_exatas": None}
+                             "cores_exatas": None, "resumo_adesivo": ""}
     with rt.etapa("SVG: copiar para página nova"):
         with rt.com("MCP copiar para página nova"):
             r = cliente.script_json(_js(JS_COPIAR, params={"pagina_inteira": bool(pagina_inteira),
@@ -764,6 +767,17 @@ def preparar_svg(cliente: td.ClienteMcp, pagina_inteira: bool = False, criar_bas
     formas = [int(i) for i in r.get("copias") or []]
     indice = int(arv.pagina.get("indice") or 1) - 1
     pasta_saida = pasta_saida or os.path.join(os.path.dirname(os.path.abspath(__file__)), PASTA_SAIDA)
+
+    if adesivo_no_svg:
+        import tracedraw_adesivo as tad
+        with rt.etapa("SVG: transformar em adesivo", total=len(formas)):
+            ra = tad.adesivo_para_svg(cliente, arv, formas, dpi, modo_cor)
+            formas = list(ra["formas"])
+            if ra["feitos"]:
+                with rt.etapa("adesivo-svg: reler a página"):
+                    arv = ler(cliente)
+        saida["linhas"] += ra["linhas"]
+        saida["resumo_adesivo"] = ra["resumo"]
 
     paradas: Dict[int, Any] = {}
     if arv.tem_gradiente(formas):

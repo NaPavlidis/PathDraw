@@ -603,8 +603,8 @@ def acabamento(funcao: str, dados: Optional[Dict[str, Any]] = None,
 
 
 def _acabamento_td(funcao, dados, motor, avisar, andamento) -> Dict[str, Any]:
-    """SVG (e a base na conversão) no TraceDraw: mesmas regras do Corel, um run_script por etapa
-    (tracedraw_acabamento.py). ADESIVOS e 'Transformar em adesivo': em breve no TraceDraw."""
+    """ADESIVOS, SVG (com 'Transformar em adesivo' e a base na conversão) no TraceDraw: mesmas regras do Corel, um
+    run_script por etapa (tracedraw_acabamento.py e tracedraw_adesivo.py)."""
     import tracedraw_acabamento as tda
     from nesting import acabamento as ac
     saida: Dict[str, Any] = {"ok": False, "mensagem": "", "linhas": [], "avisos": []}
@@ -613,20 +613,40 @@ def _acabamento_td(funcao, dados, motor, avisar, andamento) -> Dict[str, Any]:
     except ac.ErroAcabamento as erro:
         saida["mensagem"] = str(erro)
         return saida
-    if funcao == "adesivo" or op["adesivo_no_svg"]:
-        return dict(saida, em_breve=True, mensagem=motores.msg_em_breve("adesivo"))
     nome = lambda texto: motores.trocar_nome(texto, motor)  # noqa: E731
+    if funcao == "adesivo" and not motor.suporta("adesivo"):
+        return dict(saida, em_breve=True, mensagem=motores.msg_em_breve("adesivo"))
     with motor.na_thread():
         try:
             avisar(0.0, nome("Conectando ao CorelDRAW..."))
             with rt.etapa(nome("conectar ao CorelDRAW")):
                 ponte = motor.conectar()
-            r = tda.preparar_svg(ponte.cliente, pagina_inteira=op["pagina_inteira"], criar_base_op=op["criar_base"],
-                                 base=(dados or {}).get("base"), regras_antigas=op["regras_antigas"],
-                                 limite=op["limite_mdf6"], nome_pagina=NOME_PAGINA_SVG)
+            if funcao == "adesivo":
+                import tracedraw_adesivo as tad
+                with rt.etapa("adesivo"):
+                    ra = tad.organizar_adesivo(ponte.cliente, pagina_inteira=op["pagina_inteira"], dpi=op["dpi"],
+                                               modo_cor=op["modo_cor"])
+            else:
+                r = tda.preparar_svg(ponte.cliente, pagina_inteira=op["pagina_inteira"],
+                                     criar_base_op=op["criar_base"], base=(dados or {}).get("base"),
+                                     regras_antigas=op["regras_antigas"], limite=op["limite_mdf6"],
+                                     nome_pagina=NOME_PAGINA_SVG, adesivo_no_svg=op["adesivo_no_svg"],
+                                     dpi=op["dpi"], modo_cor=op["modo_cor"])
         except motor.Erro as erro:
             saida["mensagem"] = str(erro)
             return saida
+    if funcao == "adesivo":
+        saida["avisos"] = list(ra["avisos"])
+        if not ra["lidas"]:
+            saida["mensagem"] = nome(MSG_SEM_PECAS_PAGINA if op["pagina_inteira"] else MSG_SEM_PECAS_SELECAO)
+            return saida
+        saida["ok"] = ra["feitas"] > 0
+        saida["linhas"] = ra["linhas"]
+        saida["mensagem"] = ("Adesivo: %d pilha(s) feita(s), %d com erro (as com erro ficaram como eram). " % (
+            ra["feitas"], ra["falhas"])) + nome(MSG_DESFAZER)
+        if saida["ok"]:
+            andamento.concluir() if andamento else avisar(1.0, "Pronto.")
+        return saida
     saida["avisos"] = list(r["avisos"])
     if not r["copiadas"]:
         saida["mensagem"] = nome(MSG_SEM_PECAS_PAGINA if op["pagina_inteira"] else MSG_SEM_PECAS_SELECAO)
@@ -636,6 +656,8 @@ def _acabamento_td(funcao, dados, motor, avisar, andamento) -> Dict[str, Any]:
               "pintada(s), %d não tratada(s)." % (NOME_PAGINA_SVG, r["origem"], r["tratadas"], r["nao_tratadas"]))
     if r["base_criada"]:
         resumo += " Base criada (um Ctrl+Z a mais desfaz a base)."
+    if r.get("resumo_adesivo"):
+        resumo += " " + r["resumo_adesivo"]
     if r["aviso_base"]:
         resumo += " " + r["aviso_base"]
     if r["arquivo"]:

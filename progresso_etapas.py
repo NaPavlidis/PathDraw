@@ -60,13 +60,38 @@ PLANO_TD_SVG: List[Tuple[str, float, str, Optional[str]]] = [
 PLANO_TD_FIM: List[Tuple[str, float, str, Optional[str]]] = [
     ("SVG: exportar", 10, "Exportando o SVG", None),
 ]
+# o bitmap no TraceDraw (tracedraw_adesivo): moldes, um PNG por pilha, desfazer os moldes, montar
+PLANO_TD_BITMAP: List[Tuple[str, float, str, Optional[str]]] = [
+    ("adesivo: moldes das pilhas", 8, "Preparando as pilhas", None),
+    ("adesivo: exportar PNG", 55, "Gerando o bitmap", "pilha"),
+    ("adesivo: desfazer os moldes", 3, "Limpando os temporários", None),
+    ("adesivo: montar PowerClips (bitmap)", 25, "Montando o adesivo (PowerClip)", None),
+]
+PLANO_TD_ADESIVO: List[Tuple[str, float, str, Optional[str]]] = [
+    ("conectar ao TraceDraw", 2, "Conectando ao TraceDraw", None),
+    ("ler a seleção", 3, "Lendo a seleção", None),
+    ("lendo caixas e agrupando pilhas", 2, "Agrupando as pilhas", None),
+] + PLANO_TD_BITMAP
+PLANO_TD_SVG_ADESIVO: List[Tuple[str, float, str, Optional[str]]] = [
+    ("adesivo-svg: detectar PowerClips", 1, "Detectando PowerClips", None),
+    ("adesivo-svg: sobreposição e dentro/fora (por caixa)", 4, "Conferindo sobreposição", None),
+] + PLANO_TD_BITMAP + [
+    ("adesivo-svg: reler a página", 2, "Relendo a página", None),
+]
+
+# 'Transformar em adesivo' no TraceDraw também é embrulhado por "SVG: transformar em adesivo"
+GRUPOS["SVG: transformar em adesivo"] = GRUPOS["SVG: transformar em adesivo"] + [
+    p[0] for p in PLANO_TD_SVG_ADESIVO if p[0] not in GRUPOS["SVG: transformar em adesivo"]]
 
 
 def plano(funcao: str, adesivo_no_svg: bool = False, criar_base: bool = False, motor: str = "corel"):
-    """Etapas planejadas para a ação ('adesivo' ou 'svg') com as opções escolhidas. motor='tracedraw': o SVG do
-    TraceDraw (cópia, paradas dos gradientes, base, cores e exportação; sem adesivo)."""
+    """Etapas planejadas para a ação ('adesivo' ou 'svg') com as opções escolhidas. motor='tracedraw': o ADESIVOS
+    do TraceDraw (moldes, PNG, montagem) ou o SVG (cópia, adesivo, paradas dos gradientes, base, cores, export)."""
     if motor == "tracedraw":
-        return PLANO_TD_SVG + (PLANO_SVG_BASE if criar_base else []) + PLANO_SVG_CORES + PLANO_TD_FIM
+        if funcao == "adesivo":
+            return list(PLANO_TD_ADESIVO)
+        return (PLANO_TD_SVG[:2] + (PLANO_TD_SVG_ADESIVO if adesivo_no_svg else []) + PLANO_TD_SVG[2:]
+                + (PLANO_SVG_BASE if criar_base else []) + PLANO_SVG_CORES + PLANO_TD_FIM)
     if funcao == "adesivo":
         return list(PLANO_ADESIVO)
     p = list(PLANO_SVG_COPIA)

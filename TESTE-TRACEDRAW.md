@@ -1,4 +1,4 @@
-# Usar o PathDraw com o TraceDraw (só o ENCAIXE, por enquanto)
+# Usar o PathDraw com o TraceDraw (ENCAIXE, BASE e SVG)
 
 O CorelDRAW continua sendo o padrão e nada muda nele. O TraceDraw é opcional.
 
@@ -36,8 +36,30 @@ arquivo mais novo de `logs/` do PathDraw (`erro-*.log`/`tempo-*.log`).
 4. **Simular** (só mostra a prévia) e depois **ENCAIXAR**. Um **Ctrl+Z** no TraceDraw desfaz o encaixe inteiro.
 5. A aba LOG mostra o tempo (`MCP ler a seleção`, `MCP aplicar o encaixe`) como no Corel.
 
+## 5. Testar a BASE (aba SVG, seção "Enviar ao catálogo" > Base)
+1. No TraceDraw: um troféu com peças de material (contorno #fefefe, #e6e7e8, #ed3237...). Selecione as peças
+   (sem seleção vale a página toda) e escolha a predefinição de base.
+2. **Criar base agora**: aparecem 1 ou 2 retângulos atrás de tudo, na largura da seleção, preenchimento preto
+   e contorno da cor da base. Um **Ctrl+Z** apaga a base. Clicar de novo com a base lá = recusa ("já tem base").
+3. Selecione só a base e clique **Salvar base selecionada como predefinição**: grava a predefinição medida.
+
+## 6. Testar o SVG (aba SVG, botão SVG)
+1. Selecione o troféu (com um PowerClip, um gradiente, uma peça sem contorno e uma sem preenchimento) e
+   marque **Criar a base ao converter para SVG**. Deixe "Transformar em adesivo" desmarcado (no TraceDraw está
+   desligado: em breve).
+2. Clique **SVG**: a barra de progresso anda até 100%; aparece a página nova **PathDraw SVG** (já ativa) com
+   a cópia; a página original continua igual.
+3. Na cópia: PowerClip com contorno magenta; peça sem contorno ganhou contorno branco; sem preenchimento ganhou
+   preto; gradiente virou cor chapada com contorno de acrílico; a base atrás, com a cor do fundo.
+4. O relatório mostra onde o SVG foi gravado (pasta `svg_tracedraw` ao lado do PathDraw) e a linha
+   "cores de material exatas". Abra esse SVG no PathToMesh e confira os materiais e o magenta.
+5. Ctrl+Z desfaz uma etapa por vez (cores, base, cópia). Mande o arquivo `logs/tempo-...-svg.log`.
+
 ## O que ainda não existe no TraceDraw
-- ADESIVOS, SVG, base, enviar ao catálogo e material sugerido: aparecem desligados com **"em breve no TraceDraw"**.
+- ADESIVOS, "Transformar em adesivo" (PowerClip em bitmap), enviar ao catálogo e material sugerido: aparecem
+  desligados com **"em breve no TraceDraw"**.
+- No TraceDraw as cores de MATERIAL ficam em RGB exato (o SVG do TraceDraw sai em RGB e o CMYK não volta exato);
+  as demais viram CMYK (sem perfil de cor); o magenta é CMYK 0,100,0,0.
 - Mais de uma chapa: as chapas extras ficam **lado a lado na mesma página** (o TraceDraw ainda não move objetos
   entre páginas por script); o relatório avisa.
 

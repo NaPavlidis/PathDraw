@@ -188,7 +188,7 @@ class Controlador:
     # ------------------------------------------------------------ programa de desenho (Corel / TraceDraw)
     @property
     def motor_nome(self):
-        return motores.nome_da_config(self.cfg)
+        return motores.nome_da_config(getattr(self, "cfg", None))     # sem cfg (montado pela metade): Corel
 
     def motor(self):
         return motores.obter(self.motor_nome)

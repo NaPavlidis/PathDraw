@@ -20,8 +20,20 @@
   launcher mostra instalação/versão, onde achou/procurou e o que falta; botão "Indicar pasta..." (web
   `ApiLauncher.indicar_pasta_tracedraw`, Tk `_indicar_pasta_tracedraw`, `launcher.guardar_pasta_tracedraw`).
   Teste: `teste_tracedraw_deteccao.py`. Limite: chapas extras lado a lado (sem mover entre páginas).
-  Só o ENCAIXE: `Controlador._em_breve` devolve "em breve no TraceDraw" para adesivo/SVG/base/catálogo/materiais
-  (web: seções `inert` + botões desligados, `aplicarMotor` no app.js; Tk: botões de opção + texto nos botões).
+  ENCAIXE, BASE e SVG (`MotorTraceDraw.suporta`: encaixe/svg/base); `Controlador._em_breve` devolve "em breve no
+  TraceDraw" para adesivo (inclusive 'Transformar em adesivo' no SVG), catálogo e materiais (web: `aplicarMotor` no
+  app.js deixa `inert` só o que falta: seção catálogo menos os controles `*-cat-base*`, rótulo do `ck-svg-adesivo`,
+  botão ADESIVOS; Tk: `ck_adesivo_svg` desligado + texto nos botões).
+  BASE e SVG no TraceDraw: `tracedraw_acabamento.py` (Python puro + JS; mesmas regras puras do Corel: `catalogo/base.py`
+  e `nesting/acabamento.py`). Um run_script por etapa: `JS_LER` (árvore da página: camadas, grupos, quadros de recorte,
+  cores {v, hex}), `JS_COPIAR` (`Page.Duplicate()` renomeada 'PathDraw SVG', apaga na cópia o que não foi escolhido,
+  confere a posição, ativa e seleciona; devolve a árvore nova), `JS_BASE` (retângulos na 1ª camada = a de baixo,
+  `OrderToBack`), `JS_PINTAR` (todas as cores); ferramenta `export` grava o SVG em `svg_tracedraw/` (no .gitignore) e,
+  só com gradiente, um SVG temporário antes para ler as paradas (`paradas_do_svg`; o run_script não as dá). Cores:
+  `rgb_para_cmyk` próprio (sem ICC), CMYK pulado, magenta = CMYK 0,100,0,0 (sai #ec008c), cor de MATERIAL em RGB
+  EXATO só no TraceDraw (`alvo_svg`; conferido no SVG exportado: `conferir_materiais`). Ligação: `servico.acabamento(...,
+  motor=)` → `_acabamento_td` (Corel sem motor = igual a antes); `Controlador._base_agora_td/_medir_base_td`;
+  `progresso_etapas.plano(..., motor='tracedraw')`. Teste: `teste_tracedraw_base_svg.py` (binário real + Corel falso).
   Seletor: web `#sel-motor` (seção CorelDRAW), Tk `var_motor`; `Controlador.escolher_motor`. Launcher: cartão
   `tracedraw` (`launcher.verificar_tracedraw`). Roteiro do usuário: `TESTE-TRACEDRAW.md`. Testes:
   `teste_motor_tracedraw.py` (binário real `--mcp`), `teste_motor_tracedraw_http.py` (falso do `--mcp-window`),

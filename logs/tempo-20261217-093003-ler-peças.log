@@ -1,0 +1,4 @@
+PathDraw - log de tempo (higienizado)
+09:30:03.417 +     2 ms  EXECUÇÃO ler peças (nível detalhado; batimento a cada 5 s; LENTO > 2 s)
+09:30:08.507 +   5.09 s  BATIMENTO ♥
+09:30:12.939 +   9.52 s  RESUMO   execução concluída em 9.52 s; 0 chamada(s) COM cronometrada(s)

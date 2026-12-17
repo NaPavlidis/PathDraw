@@ -35,6 +35,8 @@
   PRÓPRIA base (o `Duplicate` vai para o topo da camada e não há `OrderFrontOf`: assim a ordem fica), contorno e
   preenchimento uniformes da forma regravados (o `PlaceInsideFrame` os troca pelo padrão), conteúdo antigo e o resto da
   pilha apagados; pilha com erro = bitmap apagado, originais ficam. PNG em pasta temporária (o bitmap fica embutido).
+  Base em GRUPO (o Corel solda): `_bases_em_grupo` lê o PathData das partes e `uniao_em_caminho` (shapely; sem ele,
+  erro e o original fica) gera o recipiente com `CreatePath` (vai para o topo da camada; estilo da 1ª parte); o grupo sai.
   Bitmap sempre RGB (aviso no modo CMYK); símbolos/efeitos entram como renderizados. 'Transformar em adesivo'
   (`adesivo_para_svg`, chamado por `tracedraw_acabamento.preparar_svg(adesivo_no_svg=True)` logo depois da cópia e
   antes de gradientes/base/cores; depois relê a página): `decidir_membros` = a regra do `corel_acabamento.

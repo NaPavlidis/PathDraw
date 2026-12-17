@@ -1164,8 +1164,8 @@ class JanelaTk(tk.Tk if tk else object):
                                activeforeground=COR_TEXTO, highlightthickness=0)
             r.pack(side="left", padx=(6, 0))
             self.radios_motor.append(r)
-        self.lbl_motor_breve = self._rotulo(c, "No TraceDraw, por enquanto, só o ENCAIXE. ADESIVOS, SVG e base: "
-                                               "em breve no TraceDraw.", wraplength=380)
+        self.lbl_motor_breve = self._rotulo(c, "No TraceDraw já funcionam o ENCAIXE, o SVG e a base. ADESIVOS e "
+                                               "'Transformar em adesivo': em breve no TraceDraw.", wraplength=380)
         self.btn_diagnostico = self._botao(c, "Copiar diagnóstico", self._copiar_diagnostico)
         self._diag_visivel = False
 
@@ -1342,10 +1342,11 @@ class JanelaTk(tk.Tk if tk else object):
                        activebackground=COR_CARTAO, activeforeground=COR_TEXTO, selectcolor=COR_CAMPO,
                        highlightthickness=0, bd=0, font=self.fontes["suave"], anchor="w").pack(fill="x")
         self.var_adesivo_svg = tk.BooleanVar(value=False)
-        tk.Checkbutton(c, variable=self.var_adesivo_svg, text="Transformar em adesivo (vale só para o botão SVG; "
+        self.ck_adesivo_svg = tk.Checkbutton(c, variable=self.var_adesivo_svg, text="Transformar em adesivo (vale só para o botão SVG; "
                        "só entra o que está TODO dentro do contorno)", bg=COR_CARTAO, fg=COR_TEXTO,
                        activebackground=COR_CARTAO, activeforeground=COR_TEXTO, selectcolor=COR_CAMPO,
-                       highlightthickness=0, bd=0, font=self.fontes["suave"], anchor="w").pack(fill="x")
+                       highlightthickness=0, bd=0, font=self.fontes["suave"], anchor="w")
+        self.ck_adesivo_svg.pack(fill="x")
         self.lbl_acab = self._rotulo(c, "ADESIVOS e SVG trabalham nas peças selecionadas no CorelDRAW. Ctrl+Z desfaz.", wraplength=520)
         self.lbl_acab.pack(fill="x", pady=(4, 0))
 
@@ -1700,7 +1701,12 @@ class JanelaTk(tk.Tk if tk else object):
         """O seletor e o 'em breve no TraceDraw' das funções que o motor ainda não faz."""
         if getattr(self, "var_motor", None) is not None and self.var_motor.get() != info.get("motor"):
             self.var_motor.set(info.get("motor"))
-        breve = not (info.get("suporta") or {}).get("svg", True)
+        breve = not (info.get("suporta") or {}).get("adesivo", True)
+        ck = getattr(self, "ck_adesivo_svg", None)
+        if ck is not None:            # 'Transformar em adesivo' precisa do adesivo
+            if breve:
+                self.var_adesivo_svg.set(False)
+            ck.configure(state="disabled" if breve else "normal")
         lbl = getattr(self, "lbl_motor_breve", None)
         if lbl is not None:
             if breve:

@@ -358,6 +358,8 @@ _PREFIXOS_COM = sorted((
     "mover/girar pelo contorno", "mover/girar peça", "AddPagesEx", "ler curvas/nós", "cores_para_cmyk",
     "ExportEx (prepara o filtro)", "Finish (grava o SVG)",
     "MCP ler a seleção", "MCP aplicar o encaixe",          # motor TraceDraw (um run_script por etapa)
+    "MCP ler a página", "MCP copiar para página nova", "MCP criar a base", "MCP pintar", "MCP export SVG",
+    "MCP export (paradas)",                                # base e SVG no TraceDraw
 ), key=len, reverse=True)
 _RE_SOBRA_SEGURA = re.compile(r"^\s*(\d+)?(?:\s*\((\d+ (?:dpi|página\(s\)))\))?\s*$")
 _RE_LINHA_TEMPO = re.compile(r"^(?P<cab>\S+\s+\+\s*[\d.]+(?: min [\d.]+)? ?(?:ms|s)?\s+)(?P<tipo>\S+)(?P<sp>\s+)(?P<txt>.*)$")

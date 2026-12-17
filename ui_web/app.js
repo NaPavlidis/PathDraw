@@ -182,7 +182,7 @@
     if ($('sel-motor').value !== m.motor) $('sel-motor').value = m.motor;
     document.body.setAttribute('data-motor', m.motor);
     Array.prototype.forEach.call(document.querySelectorAll('#cartao-corel .secao-nome'), function (el) { el.textContent = m.rotulo; });
-    $('txt-motor-breve').hidden = !emBreve('svg');
+    $('txt-motor-breve').hidden = !emBreve('adesivo');
     Object.keys(SECOES_BREVE).forEach(function (id) {
       var secao = $(id);
       if (!secao) return;
@@ -198,6 +198,30 @@
       if (corpo) corpo.inert = breve;
       secao.classList.toggle('em-breve', breve);
     });
+    // Enviar ao catálogo: no TraceDraw só a Base funciona (criar agora, medir, predefinições); o resto fica
+    // desligado com 'em breve'. 'Transformar em adesivo' (aba SVG) idem, enquanto o adesivo não existir.
+    var corpoCat = $('corpo-catalogo'), soBase = emBreve('catalogo') && !emBreve('base');
+    if (corpoCat) {
+      if (soBase) corpoCat.inert = false;
+      Array.prototype.forEach.call(corpoCat.querySelectorAll('button, input, select'), function (el) {
+        var fora = soBase && !/^(btn|in|sel|ck)-cat-base/.test(el.id || '');
+        el.inert = fora;
+        el.classList.toggle('em-breve', fora);
+      });
+      var notaCat = $('cartao-catalogo') && $('cartao-catalogo').querySelector('.nota-em-breve');
+      if (notaCat && soBase) {
+        notaCat.textContent = m.em_breve + ': enviar ao catálogo e materiais. A Base já funciona no ' + m.rotulo + '.';
+        notaCat.hidden = false;
+      }
+    }
+    var ckAdesivo = $('ck-svg-adesivo'), rotAdesivo = ckAdesivo && ckAdesivo.closest('label');
+    if (rotAdesivo) {
+      var semAdesivo = emBreve('adesivo');
+      rotAdesivo.inert = semAdesivo;
+      rotAdesivo.classList.toggle('em-breve', semAdesivo);
+      if (rotAdesivo.dataset.tituloOriginal === undefined) rotAdesivo.dataset.tituloOriginal = rotAdesivo.title;
+      rotAdesivo.title = semAdesivo ? m.em_breve : rotAdesivo.dataset.tituloOriginal;
+    }
     travarEmBreve();
   }
   function escolherMotor() {
@@ -915,7 +939,7 @@
                   limite_mdf6: $('in-limite-mdf6').value, regras_antigas: $('ck-regras-antigas').checked,
                   pagina_inteira: segmento('pagina_inteira'),
                   criar_base: metodo === 'preparar_svg' && $('ck-svg-base').checked,
-                  adesivo_no_svg: metodo === 'preparar_svg' && $('ck-svg-adesivo').checked };
+                  adesivo_no_svg: metodo === 'preparar_svg' && $('ck-svg-adesivo').checked && !emBreve('adesivo') };
     chamar(metodo, dados).then(function (r) {
       if (r.ok) return;
       var m = r.ocupado ? 'Aguarde: o PathDraw ainda está terminando a tarefa anterior.' : r.mensagem;

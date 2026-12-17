@@ -1,0 +1,137 @@
+"""Conferência rápida do conteúdo de um PNG (Python puro, sem bibliotecas): tem pixel visível? tem pixel de cor
+diferente do fundo (a cor da base)? Serve ao ADESIVO: o bitmap da pilha tem de mostrar o que está por cima da base
+(letras, desenhos); se saiu só com a cor da base, ou vazio, a montagem não pode seguir.
+
+Rápido: as linhas com filtro None/Sub/Up (quase todas) são desfeitas com inteiros grandes (soma byte a byte sem
+vai-um, em C), Avg/Paeth byte a byte; para na primeira linha que já responde às duas perguntas. Só PNG de 8 bits RGB
+ou RGBA, sem entrelaçamento (o que o TraceDraw grava)."""
+from __future__ import annotations
+
+import struct
+import zlib
+from typing import Dict, Optional, Sequence
+
+ASSINATURA = b"\x89PNG\r\n\x1a\n"
+ALFA_VISIVEL = 128        # pixel visível: alfa >= isto
+TOLERANCIA_COR = 48       # diferente do fundo: algum canal a mais que isto
+
+
+class PngInvalido(ValueError):
+    pass
+
+
+def _ler(dados: bytes):
+    if dados[:8] != ASSINATURA:
+        raise PngInvalido("o arquivo não é PNG")
+    pos, partes, cab = 8, [], None
+    while pos + 8 <= len(dados):
+        n, nome = struct.unpack(">I4s", dados[pos:pos + 8])
+        corpo = dados[pos + 8:pos + 8 + n]
+        if nome == b"IHDR":
+            cab = struct.unpack(">IIBBBBB", corpo[:13])
+        elif nome == b"IDAT":
+            partes.append(corpo)
+        elif nome == b"IEND":
+            break
+        pos += 12 + n
+    if cab is None or not partes:
+        raise PngInvalido("PNG sem cabeçalho ou sem dados")
+    w, h, bits, tipo, _comp, _filt, entrelacado = cab
+    if bits != 8 or tipo not in (2, 6) or entrelacado:
+        raise PngInvalido("PNG em formato não conferido (%d bits, tipo %d, entrelaçado %d)" % (bits, tipo, entrelacado))
+    try:
+        cru = zlib.decompress(b"".join(partes))
+    except zlib.error as e:
+        raise PngInvalido("PNG corrompido (%s)" % e)
+    bpp = 4 if tipo == 6 else 3
+    if len(cru) < h * (1 + w * bpp):
+        raise PngInvalido("PNG incompleto")
+    return w, h, bpp, cru
+
+
+def _tabela(cond) -> bytes:
+    return bytes(1 if cond(v) else 0 for v in range(256))
+
+
+def conferir(dados: bytes, fundo: Optional[Sequence[int]] = (255, 255, 255),
+             tol: int = TOLERANCIA_COR) -> Dict[str, object]:
+    """{'w', 'h', 'visivel' (algum pixel com alfa >= 128), 'diferente' (algum pixel visível com cor diferente de
+    `fundo` a mais de `tol` num canal; sem `fundo`: diferente do branco), 'linhas' (quantas foram lidas)}.
+    PngInvalido se não der para ler."""
+    w, h, bpp, cru = _ler(dados)
+    n = w * bpp
+    alvo = tuple(int(c) for c in (fundo if fundo is not None else (255, 255, 255)))
+    t_dif = [_tabela(lambda v, c=c: abs(v - c) > tol) for c in alvo]
+    t_vis = _tabela(lambda v: v >= ALFA_VISIVEL)
+    m7 = int.from_bytes(b"\x7f" * n, "big")
+    m8 = int.from_bytes(b"\x80" * n, "big")
+    passos = []
+    s = bpp * 8
+    while s < n * 8:
+        passos.append(s)
+        s *= 2
+    anterior = bytes(n)
+    ant_int = 0
+    visivel = diferente = False
+    lidas = 0
+    passo = 1 + n
+    for y in range(h):
+        filtro = cru[y * passo]
+        linha = cru[y * passo + 1:(y + 1) * passo]
+        if filtro == 0:
+            atual = linha
+            at_int = None
+        elif filtro in (1, 2):
+            x = int.from_bytes(linha, "big")
+            if filtro == 2:
+                x = ((x & m7) + (ant_int & m7)) ^ ((x ^ ant_int) & m8)
+            else:
+                for s in passos:
+                    y_ = x >> s
+                    x = ((x & m7) + (y_ & m7)) ^ ((x ^ y_) & m8)
+            at_int = x
+            atual = x.to_bytes(n, "big")
+        elif filtro in (3, 4):
+            out = bytearray(linha)
+            up = anterior
+            if filtro == 3:
+                for i in range(n):
+                    a = out[i - bpp] if i >= bpp else 0
+                    out[i] = (out[i] + ((a + up[i]) >> 1)) & 255
+            else:
+                for i in range(n):
+                    if i >= bpp:
+                        a, c = out[i - bpp], up[i - bpp]
+                    else:
+                        a = c = 0
+                    b = up[i]
+                    p = a + b - c
+                    pa, pb, pc = abs(p - a), abs(p - b), abs(p - c)
+                    out[i] = (out[i] + (a if pa <= pb and pa <= pc else b if pb <= pc else c)) & 255
+            atual = bytes(out)
+            at_int = None
+        else:
+            raise PngInvalido("PNG com filtro desconhecido (%d)" % filtro)
+        lidas += 1
+        vis = int.from_bytes(atual[3::4].translate(t_vis), "big") if bpp == 4 else (1 << (8 * w)) - 1
+        if vis:
+            visivel = True
+            dif = 0
+            for c in range(3):
+                dif |= int.from_bytes(atual[c::bpp].translate(t_dif[c]), "big")
+            if dif & vis:
+                diferente = True
+                break
+        anterior = atual
+        ant_int = at_int if at_int is not None else int.from_bytes(atual, "big")
+    return {"w": w, "h": h, "visivel": visivel, "diferente": diferente, "linhas": lidas}
+
+
+def hex_para_rgb(texto: str) -> Optional[tuple]:
+    t = (texto or "").strip().lstrip("#")
+    if len(t) != 6:
+        return None
+    try:
+        return tuple(int(t[i:i + 2], 16) for i in (0, 2, 4))
+    except ValueError:
+        return None

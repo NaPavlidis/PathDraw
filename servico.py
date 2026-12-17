@@ -644,6 +644,15 @@ def _acabamento_td(funcao, dados, motor, avisar, andamento) -> Dict[str, Any]:
         saida["linhas"] = ra["linhas"]
         saida["mensagem"] = ("Adesivo: %d pilha(s) feita(s), %d com erro (as com erro ficaram como eram). " % (
             ra["feitas"], ra["falhas"])) + nome(MSG_DESFAZER)
+        if ra.get("desfeito"):
+            saida["mensagem"] = (
+                "ADESIVOS NÃO APLICADO: a conferência depois de montar achou adesivo errado, então a montagem foi "
+                "desfeita" + (" e o desenho voltou ao original." if ra.get("voltou", True) else
+                              ", mas o desenho NÃO voltou igual: confira e use Ctrl+Z.") +
+                " Veja o relatório e mande o log ao suporte.")
+        elif ra["falhas"] and not ra["feitas"]:
+            saida["mensagem"] = ("ADESIVOS NÃO APLICADO: nenhuma pilha passou na conferência (o desenho não foi "
+                                 "mexido). Veja o motivo no relatório e mande o log ao suporte.")
         if saida["ok"]:
             andamento.concluir() if andamento else avisar(1.0, "Pronto.")
         return saida

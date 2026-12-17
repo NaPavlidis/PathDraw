@@ -60,12 +60,14 @@ PLANO_TD_SVG: List[Tuple[str, float, str, Optional[str]]] = [
 PLANO_TD_FIM: List[Tuple[str, float, str, Optional[str]]] = [
     ("SVG: exportar", 10, "Exportando o SVG", None),
 ]
-# o bitmap no TraceDraw (tracedraw_adesivo): moldes, um PNG por pilha, desfazer os moldes, montar
+# o bitmap no TraceDraw (tracedraw_adesivo): moldes e PNG (um run_script), conferir os PNG, desfazer os moldes,
+# montar, conferir a montagem
 PLANO_TD_BITMAP: List[Tuple[str, float, str, Optional[str]]] = [
-    ("adesivo: moldes das pilhas", 8, "Preparando as pilhas", None),
-    ("adesivo: exportar PNG", 55, "Gerando o bitmap", "pilha"),
+    ("adesivo: moldes e PNG das pilhas", 45, "Gerando o bitmap", None),
+    ("adesivo: conferir os PNG", 15, "Conferindo o bitmap", "pilha"),
     ("adesivo: desfazer os moldes", 3, "Limpando os temporários", None),
-    ("adesivo: montar PowerClips (bitmap)", 25, "Montando o adesivo (PowerClip)", None),
+    ("adesivo: montar PowerClips (bitmap)", 22, "Montando o adesivo (PowerClip)", None),
+    ("adesivo: conferir a montagem", 3, "Conferindo o resultado", None),
 ]
 PLANO_TD_ADESIVO: List[Tuple[str, float, str, Optional[str]]] = [
     ("conectar ao TraceDraw", 2, "Conectando ao TraceDraw", None),

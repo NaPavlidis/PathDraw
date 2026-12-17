@@ -41,6 +41,7 @@ import motor_tracedraw as td
 import registro_tempo as rt
 import tracedraw_acabamento as tda
 from nesting import acabamento as ac
+from nesting import png_conteudo as pngc
 from nesting.geometria import ponto_dentro
 
 Log = Callable[[str], None]
@@ -186,6 +187,7 @@ def descrever(o: Dict[str, Any]) -> str:
 # Os moldes: um quadro retangular com a caixa da base e cópias da pilha dentro (da base ao topo).
 JS_MOLDES = r"""
 const P = %(pilhas)s;
+const DPI = %(dpi)s;
 const saida = [];
 P.forEach(p => {
   let m = null;
@@ -203,7 +205,12 @@ P.forEach(p => {
       c.PlaceInsideFrame(m, false);
     });
     const b = m.Bounds;
-    saida.push({molde: m.id, x: b.left, y: b.bottom, w: b.width, h: b.height});
+    const r = {molde: m.id, x: b.left, y: b.bottom, w: b.width, h: b.height, png: null};
+    // o PNG sai AQUI, no documento do próprio script (o export da ferramenta MCP usa a seleção da janela e um
+    // documento de seleção sem o contexto do desenho: na janela real saiu em branco)
+    try { m.CreateSelection(); __call('export', {path: p.png, format: 'png', selection: true, dpi: DPI}); r.png = p.png; }
+    catch (e) { r.erro_export = String(e); }
+    saida.push(r);
   } catch (e) { saida.push({molde: m ? m.id : null, erro: String(e)}); }
 });
 print(JSON.stringify(saida));
@@ -304,6 +311,34 @@ try { const sel = D.selecionar.filter(i => { try { new Shape(i).Bounds; return t
 print(JSON.stringify(res));
 """
 
+# A conferência depois de montar (só leitura): cada base é PowerClip com UM bitmap na caixa dela e os objetos da
+# pilha (letras, desenhos) foram consumidos. Devolve, por pilha, a lista de problemas (vazia = ok).
+JS_CONFERIR = r"""
+const C = %(conf)s;
+const T = %(tol)s;
+function existe(i) { try { new Shape(i).Bounds; return true; } catch (e) { return false; } }
+print(JSON.stringify(C.map(c => {
+  const prob = [];
+  try {
+    const b = new Shape(c.base);
+    if (!b.IsClipFrame) prob.push('a base não virou PowerClip');
+    else {
+      const fc = b.FrameContents;
+      if (fc.length !== 1 || fc[0].id !== c.bitmap) prob.push('o PowerClip não tem só o bitmap (' + fc.length + ' objeto(s) dentro)');
+      else {
+        const s = fc[0], bb = s.Bounds;
+        if (s.Type !== 'Bitmap') prob.push('o conteúdo do PowerClip não é bitmap (' + s.Type + ')');
+        if (Math.abs(bb.left - c.x) > T || Math.abs(bb.bottom - c.y) > T || Math.abs(bb.width - c.w) > T ||
+            Math.abs(bb.height - c.h) > T) prob.push('o bitmap não está na caixa da base');
+      }
+    }
+  } catch (e) { prob.push('a base sumiu (' + String(e) + ')'); }
+  const ficaram = c.membros.filter(existe);
+  if (ficaram.length) prob.push(ficaram.length + ' objeto(s) da pilha não foram consumidos');
+  return prob;
+})));
+"""
+
 
 def _js(modelo: str, **valores: Any) -> str:
     return modelo % {k: json.dumps(v) for k, v in valores.items()}
@@ -324,8 +359,9 @@ def _sem_preenchimento(o: Dict[str, Any]) -> bool:
 def pilhas_em_bitmap(cliente: td.ClienteMcp, arv: tda.Arvore, pilhas: List[Dict[str, Any]], dpi: int,
                      reg: Log, selecionar_extra: Sequence[int] = ()) -> List[Dict[str, Any]]:
     """Cada pilha {'ids': [base, ..., topo] (de baixo para cima), 'nome': str|None, 'rotulo'} vira 1 bitmap no
-    quadro da base. Devolve, na mesma ordem, {'ok', 'erro', 'bitmap', 'caixa'}. Um run_script de montagem só
-    (os moldes são desfeitos antes)."""
+    quadro da base. Devolve, na mesma ordem, {'ok', 'erro', 'bitmap', 'caixa'}; com a chave 'desfeito' quando a
+    conferência depois de montar falhou e a montagem foi desfeita. Um run_script de montagem só (os moldes são
+    desfeitos antes)."""
     resultados: List[Dict[str, Any]] = [{"ok": False, "erro": ""} for _ in pilhas]
     if not pilhas:
         return resultados
@@ -333,23 +369,24 @@ def pilhas_em_bitmap(cliente: td.ClienteMcp, arv: tda.Arvore, pilhas: List[Dict[
     pasta = tempfile.mkdtemp(prefix="pathdraw-adesivo-")
     try:
         dados = []
-        for p in pilhas:
+        for k, p in enumerate(pilhas):
             base = arv.obj(p["ids"][0])
             cam = arv.camada_de.get(int(p["ids"][0])) or {}
             dados.append(dict(_caixa_xywh(base), ids=[int(i) for i in p["ids"]], camada=cam.get("id"),
                               branco=_sem_preenchimento(base), grupo=base.get("tipo") == tda.TIPO_GRUPO, d=None,
-                              estilo=None))
-        with rt.etapa("adesivo: moldes das pilhas", total=len(pilhas)):
+                              estilo=None, png=os.path.join(pasta, "pilha-%03d.png" % (k + 1))))
+        with rt.etapa("adesivo: moldes e PNG das pilhas", total=len(pilhas)):
             _bases_em_grupo(cliente, arv, dados, resultados, reg)
             validas = [k for k in range(len(pilhas)) if not resultados[k]["erro"]]
             moldes: List[Dict[str, Any]] = [{} for _ in pilhas]
             if validas:
-                with rt.com("MCP criar %d molde(s)" % len(validas)):
-                    feitos = cliente.script_json(_js(JS_MOLDES, pilhas=[dados[k] for k in validas]))
+                with rt.com("MCP criar %d molde(s) e exportar os PNG (%d dpi)" % (len(validas), dpi)):
+                    feitos = cliente.script_json(_js(JS_MOLDES, pilhas=[dados[k] for k in validas], dpi=float(dpi)))
                 for k, m in zip(validas, feitos):
                     moldes[k] = m
         pngs: List[Optional[str]] = [None] * len(pilhas)
-        etapa = rt.abrir("adesivo: exportar PNG", total=len(pilhas))
+        etapa = rt.abrir("adesivo: conferir os PNG", total=len(pilhas))
+        via_ferramenta = 0
         try:
             for k, m in enumerate(moldes):
                 rt.item(k + 1, len(pilhas), "pilha")
@@ -363,19 +400,28 @@ def pilhas_em_bitmap(cliente: td.ClienteMcp, arv: tda.Arvore, pilhas: List[Dict[
                 if not alinhado(alvo, feito):
                     resultados[k]["erro"] = "etapa 'molde': o molde não ficou com a caixa da base"
                     continue
-                caminho = os.path.join(pasta, "pilha-%03d.png" % (k + 1))
-                try:
-                    with rt.com("MCP export PNG pilha %d (%d dpi)" % (k + 1, dpi)):
-                        cliente.script_json(_js(JS_SELECIONAR, id=int(m["molde"])))
-                        cliente.ferramenta("export", path=caminho, selection=True, dpi=float(dpi))
-                    if not os.path.isfile(caminho) or os.path.getsize(caminho) == 0:
-                        raise td.ErroTraceDraw("o PNG não foi gravado")
-                    pngs[k] = caminho
-                except td.ErroTraceDraw as e:
-                    resultados[k]["erro"] = "etapa 'exportar PNG': %s" % e
+                problema = _conferir_png(m.get("png"), dados[k], arv, len(pilhas[k]["ids"]), dpi) if m.get("png") \
+                    else "o export no script falhou (%s)" % (m.get("erro_export") or "?")
+                if problema:
+                    # reserva: a ferramenta `export` da seleção (o caminho antigo), conferida do mesmo jeito
+                    caminho = dados[k]["png"]
+                    try:
+                        with rt.com("MCP export PNG pilha %d pela ferramenta (%d dpi)" % (k + 1, dpi)):
+                            cliente.script_json(_js(JS_SELECIONAR, id=int(m["molde"])))
+                            cliente.ferramenta("export", path=caminho, selection=True, dpi=float(dpi))
+                        via_ferramenta += 1
+                        segundo = _conferir_png(caminho, dados[k], arv, len(pilhas[k]["ids"]), dpi)
+                    except td.ErroTraceDraw as e:
+                        segundo = "a ferramenta export falhou (%s)" % e
+                    if segundo:
+                        resultados[k]["erro"] = "etapa 'conferir o PNG': %s; pela ferramenta: %s" % (problema, segundo)
+                        continue
+                pngs[k] = dados[k]["png"]
         finally:
             rt.fechar(etapa)
             rt.sem_item()
+        if via_ferramenta:
+            rt.nota("adesivo: %d PNG(s) refeitos pela ferramenta export" % via_ferramenta)
         with rt.etapa("adesivo: desfazer os moldes"):
             _tirar_moldes(cliente, antes, [m.get("molde") for m in moldes], reg)
         montar = [k for k in range(len(pilhas)) if pngs[k]]
@@ -398,9 +444,76 @@ def pilhas_em_bitmap(cliente: td.ClienteMcp, arv: tda.Arvore, pilhas: List[Dict[
                     b = rk["bmp"]
                     resultados[k]["desvio_mm"] = max(abs(x - y) for x, y in zip(
                         alvo, (b["x"], b["y"] + b["h"], b["x"] + b["w"], b["y"])))
+            with rt.etapa("adesivo: conferir a montagem"):
+                _conferir_montagem(cliente, dados, resultados, montar, antes, reg)
     finally:
         shutil.rmtree(pasta, ignore_errors=True)
     return resultados
+
+
+def _fundo_da_base(o: Dict[str, Any]) -> Optional[Tuple[int, int, int]]:
+    """A cor que o bitmap mostra onde não há nada por cima da base: branco (base sem preenchimento ganha branco no
+    molde) ou a cor uniforme dela; None quando não se sabe (degradê, quadro sem cor lida): compara com o branco."""
+    if _sem_preenchimento(o):
+        return (255, 255, 255)
+    if (o.get("ft") or "") == "uniform":
+        return pngc.hex_para_rgb((o.get("fc") or {}).get("hex") or "")
+    return None
+
+
+def _conferir_png(caminho: Optional[str], dado: Dict[str, Any], arv: tda.Arvore, n_objetos: int,
+                  dpi: int) -> str:
+    """'' se o PNG da pilha está bom: existe, tem o tamanho da base no dpi, tem pixel visível e, se a pilha tem
+    objetos por cima da base, algum pixel de cor diferente da base (as letras/desenhos apareceram). Senão, o
+    problema em palavras."""
+    if not caminho or not os.path.isfile(caminho) or os.path.getsize(caminho) == 0:
+        return "o PNG não foi gravado"
+    try:
+        with open(caminho, "rb") as f:
+            info = pngc.conferir(f.read(), _fundo_da_base(arv.obj(dado["ids"][0])))
+    except (OSError, pngc.PngInvalido) as e:
+        return "o PNG não pôde ser lido (%s)" % e
+    esp_w, esp_h = dado["w"] * dpi / 25.4, dado["h"] * dpi / 25.4
+    if abs(info["w"] - esp_w) > 2 + esp_w * 0.01 or abs(info["h"] - esp_h) > 2 + esp_h * 0.01:
+        return "o PNG saiu com %dx%d px; a base pede %.0fx%.0f px" % (info["w"], info["h"], esp_w, esp_h)
+    if not info["visivel"]:
+        return "o PNG saiu vazio (transparente)"
+    if n_objetos > 1 and not info["diferente"]:
+        return ("o PNG saiu só com a cor da base: as letras/desenhos de cima não apareceram no bitmap")
+    return ""
+
+
+def _conferir_montagem(cliente: td.ClienteMcp, dados: List[Dict[str, Any]], resultados: List[Dict[str, Any]],
+                       montar: Sequence[int], antes: set, reg: Log) -> None:
+    """Depois de montar: cada PowerClip tem UM bitmap na caixa da base e os objetos da pilha foram consumidos. Se
+    alguma pilha não bate, a montagem INTEIRA é desfeita (o desenho volta ao original) e todas ficam com erro."""
+    feitas = [k for k in montar if resultados[k].get("ok")]
+    if not feitas:
+        return
+    conf = []
+    for k in feitas:
+        ids = dados[k]["ids"]
+        base = int(resultados[k]["base"])
+        conf.append(dict(_caixa_xywh(dados[k]), base=base, bitmap=int(resultados[k]["bitmap"]),
+                         membros=[int(i) for i in ids[1:]] + ([int(ids[0])] if base != int(ids[0]) else [])))
+    with rt.com("MCP conferir %d PowerClip(s)" % len(conf)):
+        problemas = cliente.script_json(_js(JS_CONFERIR, conf=conf, tol=TOLERANCIA_ALINHAMENTO_MM))
+    ruins = [(k, p) for k, p in zip(feitas, problemas) if p]
+    if not ruins:
+        return
+    with rt.com("MCP undo (montagem com problema)"):
+        cliente.ferramenta("undo")
+    voltou = set(cliente.script_json(JS_IDS)) == antes
+    motivo = "; ".join("pilha %d: %s" % (k + 1, ", ".join(p)) for k, p in ruins[:5])
+    if len(ruins) > 5:
+        motivo += "; e mais %d pilha(s)" % (len(ruins) - 5)
+    reg("ERRO: a conferência depois de montar falhou em %d pilha(s) (%s). A montagem foi DESFEITA%s." % (
+        len(ruins), motivo, "; o desenho voltou ao original" if voltou
+        else "; ATENÇÃO: o desenho não voltou igual ao original, confira e use Ctrl+Z"))
+    for k in montar:
+        resultados[k] = {"ok": False, "desfeito": True, "voltou": voltou,
+                         "erro": "conferência depois de montar falhou (%s); montagem desfeita" % (
+                             ", ".join(dict(ruins).get(k) or ["outra pilha falhou"]))}
 
 
 def _bases_em_grupo(cliente: td.ClienteMcp, arv: tda.Arvore, dados: List[Dict[str, Any]],
@@ -497,6 +610,9 @@ def organizar_adesivo(cliente: td.ClienteMcp, pagina_inteira: bool = False, dpi:
         rotulo = "%d (%s)" % (n + 1, "; ".join(descrever(arv.obj(i)) for i in membros))
         pilhas.append({"ids": membros, "nome": ac.MARCA_ADESIVO, "rotulo": rotulo})
     res = pilhas_em_bitmap(cliente, arv, pilhas, int(dpi), reg)
+    if any(r.get("desfeito") for r in res):
+        saida["desfeito"] = True
+        saida["voltou"] = all(r.get("voltou", True) for r in res if r.get("desfeito"))
     for p, r in zip(pilhas, res):
         if r.get("ok"):
             saida["feitas"] += 1

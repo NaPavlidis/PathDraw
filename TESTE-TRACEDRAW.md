@@ -1,4 +1,4 @@
-# Usar o PathDraw com o TraceDraw (ENCAIXE, BASE e SVG)
+# Usar o PathDraw com o TraceDraw (ENCAIXE, BASE, SVG e ADESIVO)
 
 O CorelDRAW continua sendo o padrão e nada muda nele. O TraceDraw é opcional.
 
@@ -45,8 +45,8 @@ arquivo mais novo de `logs/` do PathDraw (`erro-*.log`/`tempo-*.log`).
 
 ## 6. Testar o SVG (aba SVG, botão SVG)
 1. Selecione o troféu (com um PowerClip, um gradiente, uma peça sem contorno e uma sem preenchimento) e
-   marque **Criar a base ao converter para SVG**. Deixe "Transformar em adesivo" desmarcado (no TraceDraw está
-   desligado: em breve).
+   marque **Criar a base ao converter para SVG**. Deixe "Transformar em adesivo" desmarcado (ele é testado no
+   passo 8).
 2. Clique **SVG**: a barra de progresso anda até 100%; aparece a página nova **PathDraw SVG** (já ativa) com
    a cópia; a página original continua igual.
 3. Na cópia: PowerClip com contorno magenta; peça sem contorno ganhou contorno branco; sem preenchimento ganhou
@@ -55,9 +55,30 @@ arquivo mais novo de `logs/` do PathDraw (`erro-*.log`/`tempo-*.log`).
    "cores de material exatas". Abra esse SVG no PathToMesh e confira os materiais e o magenta.
 5. Ctrl+Z desfaz uma etapa por vez (cores, base, cópia). Mande o arquivo `logs/tempo-...-svg.log`.
 
+## 7. Testar o ADESIVOS (aba SVG, botão ADESIVOS)
+1. No TraceDraw: um adesivo com a base (forma com contorno colorido, ex.: elipse com contorno vermelho), letras
+   e desenhos POR CIMA; outro com a base já em PowerClip (quadro de recorte) e algo por cima; e um terceiro
+   sozinho, sem preenchimento. Selecione tudo. Escolha o dpi (ex.: 300) no passo "5 Adesivo e SVG".
+2. Clique **ADESIVOS**: a barra mostra "Gerando o bitmap (1/3)..." e vai a 100%. Cada pilha vira UM bitmap
+   dentro da base (a base vira PowerClip, no mesmo lugar e na mesma ordem), com o nome "PathDraw adesivo".
+3. Confira: a base continua com o contorno ORIGINAL (o magenta só entra no SVG); o bitmap cobre exatamente a
+   base (o relatório diz "alinhado a 0.000 mm"); a imagem tem as letras e desenhos nítidos no dpi escolhido;
+   a base sem preenchimento ficou com fundo branco. Nenhum objeto "PathDraw molde (temporário)" sobra.
+4. **Um Ctrl+Z** volta tudo como era. Mande o `logs/tempo-...-adesivo.log`.
+5. Observação: no TraceDraw o bitmap sai em RGB (o modo CMYK do bitmap é só do CorelDRAW; o relatório avisa).
+
+## 8. Testar "Transformar em adesivo" (aba SVG, botão SVG)
+1. Monte: um PowerClip (pode ser um triângulo ou círculo) com um objeto TODO dentro dele por cima, um objeto que
+   passa um pouco para FORA do contorno, um objeto por BAIXO do PowerClip e um longe. Selecione tudo.
+2. Marque **Transformar em adesivo** e clique **SVG**.
+3. Na página nova: o PowerClip tem UM bitmap com o objeto de dentro (e o conteúdo antigo) e contorno magenta; o
+   que passa para fora, o de baixo e o longe continuam peças à parte, convertidas pelo SVG como sempre. Num
+   triângulo, um objeto dentro da caixa mas fora da forma também fica à parte. O relatório diz quantos entraram,
+   quantos ficaram à parte e por quê.
+4. Ctrl+Z desfaz uma etapa por vez (cores, adesivo, cópia). Mande o `logs/tempo-...-svg.log`.
+
 ## O que ainda não existe no TraceDraw
-- ADESIVOS, "Transformar em adesivo" (PowerClip em bitmap), enviar ao catálogo e material sugerido: aparecem
-  desligados com **"em breve no TraceDraw"**.
+- Enviar ao catálogo e material sugerido: aparecem desligados com **"em breve no TraceDraw"**.
 - No TraceDraw as cores de MATERIAL ficam em RGB exato (o SVG do TraceDraw sai em RGB e o CMYK não volta exato);
   as demais viram CMYK (sem perfil de cor); o magenta é CMYK 0,100,0,0.
 - Mais de uma chapa: as chapas extras ficam **lado a lado na mesma página** (o TraceDraw ainda não move objetos

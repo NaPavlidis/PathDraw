@@ -20,10 +20,32 @@
   launcher mostra instalação/versão, onde achou/procurou e o que falta; botão "Indicar pasta..." (web
   `ApiLauncher.indicar_pasta_tracedraw`, Tk `_indicar_pasta_tracedraw`, `launcher.guardar_pasta_tracedraw`).
   Teste: `teste_tracedraw_deteccao.py`. Limite: chapas extras lado a lado (sem mover entre páginas).
-  ENCAIXE, BASE e SVG (`MotorTraceDraw.suporta`: encaixe/svg/base); `Controlador._em_breve` devolve "em breve no
-  TraceDraw" para adesivo (inclusive 'Transformar em adesivo' no SVG), catálogo e materiais (web: `aplicarMotor` no
-  app.js deixa `inert` só o que falta: seção catálogo menos os controles `*-cat-base*`, rótulo do `ck-svg-adesivo`,
-  botão ADESIVOS; Tk: `ck_adesivo_svg` desligado + texto nos botões).
+  ENCAIXE, BASE, SVG e ADESIVO (`MotorTraceDraw.suporta`: encaixe/svg/base/adesivo); `Controlador._em_breve` devolve
+  "em breve no TraceDraw" para catálogo e materiais (web: `aplicarMotor` no app.js deixa `inert` só o que falta:
+  seção catálogo menos os controles `*-cat-base*`; `#txt-motor-breve` aparece enquanto catálogo/adesivo faltarem;
+  Tk: `lbl_motor_breve` idem).
+  ADESIVO no TraceDraw: `tracedraw_adesivo.py` (Python puro + JS; mesmas regras do Corel). ADESIVOS
+  (`organizar_adesivo`): pilhas só pelas caixas (`ac.agrupar_pilhas`), a pilha INTEIRA vira 1 bitmap. Sem
+  ConvertToBitmap por script, o contorno é `pilhas_em_bitmap`: `JS_MOLDES` (1 run_script: por pilha um quadro
+  retangular com a caixa EXATA da base, sem contorno/preenchimento, nome `NOME_MOLDE`, com cópias da pilha; cópia da
+  base sem contorno e, se forma comum sem preenchimento, branca) → por pilha seleciona o molde e a ferramenta `export`
+  com `selection=true, dpi` grava o PNG (caixa = a do molde) → `undo` tira os moldes (`_tirar_moldes` confere os ids
+  da página; não bateu = redo + apaga o que é novo, aviso) → `JS_MONTAR` (1 run_script = 1 Ctrl+Z): `ImportBitmap`,
+  `SetSize/SetPosition` na caixa da base, conferida a `TOLERANCIA_ALINHAMENTO_MM` 0,1; o bitmap entra no quadro da
+  PRÓPRIA base (o `Duplicate` vai para o topo da camada e não há `OrderFrontOf`: assim a ordem fica), contorno e
+  preenchimento uniformes da forma regravados (o `PlaceInsideFrame` os troca pelo padrão), conteúdo antigo e o resto da
+  pilha apagados; pilha com erro = bitmap apagado, originais ficam. PNG em pasta temporária (o bitmap fica embutido).
+  Bitmap sempre RGB (aviso no modo CMYK); símbolos/efeitos entram como renderizados. 'Transformar em adesivo'
+  (`adesivo_para_svg`, chamado por `tracedraw_acabamento.preparar_svg(adesivo_no_svg=True)` logo depois da cópia e
+  antes de gradientes/base/cores; depois relê a página): `decidir_membros` = a regra do `corel_acabamento.
+  adesivo_para_svg` (PowerClips do mais alto ao mais baixo, por baixo/travado/fora com os MESMOS motivos), triagem pela
+  caixa, atalho do recipiente retangular, 1 run_script `JS_CAMINHOS` com o `PathData` só dos candidatos; dentro/fora
+  por `dentro_do_adesivo` (shapely, se instalado, com `buffer(tol).covers`; senão `ac.objeto_dentro_do_adesivo`);
+  furos pela regra par-ímpar (`poligonos_de_aneis`). Ligação: `servico._acabamento_td` (ADESIVOS e SVG);
+  `progresso_etapas.PLANO_TD_ADESIVO/PLANO_TD_SVG_ADESIVO` (etapas `adesivo: moldes das pilhas`, `adesivo: exportar
+  PNG` (pilha i/n), `adesivo: desfazer os moldes`, `adesivo: montar PowerClips (bitmap)`). Teste:
+  `teste_tracedraw_adesivo.py` (binário real + Corel falso nos mesmos casos; confere os pixels dos PNG embutidos).
+  Sondas: `tracedraw/sonda_adesivo*.py`.
   BASE e SVG no TraceDraw: `tracedraw_acabamento.py` (Python puro + JS; mesmas regras puras do Corel: `catalogo/base.py`
   e `nesting/acabamento.py`). Um run_script por etapa: `JS_LER` (árvore da página: camadas, grupos, quadros de recorte,
   cores {v, hex}), `JS_COPIAR` (`Page.Duplicate()` renomeada 'PathDraw SVG', apaga na cópia o que não foi escolhido,

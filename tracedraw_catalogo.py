@@ -111,14 +111,18 @@ def _com_td(acao: Callable[[Any], Dict[str, Any]], motor: Any) -> Dict[str, Any]
     """Conecta na janela do TraceDraw e roda `acao(cliente)`. Todo erro vira mensagem clara (nunca exceção)."""
     try:
         with motor.na_thread():
-            ponte = motor.conectar()
+            with rt.etapa("conectar ao TraceDraw"):
+                ponte = motor.conectar()
             return acao(ponte.cliente)
     except caminhos.ErroCatalogo as e:
         return {"ok": False, "mensagem": str(e)}
     except motor.Erro as e:
         return {"ok": False, "mensagem": str(e)}
-    except Exception as e:
-        return {"ok": False, "mensagem": "O TraceDraw respondeu com erro: %s" % e}
+    except Exception as e:       # nada sobe sem mensagem: o tipo vai ao log de tempo e ao log de erro (linha ERRO)
+        rt.nota("EXCEÇÃO: %s: %s" % (type(e).__name__, e))
+        return {"ok": False, "linhas": ["ERRO: %s: %s" % (type(e).__name__, e)],
+                "mensagem": "O TraceDraw respondeu com erro (%s): %s. Se algo já tinha mudado no desenho, use Ctrl+Z "
+                            "no TraceDraw (uma vez por etapa)." % (type(e).__name__, e)}
 
 
 def _info(cliente: Any) -> Dict[str, Any]:
@@ -164,10 +168,11 @@ def _sem_previas(arv: tda.Arvore) -> tda.Arvore:
 # ---------------------------------------------------------------- cartão, conferência, seleção
 def cartao(pasta_programa: str, motor: Any) -> Dict[str, Any]:
     def acao(cliente: Any) -> Dict[str, Any]:
-        info = _info(cliente)
-        doc = _documento(info)
-        d = caminhos.do_documento(doc)
-        corpo = cf.corpo(_itens(_sem_previas(_ler(cliente))))
+        with rt.etapa("catálogo: ler o documento"):
+            info = _info(cliente)
+            doc = _documento(info)
+            d = caminhos.do_documento(doc)
+            corpo = cf.corpo(_itens(_sem_previas(_ler(cliente))))
         avisos = []
         if not doc:
             avisos.append("O documento ainda não foi salvo: salve o .cdr na pasta do troféu.")
@@ -186,8 +191,9 @@ def cartao(pasta_programa: str, motor: Any) -> Dict[str, Any]:
 
 def conferir(motor: Any, base: Any = None) -> Dict[str, Any]:
     def acao(cliente: Any) -> Dict[str, Any]:
-        return dict(cf.conferir(_itens(_sem_previas(_ler(cliente))), base_nome=base[0] if base else ""),
-                    ok=True, mensagem="")
+        with rt.etapa("catálogo: ler a página"):
+            arv = _sem_previas(_ler(cliente))
+        return dict(cf.conferir(_itens(arv), base_nome=base[0] if base else ""), ok=True, mensagem="")
     return _com_td(acao, motor)
 
 
@@ -199,7 +205,8 @@ def selecionar(ids: Any, motor: Any) -> Dict[str, Any]:
                 lista.append(int(i))
             except (TypeError, ValueError):
                 pass
-        n = int((cliente.script_json(_js(JS_SELECIONAR, ids=lista)) or {}).get("n") or 0)
+        with rt.etapa("catálogo: selecionar"):
+            n = int((cliente.script_json(_js(JS_SELECIONAR, ids=lista)) or {}).get("n") or 0)
         return {"ok": n > 0, "mensagem": "%d peça(s) selecionada(s) no TraceDraw." % n if n else
                 "Não achei a peça na página atual: confira de novo."}
     return _com_td(acao, motor)
@@ -207,7 +214,8 @@ def selecionar(ids: Any, motor: Any) -> Dict[str, Any]:
 
 def ignorar_selecao(motor: Any) -> Dict[str, Any]:
     def acao(cliente: Any) -> Dict[str, Any]:
-        arv = _ler(cliente)
+        with rt.etapa("catálogo: ler a página"):
+            arv = _ler(cliente)
         sel = [i for i in arv.selecao if i in arv.camada_de]
         if not sel:
             return {"ok": False, "mensagem": "Selecione no TraceDraw a base desenhada em perspectiva e clique de novo."}
@@ -234,7 +242,8 @@ def abrir_cdr(caminho: str, pasta_programa: str, motor: Any) -> Dict[str, Any]:
 
     def acao(cliente: Any) -> Dict[str, Any]:
         try:
-            cliente.ferramenta("open", path=caminho)
+            with rt.etapa("catálogo: abrir o arquivo"):
+                cliente.ferramenta("open", path=caminho)
         except Exception as e:
             return {"ok": False, "mensagem": "O TraceDraw não abriu o arquivo: %s" % e}
         return {"ok": True, "mensagem": "Aberto no TraceDraw: %s" % os.path.basename(caminho)}
@@ -390,7 +399,9 @@ def preparar(cliente: Any, bitmap: Any = None, base: Any = None, limpeza: bool =
 
 def limpar(motor: Any, dados: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     def acao(cliente: Any) -> Dict[str, Any]:
-        if _previas(_ler(cliente)):
+        with rt.etapa("catálogo: ler a página"):
+            previas = _previas(_ler(cliente))
+        if previas:
             return {"ok": False, "mensagem": PREVIA_PENDENTE}
         prep = preparar(cliente, sc.opcoes_bitmap(dados or {}), limpeza=True)
         linhas = prep["linhas"]
@@ -406,10 +417,11 @@ PREVIA_PENDENTE = sc.PREVIA_PENDENTE.replace("Corel", "TraceDraw")
 def exportar(dados: Dict[str, Any], pasta_programa: str, versao: str, motor: Any, base: Any = None) -> Dict[str, Any]:
     """As mesmas etapas e confirmações de servico_catalogo.exportar; o SVG sai pela ferramenta `export`."""
     def acao(cliente: Any) -> Dict[str, Any]:
-        documento = _documento(_info(cliente))
-        if "documento" in dados and dados["documento"] != documento:
-            return {"ok": False, "mensagem": "O documento ativo mudou: clique em 'Ler documento' de novo."}
-        arv = _ler(cliente)
+        with rt.etapa("catálogo: ler a página"):
+            documento = _documento(_info(cliente))
+            if "documento" in dados and dados["documento"] != documento:
+                return {"ok": False, "mensagem": "O documento ativo mudou: clique em 'Ler documento' de novo."}
+            arv = _ler(cliente)
         if _previas(arv):
             return {"ok": False, "mensagem": PREVIA_PENDENTE}
         raiz = sc._raiz(documento, pasta_programa)
@@ -424,8 +436,9 @@ def exportar(dados: Dict[str, Any], pasta_programa: str, versao: str, motor: Any
         if prep["erro"]:
             return {"ok": False, "linhas": linhas, "mensagem": "Nada foi gravado: não consegui criar a base (%s). "
                     "Para exportar sem ela, escolha 'Não criar base'." % prep["erro"]}
-        arv = _ler(cliente)
-        conf = cf.conferir(_itens(arv))
+        with rt.etapa("catálogo: conferir"):
+            arv = _ler(cliente)
+            conf = cf.conferir(_itens(arv))
         if prep["gradientes"]:
             conf["avisos"].append({"nivel": cf.AMARELO, "tipo": "gradiente", "ids": [],
                                    "texto": "%d gradiente(s) não viraram cor chapada (veja o log)." % prep["gradientes"]})
@@ -571,14 +584,15 @@ def aplicar_materiais(pasta_programa: str, sugestao: Optional[Dict[str, Any]], e
     tabela = sugestao["materiais_pecas"]
 
     def acao(cliente: Any) -> Dict[str, Any]:
-        arv = _ler(cliente)
-        copias = _previas(arv)                  # antes de _sem_previas (que tira as cópias da árvore)
-        presentes = {str(o["id"]) for o in _sem_previas(arv).folhas_da_pagina()}
-        if (_identidade(_info(cliente), arv) != sugestao.get("documento")
-                or any(str(x["id"]) not in presentes for x in tabela)):
-            return {"ok": False, "mensagem": "O documento ou a página mudou: clique em 'Sugerir materiais' de novo."}
         log: List[str] = []
-        paradas = _paradas(cliente, arv, log) if any(x.get("achatar") for x in tabela) else {}
+        with rt.etapa("materiais: ler a página"):
+            arv = _ler(cliente)
+            copias = _previas(arv)                  # antes de _sem_previas (que tira as cópias da árvore)
+            presentes = {str(o["id"]) for o in _sem_previas(arv).folhas_da_pagina()}
+            if (_identidade(_info(cliente), arv) != sugestao.get("documento")
+                    or any(str(x["id"]) not in presentes for x in tabela)):
+                return {"ok": False, "mensagem": "O documento ou a página mudou: clique em 'Sugerir materiais' de novo."}
+            paradas = _paradas(cliente, arv, log) if any(x.get("achatar") for x in tabela) else {}
         ops, rotulo_op = [], {}
         for x in tabela:
             cor = escolhas.get(str(x["id"]), "")
@@ -618,17 +632,22 @@ def aplicar_materiais(pasta_programa: str, sugestao: Optional[Dict[str, Any]], e
                 mt.gravar_regras(pasta_programa, regras)
             except OSError as e:
                 aprendi = ["ERRO: não gravei as regras aprendidas (%s)" % e]
+        with rt.etapa("catálogo: conferir"):
+            conferencia = cf.conferir(_itens(_ler(cliente)))
         return {"ok": True, "linhas": log + aprendi, "mensagem": (
             "Materiais aplicados%s. Um Ctrl+Z volta à prévia; outro tira a prévia."
             % (" com %d erro(s)" % len(erros) if erros else "")),
-            "conferencia": cf.conferir(_itens(_ler(cliente)))}
+            "conferencia": conferencia}
     return _com_td(acao, motor)
 
 
 def descartar_previa(motor: Any) -> Dict[str, Any]:
     def acao(cliente: Any) -> Dict[str, Any]:
         log: List[str] = []
-        n = _apagar_previas(cliente, _previas(_ler(cliente)), log)
+        with rt.etapa("materiais: ler a página"):
+            previas = _previas(_ler(cliente))
+        with rt.etapa("materiais: apagar a prévia", total=len(previas)):
+            n = _apagar_previas(cliente, previas, log)
         return {"ok": True, "linhas": log, "mensagem": "Prévia descartada: nada mudou nas peças." if n else
                 "Não havia prévia na página atual."}
     return _com_td(acao, motor)

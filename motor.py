@@ -17,8 +17,9 @@ As formas devolvidas têm StaticID e Name (corel.chave_forma/nome_forma funciona
 
 `MotorCorel` só embrulha o corel.py atual: NADA muda no comportamento do Corel. `motor_tracedraw.MotorTraceDraw`
 fala com a janela aberta do TraceDraw (MCP por HTTP local). O TraceDraw faz o ENCAIXE, o SVG e a base
-(tracedraw_acabamento.py) e o ADESIVO (ADESIVOS e 'Transformar em adesivo', tracedraw_adesivo.py); catálogo e
-materiais respondem EM_BREVE.
+(tracedraw_acabamento.py), o ADESIVO (ADESIVOS e 'Transformar em adesivo', tracedraw_adesivo.py), o 'Enviar ao
+catálogo' e o 'Material sugerido' (tracedraw_catalogo.py): todas as funções. EM_BREVE/msg_em_breve ficam para um
+motor futuro que não faça alguma função (texto genérico).
 
 A escolha fica no config.local.json, chave 'motor' ('corel' | 'tracedraw'); o padrão é o Corel.
 """
@@ -36,7 +37,7 @@ NOMES = (COREL, TRACEDRAW)
 PADRAO = COREL
 CHAVE_CONFIG = "motor"
 ROTULOS = {COREL: "CorelDRAW", TRACEDRAW: "TraceDraw"}
-EM_BREVE = "em breve no TraceDraw"
+EM_BREVE = "ainda não existe neste programa de desenho"   # hoje nada usa: o TraceDraw faz tudo
 # as funções do PathDraw e quem já faz cada uma
 FUNCOES = ("encaixe", "adesivo", "svg", "base", "catalogo", "materiais")
 
@@ -56,8 +57,7 @@ def msg_em_breve(funcao: str = "") -> str:
     nomes = {"adesivo": "ADESIVOS", "svg": "SVG", "base": "a base", "catalogo": "enviar ao catálogo",
              "materiais": "o material sugerido"}
     alvo = nomes.get(funcao, "esta função")
-    return ("%s: %s. Por enquanto o TraceDraw faz o ENCAIXE, o SVG, a base e o ADESIVO; para "
-            "esta função, escolha o CorelDRAW." % (alvo[0].upper() + alvo[1:], EM_BREVE))
+    return ("%s: %s. Para esta função, escolha o CorelDRAW." % (alvo[0].upper() + alvo[1:], EM_BREVE))
 
 
 def trocar_nome(texto: str, motor: "Motor") -> str:
@@ -73,6 +73,7 @@ class Motor:
     nome = ""
     rotulo = ""
     Erro = corel.ErroCorel          # erros que viram ok=False com a mensagem (não exceção inesperada)
+    SEM_IGUAL: Dict[str, str] = {}  # opções da tela sem igual neste programa: id do campo -> motivo (desligadas)
 
     def suporta(self, funcao: str) -> bool:
         return funcao == "encaixe"

@@ -30,6 +30,7 @@ import configuracao
 import corel
 import motor as motores
 import predefinicoes
+import progresso_etapas
 import registro_erros as reg
 import registro_tempo as rt
 import servico
@@ -198,7 +199,8 @@ class Controlador:
         m = self.motor()
         return {"motor": m.nome, "rotulo": m.rotulo, "em_breve": motores.EM_BREVE,
                 "opcoes": [{"id": n, "rotulo": motores.ROTULOS[n]} for n in motores.NOMES],
-                "suporta": {f: m.suporta(f) for f in motores.FUNCOES}}
+                "suporta": {f: m.suporta(f) for f in motores.FUNCOES},
+                "sem_igual": dict(getattr(m, "SEM_IGUAL", {}) or {})}
 
     def escolher_motor(self, nome):
         """Troca o programa de desenho (salvo no config.local.json) e reconfere a conexão."""
@@ -217,7 +219,7 @@ class Controlador:
         return dict(self.info_motor(), ok=True)
 
     def _em_breve(self, funcao):
-        """None se o motor faz a função; senão a resposta 'em breve no TraceDraw'."""
+        """None se o motor faz a função; senão a resposta 'em breve' (hoje o TraceDraw faz todas)."""
         if self.motor().suporta(funcao):
             return None
         return {"ok": False, "em_breve": True, "mensagem": motores.msg_em_breve(funcao)}
@@ -338,9 +340,13 @@ class Controlador:
                     pass
                 detalhe = f"\nDetalhes em {caminho}" if caminho else ""
                 self._mostrar(f"Erro inesperado: {e}{detalhe}")
-                self.emitir({"tipo": "erro", "titulo": "Erro inesperado",
-                             "mensagem": f"{e}\n\nSe alguma peça já tinha sido movida, aperte Ctrl+Z "
-                                         f"uma vez no CorelDRAW para desfazer.{detalhe}"})
+                if self.motor_nome == motores.COREL:        # o texto do Corel fica como era
+                    texto = (f"{e}\n\nSe alguma peça já tinha sido movida, aperte Ctrl+Z "
+                             f"uma vez no CorelDRAW para desfazer.{detalhe}")
+                else:       # no TraceDraw cada etapa (run_script) é um Ctrl+Z; o tipo ajuda quando e vem vazio
+                    texto = (f"{type(e).__name__}: {e}\n\nSe alguma peça já tinha sido movida, use Ctrl+Z no "
+                             f"{self.motor().rotulo} (uma vez por etapa) para desfazer.{detalhe}")
+                self.emitir({"tipo": "erro", "titulo": "Erro inesperado", "mensagem": texto})
             finally:
                 if medir:
                     rt.fim()
@@ -430,7 +436,7 @@ class Controlador:
 
     # ------------------------------------------------------------ CorelDRAW
     def _ler_corel(self):
-        with corel.com_na_thread():
+        with self.motor().na_thread():      # Corel: corel.com_na_thread (como antes); TraceDraw: nada de COM
             estado = self._f["estado_corel"]()
         self.estado_corel = estado
         dados = {"tipo": "corel", "estado": estado, "motor": self.info_motor()}
@@ -460,8 +466,9 @@ class Controlador:
             ok, msg = False, f"Não deu para copiar ({e}). Selecione o texto e copie com Ctrl+C."
         return {"ok": bool(ok), "mensagem": msg}
 
-    def _progresso(self, fracao, texto):
-        """Barra de progresso: manda no máximo um evento a cada 1% (ou quando a etapa muda)."""
+    def _progresso(self, fracao, texto, cancelavel=None):
+        """Barra de progresso: manda no máximo um evento a cada 1% (ou quando a etapa muda).
+        cancelavel=False: sem o botão Cancelar (ações que não param no meio, como as do catálogo)."""
         fracao = max(0.0, min(1.0, float(fracao)))
         etapa = texto.split(" (")[0]
         ultima, etapa_antes = self._ultimo_progresso
@@ -469,7 +476,8 @@ class Controlador:
             return
         self._ultimo_progresso = (fracao, etapa)
         # movendo as peças no Corel não dá mais para cancelar (o Ctrl+Z desfaz)
-        cancelavel = fracao < 1.0 and not texto.startswith(servico.TEXTO_MOVENDO)
+        if cancelavel is None:
+            cancelavel = fracao < 1.0 and not texto.startswith(servico.TEXTO_MOVENDO)
         self.emitir({"tipo": "progresso", "fracao": round(fracao, 3), "texto": texto,
                      "cancelavel": cancelavel})
 
@@ -637,9 +645,23 @@ class Controlador:
             self.emitir(dict(breve, tipo="catalogo", acao=acao))
             return breve
 
+        # TraceDraw: barra de progresso pelas etapas do log de tempo (no Corel fica como era: sem barra)
+        etapas = progresso_etapas.plano_catalogo(acao, self.motor_nome)
+        andamento = None
+        if etapas:
+            andamento = progresso_etapas.Andamento(
+                lambda fracao, texto: self._progresso(fracao, texto, cancelavel=False), etapas)
+
         def tarefa():
-            with rt.etapa("catálogo: " + acao):
-                saida = self._f["catalogo"](acao, dados)
+            self._ultimo_progresso = (-1.0, "")
+            progresso_etapas.ligar(rt.REGISTRO, andamento)
+            try:
+                with rt.etapa("catálogo: " + acao):
+                    saida = self._f["catalogo"](acao, dados)
+            finally:
+                progresso_etapas.ligar(rt.REGISTRO, None)
+            if andamento is not None and saida.get("ok"):
+                andamento.concluir()
             saida["tipo"], saida["acao"] = "catalogo", acao
             self.emitir(saida)
             falhas = [x for x in saida.get("linhas", []) if x.startswith("ERRO")]
@@ -648,7 +670,8 @@ class Controlador:
             if falhas or diag:
                 self._registrar_acao("catálogo (%s)" % acao, "\n".join(list(saida.get("linhas", [])) + diag))
 
-        return self._em_segundo_plano("corel", tarefa, self.ACOES_CATALOGO[acao], acao="catálogo (%s)" % acao)
+        return self._em_segundo_plano("corel", tarefa, motores.trocar_nome(self.ACOES_CATALOGO[acao], self.motor()),
+                                      acao="catálogo (%s)" % acao)
 
     def _base_catalogo(self, acao, dados):
         """Predefinições de base: ficam no mesmo arquivo das outras predefinições."""
@@ -1744,7 +1767,7 @@ class JanelaTk(tk.Tk if tk else object):
             self.destroy()
 
     def _aplicar_motor(self, info):
-        """O seletor e o 'em breve no TraceDraw' das funções que o motor ainda não faz."""
+        """O seletor e o aviso 'em breve' das funções que o motor ainda não faz (hoje nenhuma no TraceDraw)."""
         if getattr(self, "var_motor", None) is not None and self.var_motor.get() != info.get("motor"):
             self.var_motor.set(info.get("motor"))
         suporta = info.get("suporta") or {}
@@ -1763,7 +1786,7 @@ class JanelaTk(tk.Tk if tk else object):
         self._travar_em_breve()
 
     def _travar_em_breve(self):
-        """ADESIVOS e SVG desligados, com o texto 'em breve no TraceDraw', se o motor ainda não faz."""
+        """ADESIVOS e SVG desligados, com o texto motores.EM_BREVE, se o motor ainda não faz."""
         c = getattr(self, "c", None)
         if c is None:                 # janela montada pela metade (testes)
             return

@@ -86,6 +86,44 @@ GRUPOS["SVG: transformar em adesivo"] = GRUPOS["SVG: transformar em adesivo"] + 
     p[0] for p in PLANO_TD_SVG_ADESIVO if p[0] not in GRUPOS["SVG: transformar em adesivo"]]
 
 
+# 'Enviar ao catálogo' e 'Material sugerido' no TraceDraw (tracedraw_catalogo.py): as etapas que ele marca no log
+_TD_CONECTAR = [("conectar ao TraceDraw", 2, "Conectando ao TraceDraw", None)]
+_TD_PREPARAR_INICIO = [("preparação: conferir base e ler preenchimentos", 5, "Lendo o documento", None)]
+_TD_LIMPEZA = [("preparação: limpeza", 10, "Limpando (texto em curvas, invisíveis, linhas soltas)", None)]
+_TD_PREPARAR_FIM = ([("preparação: achatar gradientes", 10, "Achatando os gradientes", None)] + PLANO_TD_BITMAP
+                    + [("preparação: base automática", 4, "Criando a base automática", None)])
+PLANO_TD_CATALOGO: Dict[str, List[Tuple[str, float, str, Optional[str]]]] = {
+    "cartao": _TD_CONECTAR + [("catálogo: ler o documento", 5, "Lendo o documento", None)],
+    "conferir": _TD_CONECTAR + [("catálogo: ler a página", 5, "Conferindo o troféu", None)],
+    "selecionar": _TD_CONECTAR + [("catálogo: selecionar", 3, "Selecionando", None)],
+    "ignorar": _TD_CONECTAR + [("catálogo: ler a página", 3, "Lendo a seleção", None),
+                               ("catálogo: mover para a camada oculta", 5, "Tirando a seleção do SVG", None)],
+    "abrir": _TD_CONECTAR + [("catálogo: abrir o arquivo", 10, "Abrindo no TraceDraw", None)],
+    "limpar": (_TD_CONECTAR + [("catálogo: ler a página", 2, "Lendo a página", None)] + _TD_PREPARAR_INICIO
+               + _TD_LIMPEZA + _TD_PREPARAR_FIM),
+    "exportar": (_TD_CONECTAR + [("catálogo: ler a página", 2, "Lendo a página", None)] + _TD_PREPARAR_INICIO
+                 + _TD_PREPARAR_FIM + [("catálogo: conferir", 3, "Conferindo o troféu", None),
+                                       ("exportação do SVG", 10, "Exportando o SVG", None)]),
+    "sugerir": _TD_CONECTAR + [("materiais: ler a página", 5, "Lendo a página", None),
+                               ("materiais: ler as peças", 20, "Lendo as peças", "peça"),
+                               ("materiais: prévia", 10, "Desenhando a prévia", None)],
+    "aplicar_materiais": _TD_CONECTAR + [("materiais: ler a página", 5, "Lendo a página", None),
+                                         ("materiais: aplicar", 15, "Aplicando os materiais", None),
+                                         ("catálogo: conferir", 3, "Conferindo o troféu", None)],
+    "descartar_previa": _TD_CONECTAR + [("materiais: ler a página", 3, "Lendo a página", None),
+                                        ("materiais: apagar a prévia", 5, "Apagando a prévia", None)],
+}
+# sem PowerClip pendente, as etapas do bitmap não rodam: o embrulho as dá como feitas
+GRUPOS["preparação: adesivo/PowerClip em bitmap"] = [p[0] for p in PLANO_TD_BITMAP]
+
+
+def plano_catalogo(acao: str, motor: str = "tracedraw"):
+    """Etapas da ação do catálogo/materiais no TraceDraw; None = sem barra (no Corel, ou ação só de arquivo)."""
+    if motor != "tracedraw" or acao not in PLANO_TD_CATALOGO:
+        return None
+    return list(PLANO_TD_CATALOGO[acao])
+
+
 def plano(funcao: str, adesivo_no_svg: bool = False, criar_base: bool = False, motor: str = "corel"):
     """Etapas planejadas para a ação ('adesivo' ou 'svg') com as opções escolhidas. motor='tracedraw': o ADESIVOS
     do TraceDraw (moldes, PNG, montagem) ou o SVG (cópia, adesivo, paradas dos gradientes, base, cores, export)."""

@@ -867,6 +867,8 @@ class MotorTraceDraw(motor_base.Motor):
         self.deteccao: Optional["det.Deteccao"] = None
 
     FUNCOES = ("encaixe", "svg", "base", "adesivo", "catalogo", "materiais")   # tudo (tracedraw_catalogo.py)
+    # opções da tela que não têm igual no TraceDraw: ficam desligadas com o motivo (id do campo -> motivo)
+    SEM_IGUAL = {"ck-cat-janela": "O TraceDraw exporta o SVG sem janela de opções (só existe no CorelDRAW)."}
 
     def suporta(self, funcao: str) -> bool:
         return funcao in self.FUNCOES

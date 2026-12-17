@@ -158,8 +158,8 @@
   }
 
   // ------------------------------------------------------------------ programa de desenho (Corel / TraceDraw)
-  // As funções que o motor ainda não faz (adesivo, SVG, base, catálogo, materiais) ficam desligadas com o
-  // texto 'em breve no TraceDraw': as seções ficam 'inert' (sem mexer no disabled de cada campo) e os botões
+  // As funções que o motor ainda não faz (hoje nenhuma: o TraceDraw faz todas) ficam desligadas com o
+  // texto m.em_breve: as seções ficam 'inert' (sem mexer no disabled de cada campo) e os botões
   // ADESIVOS/SVG desligados (travarEmBreve, chamada também ao fim de cada tarefa).
   var SECOES_BREVE = {'cartao-acabamento': 'svg', 'cartao-catalogo': 'catalogo'};
   function emBreve(funcao) {
@@ -194,12 +194,12 @@
         nota.className = 'body-sm aviso nota-em-breve';
         secao.insertBefore(nota, corpo);
       }
-      if (nota) { nota.textContent = m.em_breve + ' (por enquanto, só o ENCAIXE).'; nota.hidden = !breve; }
+      if (nota) { nota.textContent = m.em_breve + '.'; nota.hidden = !breve; }
       if (corpo) corpo.inert = breve;
       secao.classList.toggle('em-breve', breve);
     });
-    // Enviar ao catálogo: no TraceDraw só a Base funciona (criar agora, medir, predefinições); o resto fica
-    // desligado com 'em breve'. 'Transformar em adesivo' (aba SVG) segue o suporte ao adesivo do motor.
+    // Enviar ao catálogo: num motor que só faça a Base (criar agora, medir, predefinições), o resto fica
+    // desligado com m.em_breve. 'Transformar em adesivo' (aba SVG) segue o suporte ao adesivo do motor.
     var corpoCat = $('corpo-catalogo'), soBase = emBreve('catalogo') && !emBreve('base');
     if (corpoCat) {
       if (soBase) corpoCat.inert = false;
@@ -222,6 +222,14 @@
       if (rotAdesivo.dataset.tituloOriginal === undefined) rotAdesivo.dataset.tituloOriginal = rotAdesivo.title;
       rotAdesivo.title = semAdesivo ? m.em_breve : rotAdesivo.dataset.tituloOriginal;
     }
+    // o que não existe igual no outro programa fica desligado com o motivo (m.sem_igual = {id do campo: motivo})
+    Array.prototype.forEach.call(document.querySelectorAll('[data-so-corel]'), function (rot) {
+      var campo = rot.querySelector('input'), motivo = (m.sem_igual || {})[campo ? campo.id : ''] || '';
+      if (rot.dataset.tituloOriginal === undefined) rot.dataset.tituloOriginal = rot.title;
+      if (campo) { campo.disabled = !!motivo; if (motivo) campo.checked = false; }
+      rot.classList.toggle('em-breve', !!motivo);
+      rot.title = motivo || rot.dataset.tituloOriginal;
+    });
     travarEmBreve();
   }
   function escolherMotor() {

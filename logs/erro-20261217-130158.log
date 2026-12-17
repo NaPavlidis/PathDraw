@@ -1,0 +1,19 @@
+PathDraw - registro de erro
+Data: 2026-12-17 13:01:58
+Origem: janela (encaixar)
+Versão: 95be333 (2026-12-17)
+Sistema: Windows 11 (10.0.26300), Python 3.14.10
+Resumo: encaixar: ERRO/aviso/exceção
+
+Ação: encaixar
+CorelDRAW: <CONFIG> 0.61.1
+
+Relatório:
+Pronto. Para desfazer tudo, aperte Ctrl+Z uma vez no <CONFIG>.
+60 peça(s) em 2 chapa(s) · aproveitamento médio 77.0%
+Encaixe por retângulo (aproveitamento pela área das caixas)
+Sobra embaixo: 210 × 72,5 mm (última chapa)
+  Chapa 1: 34 peça(s), 87.2%
+  Chapa 2: 26 peça(s), 66.7%
+⚠ No <CONFIG> as chapas extras ficam lado a lado na mesma página (o <CONFIG> ainda não move objetos entre páginas por script).
+

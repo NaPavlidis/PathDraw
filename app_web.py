@@ -114,6 +114,10 @@ class Api:
     def atualizar_corel(self):
         return self._c.atualizar_corel()
 
+    def escolher_motor(self, nome):
+        """Seletor 'Corel / TraceDraw' (salvo no config.local.json)."""
+        return self._c.escolher_motor(nome)
+
     def copiar_diagnostico(self):
         return self._c.copiar_diagnostico()
 

@@ -157,6 +157,57 @@
     if (!diag) { $('txt-diagnostico').hidden = true; aviso('st-diagnostico', '', ''); }
   }
 
+  // ------------------------------------------------------------------ programa de desenho (Corel / TraceDraw)
+  // As funções que o motor ainda não faz (adesivo, SVG, base, catálogo, materiais) ficam desligadas com o
+  // texto 'em breve no TraceDraw': as seções ficam 'inert' (sem mexer no disabled de cada campo) e os botões
+  // ADESIVOS/SVG desligados (travarEmBreve, chamada também ao fim de cada tarefa).
+  var SECOES_BREVE = {'cartao-acabamento': 'svg', 'cartao-catalogo': 'catalogo'};
+  function emBreve(funcao) {
+    var m = estado.motor;
+    return !!(m && m.suporta && m.suporta[funcao] === false);
+  }
+  function travarEmBreve() {
+    var m = estado.motor || {};
+    [['btn-adesivo', 'adesivo'], ['btn-svg', 'svg']].forEach(function (par) {
+      var b = $(par[0]);
+      if (!b) return;
+      if (b.dataset.tituloOriginal === undefined) b.dataset.tituloOriginal = b.title;
+      if (emBreve(par[1])) { b.disabled = true; b.title = m.em_breve; b.classList.add('em-breve'); }
+      else { b.title = b.dataset.tituloOriginal; b.classList.remove('em-breve'); if (!estado.ocupadoCorel) b.disabled = false; }
+    });
+  }
+  function aplicarMotor(m) {
+    if (!m || !m.motor) return;
+    estado.motor = m;
+    if ($('sel-motor').value !== m.motor) $('sel-motor').value = m.motor;
+    document.body.setAttribute('data-motor', m.motor);
+    Array.prototype.forEach.call(document.querySelectorAll('#cartao-corel .secao-nome'), function (el) { el.textContent = m.rotulo; });
+    $('txt-motor-breve').hidden = !emBreve('svg');
+    Object.keys(SECOES_BREVE).forEach(function (id) {
+      var secao = $(id);
+      if (!secao) return;
+      var breve = emBreve(SECOES_BREVE[id]);
+      var corpo = secao.querySelector('.secao-corpo');
+      var nota = secao.querySelector('.nota-em-breve');
+      if (!nota && corpo) {
+        nota = document.createElement('p');
+        nota.className = 'body-sm aviso nota-em-breve';
+        secao.insertBefore(nota, corpo);
+      }
+      if (nota) { nota.textContent = m.em_breve + ' (por enquanto, só o ENCAIXE).'; nota.hidden = !breve; }
+      if (corpo) corpo.inert = breve;
+      secao.classList.toggle('em-breve', breve);
+    });
+    travarEmBreve();
+  }
+  function escolherMotor() {
+    var nome = $('sel-motor').value;
+    chamar('escolher_motor', nome).then(function (r) {
+      if (r) aplicarMotor(r);
+      if (r && r.ok === false && r.mensagem) mensagem(r.mensagem);
+    });
+  }
+
   function copiarDiagnostico() {
     chamar('copiar_diagnostico').then(function (r) {
       aviso('st-diagnostico', r.mensagem, r.ok ? 'ok' : 'aviso');
@@ -943,6 +994,8 @@
   function ocupadoCorel(ativo, texto) {
     estado.ocupadoCorel = !!ativo;
     ['btn-simular', 'btn-encaixar', 'btn-corel', 'btn-ler-pecas', 'btn-agrupar', 'btn-adesivo', 'btn-svg'].forEach(function (id) { $(id).disabled = !!ativo; });
+    $('sel-motor').disabled = !!ativo;
+    travarEmBreve();      // ADESIVOS/SVG continuam desligados se o motor ainda não faz
     if (!ativo) {
       $('btn-cancelar').hidden = true;
       // erro inesperado/cancelamento sem resultado: a barra não fica parada no meio
@@ -1413,7 +1466,10 @@
         else if (d.tipo === 'mensagem') mensagem(d.texto);
         else if (d.tipo === 'ocupado') {
           if (d.faixa === 'corel') ocupadoCorel(d.ativo, d.texto);
+        } else if (d.tipo === 'motor') {
+          aplicarMotor(d);
         } else if (d.tipo === 'corel') {
+          if (d.motor) aplicarMotor(d.motor);
           mostrarCorel(d.estado);
           receberTamanhos(d);
         } else if (d.tipo === 'tamanhos') {
@@ -1462,6 +1518,7 @@
       aviso('st-tamanho', textoTamanho(), '');
       receberPredef(e.predefinicoes || {});
       mostrarBases(e.bases);
+      aplicarMotor(e.motor);
       guardar();     // confere se as opções abertas ainda são as da predefinição (marca "alterada")
       if (e.aviso_config) mensagem(e.aviso_config);
       if (e.avisos_launcher) mensagem(e.avisos_launcher);
@@ -1489,6 +1546,7 @@
     ligar('aba-log', function () { trocarAba('log'); });
     ligarLog();
     ligar('btn-corel', function () { chamar('atualizar_corel'); });
+    $('sel-motor').addEventListener('change', escolherMotor);
     ligar('btn-ler-pecas', function () { lerPecas(true); });
     ligar('btn-agrupar', alternarAgrupar);
     ligar('btn-aplicar-todas', aplicarATodas);

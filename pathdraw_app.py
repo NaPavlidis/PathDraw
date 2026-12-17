@@ -28,6 +28,7 @@ import traceback
 
 import configuracao
 import corel
+import motor as motores
 import predefinicoes
 import registro_erros as reg
 import registro_tempo as rt
@@ -152,11 +153,13 @@ class Controlador:
         # a geometria de cada forma é lida do Corel uma vez por sessão (ler a lista, simular,
         # encaixar e as cópias usam o mesmo cache)
         self.cache = corel.CacheGeometria()
-        self._f = dict(estado_corel=corel.estado,
+        # o programa de desenho (motor.py): 'corel' (padrão) ou 'tracedraw', lido do config.local.json abaixo
+        self._f = dict(estado_corel=lambda: self.motor().estado(),
                        rodar=lambda op, simular, progresso=None, cancelar=None: servico.rodar(
-                           op, simular, progresso=progresso, cancelar=cancelar, cache=self.cache),
+                           op, simular, progresso=progresso, cancelar=cancelar, cache=self.cache,
+                           motor=self.motor()),
                        ler_lista=lambda op, progresso=None, cancelar=None: servico.ler_lista(
-                           op, progresso=progresso, cancelar=cancelar, cache=self.cache),
+                           op, progresso=progresso, cancelar=cancelar, cache=self.cache, motor=self.motor()),
                        acabamento=lambda funcao, dados, progresso=None: servico.acabamento(
                            funcao, dados, progresso=progresso),
                        versao_atual=reg.versao_atual, catalogo=self._catalogo,
@@ -180,6 +183,43 @@ class Controlador:
         self.pasta_logs = os.path.join(pasta, "logs")
         rt.REGISTRO.pasta = self.pasta_logs
         rt.REGISTRO.sink = self._enviar_log
+
+    # ------------------------------------------------------------ programa de desenho (Corel / TraceDraw)
+    @property
+    def motor_nome(self):
+        return motores.nome_da_config(self.cfg)
+
+    def motor(self):
+        return motores.obter(self.motor_nome)
+
+    def info_motor(self):
+        """O que a tela precisa: o motor escolhido, as opções e, por função, se ela existe nele."""
+        m = self.motor()
+        return {"motor": m.nome, "rotulo": m.rotulo, "em_breve": motores.EM_BREVE,
+                "opcoes": [{"id": n, "rotulo": motores.ROTULOS[n]} for n in motores.NOMES],
+                "suporta": {f: m.suporta(f) for f in motores.FUNCOES}}
+
+    def escolher_motor(self, nome):
+        """Troca o programa de desenho (salvo no config.local.json) e reconfere a conexão."""
+        if self.ocupado("corel"):
+            return dict(self.info_motor(), ok=False, mensagem="Aguarde a tarefa atual terminar para trocar o programa.")
+        novo = motores.ler_nome(nome)
+        if novo != self.motor_nome:
+            self.cfg[motores.CHAVE_CONFIG] = novo
+            erro = configuracao.gravar(self.cfg, self.pasta)
+            if erro:
+                self._mostrar(erro)
+            self.estado_corel = None
+        dados = dict(self.info_motor(), tipo="motor")
+        self.emitir(dados)
+        self.atualizar_corel()
+        return dict(self.info_motor(), ok=True)
+
+    def _em_breve(self, funcao):
+        """None se o motor faz a função; senão a resposta 'em breve no TraceDraw'."""
+        if self.motor().suporta(funcao):
+            return None
+        return {"ok": False, "em_breve": True, "mensagem": motores.msg_em_breve(funcao)}
 
     # ------------------------------------------------------------ log de tempo
     def _enviar_log(self, linhas):
@@ -363,6 +403,7 @@ class Controlador:
         dados.update(self.tamanhos())
         dados["predefinicoes"] = predefinicoes.resumo(self.predef)
         dados["bases"] = predefinicoes.bases_resumo(self.predef)
+        dados["motor"] = self.info_motor()
         return dados
 
     def _emitir_versao(self):
@@ -391,7 +432,7 @@ class Controlador:
         with corel.com_na_thread():
             estado = self._f["estado_corel"]()
         self.estado_corel = estado
-        dados = {"tipo": "corel", "estado": estado}
+        dados = {"tipo": "corel", "estado": estado, "motor": self.info_motor()}
         dados.update(self.tamanhos())
         self.emitir(dados)
         # Corel aberto que não responde vai para o log (uma vez por sessão); Corel fechado, não
@@ -524,6 +565,9 @@ class Controlador:
         vez) e emite 'acabamento' com {ok, mensagem, linhas}. Erros e 'caso não tratado' vão para o log."""
         from nesting.acabamento import ErroAcabamento
         import servico as _s
+        breve = self._em_breve("adesivo" if funcao == "adesivo" else "svg")
+        if breve:
+            return breve
         try:
             _s.ler_opcoes_acabamento(dados)
         except ErroAcabamento as e:
@@ -574,12 +618,20 @@ class Controlador:
                       "base_medir": "Medindo a base selecionada...", "base_agora": "Criando a base..."}
     ACOES_BASE = ("base_escolher", "base_salvar", "base_excluir", "base_duplicar", "base_renomear",
                   "base_padrao", "base_medir")
+    ACOES_MATERIAIS = ("sugerir", "aplicar_materiais", "descartar_previa", "regras", "apagar_regra")
 
     def catalogo(self, acao, dados=None):
         """Seção 'Enviar ao catálogo' (um documento por vez). O resultado chega no evento 'catalogo'."""
         if acao not in self.ACOES_CATALOGO:
             return {"ok": False, "mensagem": "Ação desconhecida."}
         dados = dados if isinstance(dados, dict) else {}
+        # as predefinições de base são só arquivo; o resto fala com o programa de desenho
+        sem_desenho = acao in self.ACOES_BASE and acao != "base_medir"
+        breve = None if sem_desenho else self._em_breve(
+            "base" if acao.startswith("base") else ("materiais" if acao in self.ACOES_MATERIAIS else "catalogo"))
+        if breve:
+            self.emitir(dict(breve, tipo="catalogo", acao=acao))
+            return breve
 
         def tarefa():
             with rt.etapa("catálogo: " + acao):
@@ -1062,6 +1114,21 @@ class JanelaTk(tk.Tk if tk else object):
         self.lbl_corel.pack(side="left", fill="x", expand=True)
         self.btn_corel = self._botao(lin, "Atualizar", self.c.atualizar_corel)
         self.btn_corel.pack(side="right")
+        # seletor do programa de desenho (motor.py), salvo no config.local.json; o padrão é o Corel
+        lin = self._lin_motor = tk.Frame(c, bg=COR_CARTAO)
+        lin.pack(fill="x", pady=(6, 0))
+        self._rotulo(lin, "Programa:").pack(side="left")
+        self.var_motor = tk.StringVar(value=self.c.motor_nome)
+        self.radios_motor = []
+        for nome in motores.NOMES:
+            r = tk.Radiobutton(lin, text=motores.ROTULOS[nome], value=nome, variable=self.var_motor,
+                               command=lambda: self.c.escolher_motor(self.var_motor.get()),
+                               bg=COR_CARTAO, fg=COR_TEXTO, selectcolor=COR_CAMPO, activebackground=COR_CARTAO,
+                               activeforeground=COR_TEXTO, highlightthickness=0)
+            r.pack(side="left", padx=(6, 0))
+            self.radios_motor.append(r)
+        self.lbl_motor_breve = self._rotulo(c, "No TraceDraw, por enquanto, só o ENCAIXE. ADESIVOS, SVG e base: "
+                                               "em breve no TraceDraw.", wraplength=380)
         self.btn_diagnostico = self._botao(c, "Copiar diagnóstico", self._copiar_diagnostico)
         self._diag_visivel = False
 
@@ -1547,13 +1614,20 @@ class JanelaTk(tk.Tk if tk else object):
                        if b is not None]
             for b in botoes:
                 b.configure(state=estado)
+            for r in getattr(self, "radios_motor", []):
+                r.configure(state=estado)
+            self._travar_em_breve()
             if not d["ativo"]:
                 self._mostrar_cancelar(False)
             if d["ativo"] and d.get("texto") != "Conferindo o CorelDRAW...":
                 self._barra(0.0)
                 self.lbl_prog.configure(text=d.get("texto", ""), fg=COR_SUAVE)
+        elif tipo == "motor":
+            self._aplicar_motor(d)
         elif tipo == "corel" or tipo == "tamanhos":
             if tipo == "corel":
+                if d.get("motor"):
+                    self._aplicar_motor(d["motor"])
                 self._mostrar_corel(d["estado"])
             ids = [t["id"] for t in d["tamanhos"]]
             manter = self._selecionado in ids or self._selecionado == configuracao.ID_DIGITADO
@@ -1584,6 +1658,33 @@ class JanelaTk(tk.Tk if tk else object):
             self.lbl_prog.configure(text="⚠ " + d.get("mensagem", ""), fg=COR_AVISO)
         elif tipo == "fechar":
             self.destroy()
+
+    def _aplicar_motor(self, info):
+        """O seletor e o 'em breve no TraceDraw' das funções que o motor ainda não faz."""
+        if getattr(self, "var_motor", None) is not None and self.var_motor.get() != info.get("motor"):
+            self.var_motor.set(info.get("motor"))
+        breve = not (info.get("suporta") or {}).get("svg", True)
+        lbl = getattr(self, "lbl_motor_breve", None)
+        if lbl is not None:
+            if breve:
+                lbl.pack(anchor="w", pady=(4, 0), after=self._lin_motor)
+            else:
+                lbl.pack_forget()
+        self._travar_em_breve()
+
+    def _travar_em_breve(self):
+        """ADESIVOS e SVG desligados, com o texto 'em breve no TraceDraw', se o motor ainda não faz."""
+        suporta = self.c.info_motor()["suporta"]
+        for nome, funcao, texto in (("btn_adesivo", "adesivo", "ADESIVOS"), ("btn_svg", "svg", "SVG")):
+            b = getattr(self, nome, None)
+            if b is None:
+                continue
+            if suporta.get(funcao, True):
+                b.configure(text=texto)
+                if not self.c.ocupado("corel"):
+                    b.configure(state="normal")
+            else:
+                b.configure(text="%s (%s)" % (texto, motores.EM_BREVE), state="disabled")
 
     def _mostrar_corel(self, e):
         texto, ok = texto_corel(e)

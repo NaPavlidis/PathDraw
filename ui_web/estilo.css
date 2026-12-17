@@ -8,6 +8,10 @@
 .relatorio { margin: 0; overflow: auto; white-space: pre-wrap; user-select: text; }
 .modal-aviso { width: 560px; max-width: 100%; }
 .fundo-aviso { z-index: 40; }
+/* motor TraceDraw: o que ainda não existe nele fica apagado ('em breve no TraceDraw'; a seção fica inert) */
+.secao.em-breve > .secao-corpo { opacity: .45; }
+.nota-em-breve { margin: 0 0 var(--sm, 8px); }
+.botao.em-breve { opacity: .5; }
 .modal-aviso.tipo-erro .botao-principal:hover { background: var(--error-container); color: var(--on-error-container); }
 
 .app { height: 100vh; display: flex; flex-direction: column; }

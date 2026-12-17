@@ -64,6 +64,7 @@ class ApiLauncher:
         self._f = dict(verificar_atualizacao=launcher.verificar_atualizacao,
                        instalar_dependencias=launcher.instalar_dependencias,
                        verificar_corel=launcher.verificar_corel,
+                       verificar_tracedraw=launcher.verificar_tracedraw,
                        atualizar=launcher.atualizar, abrir_app=launcher.abrir_app,
                        logs_locais=reg.logs_locais, logs_pendentes=reg.logs_pendentes,
                        enviar_logs=reg.enviar_logs, assinatura=launcher.assinatura_launcher,
@@ -174,6 +175,7 @@ class ApiLauncher:
         if resultado != "atualizou":          # a atualização já conferiu o pip
             self._verificar_dependencias()
         self._verificar_corel()
+        self._verificar_tracedraw()
         self._enviar_logs()
 
     def _verificar_versao(self):
@@ -201,6 +203,11 @@ class ApiLauncher:
         ok, msg = self._f["verificar_corel"]()
         self._status("corel", msg, ok)
 
+    def _verificar_tracedraw(self):
+        """O TraceDraw é opcional: sem ele o cartão só informa (o Corel continua valendo)."""
+        ok, msg = self._f["verificar_tracedraw"]()
+        self._status("tracedraw", msg, ok)
+
     def _enviar_logs(self):
         pendentes = self._f["logs_pendentes"]()
         if not self._f["logs_locais"]():
@@ -226,6 +233,9 @@ class ApiLauncher:
 
     def conferir_corel(self):
         return self._em_segundo_plano(self._verificar_corel)
+
+    def conferir_tracedraw(self):
+        return self._em_segundo_plano(self._verificar_tracedraw)
 
     def enviar_logs(self):
         return self._em_segundo_plano(self._enviar_logs)

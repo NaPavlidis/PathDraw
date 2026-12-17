@@ -563,6 +563,22 @@ def verificar_corel(pasta=PASTA, registro=None, pywin32=None):
     return True, f"{nome} encontrado. O pywin32 (a ponte com ele) carregou."
 
 
+def verificar_tracedraw(pasta=PASTA, verificar=None):
+    """Confere o TraceDraw (opcional), no padrão da do Corel: instalado? opção MCP ligada? a janela responde?
+    Devolve (ok, mensagem). Só lê arquivos e testa 127.0.0.1; nunca abre o TraceDraw."""
+    try:
+        import motor_tracedraw
+        cfg = {}
+        try:
+            with open(os.path.join(pasta, CONFIG_LOCAL), "r", encoding="utf-8") as f:
+                cfg = json.load(f)
+        except (OSError, ValueError):
+            pass
+        return (verificar or motor_tracedraw.verificar)(cfg if isinstance(cfg, dict) else {})
+    except Exception as e:
+        return False, f"Não deu para conferir o TraceDraw: {e}"
+
+
 # Segundos esperando o programa: se ele ainda estiver aberto depois disso, abriu bem
 ESPERA_ABRIR = 4.0
 # Saída do programa (prints e erros do Python antes de a janela abrir), para mostrar se ele falhar
@@ -742,6 +758,9 @@ class Launcher(tk.Tk if tk else object):
         self.lbl_corel, linha = self._cartao(corpo, "🎨 CorelDRAW")
         self._botao(linha, "Conferir de novo", lambda: self._em_segundo_plano(self._verificar_corel))
 
+        self.lbl_tracedraw, linha = self._cartao(corpo, "✏ TraceDraw (opcional)")
+        self._botao(linha, "Conferir de novo", lambda: self._em_segundo_plano(self._verificar_tracedraw))
+
         self.lbl_logs, linha = self._cartao(corpo, "📝 Logs de erro")
         self._botao(linha, "Abrir pasta de logs", lambda: abrir_pasta(reg.PASTA_LOGS))
         self._botao(linha, "Enviar agora", lambda: self._em_segundo_plano(self._enviar_logs))
@@ -788,7 +807,7 @@ class Launcher(tk.Tk if tk else object):
         titulo = self.fontes["abrir"][0]
         self.btn_abrir.configure(font=(titulo, -fonte, "bold"))
         self.acao.configure(height=fonte + 26)
-        for rotulo in (self.lbl_atualizacao, self.lbl_dependencias, self.lbl_corel, self.lbl_logs):
+        for rotulo in (self.lbl_atualizacao, self.lbl_dependencias, self.lbl_corel, self.lbl_tracedraw, self.lbl_logs):
             rotulo.configure(wraplength=max(160, largura - 300))
 
     def _desenhar_linha_topo(self, evento=None):
@@ -936,6 +955,7 @@ class Launcher(tk.Tk if tk else object):
         if resultado != "atualizou":          # a atualização já conferiu o pip
             self._verificar_dependencias()
         self._verificar_corel()
+        self._verificar_tracedraw()
         self._enviar_logs()
 
     def _autoatualizar(self):
@@ -1012,6 +1032,10 @@ class Launcher(tk.Tk if tk else object):
     def _verificar_corel(self):
         ok, msg = verificar_corel()
         self._ui(self._status, self.lbl_corel, msg, ok)
+
+    def _verificar_tracedraw(self):
+        ok, msg = verificar_tracedraw()
+        self._ui(self._status, self.lbl_tracedraw, msg, ok)
 
     def _enviar_logs(self):
         pendentes = reg.logs_pendentes()

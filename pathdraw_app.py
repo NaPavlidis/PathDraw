@@ -1674,14 +1674,17 @@ class JanelaTk(tk.Tk if tk else object):
 
     def _travar_em_breve(self):
         """ADESIVOS e SVG desligados, com o texto 'em breve no TraceDraw', se o motor ainda não faz."""
-        suporta = self.c.info_motor()["suporta"]
+        c = getattr(self, "c", None)
+        if c is None:                 # janela montada pela metade (testes)
+            return
+        suporta = c.info_motor()["suporta"]
         for nome, funcao, texto in (("btn_adesivo", "adesivo", "ADESIVOS"), ("btn_svg", "svg", "SVG")):
             b = getattr(self, nome, None)
             if b is None:
                 continue
             if suporta.get(funcao, True):
                 b.configure(text=texto)
-                if not self.c.ocupado("corel"):
+                if not c.ocupado("corel"):
                     b.configure(state="normal")
             else:
                 b.configure(text="%s (%s)" % (texto, motores.EM_BREVE), state="disabled")

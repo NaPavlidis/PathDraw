@@ -75,7 +75,8 @@
   }
 
   // ------------------------------------------------------------------ tela
-  var ROTULOS = { atualizacao: 'st-atualizacao', dependencias: 'st-dependencias', corel: 'st-corel', logs: 'st-logs' };
+  var ROTULOS = { atualizacao: 'st-atualizacao', dependencias: 'st-dependencias', corel: 'st-corel',
+                  tracedraw: 'st-tracedraw', logs: 'st-logs' };
   var BOTOES = { atualizar: 'btn-atualizar', abrir: 'btn-abrir' };
 
   function status(cartao, texto, ok) {
@@ -202,6 +203,7 @@
     ligar('btn-procurar', function () { chamar('procurar_atualizacao'); });
     ligar('btn-instalar', function () { chamar('instalar_dependencias'); });
     ligar('btn-corel', function () { chamar('conferir_corel'); });
+    ligar('btn-tracedraw', function () { chamar('conferir_tracedraw'); });
     ligar('btn-pasta-logs', function () { chamar('abrir_pasta_logs'); });
     ligar('btn-enviar-logs', function () { chamar('enviar_logs'); });
     ligar('btn-abrir', function () { $('btn-abrir').disabled = true; chamar('abrir_app'); });

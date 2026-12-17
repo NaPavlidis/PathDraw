@@ -1,0 +1,928 @@
+PathDraw - log de tempo (higienizado)
+09:30:20.306 +     2 ms  EXECUÇÃO encaixar (nível detalhado; batimento a cada 5 s; LENTO > 2 s)
+09:30:20.306 +     3 ms  INÍCIO   conectar ao CorelDRAW
+09:30:20.561 +   258 ms  FIM      conectar ao CorelDRAW: 255 ms
+09:30:20.571 +   267 ms  INÍCIO   encaixe: ler as peças
+09:30:20.888 +   585 ms  FIM      encaixe: ler as peças: 317 ms
+09:30:20.888 +   585 ms  INFO     16 peça(s) lida(s)
+09:30:20.888 +   585 ms  INÍCIO   encaixe: <CONFIG>s e cálculo (16 objetos)
+09:30:20.965 +   662 ms  OBJETO   lendo <CONFIG> 1/16: 15 ms
+09:30:20.980 +   677 ms  OBJETO   lendo <CONFIG> 2/16: 15 ms
+09:30:20.995 +   692 ms  OBJETO   lendo <CONFIG> 3/16: 14 ms
+09:30:21.011 +   707 ms  OBJETO   lendo <CONFIG> 4/16: 16 ms
+09:30:21.026 +   723 ms  OBJETO   lendo <CONFIG> 5/16: 16 ms
+09:30:21.041 +   737 ms  OBJETO   lendo <CONFIG> 6/16: 14 ms
+09:30:21.055 +   752 ms  OBJETO   lendo <CONFIG> 7/16: 15 ms
+09:30:21.070 +   767 ms  OBJETO   lendo <CONFIG> 8/16: 15 ms
+09:30:21.085 +   782 ms  OBJETO   lendo <CONFIG> 9/16: 15 ms
+09:30:21.100 +   796 ms  OBJETO   lendo <CONFIG> 10/16: 15 ms
+09:30:21.114 +   811 ms  OBJETO   lendo <CONFIG> 11/16: 15 ms
+09:30:21.128 +   825 ms  OBJETO   lendo <CONFIG> 12/16: 14 ms
+09:30:21.142 +   839 ms  OBJETO   lendo <CONFIG> 13/16: 14 ms
+09:30:21.156 +   853 ms  OBJETO   lendo <CONFIG> 14/16: 14 ms
+09:30:21.171 +   868 ms  OBJETO   lendo <CONFIG> 15/16: 15 ms
+09:30:21.492 +   1.19 s  OBJETO   lendo <CONFIG> 16/16: 320 ms
+09:30:21.516 +   1.21 s  OBJETO   encaixando peça 1/1056: 24 ms
+09:30:21.545 +   1.24 s  OBJETO   encaixando peça 2/1056: 30 ms
+09:30:21.571 +   1.27 s  OBJETO   encaixando peça 3/1056: 26 ms
+09:30:21.597 +   1.29 s  OBJETO   encaixando peça 4/1056: 25 ms
+09:30:21.624 +   1.32 s  OBJETO   encaixando peça 5/1056: 27 ms
+09:30:21.651 +   1.35 s  OBJETO   encaixando peça 6/1056: 27 ms
+09:30:21.669 +   1.37 s  OBJETO   encaixando peça 7/1056: 18 ms
+09:30:21.720 +   1.42 s  OBJETO   encaixando peça 8/1056: 51 ms
+09:30:21.747 +   1.44 s  OBJETO   encaixando peça 9/1056: 27 ms
+09:30:21.846 +   1.54 s  OBJETO   encaixando peça 10/1056: 99 ms
+09:30:21.945 +   1.64 s  OBJETO   encaixando peça 11/1056: 99 ms
+09:30:22.038 +   1.73 s  OBJETO   encaixando peça 12/1056: 93 ms
+09:30:22.132 +   1.83 s  OBJETO   encaixando peça 13/1056: 94 ms
+09:30:22.230 +   1.93 s  OBJETO   encaixando peça 14/1056: 99 ms
+09:30:22.332 +   2.03 s  OBJETO   encaixando peça 15/1056: 102 ms
+09:30:22.431 +   2.13 s  OBJETO   encaixando peça 16/1056: 98 ms
+09:30:22.530 +   2.23 s  OBJETO   encaixando peça 17/1056: 99 ms
+09:30:22.609 +   2.31 s  OBJETO   encaixando peça 18/1056: 79 ms
+09:30:22.689 +   2.39 s  OBJETO   encaixando peça 19/1056: 80 ms
+09:30:22.795 +   2.49 s  OBJETO   encaixando peça 20/1056: 106 ms
+09:30:22.907 +   2.60 s  OBJETO   encaixando peça 21/1056: 112 ms
+09:30:23.004 +   2.70 s  OBJETO   encaixando peça 22/1056: 97 ms
+09:30:23.104 +   2.80 s  OBJETO   encaixando peça 23/1056: 100 ms
+09:30:23.199 +   2.90 s  OBJETO   encaixando peça 24/1056: 95 ms
+09:30:23.291 +   2.99 s  OBJETO   encaixando peça 25/1056: 92 ms
+09:30:23.384 +   3.08 s  OBJETO   encaixando peça 26/1056: 93 ms
+09:30:23.479 +   3.18 s  OBJETO   encaixando peça 27/1056: 95 ms
+09:30:23.577 +   3.27 s  OBJETO   encaixando peça 28/1056: 98 ms
+09:30:23.677 +   3.37 s  OBJETO   encaixando peça 29/1056: 100 ms
+09:30:23.782 +   3.48 s  OBJETO   encaixando peça 30/1056: 105 ms
+09:30:23.889 +   3.59 s  OBJETO   encaixando peça 31/1056: 106 ms
+09:30:23.905 +   3.60 s  OBJETO   encaixando peça 32/1056: 16 ms
+09:30:23.929 +   3.63 s  OBJETO   encaixando peça 33/1056: 24 ms
+09:30:23.959 +   3.66 s  OBJETO   encaixando peça 34/1056: 30 ms
+09:30:23.992 +   3.69 s  OBJETO   encaixando peça 35/1056: 33 ms
+09:30:24.021 +   3.72 s  OBJETO   encaixando peça 36/1056: 29 ms
+09:30:24.049 +   3.75 s  OBJETO   encaixando peça 37/1056: 28 ms
+09:30:24.077 +   3.77 s  OBJETO   encaixando peça 38/1056: 28 ms
+09:30:24.106 +   3.80 s  OBJETO   encaixando peça 39/1056: 29 ms
+09:30:24.147 +   3.84 s  OBJETO   encaixando peça 40/1056: 41 ms
+09:30:24.164 +   3.86 s  OBJETO   encaixando peça 41/1056: 16 ms
+09:30:24.267 +   3.96 s  OBJETO   encaixando peça 42/1056: 103 ms
+09:30:24.374 +   4.07 s  OBJETO   encaixando peça 43/1056: 107 ms
+09:30:24.471 +   4.17 s  OBJETO   encaixando peça 44/1056: 97 ms
+09:30:24.570 +   4.27 s  OBJETO   encaixando peça 45/1056: 99 ms
+09:30:24.678 +   4.37 s  OBJETO   encaixando peça 46/1056: 108 ms
+09:30:24.783 +   4.48 s  OBJETO   encaixando peça 47/1056: 106 ms
+09:30:24.866 +   4.56 s  OBJETO   encaixando peça 48/1056: 83 ms
+09:30:24.947 +   4.64 s  OBJETO   encaixando peça 49/1056: 80 ms
+09:30:25.032 +   4.73 s  OBJETO   encaixando peça 50/1056: 85 ms
+09:30:25.118 +   4.81 s  OBJETO   encaixando peça 51/1056: 86 ms
+09:30:25.209 +   4.91 s  OBJETO   encaixando peça 52/1056: 91 ms
+09:30:25.300 +   5.00 s  OBJETO   encaixando peça 53/1056: 91 ms
+09:30:25.399 +   5.10 s  OBJETO   encaixando peça 54/1056: 98 ms
+09:30:25.407 +   5.10 s  BATIMENTO ♥ etapa 'encaixe: <CONFIG>s e cálculo' há 4.52 s
+09:30:25.501 +   5.20 s  OBJETO   encaixando peça 55/1056: 102 ms
+09:30:25.623 +   5.32 s  OBJETO   encaixando peça 56/1056: 122 ms
+09:30:25.745 +   5.44 s  OBJETO   encaixando peça 57/1056: 122 ms
+09:30:25.878 +   5.57 s  OBJETO   encaixando peça 58/1056: 133 ms
+09:30:26.014 +   5.71 s  OBJETO   encaixando peça 59/1056: 136 ms
+09:30:26.112 +   5.81 s  OBJETO   encaixando peça 60/1056: 98 ms
+09:30:26.210 +   5.91 s  OBJETO   encaixando peça 61/1056: 98 ms
+09:30:26.310 +   6.01 s  OBJETO   encaixando peça 62/1056: 100 ms
+09:30:26.411 +   6.11 s  OBJETO   encaixando peça 63/1056: 101 ms
+09:30:26.428 +   6.12 s  OBJETO   encaixando peça 64/1056: 17 ms
+09:30:26.451 +   6.15 s  OBJETO   encaixando peça 65/1056: 24 ms
+09:30:26.482 +   6.18 s  OBJETO   encaixando peça 66/1056: 31 ms
+09:30:26.516 +   6.21 s  OBJETO   encaixando peça 67/1056: 33 ms
+09:30:26.547 +   6.24 s  OBJETO   encaixando peça 68/1056: 32 ms
+09:30:26.577 +   6.27 s  OBJETO   encaixando peça 69/1056: 29 ms
+09:30:26.608 +   6.30 s  OBJETO   encaixando peça 70/1056: 31 ms
+09:30:26.625 +   6.32 s  OBJETO   encaixando peça 71/1056: 18 ms
+09:30:26.674 +   6.37 s  OBJETO   encaixando peça 72/1056: 49 ms
+09:30:26.706 +   6.40 s  OBJETO   encaixando peça 73/1056: 32 ms
+09:30:26.837 +   6.53 s  OBJETO   encaixando peça 74/1056: 131 ms
+09:30:26.965 +   6.66 s  OBJETO   encaixando peça 75/1056: 128 ms
+09:30:27.040 +   6.74 s  OBJETO   encaixando peça 76/1056: 76 ms
+09:30:27.119 +   6.82 s  OBJETO   encaixando peça 77/1056: 78 ms
+09:30:27.208 +   6.90 s  OBJETO   encaixando peça 78/1056: 89 ms
+09:30:27.299 +   7.00 s  OBJETO   encaixando peça 79/1056: 91 ms
+09:30:27.384 +   7.08 s  OBJETO   encaixando peça 80/1056: 84 ms
+09:30:27.462 +   7.16 s  OBJETO   encaixando peça 81/1056: 78 ms
+09:30:27.566 +   7.26 s  OBJETO   encaixando peça 82/1056: 104 ms
+09:30:27.651 +   7.35 s  OBJETO   encaixando peça 83/1056: 85 ms
+09:30:27.761 +   7.46 s  OBJETO   encaixando peça 84/1056: 110 ms
+09:30:27.879 +   7.58 s  OBJETO   encaixando peça 85/1056: 118 ms
+09:30:28.027 +   7.72 s  OBJETO   encaixando peça 86/1056: 148 ms
+09:30:28.141 +   7.84 s  OBJETO   encaixando peça 87/1056: 114 ms
+09:30:28.225 +   7.92 s  OBJETO   encaixando peça 88/1056: 84 ms
+09:30:28.306 +   8.00 s  OBJETO   encaixando peça 89/1056: 81 ms
+09:30:28.417 +   8.11 s  OBJETO   encaixando peça 90/1056: 111 ms
+09:30:28.534 +   8.23 s  OBJETO   encaixando peça 91/1056: 117 ms
+09:30:28.642 +   8.34 s  OBJETO   encaixando peça 92/1056: 108 ms
+09:30:28.732 +   8.43 s  OBJETO   encaixando peça 93/1056: 90 ms
+09:30:28.850 +   8.55 s  OBJETO   encaixando peça 94/1056: 118 ms
+09:30:28.975 +   8.67 s  OBJETO   encaixando peça 95/1056: 125 ms
+09:30:28.993 +   8.69 s  OBJETO   encaixando peça 96/1056: 17 ms
+09:30:29.015 +   8.71 s  OBJETO   encaixando peça 97/1056: 23 ms
+09:30:29.046 +   8.74 s  OBJETO   encaixando peça 98/1056: 30 ms
+09:30:29.079 +   8.78 s  OBJETO   encaixando peça 99/1056: 33 ms
+09:30:29.108 +   8.81 s  OBJETO   encaixando peça 100/1056: 29 ms
+09:30:29.143 +   8.84 s  OBJETO   encaixando peça 101/1056: 35 ms
+09:30:29.178 +   8.87 s  OBJETO   encaixando peça 102/1056: 34 ms
+09:30:29.211 +   8.91 s  OBJETO   encaixando peça 103/1056: 33 ms
+09:30:29.260 +   8.96 s  OBJETO   encaixando peça 104/1056: 49 ms
+09:30:29.278 +   8.98 s  OBJETO   encaixando peça 105/1056: 18 ms
+09:30:29.407 +   9.10 s  OBJETO   encaixando peça 106/1056: 128 ms
+09:30:29.526 +   9.22 s  OBJETO   encaixando peça 107/1056: 119 ms
+09:30:29.646 +   9.34 s  OBJETO   encaixando peça 108/1056: 119 ms
+09:30:29.754 +   9.45 s  OBJETO   encaixando peça 109/1056: 108 ms
+09:30:29.860 +   9.56 s  OBJETO   encaixando peça 110/1056: 106 ms
+09:30:29.964 +   9.66 s  OBJETO   encaixando peça 111/1056: 103 ms
+09:30:30.081 +   9.78 s  OBJETO   encaixando peça 112/1056: 118 ms
+09:30:30.192 +   9.89 s  OBJETO   encaixando peça 113/1056: 111 ms
+09:30:30.281 +   9.98 s  OBJETO   encaixando peça 114/1056: 90 ms
+09:30:30.372 +  10.07 s  OBJETO   encaixando peça 115/1056: 90 ms
+09:30:30.453 +  10.15 s  OBJETO   encaixando peça 116/1056: 81 ms
+09:30:30.491 +  10.19 s  BATIMENTO ♥ etapa 'encaixe: <CONFIG>s e cálculo' há 9.60 s
+09:30:30.544 +  10.24 s  OBJETO   encaixando peça 117/1056: 91 ms
+09:30:30.628 +  10.32 s  OBJETO   encaixando peça 118/1056: 83 ms
+09:30:30.711 +  10.41 s  OBJETO   encaixando peça 119/1056: 83 ms
+09:30:30.844 +  10.54 s  OBJETO   encaixando peça 120/1056: 133 ms
+09:30:30.982 +  10.68 s  OBJETO   encaixando peça 121/1056: 138 ms
+09:30:31.075 +  10.77 s  OBJETO   encaixando peça 122/1056: 93 ms
+09:30:31.170 +  10.87 s  OBJETO   encaixando peça 123/1056: 95 ms
+09:30:31.271 +  10.97 s  OBJETO   encaixando peça 124/1056: 101 ms
+09:30:31.377 +  11.07 s  OBJETO   encaixando peça 125/1056: 106 ms
+09:30:31.480 +  11.18 s  OBJETO   encaixando peça 126/1056: 103 ms
+09:30:31.586 +  11.28 s  OBJETO   encaixando peça 127/1056: 106 ms
+09:30:31.604 +  11.30 s  OBJETO   encaixando peça 128/1056: 17 ms
+09:30:31.629 +  11.33 s  OBJETO   encaixando peça 129/1056: 25 ms
+09:30:31.660 +  11.36 s  OBJETO   encaixando peça 130/1056: 31 ms
+09:30:31.695 +  11.39 s  OBJETO   encaixando peça 131/1056: 35 ms
+09:30:31.730 +  11.43 s  OBJETO   encaixando peça 132/1056: 35 ms
+09:30:31.761 +  11.46 s  OBJETO   encaixando peça 133/1056: 31 ms
+09:30:31.792 +  11.49 s  OBJETO   encaixando peça 134/1056: 31 ms
+09:30:31.812 +  11.51 s  OBJETO   encaixando peça 135/1056: 20 ms
+09:30:31.861 +  11.56 s  OBJETO   encaixando peça 136/1056: 49 ms
+09:30:31.891 +  11.59 s  OBJETO   encaixando peça 137/1056: 29 ms
+09:30:31.977 +  11.67 s  OBJETO   encaixando peça 138/1056: 86 ms
+09:30:32.066 +  11.76 s  OBJETO   encaixando peça 139/1056: 90 ms
+09:30:32.156 +  11.85 s  OBJETO   encaixando peça 140/1056: 89 ms
+09:30:32.246 +  11.94 s  OBJETO   encaixando peça 141/1056: 90 ms
+09:30:32.350 +  12.05 s  OBJETO   encaixando peça 142/1056: 104 ms
+09:30:32.456 +  12.15 s  OBJETO   encaixando peça 143/1056: 106 ms
+09:30:32.551 +  12.25 s  OBJETO   encaixando peça 144/1056: 95 ms
+09:30:32.648 +  12.34 s  OBJETO   encaixando peça 145/1056: 96 ms
+09:30:32.749 +  12.45 s  OBJETO   encaixando peça 146/1056: 101 ms
+09:30:32.853 +  12.55 s  OBJETO   encaixando peça 147/1056: 104 ms
+09:30:32.941 +  12.64 s  OBJETO   encaixando peça 148/1056: 88 ms
+09:30:33.025 +  12.72 s  OBJETO   encaixando peça 149/1056: 84 ms
+09:30:33.107 +  12.80 s  OBJETO   encaixando peça 150/1056: 83 ms
+09:30:33.189 +  12.89 s  OBJETO   encaixando peça 151/1056: 82 ms
+09:30:33.272 +  12.97 s  OBJETO   encaixando peça 152/1056: 83 ms
+09:30:33.356 +  13.05 s  OBJETO   encaixando peça 153/1056: 83 ms
+09:30:33.446 +  13.14 s  OBJETO   encaixando peça 154/1056: 91 ms
+09:30:33.533 +  13.23 s  OBJETO   encaixando peça 155/1056: 87 ms
+09:30:33.621 +  13.32 s  OBJETO   encaixando peça 156/1056: 88 ms
+09:30:33.711 +  13.41 s  OBJETO   encaixando peça 157/1056: 90 ms
+09:30:33.802 +  13.50 s  OBJETO   encaixando peça 158/1056: 91 ms
+09:30:33.898 +  13.60 s  OBJETO   encaixando peça 159/1056: 96 ms
+09:30:33.915 +  13.61 s  OBJETO   encaixando peça 160/1056: 16 ms
+09:30:33.937 +  13.63 s  OBJETO   encaixando peça 161/1056: 22 ms
+09:30:33.970 +  13.67 s  OBJETO   encaixando peça 162/1056: 33 ms
+09:30:34.000 +  13.70 s  OBJETO   encaixando peça 163/1056: 30 ms
+09:30:34.032 +  13.73 s  OBJETO   encaixando peça 164/1056: 32 ms
+09:30:34.067 +  13.76 s  OBJETO   encaixando peça 165/1056: 34 ms
+09:30:34.098 +  13.79 s  OBJETO   encaixando peça 166/1056: 32 ms
+09:30:34.137 +  13.83 s  OBJETO   encaixando peça 167/1056: 38 ms
+09:30:34.166 +  13.86 s  OBJETO   encaixando peça 168/1056: 29 ms
+09:30:34.183 +  13.88 s  OBJETO   encaixando peça 169/1056: 17 ms
+09:30:34.275 +  13.97 s  OBJETO   encaixando peça 170/1056: 92 ms
+09:30:34.384 +  14.08 s  OBJETO   encaixando peça 171/1056: 109 ms
+09:30:34.462 +  14.16 s  OBJETO   encaixando peça 172/1056: 78 ms
+09:30:34.560 +  14.26 s  OBJETO   encaixando peça 173/1056: 98 ms
+09:30:34.676 +  14.37 s  OBJETO   encaixando peça 174/1056: 115 ms
+09:30:34.779 +  14.48 s  OBJETO   encaixando peça 175/1056: 103 ms
+09:30:34.868 +  14.56 s  OBJETO   encaixando peça 176/1056: 88 ms
+09:30:34.983 +  14.68 s  OBJETO   encaixando peça 177/1056: 115 ms
+09:30:35.105 +  14.80 s  OBJETO   encaixando peça 178/1056: 122 ms
+09:30:35.228 +  14.92 s  OBJETO   encaixando peça 179/1056: 123 ms
+09:30:35.345 +  15.04 s  OBJETO   encaixando peça 180/1056: 117 ms
+09:30:35.463 +  15.16 s  OBJETO   encaixando peça 181/1056: 118 ms
+09:30:35.567 +  15.26 s  OBJETO   encaixando peça 182/1056: 103 ms
+09:30:35.624 +  15.32 s  BATIMENTO ♥ etapa 'encaixe: <CONFIG>s e cálculo' há 14.74 s
+09:30:35.661 +  15.36 s  OBJETO   encaixando peça 183/1056: 95 ms
+09:30:35.766 +  15.46 s  OBJETO   encaixando peça 184/1056: 105 ms
+09:30:35.869 +  15.57 s  OBJETO   encaixando peça 185/1056: 103 ms
+09:30:35.969 +  15.67 s  OBJETO   encaixando peça 186/1056: 100 ms
+09:30:36.096 +  15.79 s  OBJETO   encaixando peça 187/1056: 127 ms
+09:30:36.221 +  15.92 s  OBJETO   encaixando peça 188/1056: 124 ms
+09:30:36.320 +  16.02 s  OBJETO   encaixando peça 189/1056: 100 ms
+09:30:36.423 +  16.12 s  OBJETO   encaixando peça 190/1056: 103 ms
+09:30:36.529 +  16.23 s  OBJETO   encaixando peça 191/1056: 106 ms
+09:30:36.545 +  16.24 s  OBJETO   encaixando peça 192/1056: 16 ms
+09:30:36.570 +  16.27 s  OBJETO   encaixando peça 193/1056: 24 ms
+09:30:36.603 +  16.30 s  OBJETO   encaixando peça 194/1056: 33 ms
+09:30:36.638 +  16.34 s  OBJETO   encaixando peça 195/1056: 36 ms
+09:30:36.672 +  16.37 s  OBJETO   encaixando peça 196/1056: 33 ms
+09:30:36.700 +  16.40 s  OBJETO   encaixando peça 197/1056: 28 ms
+09:30:36.740 +  16.44 s  OBJETO   encaixando peça 198/1056: 40 ms
+09:30:36.760 +  16.46 s  OBJETO   encaixando peça 199/1056: 20 ms
+09:30:36.796 +  16.49 s  OBJETO   encaixando peça 200/1056: 35 ms
+09:30:36.849 +  16.55 s  OBJETO   encaixando peça 201/1056: 53 ms
+09:30:36.944 +  16.64 s  OBJETO   encaixando peça 202/1056: 95 ms
+09:30:37.038 +  16.73 s  OBJETO   encaixando peça 203/1056: 94 ms
+09:30:37.139 +  16.84 s  OBJETO   encaixando peça 204/1056: 101 ms
+09:30:37.243 +  16.94 s  OBJETO   encaixando peça 205/1056: 103 ms
+09:30:37.344 +  17.04 s  OBJETO   encaixando peça 206/1056: 101 ms
+09:30:37.428 +  17.12 s  OBJETO   encaixando peça 207/1056: 83 ms
+09:30:37.529 +  17.23 s  OBJETO   encaixando peça 208/1056: 101 ms
+09:30:37.634 +  17.33 s  OBJETO   encaixando peça 209/1056: 105 ms
+09:30:37.726 +  17.42 s  OBJETO   encaixando peça 210/1056: 92 ms
+09:30:37.816 +  17.51 s  OBJETO   encaixando peça 211/1056: 90 ms
+09:30:37.932 +  17.63 s  OBJETO   encaixando peça 212/1056: 116 ms
+09:30:38.018 +  17.71 s  OBJETO   encaixando peça 213/1056: 86 ms
+09:30:38.134 +  17.83 s  OBJETO   encaixando peça 214/1056: 116 ms
+09:30:38.253 +  17.95 s  OBJETO   encaixando peça 215/1056: 119 ms
+09:30:38.340 +  18.04 s  OBJETO   encaixando peça 216/1056: 87 ms
+09:30:38.428 +  18.12 s  OBJETO   encaixando peça 217/1056: 88 ms
+09:30:38.522 +  18.22 s  OBJETO   encaixando peça 218/1056: 93 ms
+09:30:38.615 +  18.31 s  OBJETO   encaixando peça 219/1056: 94 ms
+09:30:38.719 +  18.42 s  OBJETO   encaixando peça 220/1056: 104 ms
+09:30:38.825 +  18.52 s  OBJETO   encaixando peça 221/1056: 106 ms
+09:30:38.927 +  18.62 s  OBJETO   encaixando peça 222/1056: 101 ms
+09:30:39.029 +  18.73 s  OBJETO   encaixando peça 223/1056: 103 ms
+09:30:39.047 +  18.74 s  OBJETO   encaixando peça 224/1056: 17 ms
+09:30:39.071 +  18.77 s  OBJETO   encaixando peça 225/1056: 24 ms
+09:30:39.102 +  18.80 s  OBJETO   encaixando peça 226/1056: 31 ms
+09:30:39.137 +  18.83 s  OBJETO   encaixando peça 227/1056: 35 ms
+09:30:39.171 +  18.87 s  OBJETO   encaixando peça 228/1056: 33 ms
+09:30:39.201 +  18.90 s  OBJETO   encaixando peça 229/1056: 30 ms
+09:30:39.233 +  18.93 s  OBJETO   encaixando peça 230/1056: 32 ms
+09:30:39.271 +  18.97 s  OBJETO   encaixando peça 231/1056: 38 ms
+09:30:39.287 +  18.98 s  OBJETO   encaixando peça 232/1056: 16 ms
+09:30:39.329 +  19.03 s  OBJETO   encaixando peça 233/1056: 42 ms
+09:30:39.420 +  19.12 s  OBJETO   encaixando peça 234/1056: 91 ms
+09:30:39.508 +  19.21 s  OBJETO   encaixando peça 235/1056: 89 ms
+09:30:39.595 +  19.29 s  OBJETO   encaixando peça 236/1056: 86 ms
+09:30:39.690 +  19.39 s  OBJETO   encaixando peça 237/1056: 95 ms
+09:30:39.766 +  19.46 s  OBJETO   encaixando peça 238/1056: 76 ms
+09:30:39.869 +  19.57 s  OBJETO   encaixando peça 239/1056: 103 ms
+09:30:39.962 +  19.66 s  OBJETO   encaixando peça 240/1056: 92 ms
+09:30:40.068 +  19.76 s  OBJETO   encaixando peça 241/1056: 106 ms
+09:30:40.164 +  19.86 s  OBJETO   encaixando peça 242/1056: 95 ms
+09:30:40.264 +  19.96 s  OBJETO   encaixando peça 243/1056: 100 ms
+09:30:40.342 +  20.04 s  OBJETO   encaixando peça 244/1056: 78 ms
+09:30:40.427 +  20.12 s  OBJETO   encaixando peça 245/1056: 85 ms
+09:30:40.505 +  20.20 s  OBJETO   encaixando peça 246/1056: 79 ms
+09:30:40.587 +  20.28 s  OBJETO   encaixando peça 247/1056: 82 ms
+09:30:40.669 +  20.37 s  OBJETO   encaixando peça 248/1056: 82 ms
+09:30:40.741 +  20.44 s  BATIMENTO ♥ etapa 'encaixe: <CONFIG>s e cálculo' há 19.85 s
+09:30:40.777 +  20.47 s  OBJETO   encaixando peça 249/1056: 108 ms
+09:30:40.862 +  20.56 s  OBJETO   encaixando peça 250/1056: 85 ms
+09:30:40.947 +  20.64 s  OBJETO   encaixando peça 251/1056: 85 ms
+09:30:41.037 +  20.73 s  OBJETO   encaixando peça 252/1056: 90 ms
+09:30:41.127 +  20.82 s  OBJETO   encaixando peça 253/1056: 90 ms
+09:30:41.217 +  20.91 s  OBJETO   encaixando peça 254/1056: 89 ms
+09:30:41.312 +  21.01 s  OBJETO   encaixando peça 255/1056: 95 ms
+09:30:41.328 +  21.02 s  OBJETO   encaixando peça 256/1056: 16 ms
+09:30:41.349 +  21.05 s  OBJETO   encaixando peça 257/1056: 21 ms
+09:30:41.381 +  21.08 s  OBJETO   encaixando peça 258/1056: 32 ms
+09:30:41.408 +  21.10 s  OBJETO   encaixando peça 259/1056: 27 ms
+09:30:41.430 +  21.13 s  OBJETO   encaixando peça 260/1056: 22 ms
+09:30:41.465 +  21.16 s  OBJETO   encaixando peça 261/1056: 35 ms
+09:30:41.494 +  21.19 s  OBJETO   encaixando peça 262/1056: 29 ms
+09:30:41.527 +  21.22 s  OBJETO   encaixando peça 263/1056: 34 ms
+09:30:41.546 +  21.24 s  OBJETO   encaixando peça 264/1056: 19 ms
+09:30:41.597 +  21.29 s  OBJETO   encaixando peça 265/1056: 51 ms
+09:30:41.698 +  21.39 s  OBJETO   encaixando peça 266/1056: 101 ms
+09:30:41.801 +  21.50 s  OBJETO   encaixando peça 267/1056: 103 ms
+09:30:41.909 +  21.61 s  OBJETO   encaixando peça 268/1056: 108 ms
+09:30:42.014 +  21.71 s  OBJETO   encaixando peça 269/1056: 105 ms
+09:30:42.129 +  21.83 s  OBJETO   encaixando peça 270/1056: 115 ms
+09:30:42.241 +  21.94 s  OBJETO   encaixando peça 271/1056: 112 ms
+09:30:42.333 +  22.03 s  OBJETO   encaixando peça 272/1056: 92 ms
+09:30:42.422 +  22.12 s  OBJETO   encaixando peça 273/1056: 89 ms
+09:30:42.549 +  22.25 s  OBJETO   encaixando peça 274/1056: 127 ms
+09:30:42.674 +  22.37 s  OBJETO   encaixando peça 275/1056: 126 ms
+09:30:42.774 +  22.47 s  OBJETO   encaixando peça 276/1056: 100 ms
+09:30:42.904 +  22.60 s  OBJETO   encaixando peça 277/1056: 129 ms
+09:30:43.029 +  22.73 s  OBJETO   encaixando peça 278/1056: 125 ms
+09:30:43.128 +  22.83 s  OBJETO   encaixando peça 279/1056: 99 ms
+09:30:43.239 +  22.94 s  OBJETO   encaixando peça 280/1056: 110 ms
+09:30:43.338 +  23.03 s  OBJETO   encaixando peça 281/1056: 99 ms
+09:30:43.434 +  23.13 s  OBJETO   encaixando peça 282/1056: 96 ms
+09:30:43.541 +  23.24 s  OBJETO   encaixando peça 283/1056: 108 ms
+09:30:43.653 +  23.35 s  OBJETO   encaixando peça 284/1056: 111 ms
+09:30:43.761 +  23.46 s  OBJETO   encaixando peça 285/1056: 108 ms
+09:30:43.874 +  23.57 s  OBJETO   encaixando peça 286/1056: 113 ms
+09:30:43.988 +  23.68 s  OBJETO   encaixando peça 287/1056: 113 ms
+09:30:44.004 +  23.70 s  OBJETO   encaixando peça 288/1056: 16 ms
+09:30:44.027 +  23.72 s  OBJETO   encaixando peça 289/1056: 24 ms
+09:30:44.060 +  23.76 s  OBJETO   encaixando peça 290/1056: 33 ms
+09:30:44.097 +  23.79 s  OBJETO   encaixando peça 291/1056: 37 ms
+09:30:44.125 +  23.82 s  OBJETO   encaixando peça 292/1056: 28 ms
+09:30:44.155 +  23.85 s  OBJETO   encaixando peça 293/1056: 31 ms
+09:30:44.192 +  23.89 s  OBJETO   encaixando peça 294/1056: 37 ms
+09:30:44.209 +  23.91 s  OBJETO   encaixando peça 295/1056: 17 ms
+09:30:44.244 +  23.94 s  OBJETO   encaixando peça 296/1056: 34 ms
+09:30:44.292 +  23.99 s  OBJETO   encaixando peça 297/1056: 48 ms
+09:30:44.388 +  24.08 s  OBJETO   encaixando peça 298/1056: 96 ms
+09:30:44.479 +  24.18 s  OBJETO   encaixando peça 299/1056: 91 ms
+09:30:44.579 +  24.28 s  OBJETO   encaixando peça 300/1056: 100 ms
+09:30:44.679 +  24.38 s  OBJETO   encaixando peça 301/1056: 100 ms
+09:30:44.751 +  24.45 s  OBJETO   encaixando peça 302/1056: 72 ms
+09:30:44.827 +  24.52 s  OBJETO   encaixando peça 303/1056: 76 ms
+09:30:44.928 +  24.63 s  OBJETO   encaixando peça 304/1056: 101 ms
+09:30:45.030 +  24.73 s  OBJETO   encaixando peça 305/1056: 102 ms
+09:30:45.141 +  24.84 s  OBJETO   encaixando peça 306/1056: 111 ms
+09:30:45.246 +  24.94 s  OBJETO   encaixando peça 307/1056: 105 ms
+09:30:45.356 +  25.05 s  OBJETO   encaixando peça 308/1056: 110 ms
+09:30:45.449 +  25.15 s  OBJETO   encaixando peça 309/1056: 93 ms
+09:30:45.531 +  25.23 s  OBJETO   encaixando peça 310/1056: 83 ms
+09:30:45.647 +  25.34 s  OBJETO   encaixando peça 311/1056: 116 ms
+09:30:45.744 +  25.44 s  OBJETO   encaixando peça 312/1056: 96 ms
+09:30:45.834 +  25.53 s  BATIMENTO ♥ etapa 'encaixe: <CONFIG>s e cálculo' há 24.95 s
+09:30:45.836 +  25.53 s  OBJETO   encaixando peça 313/1056: 92 ms
+09:30:45.927 +  25.62 s  OBJETO   encaixando peça 314/1056: 91 ms
+09:30:46.021 +  25.72 s  OBJETO   encaixando peça 315/1056: 95 ms
+09:30:46.118 +  25.81 s  OBJETO   encaixando peça 316/1056: 97 ms
+09:30:46.215 +  25.91 s  OBJETO   encaixando peça 317/1056: 97 ms
+09:30:46.311 +  26.01 s  OBJETO   encaixando peça 318/1056: 96 ms
+09:30:46.411 +  26.11 s  OBJETO   encaixando peça 319/1056: 100 ms
+09:30:46.427 +  26.12 s  OBJETO   encaixando peça 320/1056: 16 ms
+09:30:46.450 +  26.15 s  OBJETO   encaixando peça 321/1056: 22 ms
+09:30:46.479 +  26.18 s  OBJETO   encaixando peça 322/1056: 29 ms
+09:30:46.504 +  26.20 s  OBJETO   encaixando peça 323/1056: 25 ms
+09:30:46.528 +  26.22 s  OBJETO   encaixando peça 324/1056: 24 ms
+09:30:46.554 +  26.25 s  OBJETO   encaixando peça 325/1056: 26 ms
+09:30:46.578 +  26.28 s  OBJETO   encaixando peça 326/1056: 24 ms
+09:30:46.613 +  26.31 s  OBJETO   encaixando peça 327/1056: 34 ms
+09:30:46.658 +  26.36 s  OBJETO   encaixando peça 328/1056: 45 ms
+09:30:46.684 +  26.38 s  OBJETO   encaixando peça 329/1056: 25 ms
+09:30:46.770 +  26.47 s  OBJETO   encaixando peça 330/1056: 86 ms
+09:30:46.860 +  26.56 s  OBJETO   encaixando peça 331/1056: 90 ms
+09:30:46.946 +  26.64 s  OBJETO   encaixando peça 332/1056: 86 ms
+09:30:47.021 +  26.72 s  OBJETO   encaixando peça 333/1056: 74 ms
+09:30:47.098 +  26.79 s  OBJETO   encaixando peça 334/1056: 77 ms
+09:30:47.170 +  26.87 s  OBJETO   encaixando peça 335/1056: 72 ms
+09:30:47.259 +  26.96 s  OBJETO   encaixando peça 336/1056: 88 ms
+09:30:47.349 +  27.05 s  OBJETO   encaixando peça 337/1056: 90 ms
+09:30:47.455 +  27.15 s  OBJETO   encaixando peça 338/1056: 106 ms
+09:30:47.562 +  27.26 s  OBJETO   encaixando peça 339/1056: 107 ms
+09:30:47.663 +  27.36 s  OBJETO   encaixando peça 340/1056: 101 ms
+09:30:47.741 +  27.44 s  OBJETO   encaixando peça 341/1056: 79 ms
+09:30:47.819 +  27.52 s  OBJETO   encaixando peça 342/1056: 77 ms
+09:30:47.897 +  27.59 s  OBJETO   encaixando peça 343/1056: 78 ms
+09:30:48.006 +  27.70 s  OBJETO   encaixando peça 344/1056: 109 ms
+09:30:48.116 +  27.81 s  OBJETO   encaixando peça 345/1056: 110 ms
+09:30:48.207 +  27.90 s  OBJETO   encaixando peça 346/1056: 91 ms
+09:30:48.302 +  28.00 s  OBJETO   encaixando peça 347/1056: 95 ms
+09:30:48.399 +  28.10 s  OBJETO   encaixando peça 348/1056: 96 ms
+09:30:48.506 +  28.20 s  OBJETO   encaixando peça 349/1056: 107 ms
+09:30:48.603 +  28.30 s  OBJETO   encaixando peça 350/1056: 97 ms
+09:30:48.715 +  28.41 s  OBJETO   encaixando peça 351/1056: 112 ms
+09:30:48.744 +  28.44 s  OBJETO   encaixando peça 352/1056: 29 ms
+09:30:48.784 +  28.48 s  OBJETO   encaixando peça 353/1056: 40 ms
+09:30:48.835 +  28.53 s  OBJETO   encaixando peça 354/1056: 50 ms
+09:30:48.877 +  28.57 s  OBJETO   encaixando peça 355/1056: 42 ms
+09:30:48.912 +  28.61 s  OBJETO   encaixando peça 356/1056: 35 ms
+09:30:48.947 +  28.64 s  OBJETO   encaixando peça 357/1056: 34 ms
+09:30:48.974 +  28.67 s  OBJETO   encaixando peça 358/1056: 27 ms
+09:30:49.013 +  28.71 s  OBJETO   encaixando peça 359/1056: 39 ms
+09:30:49.064 +  28.76 s  OBJETO   encaixando peça 360/1056: 51 ms
+09:30:49.091 +  28.79 s  OBJETO   encaixando peça 361/1056: 27 ms
+09:30:49.189 +  28.89 s  OBJETO   encaixando peça 362/1056: 98 ms
+09:30:49.273 +  28.97 s  OBJETO   encaixando peça 363/1056: 84 ms
+09:30:49.362 +  29.06 s  OBJETO   encaixando peça 364/1056: 89 ms
+09:30:49.458 +  29.15 s  OBJETO   encaixando peça 365/1056: 95 ms
+09:30:49.549 +  29.25 s  OBJETO   encaixando peça 366/1056: 91 ms
+09:30:49.641 +  29.34 s  OBJETO   encaixando peça 367/1056: 92 ms
+09:30:49.746 +  29.44 s  OBJETO   encaixando peça 368/1056: 106 ms
+09:30:49.821 +  29.52 s  OBJETO   encaixando peça 369/1056: 74 ms
+09:30:49.906 +  29.60 s  OBJETO   encaixando peça 370/1056: 85 ms
+09:30:49.990 +  29.69 s  OBJETO   encaixando peça 371/1056: 84 ms
+09:30:50.089 +  29.79 s  OBJETO   encaixando peça 372/1056: 98 ms
+09:30:50.184 +  29.88 s  OBJETO   encaixando peça 373/1056: 96 ms
+09:30:50.265 +  29.96 s  OBJETO   encaixando peça 374/1056: 80 ms
+09:30:50.366 +  30.06 s  OBJETO   encaixando peça 375/1056: 101 ms
+09:30:50.449 +  30.15 s  OBJETO   encaixando peça 376/1056: 83 ms
+09:30:50.542 +  30.24 s  OBJETO   encaixando peça 377/1056: 93 ms
+09:30:50.626 +  30.32 s  OBJETO   encaixando peça 378/1056: 84 ms
+09:30:50.712 +  30.41 s  OBJETO   encaixando peça 379/1056: 86 ms
+09:30:50.800 +  30.50 s  OBJETO   encaixando peça 380/1056: 88 ms
+09:30:50.888 +  30.58 s  OBJETO   encaixando peça 381/1056: 88 ms
+09:30:50.978 +  30.67 s  BATIMENTO ♥ etapa 'encaixe: <CONFIG>s e cálculo' há 30.09 s
+09:30:50.986 +  30.68 s  OBJETO   encaixando peça 382/1056: 98 ms
+09:30:51.079 +  30.78 s  OBJETO   encaixando peça 383/1056: 93 ms
+09:30:51.094 +  30.79 s  OBJETO   encaixando peça 384/1056: 15 ms
+09:30:51.116 +  30.81 s  OBJETO   encaixando peça 385/1056: 22 ms
+09:30:51.144 +  30.84 s  OBJETO   encaixando peça 386/1056: 29 ms
+09:30:51.169 +  30.87 s  OBJETO   encaixando peça 387/1056: 25 ms
+09:30:51.194 +  30.89 s  OBJETO   encaixando peça 388/1056: 25 ms
+09:30:51.219 +  30.92 s  OBJETO   encaixando peça 389/1056: 25 ms
+09:30:51.250 +  30.95 s  OBJETO   encaixando peça 390/1056: 31 ms
+09:30:51.275 +  30.97 s  OBJETO   encaixando peça 391/1056: 26 ms
+09:30:51.320 +  31.02 s  OBJETO   encaixando peça 392/1056: 45 ms
+09:30:51.336 +  31.03 s  OBJETO   encaixando peça 393/1056: 16 ms
+09:30:51.427 +  31.12 s  OBJETO   encaixando peça 394/1056: 91 ms
+09:30:51.527 +  31.22 s  OBJETO   encaixando peça 395/1056: 101 ms
+09:30:51.626 +  31.32 s  OBJETO   encaixando peça 396/1056: 99 ms
+09:30:51.736 +  31.43 s  OBJETO   encaixando peça 397/1056: 109 ms
+09:30:51.850 +  31.55 s  OBJETO   encaixando peça 398/1056: 114 ms
+09:30:51.939 +  31.64 s  OBJETO   encaixando peça 399/1056: 89 ms
+09:30:52.062 +  31.76 s  OBJETO   encaixando peça 400/1056: 124 ms
+09:30:52.174 +  31.87 s  OBJETO   encaixando peça 401/1056: 111 ms
+09:30:52.265 +  31.96 s  OBJETO   encaixando peça 402/1056: 91 ms
+09:30:52.385 +  32.08 s  OBJETO   encaixando peça 403/1056: 120 ms
+09:30:52.520 +  32.22 s  OBJETO   encaixando peça 404/1056: 135 ms
+09:30:52.617 +  32.31 s  OBJETO   encaixando peça 405/1056: 97 ms
+09:30:52.746 +  32.44 s  OBJETO   encaixando peça 406/1056: 129 ms
+09:30:52.847 +  32.54 s  OBJETO   encaixando peça 407/1056: 100 ms
+09:30:52.956 +  32.65 s  OBJETO   encaixando peça 408/1056: 110 ms
+09:30:53.059 +  32.76 s  OBJETO   encaixando peça 409/1056: 103 ms
+09:30:53.157 +  32.85 s  OBJETO   encaixando peça 410/1056: 98 ms
+09:30:53.259 +  32.96 s  OBJETO   encaixando peça 411/1056: 101 ms
+09:30:53.365 +  33.06 s  OBJETO   encaixando peça 412/1056: 106 ms
+09:30:53.467 +  33.16 s  OBJETO   encaixando peça 413/1056: 101 ms
+09:30:53.576 +  33.27 s  OBJETO   encaixando peça 414/1056: 109 ms
+09:30:53.685 +  33.38 s  OBJETO   encaixando peça 415/1056: 109 ms
+09:30:53.701 +  33.40 s  OBJETO   encaixando peça 416/1056: 16 ms
+09:30:53.727 +  33.42 s  OBJETO   encaixando peça 417/1056: 26 ms
+09:30:53.760 +  33.46 s  OBJETO   encaixando peça 418/1056: 33 ms
+09:30:53.795 +  33.49 s  OBJETO   encaixando peça 419/1056: 35 ms
+09:30:53.830 +  33.53 s  OBJETO   encaixando peça 420/1056: 34 ms
+09:30:53.860 +  33.56 s  OBJETO   encaixando peça 421/1056: 30 ms
+09:30:53.889 +  33.59 s  OBJETO   encaixando peça 422/1056: 29 ms
+09:30:53.930 +  33.63 s  OBJETO   encaixando peça 423/1056: 42 ms
+09:30:53.944 +  33.64 s  OBJETO   encaixando peça 424/1056: 14 ms
+09:30:53.967 +  33.66 s  OBJETO   encaixando peça 425/1056: 23 ms
+09:30:54.083 +  33.78 s  OBJETO   encaixando peça 426/1056: 116 ms
+09:30:54.176 +  33.87 s  OBJETO   encaixando peça 427/1056: 93 ms
+09:30:54.264 +  33.96 s  OBJETO   encaixando peça 428/1056: 87 ms
+09:30:54.357 +  34.05 s  OBJETO   encaixando peça 429/1056: 94 ms
+09:30:54.435 +  34.13 s  OBJETO   encaixando peça 430/1056: 78 ms
+09:30:54.530 +  34.23 s  OBJETO   encaixando peça 431/1056: 95 ms
+09:30:54.641 +  34.34 s  OBJETO   encaixando peça 432/1056: 111 ms
+09:30:54.740 +  34.44 s  OBJETO   encaixando peça 433/1056: 99 ms
+09:30:54.841 +  34.54 s  OBJETO   encaixando peça 434/1056: 102 ms
+09:30:54.926 +  34.62 s  OBJETO   encaixando peça 435/1056: 85 ms
+09:30:55.031 +  34.73 s  OBJETO   encaixando peça 436/1056: 105 ms
+09:30:55.129 +  34.83 s  OBJETO   encaixando peça 437/1056: 98 ms
+09:30:55.248 +  34.94 s  OBJETO   encaixando peça 438/1056: 119 ms
+09:30:55.338 +  35.03 s  OBJETO   encaixando peça 439/1056: 90 ms
+09:30:55.424 +  35.12 s  OBJETO   encaixando peça 440/1056: 86 ms
+09:30:55.522 +  35.22 s  OBJETO   encaixando peça 441/1056: 97 ms
+09:30:55.617 +  35.31 s  OBJETO   encaixando peça 442/1056: 95 ms
+09:30:55.709 +  35.41 s  OBJETO   encaixando peça 443/1056: 91 ms
+09:30:55.804 +  35.50 s  OBJETO   encaixando peça 444/1056: 96 ms
+09:30:55.903 +  35.60 s  OBJETO   encaixando peça 445/1056: 99 ms
+09:30:55.998 +  35.69 s  OBJETO   encaixando peça 446/1056: 95 ms
+09:30:56.079 +  35.78 s  BATIMENTO ♥ etapa 'encaixe: <CONFIG>s e cálculo' há 35.19 s
+09:30:56.098 +  35.79 s  OBJETO   encaixando peça 447/1056: 100 ms
+09:30:56.114 +  35.81 s  OBJETO   encaixando peça 448/1056: 16 ms
+09:30:56.137 +  35.83 s  OBJETO   encaixando peça 449/1056: 24 ms
+09:30:56.169 +  35.87 s  OBJETO   encaixando peça 450/1056: 32 ms
+09:30:56.203 +  35.90 s  OBJETO   encaixando peça 451/1056: 34 ms
+09:30:56.234 +  35.93 s  OBJETO   encaixando peça 452/1056: 31 ms
+09:30:56.265 +  35.96 s  OBJETO   encaixando peça 453/1056: 31 ms
+09:30:56.291 +  35.99 s  OBJETO   encaixando peça 454/1056: 26 ms
+09:30:56.330 +  36.03 s  OBJETO   encaixando peça 455/1056: 39 ms
+09:30:56.353 +  36.05 s  OBJETO   encaixando peça 456/1056: 23 ms
+09:30:56.401 +  36.10 s  OBJETO   encaixando peça 457/1056: 49 ms
+09:30:56.485 +  36.18 s  OBJETO   encaixando peça 458/1056: 84 ms
+09:30:56.571 +  36.27 s  OBJETO   encaixando peça 459/1056: 86 ms
+09:30:56.659 +  36.36 s  OBJETO   encaixando peça 460/1056: 88 ms
+09:30:56.728 +  36.42 s  OBJETO   encaixando peça 461/1056: 69 ms
+09:30:56.839 +  36.54 s  OBJETO   encaixando peça 462/1056: 111 ms
+09:30:56.915 +  36.61 s  OBJETO   encaixando peça 463/1056: 75 ms
+09:30:56.995 +  36.69 s  OBJETO   encaixando peça 464/1056: 80 ms
+09:30:57.098 +  36.79 s  OBJETO   encaixando peça 465/1056: 103 ms
+09:30:57.186 +  36.88 s  OBJETO   encaixando peça 466/1056: 88 ms
+09:30:57.292 +  36.99 s  OBJETO   encaixando peça 467/1056: 106 ms
+09:30:57.398 +  37.09 s  OBJETO   encaixando peça 468/1056: 105 ms
+09:30:57.505 +  37.20 s  OBJETO   encaixando peça 469/1056: 108 ms
+09:30:57.618 +  37.31 s  OBJETO   encaixando peça 470/1056: 113 ms
+09:30:57.740 +  37.44 s  OBJETO   encaixando peça 471/1056: 122 ms
+09:30:57.827 +  37.52 s  OBJETO   encaixando peça 472/1056: 87 ms
+09:30:57.918 +  37.61 s  OBJETO   encaixando peça 473/1056: 91 ms
+09:30:58.006 +  37.70 s  OBJETO   encaixando peça 474/1056: 88 ms
+09:30:58.100 +  37.80 s  OBJETO   encaixando peça 475/1056: 94 ms
+09:30:58.195 +  37.89 s  OBJETO   encaixando peça 476/1056: 94 ms
+09:30:58.288 +  37.98 s  OBJETO   encaixando peça 477/1056: 93 ms
+09:30:58.384 +  38.08 s  OBJETO   encaixando peça 478/1056: 96 ms
+09:30:58.488 +  38.18 s  OBJETO   encaixando peça 479/1056: 104 ms
+09:30:58.503 +  38.20 s  OBJETO   encaixando peça 480/1056: 16 ms
+09:30:58.526 +  38.22 s  OBJETO   encaixando peça 481/1056: 22 ms
+09:30:58.555 +  38.25 s  OBJETO   encaixando peça 482/1056: 29 ms
+09:30:58.580 +  38.28 s  OBJETO   encaixando peça 483/1056: 25 ms
+09:30:58.605 +  38.30 s  OBJETO   encaixando peça 484/1056: 25 ms
+09:30:58.632 +  38.33 s  OBJETO   encaixando peça 485/1056: 27 ms
+09:30:58.664 +  38.36 s  OBJETO   encaixando peça 486/1056: 32 ms
+09:30:58.700 +  38.40 s  OBJETO   encaixando peça 487/1056: 36 ms
+09:30:58.715 +  38.41 s  OBJETO   encaixando peça 488/1056: 15 ms
+09:30:58.752 +  38.45 s  OBJETO   encaixando peça 489/1056: 37 ms
+09:30:58.833 +  38.53 s  OBJETO   encaixando peça 490/1056: 81 ms
+09:30:58.926 +  38.62 s  OBJETO   encaixando peça 491/1056: 93 ms
+09:30:58.987 +  38.68 s  OBJETO   encaixando peça 492/1056: 61 ms
+09:30:59.071 +  38.77 s  OBJETO   encaixando peça 493/1056: 84 ms
+09:30:59.159 +  38.86 s  OBJETO   encaixando peça 494/1056: 89 ms
+09:30:59.255 +  38.95 s  OBJETO   encaixando peça 495/1056: 96 ms
+09:30:59.354 +  39.05 s  OBJETO   encaixando peça 496/1056: 99 ms
+09:30:59.449 +  39.15 s  OBJETO   encaixando peça 497/1056: 94 ms
+09:30:59.547 +  39.24 s  OBJETO   encaixando peça 498/1056: 98 ms
+09:30:59.625 +  39.32 s  OBJETO   encaixando peça 499/1056: 78 ms
+09:30:59.728 +  39.42 s  OBJETO   encaixando peça 500/1056: 102 ms
+09:30:59.804 +  39.50 s  OBJETO   encaixando peça 501/1056: 76 ms
+09:30:59.891 +  39.59 s  OBJETO   encaixando peça 502/1056: 87 ms
+09:30:59.994 +  39.69 s  OBJETO   encaixando peça 503/1056: 103 ms
+09:31:00.088 +  39.79 s  OBJETO   encaixando peça 504/1056: 95 ms
+09:31:00.172 +  39.87 s  OBJETO   encaixando peça 505/1056: 84 ms
+09:31:00.261 +  39.96 s  OBJETO   encaixando peça 506/1056: 89 ms
+09:31:00.347 +  40.04 s  OBJETO   encaixando peça 507/1056: 85 ms
+09:31:00.432 +  40.13 s  OBJETO   encaixando peça 508/1056: 86 ms
+09:31:00.524 +  40.22 s  OBJETO   encaixando peça 509/1056: 92 ms
+09:31:00.617 +  40.31 s  OBJETO   encaixando peça 510/1056: 93 ms
+09:31:00.715 +  40.41 s  OBJETO   encaixando peça 511/1056: 98 ms
+09:31:00.733 +  40.43 s  OBJETO   encaixando peça 512/1056: 18 ms
+09:31:00.754 +  40.45 s  OBJETO   encaixando peça 513/1056: 22 ms
+09:31:00.786 +  40.48 s  OBJETO   encaixando peça 514/1056: 32 ms
+09:31:00.814 +  40.51 s  OBJETO   encaixando peça 515/1056: 28 ms
+09:31:00.836 +  40.53 s  OBJETO   encaixando peça 516/1056: 21 ms
+09:31:00.866 +  40.56 s  OBJETO   encaixando peça 517/1056: 31 ms
+09:31:00.891 +  40.59 s  OBJETO   encaixando peça 518/1056: 25 ms
+09:31:00.909 +  40.61 s  OBJETO   encaixando peça 519/1056: 17 ms
+09:31:00.942 +  40.64 s  OBJETO   encaixando peça 520/1056: 33 ms
+09:31:00.991 +  40.69 s  OBJETO   encaixando peça 521/1056: 49 ms
+09:31:01.097 +  40.79 s  OBJETO   encaixando peça 522/1056: 106 ms
+09:31:01.192 +  40.89 s  OBJETO   encaixando peça 523/1056: 94 ms
+09:31:01.229 +  40.93 s  BATIMENTO ♥ etapa 'encaixe: <CONFIG>s e cálculo' há 40.34 s
+09:31:01.300 +  41.00 s  OBJETO   encaixando peça 524/1056: 108 ms
+09:31:01.407 +  41.10 s  OBJETO   encaixando peça 525/1056: 107 ms
+09:31:01.512 +  41.21 s  OBJETO   encaixando peça 526/1056: 105 ms
+09:31:01.620 +  41.32 s  OBJETO   encaixando peça 527/1056: 108 ms
+09:31:01.726 +  41.42 s  OBJETO   encaixando peça 528/1056: 105 ms
+09:31:01.818 +  41.51 s  OBJETO   encaixando peça 529/1056: 92 ms
+09:31:01.903 +  41.60 s  OBJETO   encaixando peça 530/1056: 86 ms
+09:31:01.987 +  41.68 s  OBJETO   encaixando peça 531/1056: 84 ms
+09:31:02.108 +  41.81 s  OBJETO   encaixando peça 532/1056: 121 ms
+09:31:02.218 +  41.91 s  OBJETO   encaixando peça 533/1056: 109 ms
+09:31:02.331 +  42.03 s  OBJETO   encaixando peça 534/1056: 114 ms
+09:31:02.428 +  42.12 s  OBJETO   encaixando peça 535/1056: 96 ms
+09:31:02.519 +  42.22 s  OBJETO   encaixando peça 536/1056: 91 ms
+09:31:02.610 +  42.31 s  OBJETO   encaixando peça 537/1056: 90 ms
+09:31:02.708 +  42.40 s  OBJETO   encaixando peça 538/1056: 98 ms
+09:31:02.806 +  42.50 s  OBJETO   encaixando peça 539/1056: 97 ms
+09:31:02.902 +  42.60 s  OBJETO   encaixando peça 540/1056: 97 ms
+09:31:02.998 +  42.69 s  OBJETO   encaixando peça 541/1056: 96 ms
+09:31:03.102 +  42.80 s  OBJETO   encaixando peça 542/1056: 104 ms
+09:31:03.207 +  42.90 s  OBJETO   encaixando peça 543/1056: 104 ms
+09:31:03.223 +  42.92 s  OBJETO   encaixando peça 544/1056: 17 ms
+09:31:03.244 +  42.94 s  OBJETO   encaixando peça 545/1056: 21 ms
+09:31:03.276 +  42.97 s  OBJETO   encaixando peça 546/1056: 32 ms
+09:31:03.307 +  43.00 s  OBJETO   encaixando peça 547/1056: 31 ms
+09:31:03.336 +  43.03 s  OBJETO   encaixando peça 548/1056: 28 ms
+09:31:03.365 +  43.06 s  OBJETO   encaixando peça 549/1056: 30 ms
+09:31:03.394 +  43.09 s  OBJETO   encaixando peça 550/1056: 29 ms
+09:31:03.428 +  43.12 s  OBJETO   encaixando peça 551/1056: 34 ms
+09:31:03.454 +  43.15 s  OBJETO   encaixando peça 552/1056: 27 ms
+09:31:03.536 +  43.23 s  OBJETO   encaixando peça 553/1056: 82 ms
+09:31:03.630 +  43.33 s  OBJETO   encaixando peça 554/1056: 93 ms
+09:31:03.731 +  43.43 s  OBJETO   encaixando peça 555/1056: 101 ms
+09:31:03.809 +  43.51 s  OBJETO   encaixando peça 556/1056: 78 ms
+09:31:03.907 +  43.60 s  OBJETO   encaixando peça 557/1056: 98 ms
+09:31:04.013 +  43.71 s  OBJETO   encaixando peça 558/1056: 107 ms
+09:31:04.119 +  43.82 s  OBJETO   encaixando peça 559/1056: 105 ms
+09:31:04.200 +  43.90 s  OBJETO   encaixando peça 560/1056: 82 ms
+09:31:04.304 +  44.00 s  OBJETO   encaixando peça 561/1056: 103 ms
+09:31:04.424 +  44.12 s  OBJETO   encaixando peça 562/1056: 120 ms
+09:31:04.553 +  44.25 s  OBJETO   encaixando peça 563/1056: 130 ms
+09:31:04.672 +  44.37 s  OBJETO   encaixando peça 564/1056: 118 ms
+09:31:04.785 +  44.48 s  OBJETO   encaixando peça 565/1056: 113 ms
+09:31:04.889 +  44.59 s  OBJETO   encaixando peça 566/1056: 103 ms
+09:31:04.978 +  44.67 s  OBJETO   encaixando peça 567/1056: 89 ms
+09:31:04.994 +  44.69 s  OBJETO   encaixando peça 568/1056: 16 ms
+09:31:05.088 +  44.78 s  OBJETO   encaixando peça 569/1056: 94 ms
+09:31:05.179 +  44.88 s  OBJETO   encaixando peça 570/1056: 91 ms
+09:31:05.270 +  44.97 s  OBJETO   encaixando peça 571/1056: 90 ms
+09:31:05.369 +  45.07 s  OBJETO   encaixando peça 572/1056: 100 ms
+09:31:05.461 +  45.16 s  OBJETO   encaixando peça 573/1056: 92 ms
+09:31:05.557 +  45.25 s  OBJETO   encaixando peça 574/1056: 95 ms
+09:31:05.658 +  45.35 s  OBJETO   encaixando peça 575/1056: 101 ms
+09:31:05.668 +  45.36 s  OBJETO   encaixando peça 576/1056: 10 ms
+09:31:05.691 +  45.39 s  OBJETO   encaixando peça 577/1056: 24 ms
+09:31:05.712 +  45.41 s  OBJETO   encaixando peça 578/1056: 21 ms
+09:31:05.743 +  45.44 s  OBJETO   encaixando peça 579/1056: 31 ms
+09:31:05.774 +  45.47 s  OBJETO   encaixando peça 580/1056: 31 ms
+09:31:05.806 +  45.50 s  OBJETO   encaixando peça 581/1056: 32 ms
+09:31:05.836 +  45.53 s  OBJETO   encaixando peça 582/1056: 29 ms
+09:31:05.876 +  45.57 s  OBJETO   encaixando peça 583/1056: 40 ms
+09:31:05.923 +  45.62 s  OBJETO   encaixando peça 584/1056: 47 ms
+09:31:05.940 +  45.64 s  OBJETO   encaixando peça 585/1056: 17 ms
+09:31:06.025 +  45.72 s  OBJETO   encaixando peça 586/1056: 85 ms
+09:31:06.123 +  45.82 s  OBJETO   encaixando peça 587/1056: 98 ms
+09:31:06.190 +  45.89 s  OBJETO   encaixando peça 588/1056: 67 ms
+09:31:06.279 +  45.98 s  OBJETO   encaixando peça 589/1056: 89 ms
+09:31:06.363 +  46.06 s  BATIMENTO ♥ etapa 'encaixe: <CONFIG>s e cálculo' há 45.47 s
+09:31:06.383 +  46.08 s  OBJETO   encaixando peça 590/1056: 104 ms
+09:31:06.476 +  46.17 s  OBJETO   encaixando peça 591/1056: 93 ms
+09:31:06.553 +  46.25 s  OBJETO   encaixando peça 592/1056: 77 ms
+09:31:06.655 +  46.35 s  OBJETO   encaixando peça 593/1056: 102 ms
+09:31:06.765 +  46.46 s  OBJETO   encaixando peça 594/1056: 110 ms
+09:31:06.878 +  46.57 s  OBJETO   encaixando peça 595/1056: 113 ms
+09:31:06.983 +  46.68 s  OBJETO   encaixando peça 596/1056: 105 ms
+09:31:07.089 +  46.79 s  OBJETO   encaixando peça 597/1056: 105 ms
+09:31:07.186 +  46.88 s  OBJETO   encaixando peça 598/1056: 97 ms
+09:31:07.274 +  46.97 s  OBJETO   encaixando peça 599/1056: 89 ms
+09:31:07.372 +  47.07 s  OBJETO   encaixando peça 600/1056: 98 ms
+09:31:07.468 +  47.16 s  OBJETO   encaixando peça 601/1056: 96 ms
+09:31:07.557 +  47.25 s  OBJETO   encaixando peça 602/1056: 89 ms
+09:31:07.651 +  47.35 s  OBJETO   encaixando peça 603/1056: 94 ms
+09:31:07.747 +  47.44 s  OBJETO   encaixando peça 604/1056: 96 ms
+09:31:07.844 +  47.54 s  OBJETO   encaixando peça 605/1056: 97 ms
+09:31:07.956 +  47.65 s  OBJETO   encaixando peça 606/1056: 112 ms
+09:31:08.052 +  47.75 s  OBJETO   encaixando peça 607/1056: 96 ms
+09:31:08.069 +  47.77 s  OBJETO   encaixando peça 608/1056: 16 ms
+09:31:08.090 +  47.79 s  OBJETO   encaixando peça 609/1056: 22 ms
+09:31:08.121 +  47.82 s  OBJETO   encaixando peça 610/1056: 31 ms
+09:31:08.150 +  47.85 s  OBJETO   encaixando peça 611/1056: 29 ms
+09:31:08.183 +  47.88 s  OBJETO   encaixando peça 612/1056: 33 ms
+09:31:08.211 +  47.91 s  OBJETO   encaixando peça 613/1056: 28 ms
+09:31:08.243 +  47.94 s  OBJETO   encaixando peça 614/1056: 33 ms
+09:31:08.273 +  47.97 s  OBJETO   encaixando peça 615/1056: 30 ms
+09:31:08.331 +  48.03 s  OBJETO   encaixando peça 616/1056: 57 ms
+09:31:08.368 +  48.06 s  OBJETO   encaixando peça 617/1056: 37 ms
+09:31:08.461 +  48.16 s  OBJETO   encaixando peça 618/1056: 93 ms
+09:31:08.556 +  48.25 s  OBJETO   encaixando peça 619/1056: 95 ms
+09:31:08.631 +  48.33 s  OBJETO   encaixando peça 620/1056: 74 ms
+09:31:08.729 +  48.43 s  OBJETO   encaixando peça 621/1056: 98 ms
+09:31:08.831 +  48.53 s  OBJETO   encaixando peça 622/1056: 103 ms
+09:31:08.928 +  48.62 s  OBJETO   encaixando peça 623/1056: 96 ms
+09:31:09.010 +  48.71 s  OBJETO   encaixando peça 624/1056: 82 ms
+09:31:09.109 +  48.81 s  OBJETO   encaixando peça 625/1056: 99 ms
+09:31:09.220 +  48.92 s  OBJETO   encaixando peça 626/1056: 112 ms
+09:31:09.334 +  49.03 s  OBJETO   encaixando peça 627/1056: 114 ms
+09:31:09.441 +  49.14 s  OBJETO   encaixando peça 628/1056: 107 ms
+09:31:09.568 +  49.26 s  OBJETO   encaixando peça 629/1056: 127 ms
+09:31:09.680 +  49.38 s  OBJETO   encaixando peça 630/1056: 113 ms
+09:31:09.793 +  49.49 s  OBJETO   encaixando peça 631/1056: 113 ms
+09:31:09.911 +  49.61 s  OBJETO   encaixando peça 632/1056: 118 ms
+09:31:10.037 +  49.73 s  OBJETO   encaixando peça 633/1056: 126 ms
+09:31:10.136 +  49.83 s  OBJETO   encaixando peça 634/1056: 99 ms
+09:31:10.236 +  49.93 s  OBJETO   encaixando peça 635/1056: 100 ms
+09:31:10.333 +  50.03 s  OBJETO   encaixando peça 636/1056: 97 ms
+09:31:10.426 +  50.12 s  OBJETO   encaixando peça 637/1056: 93 ms
+09:31:10.527 +  50.22 s  OBJETO   encaixando peça 638/1056: 101 ms
+09:31:10.625 +  50.32 s  OBJETO   encaixando peça 639/1056: 98 ms
+09:31:10.641 +  50.34 s  OBJETO   encaixando peça 640/1056: 16 ms
+09:31:10.662 +  50.36 s  OBJETO   encaixando peça 641/1056: 21 ms
+09:31:10.693 +  50.39 s  OBJETO   encaixando peça 642/1056: 31 ms
+09:31:10.719 +  50.42 s  OBJETO   encaixando peça 643/1056: 26 ms
+09:31:10.752 +  50.45 s  OBJETO   encaixando peça 644/1056: 34 ms
+09:31:10.785 +  50.48 s  OBJETO   encaixando peça 645/1056: 32 ms
+09:31:10.814 +  50.51 s  OBJETO   encaixando peça 646/1056: 29 ms
+09:31:10.856 +  50.55 s  OBJETO   encaixando peça 647/1056: 42 ms
+09:31:10.871 +  50.57 s  OBJETO   encaixando peça 648/1056: 15 ms
+09:31:10.895 +  50.59 s  OBJETO   encaixando peça 649/1056: 24 ms
+09:31:10.970 +  50.67 s  OBJETO   encaixando peça 650/1056: 75 ms
+09:31:11.055 +  50.75 s  OBJETO   encaixando peça 651/1056: 85 ms
+09:31:11.112 +  50.81 s  OBJETO   encaixando peça 652/1056: 57 ms
+09:31:11.216 +  50.91 s  OBJETO   encaixando peça 653/1056: 104 ms
+09:31:11.336 +  51.03 s  OBJETO   encaixando peça 654/1056: 120 ms
+09:31:11.423 +  51.12 s  OBJETO   encaixando peça 655/1056: 87 ms
+09:31:11.489 +  51.19 s  OBJETO   encaixando peça 656/1056: 66 ms
+09:31:11.498 +  51.20 s  BATIMENTO ♥ etapa 'encaixe: <CONFIG>s e cálculo' há 50.61 s
+09:31:11.579 +  51.28 s  OBJETO   encaixando peça 657/1056: 90 ms
+09:31:11.673 +  51.37 s  OBJETO   encaixando peça 658/1056: 93 ms
+09:31:11.771 +  51.47 s  OBJETO   encaixando peça 659/1056: 99 ms
+09:31:11.864 +  51.56 s  OBJETO   encaixando peça 660/1056: 93 ms
+09:31:11.956 +  51.65 s  OBJETO   encaixando peça 661/1056: 91 ms
+09:31:12.041 +  51.74 s  OBJETO   encaixando peça 662/1056: 85 ms
+09:31:12.118 +  51.82 s  OBJETO   encaixando peça 663/1056: 77 ms
+09:31:12.204 +  51.90 s  OBJETO   encaixando peça 664/1056: 86 ms
+09:31:12.288 +  51.98 s  OBJETO   encaixando peça 665/1056: 84 ms
+09:31:12.375 +  52.07 s  OBJETO   encaixando peça 666/1056: 87 ms
+09:31:12.459 +  52.16 s  OBJETO   encaixando peça 667/1056: 84 ms
+09:31:12.546 +  52.24 s  OBJETO   encaixando peça 668/1056: 87 ms
+09:31:12.635 +  52.33 s  OBJETO   encaixando peça 669/1056: 89 ms
+09:31:12.728 +  52.42 s  OBJETO   encaixando peça 670/1056: 93 ms
+09:31:12.823 +  52.52 s  OBJETO   encaixando peça 671/1056: 95 ms
+09:31:12.850 +  52.55 s  OBJETO   encaixando peça 672/1056: 27 ms
+09:31:12.873 +  52.57 s  OBJETO   encaixando peça 673/1056: 23 ms
+09:31:12.907 +  52.60 s  OBJETO   encaixando peça 674/1056: 34 ms
+09:31:12.938 +  52.63 s  OBJETO   encaixando peça 675/1056: 30 ms
+09:31:12.984 +  52.68 s  OBJETO   encaixando peça 676/1056: 46 ms
+09:31:13.017 +  52.71 s  OBJETO   encaixando peça 677/1056: 33 ms
+09:31:13.046 +  52.74 s  OBJETO   encaixando peça 678/1056: 30 ms
+09:31:13.135 +  52.83 s  OBJETO   encaixando peça 679/1056: 88 ms
+09:31:13.165 +  52.86 s  OBJETO   encaixando peça 680/1056: 30 ms
+09:31:13.204 +  52.90 s  OBJETO   encaixando peça 681/1056: 39 ms
+09:31:13.298 +  52.99 s  OBJETO   encaixando peça 682/1056: 93 ms
+09:31:13.404 +  53.10 s  OBJETO   encaixando peça 683/1056: 106 ms
+09:31:13.482 +  53.18 s  OBJETO   encaixando peça 684/1056: 78 ms
+09:31:13.581 +  53.28 s  OBJETO   encaixando peça 685/1056: 99 ms
+09:31:13.693 +  53.39 s  OBJETO   encaixando peça 686/1056: 112 ms
+09:31:13.795 +  53.49 s  OBJETO   encaixando peça 687/1056: 102 ms
+09:31:13.880 +  53.58 s  OBJETO   encaixando peça 688/1056: 85 ms
+09:31:13.983 +  53.68 s  OBJETO   encaixando peça 689/1056: 103 ms
+09:31:14.106 +  53.80 s  OBJETO   encaixando peça 690/1056: 122 ms
+09:31:14.222 +  53.92 s  OBJETO   encaixando peça 691/1056: 117 ms
+09:31:14.343 +  54.04 s  OBJETO   encaixando peça 692/1056: 121 ms
+09:31:14.458 +  54.15 s  OBJETO   encaixando peça 693/1056: 114 ms
+09:31:14.555 +  54.25 s  OBJETO   encaixando peça 694/1056: 98 ms
+09:31:14.651 +  54.35 s  OBJETO   encaixando peça 695/1056: 95 ms
+09:31:14.667 +  54.36 s  OBJETO   encaixando peça 696/1056: 16 ms
+09:31:14.756 +  54.45 s  OBJETO   encaixando peça 697/1056: 90 ms
+09:31:14.847 +  54.54 s  OBJETO   encaixando peça 698/1056: 90 ms
+09:31:14.943 +  54.64 s  OBJETO   encaixando peça 699/1056: 96 ms
+09:31:15.036 +  54.73 s  OBJETO   encaixando peça 700/1056: 93 ms
+09:31:15.131 +  54.83 s  OBJETO   encaixando peça 701/1056: 95 ms
+09:31:15.229 +  54.93 s  OBJETO   encaixando peça 702/1056: 99 ms
+09:31:15.329 +  55.03 s  OBJETO   encaixando peça 703/1056: 99 ms
+09:31:15.348 +  55.04 s  OBJETO   encaixando peça 704/1056: 19 ms
+09:31:15.373 +  55.07 s  OBJETO   encaixando peça 705/1056: 25 ms
+09:31:15.406 +  55.10 s  OBJETO   encaixando peça 706/1056: 32 ms
+09:31:15.433 +  55.13 s  OBJETO   encaixando peça 707/1056: 27 ms
+09:31:15.461 +  55.16 s  OBJETO   encaixando peça 708/1056: 29 ms
+09:31:15.490 +  55.19 s  OBJETO   encaixando peça 709/1056: 29 ms
+09:31:15.517 +  55.21 s  OBJETO   encaixando peça 710/1056: 27 ms
+09:31:15.533 +  55.23 s  OBJETO   encaixando peça 711/1056: 16 ms
+09:31:15.560 +  55.26 s  OBJETO   encaixando peça 712/1056: 27 ms
+09:31:15.604 +  55.30 s  OBJETO   encaixando peça 713/1056: 44 ms
+09:31:15.696 +  55.39 s  OBJETO   encaixando peça 714/1056: 93 ms
+09:31:15.794 +  55.49 s  OBJETO   encaixando peça 715/1056: 98 ms
+09:31:15.869 +  55.57 s  OBJETO   encaixando peça 716/1056: 75 ms
+09:31:15.965 +  55.66 s  OBJETO   encaixando peça 717/1056: 96 ms
+09:31:16.074 +  55.77 s  OBJETO   encaixando peça 718/1056: 108 ms
+09:31:16.176 +  55.87 s  OBJETO   encaixando peça 719/1056: 103 ms
+09:31:16.256 +  55.95 s  OBJETO   encaixando peça 720/1056: 79 ms
+09:31:16.359 +  56.06 s  OBJETO   encaixando peça 721/1056: 103 ms
+09:31:16.478 +  56.17 s  OBJETO   encaixando peça 722/1056: 119 ms
+09:31:16.592 +  56.29 s  OBJETO   encaixando peça 723/1056: 114 ms
+09:31:16.631 +  56.33 s  BATIMENTO ♥ etapa 'encaixe: <CONFIG>s e cálculo' há 55.74 s
+09:31:16.704 +  56.40 s  OBJETO   encaixando peça 724/1056: 112 ms
+09:31:16.811 +  56.51 s  OBJETO   encaixando peça 725/1056: 107 ms
+09:31:16.912 +  56.61 s  OBJETO   encaixando peça 726/1056: 101 ms
+09:31:17.001 +  56.70 s  OBJETO   encaixando peça 727/1056: 89 ms
+09:31:17.097 +  56.79 s  OBJETO   encaixando peça 728/1056: 96 ms
+09:31:17.195 +  56.89 s  OBJETO   encaixando peça 729/1056: 99 ms
+09:31:17.287 +  56.98 s  OBJETO   encaixando peça 730/1056: 91 ms
+09:31:17.378 +  57.07 s  OBJETO   encaixando peça 731/1056: 91 ms
+09:31:17.478 +  57.17 s  OBJETO   encaixando peça 732/1056: 99 ms
+09:31:17.570 +  57.27 s  OBJETO   encaixando peça 733/1056: 92 ms
+09:31:17.670 +  57.37 s  OBJETO   encaixando peça 734/1056: 100 ms
+09:31:17.770 +  57.47 s  OBJETO   encaixando peça 735/1056: 100 ms
+09:31:17.786 +  57.48 s  OBJETO   encaixando peça 736/1056: 16 ms
+09:31:17.807 +  57.50 s  OBJETO   encaixando peça 737/1056: 21 ms
+09:31:17.839 +  57.54 s  OBJETO   encaixando peça 738/1056: 32 ms
+09:31:17.866 +  57.56 s  OBJETO   encaixando peça 739/1056: 27 ms
+09:31:17.895 +  57.59 s  OBJETO   encaixando peça 740/1056: 28 ms
+09:31:17.926 +  57.62 s  OBJETO   encaixando peça 741/1056: 31 ms
+09:31:17.961 +  57.66 s  OBJETO   encaixando peça 742/1056: 35 ms
+09:31:17.992 +  57.69 s  OBJETO   encaixando peça 743/1056: 31 ms
+09:31:18.030 +  57.73 s  OBJETO   encaixando peça 744/1056: 38 ms
+09:31:18.054 +  57.75 s  OBJETO   encaixando peça 745/1056: 24 ms
+09:31:18.142 +  57.84 s  OBJETO   encaixando peça 746/1056: 88 ms
+09:31:18.245 +  57.94 s  OBJETO   encaixando peça 747/1056: 103 ms
+09:31:18.320 +  58.02 s  OBJETO   encaixando peça 748/1056: 75 ms
+09:31:18.413 +  58.11 s  OBJETO   encaixando peça 749/1056: 93 ms
+09:31:18.524 +  58.22 s  OBJETO   encaixando peça 750/1056: 111 ms
+09:31:18.622 +  58.32 s  OBJETO   encaixando peça 751/1056: 98 ms
+09:31:18.701 +  58.40 s  OBJETO   encaixando peça 752/1056: 79 ms
+09:31:18.806 +  58.50 s  OBJETO   encaixando peça 753/1056: 105 ms
+09:31:18.920 +  58.62 s  OBJETO   encaixando peça 754/1056: 114 ms
+09:31:19.039 +  58.74 s  OBJETO   encaixando peça 755/1056: 119 ms
+09:31:19.148 +  58.84 s  OBJETO   encaixando peça 756/1056: 109 ms
+09:31:19.269 +  58.97 s  OBJETO   encaixando peça 757/1056: 121 ms
+09:31:19.363 +  59.06 s  OBJETO   encaixando peça 758/1056: 94 ms
+09:31:19.452 +  59.15 s  OBJETO   encaixando peça 759/1056: 89 ms
+09:31:19.553 +  59.25 s  OBJETO   encaixando peça 760/1056: 101 ms
+09:31:19.645 +  59.34 s  OBJETO   encaixando peça 761/1056: 92 ms
+09:31:19.736 +  59.43 s  OBJETO   encaixando peça 762/1056: 91 ms
+09:31:19.833 +  59.53 s  OBJETO   encaixando peça 763/1056: 97 ms
+09:31:19.927 +  59.62 s  OBJETO   encaixando peça 764/1056: 94 ms
+09:31:20.027 +  59.72 s  OBJETO   encaixando peça 765/1056: 100 ms
+09:31:20.125 +  59.82 s  OBJETO   encaixando peça 766/1056: 98 ms
+09:31:20.224 +  59.92 s  OBJETO   encaixando peça 767/1056: 99 ms
+09:31:20.241 +  59.94 s  OBJETO   encaixando peça 768/1056: 17 ms
+09:31:20.267 +  59.96 s  OBJETO   encaixando peça 769/1056: 25 ms
+09:31:20.300 +  60.00 s  OBJETO   encaixando peça 770/1056: 33 ms
+09:31:20.326 +1 min 00.0 s  OBJETO   encaixando peça 771/1056: 27 ms
+09:31:20.355 +1 min 00.1 s  OBJETO   encaixando peça 772/1056: 28 ms
+09:31:20.384 +1 min 00.1 s  OBJETO   encaixando peça 773/1056: 29 ms
+09:31:20.413 +1 min 00.1 s  OBJETO   encaixando peça 774/1056: 29 ms
+09:31:20.448 +1 min 00.1 s  OBJETO   encaixando peça 775/1056: 35 ms
+09:31:20.475 +1 min 00.2 s  OBJETO   encaixando peça 776/1056: 27 ms
+09:31:20.490 +1 min 00.2 s  OBJETO   encaixando peça 777/1056: 15 ms
+09:31:20.582 +1 min 00.3 s  OBJETO   encaixando peça 778/1056: 93 ms
+09:31:20.681 +1 min 00.4 s  OBJETO   encaixando peça 779/1056: 99 ms
+09:31:20.755 +1 min 00.5 s  OBJETO   encaixando peça 780/1056: 74 ms
+09:31:20.854 +1 min 00.6 s  OBJETO   encaixando peça 781/1056: 100 ms
+09:31:20.961 +1 min 00.7 s  OBJETO   encaixando peça 782/1056: 106 ms
+09:31:21.063 +1 min 00.8 s  OBJETO   encaixando peça 783/1056: 102 ms
+09:31:21.145 +1 min 00.8 s  OBJETO   encaixando peça 784/1056: 81 ms
+09:31:21.253 +1 min 00.9 s  OBJETO   encaixando peça 785/1056: 108 ms
+09:31:21.254 +1 min 01.0 s  OBJETO   encaixando peça 786/1056: 1 ms
+09:31:21.287 +1 min 01.0 s  OBJETO   encaixando peça 1056/1056: 34 ms
+09:31:21.287 +1 min 01.0 s  FIM      encaixe: <CONFIG>s e cálculo: 1 min 00.4 s  LENTO
+09:31:21.289 +1 min 01.0 s  INÍCIO   encaixe: mover as peças no Corel (32 objetos)
+09:31:21.346 +1 min 01.0 s  COM      AddPagesEx (1 página(s)): 19 ms
+09:31:21.412 +1 min 01.1 s  COM      Duplicate (cópia da peça): 4 ms
+09:31:21.416 +1 min 01.1 s  COM      Duplicate (cópia da peça): 4 ms
+09:31:21.416 +1 min 01.1 s  OBJETO   movendo peça 1/48: 4 ms
+09:31:21.421 +1 min 01.1 s  COM      Duplicate (cópia da peça): 4 ms
+09:31:21.421 +1 min 01.1 s  OBJETO   movendo peça 2/48: 4 ms
+09:31:21.425 +1 min 01.1 s  COM      Duplicate (cópia da peça): 4 ms
+09:31:21.425 +1 min 01.1 s  OBJETO   movendo peça 3/48: 4 ms
+09:31:21.429 +1 min 01.1 s  COM      Duplicate (cópia da peça): 4 ms
+09:31:21.429 +1 min 01.1 s  OBJETO   movendo peça 4/48: 4 ms
+09:31:21.433 +1 min 01.1 s  COM      Duplicate (cópia da peça): 4 ms
+09:31:21.433 +1 min 01.1 s  OBJETO   movendo peça 5/48: 4 ms
+09:31:21.438 +1 min 01.1 s  COM      Duplicate (cópia da peça): 5 ms
+09:31:21.438 +1 min 01.1 s  OBJETO   movendo peça 6/48: 5 ms
+09:31:21.442 +1 min 01.1 s  COM      Duplicate (cópia da peça): 4 ms
+09:31:21.442 +1 min 01.1 s  OBJETO   movendo peça 7/48: 4 ms
+09:31:21.446 +1 min 01.1 s  COM      Duplicate (cópia da peça): 4 ms
+09:31:21.446 +1 min 01.1 s  OBJETO   movendo peça 8/48: 4 ms
+09:31:21.450 +1 min 01.1 s  COM      Duplicate (cópia da peça): 4 ms
+09:31:21.450 +1 min 01.1 s  OBJETO   movendo peça 9/48: 4 ms
+09:31:21.454 +1 min 01.2 s  COM      Duplicate (cópia da peça): 4 ms
+09:31:21.454 +1 min 01.2 s  OBJETO   movendo peça 10/48: 4 ms
+09:31:21.458 +1 min 01.2 s  COM      Duplicate (cópia da peça): 4 ms
+09:31:21.458 +1 min 01.2 s  OBJETO   movendo peça 11/48: 4 ms
+09:31:21.462 +1 min 01.2 s  COM      Duplicate (cópia da peça): 4 ms
+09:31:21.463 +1 min 01.2 s  OBJETO   movendo peça 12/48: 4 ms
+09:31:21.466 +1 min 01.2 s  COM      Duplicate (cópia da peça): 4 ms
+09:31:21.466 +1 min 01.2 s  OBJETO   movendo peça 13/48: 4 ms
+09:31:21.471 +1 min 01.2 s  COM      Duplicate (cópia da peça): 5 ms
+09:31:21.471 +1 min 01.2 s  OBJETO   movendo peça 14/48: 5 ms
+09:31:21.475 +1 min 01.2 s  COM      Duplicate (cópia da peça): 4 ms
+09:31:21.475 +1 min 01.2 s  OBJETO   movendo peça 15/48: 4 ms
+09:31:21.482 +1 min 01.2 s  COM      mover/girar pelo <CONFIG>: 3 ms
+09:31:21.482 +1 min 01.2 s  OBJETO   movendo peça 16/48: 7 ms
+09:31:21.485 +1 min 01.2 s  COM      mover/girar pelo <CONFIG>: 3 ms
+09:31:21.485 +1 min 01.2 s  OBJETO   movendo peça 17/48: 3 ms
+09:31:21.494 +1 min 01.2 s  COM      mover/girar pelo <CONFIG>: 8 ms
+09:31:21.494 +1 min 01.2 s  OBJETO   movendo peça 18/48: 9 ms
+09:31:21.503 +1 min 01.2 s  COM      mover/girar pelo <CONFIG>: 8 ms
+09:31:21.503 +1 min 01.2 s  OBJETO   movendo peça 19/48: 9 ms
+09:31:21.508 +1 min 01.2 s  COM      mover/girar pelo <CONFIG>: 4 ms
+09:31:21.508 +1 min 01.2 s  OBJETO   movendo peça 20/48: 5 ms
+09:31:21.513 +1 min 01.2 s  COM      mover/girar pelo <CONFIG>: 4 ms
+09:31:21.513 +1 min 01.2 s  OBJETO   movendo peça 21/48: 5 ms
+09:31:21.538 +1 min 01.2 s  COM      mover/girar pelo <CONFIG>: 8 ms
+09:31:21.538 +1 min 01.2 s  OBJETO   movendo peça 22/48: 25 ms
+09:31:21.552 +1 min 01.2 s  COM      mover/girar pelo <CONFIG>: 5 ms
+09:31:21.552 +1 min 01.2 s  OBJETO   movendo peça 23/48: 14 ms
+09:31:21.561 +1 min 01.3 s  COM      mover/girar pelo <CONFIG>: 8 ms
+09:31:21.561 +1 min 01.3 s  OBJETO   movendo peça 24/48: 9 ms
+09:31:21.575 +1 min 01.3 s  COM      mover/girar pelo <CONFIG>: 6 ms
+09:31:21.575 +1 min 01.3 s  OBJETO   movendo peça 25/48: 14 ms
+09:31:21.580 +1 min 01.3 s  COM      mover/girar pelo <CONFIG>: 5 ms
+09:31:21.580 +1 min 01.3 s  OBJETO   movendo peça 26/48: 6 ms
+09:31:21.586 +1 min 01.3 s  COM      mover/girar pelo <CONFIG>: 5 ms
+09:31:21.586 +1 min 01.3 s  OBJETO   movendo peça 27/48: 5 ms
+09:31:21.591 +1 min 01.3 s  COM      mover/girar pelo <CONFIG>: 5 ms
+09:31:21.591 +1 min 01.3 s  OBJETO   movendo peça 28/48: 6 ms
+09:31:21.594 +1 min 01.3 s  COM      mover/girar pelo <CONFIG>: 2 ms
+09:31:21.594 +1 min 01.3 s  OBJETO   movendo peça 29/48: 3 ms
+09:31:21.600 +1 min 01.3 s  COM      mover/girar pelo <CONFIG>: 5 ms
+09:31:21.600 +1 min 01.3 s  OBJETO   movendo peça 30/48: 6 ms
+09:31:21.605 +1 min 01.3 s  COM      mover/girar pelo <CONFIG>: 5 ms
+09:31:21.605 +1 min 01.3 s  OBJETO   movendo peça 31/48: 5 ms
+09:31:21.614 +1 min 01.3 s  COM      mover/girar pelo <CONFIG>: 8 ms
+09:31:21.614 +1 min 01.3 s  OBJETO   movendo peça 32/48: 9 ms
+09:31:21.623 +1 min 01.3 s  COM      mover/girar pelo <CONFIG>: 8 ms
+09:31:21.623 +1 min 01.3 s  OBJETO   movendo peça 33/48: 8 ms
+09:31:21.632 +1 min 01.3 s  COM      mover/girar pelo <CONFIG>: 8 ms
+09:31:21.632 +1 min 01.3 s  OBJETO   movendo peça 34/48: 9 ms
+09:31:21.638 +1 min 01.3 s  COM      mover/girar pelo <CONFIG>: 6 ms
+09:31:21.638 +1 min 01.3 s  OBJETO   movendo peça 35/48: 7 ms
+09:31:21.647 +1 min 01.3 s  COM      mover/girar pelo <CONFIG>: 8 ms
+09:31:21.648 +1 min 01.3 s  OBJETO   movendo peça 36/48: 9 ms
+09:31:21.654 +1 min 01.4 s  COM      mover/girar pelo <CONFIG>: 6 ms
+09:31:21.654 +1 min 01.4 s  OBJETO   movendo peça 37/48: 6 ms
+09:31:21.660 +1 min 01.4 s  COM      mover/girar pelo <CONFIG>: 5 ms
+09:31:21.660 +1 min 01.4 s  OBJETO   movendo peça 38/48: 6 ms
+09:31:21.665 +1 min 01.4 s  COM      mover/girar pelo <CONFIG>: 5 ms
+09:31:21.665 +1 min 01.4 s  OBJETO   movendo peça 39/48: 5 ms
+09:31:21.674 +1 min 01.4 s  COM      mover/girar pelo <CONFIG>: 8 ms
+09:31:21.674 +1 min 01.4 s  OBJETO   movendo peça 40/48: 9 ms
+09:31:21.677 +1 min 01.4 s  COM      mover/girar pelo <CONFIG>: 3 ms
+09:31:21.677 +1 min 01.4 s  OBJETO   movendo peça 41/48: 3 ms
+09:31:21.686 +1 min 01.4 s  COM      mover/girar pelo <CONFIG>: 7 ms
+09:31:21.686 +1 min 01.4 s  OBJETO   movendo peça 42/48: 8 ms
+09:31:21.691 +1 min 01.4 s  COM      mover/girar pelo <CONFIG>: 5 ms
+09:31:21.691 +1 min 01.4 s  OBJETO   movendo peça 43/48: 5 ms
+09:31:21.700 +1 min 01.4 s  COM      mover/girar pelo <CONFIG>: 8 ms
+09:31:21.700 +1 min 01.4 s  OBJETO   movendo peça 44/48: 9 ms
+09:31:21.709 +1 min 01.4 s  COM      mover/girar pelo <CONFIG>: 8 ms
+09:31:21.709 +1 min 01.4 s  OBJETO   movendo peça 45/48: 10 ms
+09:31:21.715 +1 min 01.4 s  COM      mover/girar pelo <CONFIG>: 5 ms
+09:31:21.715 +1 min 01.4 s  OBJETO   movendo peça 46/48: 6 ms
+09:31:21.724 +1 min 01.4 s  COM      mover/girar pelo <CONFIG>: 8 ms
+09:31:21.724 +1 min 01.4 s  OBJETO   movendo peça 47/48: 9 ms
+09:31:21.778 +1 min 01.5 s  BATIMENTO ♥ etapa 'encaixe: mover as peças no Corel' há 489 ms
+09:31:21.827 +1 min 01.5 s  OBJETO   movendo peça 48/48: 103 ms
+09:31:21.827 +1 min 01.5 s  FIM      encaixe: mover as peças no Corel: 537 ms
+09:31:22.207 +1 min 01.9 s  RESUMO   execução concluída em 1 min 01.9 s; 49 chamada(s) COM cronometrada(s)
+09:31:22.208 +1 min 01.9 s  RESUMO   1. encaixe: <CONFIG>s e cálculo: 1 min 00.4 s
+09:31:22.208 +1 min 01.9 s  RESUMO   2. encaixe: mover as peças no Corel: 537 ms
+09:31:22.208 +1 min 01.9 s  RESUMO   3. encaixe: ler as peças: 317 ms
+09:31:22.208 +1 min 01.9 s  RESUMO   4. conectar ao CorelDRAW: 255 ms

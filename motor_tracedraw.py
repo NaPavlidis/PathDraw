@@ -866,7 +866,7 @@ class MotorTraceDraw(motor_base.Motor):
         self.sis = sis
         self.deteccao: Optional["det.Deteccao"] = None
 
-    FUNCOES = ("encaixe", "svg", "base")      # o resto (adesivo, catálogo, materiais): em breve
+    FUNCOES = ("encaixe", "svg", "base", "adesivo")      # catálogo e materiais: em breve
 
     def suporta(self, funcao: str) -> bool:
         return funcao in self.FUNCOES

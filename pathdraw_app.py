@@ -1164,8 +1164,9 @@ class JanelaTk(tk.Tk if tk else object):
                                activeforeground=COR_TEXTO, highlightthickness=0)
             r.pack(side="left", padx=(6, 0))
             self.radios_motor.append(r)
-        self.lbl_motor_breve = self._rotulo(c, "No TraceDraw já funcionam o ENCAIXE, o SVG e a base. ADESIVOS e "
-                                               "'Transformar em adesivo': em breve no TraceDraw.", wraplength=380)
+        self.lbl_motor_breve = self._rotulo(c, "No TraceDraw já funcionam o ENCAIXE, o SVG, a base e o ADESIVO. "
+                                               "Enviar ao catálogo e materiais: em breve no TraceDraw.",
+                                            wraplength=380)
         self.btn_diagnostico = self._botao(c, "Copiar diagnóstico", self._copiar_diagnostico)
         self._diag_visivel = False
 
@@ -1701,7 +1702,8 @@ class JanelaTk(tk.Tk if tk else object):
         """O seletor e o 'em breve no TraceDraw' das funções que o motor ainda não faz."""
         if getattr(self, "var_motor", None) is not None and self.var_motor.get() != info.get("motor"):
             self.var_motor.set(info.get("motor"))
-        breve = not (info.get("suporta") or {}).get("adesivo", True)
+        suporta = info.get("suporta") or {}
+        breve = not suporta.get("adesivo", True)
         ck = getattr(self, "ck_adesivo_svg", None)
         if ck is not None:            # 'Transformar em adesivo' precisa do adesivo
             if breve:
@@ -1709,7 +1711,7 @@ class JanelaTk(tk.Tk if tk else object):
             ck.configure(state="disabled" if breve else "normal")
         lbl = getattr(self, "lbl_motor_breve", None)
         if lbl is not None:
-            if breve:
+            if breve or not suporta.get("catalogo", True):
                 lbl.pack(anchor="w", pady=(4, 0), after=self._lin_motor)
             else:
                 lbl.pack_forget()

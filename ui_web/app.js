@@ -182,7 +182,7 @@
     if ($('sel-motor').value !== m.motor) $('sel-motor').value = m.motor;
     document.body.setAttribute('data-motor', m.motor);
     Array.prototype.forEach.call(document.querySelectorAll('#cartao-corel .secao-nome'), function (el) { el.textContent = m.rotulo; });
-    $('txt-motor-breve').hidden = !emBreve('adesivo');
+    $('txt-motor-breve').hidden = !(emBreve('adesivo') || emBreve('catalogo'));
     Object.keys(SECOES_BREVE).forEach(function (id) {
       var secao = $(id);
       if (!secao) return;
@@ -199,7 +199,7 @@
       secao.classList.toggle('em-breve', breve);
     });
     // Enviar ao catálogo: no TraceDraw só a Base funciona (criar agora, medir, predefinições); o resto fica
-    // desligado com 'em breve'. 'Transformar em adesivo' (aba SVG) idem, enquanto o adesivo não existir.
+    // desligado com 'em breve'. 'Transformar em adesivo' (aba SVG) segue o suporte ao adesivo do motor.
     var corpoCat = $('corpo-catalogo'), soBase = emBreve('catalogo') && !emBreve('base');
     if (corpoCat) {
       if (soBase) corpoCat.inert = false;

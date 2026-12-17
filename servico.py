@@ -18,6 +18,7 @@ from typing import Any, Callable, Dict, List, Optional
 
 import configuracao
 import corel
+import motor as motores
 import progresso_etapas
 import registro_tempo as rt
 from nesting import ErroEncaixe, Resultado, encaixar, verificar
@@ -342,22 +343,32 @@ def calcular(ponte: "corel.PonteCorel", formas: List[Any], op: Dict[str, Any], l
     return res, problemas, avisos, lote
 
 
+def _do_motor(motor: Optional["motores.Motor"], progresso: Optional[Progresso]):
+    """(motor, avisar): sem motor, o CorelDRAW (como sempre foi); com outro motor, as mensagens da barra
+    levam o nome dele no lugar de 'CorelDRAW'."""
+    motor = motor or motores.obter(motores.COREL)
+    avisar0 = progresso or (lambda fracao, texto: None)
+    if motor.nome == motores.COREL:
+        return motor, avisar0
+    return motor, (lambda fracao, texto: avisar0(fracao, motores.trocar_nome(texto, motor)))
+
+
 def ler_lista(op: Dict[str, Any], conectar: Optional[Callable[[], Any]] = None,
               progresso: Optional[Progresso] = None, cancelar: Optional[Callable[[], bool]] = None,
-              cache: Optional["corel.CacheGeometria"] = None) -> Dict[str, Any]:
+              cache: Optional["corel.CacheGeometria"] = None,
+              motor: Optional["motores.Motor"] = None) -> Dict[str, Any]:
     """Lê a seleção (ou a página) e devolve a lista das peças distintas para a tela:
     {'ok', 'mensagem', 'avisos', 'n_formas', 'agrupado', 'grupos_iguais' (quantos grupos de
     peças iguais existem), 'iguais_total' (quantas formas estão nesses grupos), 'pecas': [{'chave',
     'nome', 'largura', 'altura', 'd' (miniatura: caminho SVG em mm, origem no canto da peça),
-    'iguais' (formas iguais nesta linha), 'quantidade' (o padrão)}]}. Só LÊ o Corel."""
-    avisar = progresso or (lambda fracao, texto: None)
-    conectar = conectar or (lambda: corel.conectar(abrir=False))
+    'iguais' (formas iguais nesta linha), 'quantidade' (o padrão)}]}. Só LÊ o Corel (ou o motor escolhido)."""
+    motor, avisar = _do_motor(motor, progresso)
     saida: Dict[str, Any] = {"ok": False, "mensagem": "", "avisos": [], "n_formas": 0, "agrupado": False,
                              "grupos_iguais": 0, "iguais_total": 0, "pecas": []}
-    with corel.com_na_thread():
+    with motor.na_thread():
         try:
             avisar(0.0, "Conectando ao CorelDRAW...")
-            ponte = corel.PonteCorel(conectar())
+            ponte = motor.conectar(conectar)
             with ponte.em_milimetros():
                 avisar(0.05, "Lendo as peças...")
                 formas = ponte.ler_formas(pagina_inteira=op["pagina_inteira"])
@@ -366,7 +377,8 @@ def ler_lista(op: Dict[str, Any], conectar: Optional[Callable[[], Any]] = None,
                 saida["n_formas"] = len(formas)
                 if not formas:
                     saida["avisos"] = list(ponte.avisos)
-                    saida["mensagem"] = MSG_SEM_PECAS_PAGINA if op["pagina_inteira"] else MSG_SEM_PECAS_SELECAO
+                    saida["mensagem"] = motores.trocar_nome(
+                        MSG_SEM_PECAS_PAGINA if op["pagina_inteira"] else MSG_SEM_PECAS_SELECAO, motor)
                     return saida
 
                 def na_leitura(lidas: int, total: int) -> None:
@@ -432,7 +444,8 @@ def miniatura(poligonos: List[Any], linhas: List[Any], x0: float, y0: float) -> 
 def rodar(op: Dict[str, Any], simular: bool, conectar: Optional[Callable[[], Any]] = None,
           progresso: Optional[Progresso] = None,
           cancelar: Optional[Callable[[], bool]] = None,
-          cache: Optional["corel.CacheGeometria"] = None) -> Dict[str, Any]:
+          cache: Optional["corel.CacheGeometria"] = None,
+          motor: Optional["motores.Motor"] = None) -> Dict[str, Any]:
     """Lê as peças do Corel, calcula o encaixe e (se não for simulação) move.
 
     op: as opções de configuracao.ler_opcoes. Devolve {'ok', 'simulado',
@@ -442,19 +455,28 @@ def rodar(op: Dict[str, Any], simular: bool, conectar: Optional[Callable[[], Any
     inesperados sobem (quem chama grava o log). cancelar() devolvendo True
     interrompe a leitura e o cálculo (depois que as peças começam a ser
     movidas, não dá mais para cancelar: o Ctrl+Z desfaz).
+    motor: o programa de desenho (motor.Motor); sem ele, o CorelDRAW, como sempre.
     """
-    avisar = progresso or (lambda fracao, texto: None)
-    conectar = conectar or (lambda: corel.conectar(abrir=False))
+    motor, avisar = _do_motor(motor, progresso)
     saida: Dict[str, Any] = {"ok": False, "simulado": bool(simular), "cancelado": False, "mensagem": "",
                              "avisos": [], "resumo": None, "previa": None, "n_pecas_lidas": 0,
                              "pagina": None}
+    try:
+        saida = _rodar(op, simular, conectar, avisar, cancelar, cache, motor, saida)
+    finally:
+        saida["mensagem"] = motores.trocar_nome(saida.get("mensagem") or "", motor)
+    return saida
+
+
+def _rodar(op, simular, conectar, avisar, cancelar, cache, motor, saida) -> Dict[str, Any]:
+    nome = lambda texto: motores.trocar_nome(texto, motor)  # noqa: E731 - etapas do log com o nome do motor
     leitura = FATIA_LER_CONTORNO if modo_efetivo(op) == "contorno" else FATIA_LER
     fatia_calculo = (1.0 - leitura) if simular else FATIA_CALCULO_ENCAIXAR
-    with corel.com_na_thread():
+    with motor.na_thread():
         try:
             avisar(0.0, "Conectando ao CorelDRAW...")
-            with rt.etapa("conectar ao CorelDRAW"):
-                ponte = corel.PonteCorel(conectar())
+            with rt.etapa(nome("conectar ao CorelDRAW")):
+                ponte = motor.conectar(conectar)
             with ponte.em_milimetros():
                 avisar(0.02, "Lendo as peças...")
                 with rt.etapa("encaixe: ler as peças"):
@@ -509,7 +531,7 @@ def rodar(op: Dict[str, Any], simular: bool, conectar: Optional[Callable[[], Any
                            TEXTO_MOVENDO + "... (%d/%d)" % (movidas, total))
 
                 avisos_antes = len(ponte.avisos)
-                with rt.etapa("encaixe: mover as peças no Corel", total=len(res.colocacoes)):
+                with rt.etapa(nome("encaixe: mover as peças no Corel"), total=len(res.colocacoes)):
                     ponte.aplicar(res, formas,
                                   ajustar_pagina=bool(op["chapa"]) and op["ajustar_pagina"],
                                   mesma_pagina=op["mesma_pagina"], progresso=no_mover,

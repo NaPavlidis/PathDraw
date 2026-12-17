@@ -1,0 +1,41 @@
+PathDraw - log de tempo (higienizado)
+13:01:57.621 +     2 ms  EXECUÇÃO encaixar (nível detalhado; batimento a cada 5 s; LENTO > 2 s)
+13:01:57.621 +     3 ms  INÍCIO   conectar ao <CONFIG>
+13:01:58.101 +   482 ms  FIM      conectar ao <CONFIG>: 479 ms
+13:01:58.101 +   482 ms  INÍCIO   encaixe: ler as peças
+13:01:58.138 +   519 ms  COM      MCP ler a seleção: 36 ms
+13:01:58.138 +   519 ms  FIM      encaixe: ler as peças: 37 ms
+13:01:58.138 +   519 ms  INFO     60 peça(s) lida(s)
+13:01:58.138 +   519 ms  INÍCIO   encaixe: contornos e cálculo (60 objetos)
+13:01:58.140 +   521 ms  OBJETO   encaixando peça 1/20: 1 ms
+13:01:58.141 +   523 ms  OBJETO   encaixando peça 2/20: 1 ms
+13:01:58.142 +   523 ms  OBJETO   encaixando peça 3/20: 1 ms
+13:01:58.143 +   525 ms  OBJETO   encaixando peça 4/20: 1 ms
+13:01:58.144 +   525 ms  OBJETO   encaixando peça 5/20: 1 ms
+13:01:58.145 +   526 ms  OBJETO   encaixando peça 6/20: 1 ms
+13:01:58.146 +   527 ms  OBJETO   encaixando peça 7/20: 1 ms
+13:01:58.147 +   528 ms  OBJETO   encaixando peça 8/20: 1 ms
+13:01:58.148 +   529 ms  OBJETO   encaixando peça 9/20: 1 ms
+13:01:58.149 +   530 ms  OBJETO   encaixando peça 10/20: 1 ms
+13:01:58.150 +   531 ms  OBJETO   encaixando peça 11/20: 1 ms
+13:01:58.151 +   532 ms  OBJETO   encaixando peça 12/20: 1 ms
+13:01:58.152 +   533 ms  OBJETO   encaixando peça 13/20: 1 ms
+13:01:58.153 +   534 ms  OBJETO   encaixando peça 14/20: 1 ms
+13:01:58.154 +   535 ms  OBJETO   encaixando peça 15/20: 1 ms
+13:01:58.154 +   536 ms  OBJETO   encaixando peça 16/20: 1 ms
+13:01:58.155 +   536 ms  OBJETO   encaixando peça 17/20: 1 ms
+13:01:58.156 +   537 ms  OBJETO   encaixando peça 18/20: 1 ms
+13:01:58.157 +   538 ms  OBJETO   encaixando peça 19/20: 1 ms
+13:01:58.157 +   538 ms  OBJETO   encaixando peça 20/20: 0 ms
+13:01:58.157 +   539 ms  FIM      encaixe: contornos e cálculo: 19 ms
+13:01:58.158 +   539 ms  INÍCIO   encaixe: mover as peças no <CONFIG> (60 objetos)
+13:01:58.181 +   562 ms  COM      MCP aplicar o encaixe 60: 22 ms
+13:01:58.181 +   562 ms  OBJETO   movendo peça 0/60: 23 ms
+13:01:58.181 +   562 ms  OBJETO   movendo peça 60/60: 0 ms
+13:01:58.181 +   562 ms  FIM      encaixe: mover as peças no <CONFIG>: 23 ms
+13:01:58.829 +   1.21 s  COM      MCP ler a seleção: 35 ms
+13:01:58.830 +   1.21 s  RESUMO   execução concluída em 1.21 s; 3 chamada(s) COM cronometrada(s)
+13:01:58.830 +   1.21 s  RESUMO   1. conectar ao <CONFIG>: 479 ms
+13:01:58.830 +   1.21 s  RESUMO   2. encaixe: ler as peças: 37 ms
+13:01:58.830 +   1.21 s  RESUMO   3. encaixe: mover as peças no <CONFIG>: 23 ms
+13:01:58.830 +   1.21 s  RESUMO   4. encaixe: contornos e cálculo: 19 ms

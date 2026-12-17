@@ -84,8 +84,22 @@ arquivo mais novo de `logs/` do PathDraw (`erro-*.log`/`tempo-*.log`).
    quantos ficaram à parte e por quê.
 4. Ctrl+Z desfaz uma etapa por vez (cores, adesivo, cópia). Mande o `logs/tempo-...-svg.log`.
 
-## O que ainda não existe no TraceDraw
-- Enviar ao catálogo e material sugerido: aparecem desligados com **"em breve no TraceDraw"**.
+## 9. Testar "Enviar ao catálogo" (aba SVG)
+1. Abra no TraceDraw um .cdr salvo em `CATALOGO\<modalidade>\<troféu>\` e clique **Ler documento**: código,
+   modalidade e medidas aparecem. **Conferir**: o semáforo; clique numa peça da lista = ela fica selecionada.
+2. **Limpar**: texto vira curva, objeto invisível e linha solta saem, gradiente vira cor chapada, adesivo vira bitmap.
+   No TraceDraw cada etapa é um Ctrl+Z (no Corel é um só).
+3. **Exportar**: o SVG com a ficha vai para `<troféu>\SVG\<código>.svg` (mesmas confirmações: sobrescrever, base,
+   vermelho). A opção "Mostrar as opções de SVG do Corel" não existe no TraceDraw (o log avisa).
+4. **Ignorar seleção**: selecione a base em perspectiva (curvas) e clique: ela vai para a camada oculta
+   'PathDraw (fora do SVG)'. Texto, bitmap, grupo ou PowerClip são recusados com o motivo (desagrupe/converta antes).
+
+## 10. Testar "Material sugerido"
+1. **Sugerir materiais**: a lista aparece e, no desenho, cópias coloridas por cima (a prévia); as peças não mudam.
+2. **Descartar prévia** tira as cópias. **Aplicar** pinta os contornos escolhidos: um Ctrl+Z volta à prévia, outro
+   tira a prévia. Com prévia na página, Limpar/Exportar/Criar base recusam com aviso.
+
+## O que é diferente no TraceDraw
 - No TraceDraw as cores de MATERIAL ficam em RGB exato (o SVG do TraceDraw sai em RGB e o CMYK não volta exato);
   as demais viram CMYK (sem perfil de cor); o magenta é CMYK 0,100,0,0.
 - Mais de uma chapa: as chapas extras ficam **lado a lado na mesma página** (o TraceDraw ainda não move objetos

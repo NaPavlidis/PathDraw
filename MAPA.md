@@ -20,10 +20,15 @@
   launcher mostra instalação/versão, onde achou/procurou e o que falta; botão "Indicar pasta..." (web
   `ApiLauncher.indicar_pasta_tracedraw`, Tk `_indicar_pasta_tracedraw`, `launcher.guardar_pasta_tracedraw`).
   Teste: `teste_tracedraw_deteccao.py`. Limite: chapas extras lado a lado (sem mover entre páginas).
-  ENCAIXE, BASE, SVG e ADESIVO (`MotorTraceDraw.suporta`: encaixe/svg/base/adesivo); `Controlador._em_breve` devolve
-  "em breve no TraceDraw" para catálogo e materiais (web: `aplicarMotor` no app.js deixa `inert` só o que falta:
-  seção catálogo menos os controles `*-cat-base*`; `#txt-motor-breve` aparece enquanto catálogo/adesivo faltarem;
-  Tk: `lbl_motor_breve` idem).
+  TUDO liberado (`MotorTraceDraw.suporta`: encaixe/svg/base/adesivo/catalogo/materiais); o mecanismo
+  `Controlador._em_breve` / `aplicarMotor` (app.js) / `lbl_motor_breve` fica para um motor futuro (texto genérico).
+  CATÁLOGO e MATERIAIS no TraceDraw: `tracedraw_catalogo.py` (mesmas regras/mensagens de `servico_catalogo`;
+  `Controlador._catalogo_td` desvia cartao/conferir/selecionar/limpar/ignorar/exportar/sugerir/aplicar/descartar/abrir;
+  faltam/pasta/regras seguem o comum). Documento = `document_info.file`; abrir = ferramenta `open`; prévia = cópias
+  `NOME_PREVIA` (1 run_script); aplicar = apaga prévia + pinta (1 Ctrl+Z); preparação = 1 Ctrl+Z POR ETAPA (limpeza,
+  gradientes via paradas do SVG temporário, adesivo em bitmap por `tracedraw_adesivo.pilhas_em_bitmap`, base);
+  'Ignorar seleção' refaz pelo PathData na camada oculta (sem MoveToLayer; texto/bitmap/grupo/PowerClip recusados);
+  sem janela de opções de SVG; metades não são juntadas. Teste: `teste_tracedraw_catalogo_materiais.py` (binário real).
   ADESIVO no TraceDraw: `tracedraw_adesivo.py` (Python puro + JS; mesmas regras do Corel). ADESIVOS
   (`organizar_adesivo`): pilhas só pelas caixas (`ac.agrupar_pilhas`), a pilha INTEIRA vira 1 bitmap. Sem
   ConvertToBitmap por script, o contorno é `pilhas_em_bitmap`: `JS_MOLDES` (1 run_script: por pilha um quadro

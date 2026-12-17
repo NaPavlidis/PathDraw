@@ -1,0 +1,16 @@
+PathDraw - registro de erro
+Data: 2026-12-17 13:58:42
+Origem: janela
+Versão: dff7a0c (2026-12-17)
+Sistema: Windows 11 (10.0.26300), Python 3.14.10
+Resumo: CorelDRAW não conectou
+
+Instalações: no PATH em <CAMINHO>/<CONFIG>.exe
+Pastas procuradas:
+<CAMINHO>/<CONFIG> [pasta indicada por você]: pasta existe, sem arquivo de conexão
+<CAMINHO>/<CONFIG> [pasta indicada por você]: pasta não existe
+<CAMINHO>/<CONFIG>-settings [pasta indicada por você]: pasta não existe
+<CAMINHO>/<CONFIG> [pasta indicada por você]: pasta não existe
+<CAMINHO>/<CONFIG> [pasta indicada por você]: pasta não existe
+<CAMINHO>/<CONFIG>]: pasta existe, sem arquivo de conexão
+<CAMINHO>/<CONFIG>-settings [pasta portátil ao lado de <CAMINHO>/<CONFIG>.exe]: pasta não existe

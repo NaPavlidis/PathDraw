@@ -1,4 +1,4 @@
-# Usar o PathDraw com o TraceDraw (ENCAIXE, BASE, SVG e ADESIVO)
+# Usar o PathDraw com o TraceDraw (ENCAIXE, BASE, SVG, ADESIVO, ENVIAR AO CATÁLOGO e MATERIAL SUGERIDO)
 
 O CorelDRAW continua sendo o padrão e nada muda nele. O TraceDraw é opcional.
 
@@ -90,7 +90,11 @@ arquivo mais novo de `logs/` do PathDraw (`erro-*.log`/`tempo-*.log`).
 2. **Limpar**: texto vira curva, objeto invisível e linha solta saem, gradiente vira cor chapada, adesivo vira bitmap.
    No TraceDraw cada etapa é um Ctrl+Z (no Corel é um só).
 3. **Exportar**: o SVG com a ficha vai para `<troféu>\SVG\<código>.svg` (mesmas confirmações: sobrescrever, base,
-   vermelho). A opção "Mostrar as opções de SVG do Corel" não existe no TraceDraw (o log avisa).
+   vermelho). A opção "Mostrar as opções de SVG do Corel" fica apagada no TraceDraw (passe o mouse: o motivo
+   aparece); volte ao CorelDRAW e ela liga de novo.
+   Em Ler documento, Conferir, Limpar e Exportar a barra de progresso mostra a etapa ("Lendo o documento...",
+   "Achatando os gradientes...", "Gerando o bitmap...", "Exportando o SVG...") e chega a 100% quando dá certo; não
+   aparece o botão Cancelar (essas ações não param no meio). A aba LOG mostra o tempo de cada etapa.
 4. **Ignorar seleção**: selecione a base em perspectiva (curvas) e clique: ela vai para a camada oculta
    'PathDraw (fora do SVG)'. Texto, bitmap, grupo ou PowerClip são recusados com o motivo (desagrupe/converta antes).
 
@@ -98,12 +102,21 @@ arquivo mais novo de `logs/` do PathDraw (`erro-*.log`/`tempo-*.log`).
 1. **Sugerir materiais**: a lista aparece e, no desenho, cópias coloridas por cima (a prévia); as peças não mudam.
 2. **Descartar prévia** tira as cópias. **Aplicar** pinta os contornos escolhidos: um Ctrl+Z volta à prévia, outro
    tira a prévia. Com prévia na página, Limpar/Exportar/Criar base recusam com aviso.
+3. Sugerir, Aplicar e Descartar também mostram a barra ("Lendo as peças (3/12)", "Desenhando a prévia...").
+4. Em nenhum lugar deve aparecer "em breve no TraceDraw": todos os botões funcionam com o TraceDraw.
+5. Se algo der erro, a mensagem diz o que foi (com o tipo do erro) e lembra que no TraceDraw o Ctrl+Z desfaz uma
+   etapa por vez; nunca deve travar sem mensagem. Mande o `logs/tempo-...-catálogo-...log` e o `erro-*.log`.
 
 ## O que é diferente no TraceDraw
 - No TraceDraw as cores de MATERIAL ficam em RGB exato (o SVG do TraceDraw sai em RGB e o CMYK não volta exato);
   as demais viram CMYK (sem perfil de cor); o magenta é CMYK 0,100,0,0.
 - Mais de uma chapa: as chapas extras ficam **lado a lado na mesma página** (o TraceDraw ainda não move objetos
   entre páginas por script); o relatório avisa.
+- Limpar/Exportar do catálogo: um Ctrl+Z por ETAPA (limpeza, gradientes, adesivo, base); no Corel é um só.
+- "Ignorar seleção": o objeto é redesenhado pelo contorno na camada oculta (o TraceDraw não move entre camadas por
+  script); texto, bitmap, grupo e PowerClip são recusados com o motivo.
+- "Mostrar as opções de SVG do Corel": apagada (o TraceDraw exporta sem janela).
+- Limpeza: peças com preenchimento e contorno em objetos separados não são juntadas (ficam como estão e saem no log).
 
 ## Se der erro
 - "O TraceDraw não está aberto, ou a opção ... está desligada": abra o TraceDraw e ligue a opção (passo 2).

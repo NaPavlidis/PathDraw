@@ -21,7 +21,8 @@
   `ApiLauncher.indicar_pasta_tracedraw`, Tk `_indicar_pasta_tracedraw`, `launcher.guardar_pasta_tracedraw`).
   Teste: `teste_tracedraw_deteccao.py`. Limite: chapas extras lado a lado (sem mover entre páginas).
   TUDO liberado (`MotorTraceDraw.suporta`: encaixe/svg/base/adesivo/catalogo/materiais); o mecanismo
-  `Controlador._em_breve` / `aplicarMotor` (app.js) / `lbl_motor_breve` fica para um motor futuro (texto genérico).
+  `Controlador._em_breve` / `aplicarMotor` (app.js) / `lbl_motor_breve` fica para um motor futuro (`EM_BREVE` genérico,
+  sem "em breve no TraceDraw").
   CATÁLOGO e MATERIAIS no TraceDraw: `tracedraw_catalogo.py` (mesmas regras/mensagens de `servico_catalogo`;
   `Controlador._catalogo_td` desvia cartao/conferir/selecionar/limpar/ignorar/exportar/sugerir/aplicar/descartar/abrir;
   faltam/pasta/regras seguem o comum). Documento = `document_info.file`; abrir = ferramenta `open`; prévia = cópias
@@ -29,6 +30,14 @@
   gradientes via paradas do SVG temporário, adesivo em bitmap por `tracedraw_adesivo.pilhas_em_bitmap`, base);
   'Ignorar seleção' refaz pelo PathData na camada oculta (sem MoveToLayer; texto/bitmap/grupo/PowerClip recusados);
   sem janela de opções de SVG; metades não são juntadas. Teste: `teste_tracedraw_catalogo_materiais.py` (binário real).
+  Barra de progresso do catálogo/materiais SÓ no TraceDraw (no Corel segue sem barra): `progresso_etapas.
+  PLANO_TD_CATALOGO`/`plano_catalogo(acao, motor)` (etapas `conectar ao TraceDraw`, `catálogo: ler a página`,
+  `preparação: ...`, `exportação do SVG`, `materiais: ...`; embrulho `preparação: adesivo/PowerClip em bitmap` em
+  `GRUPOS`), ligada em `Controlador.catalogo` com `_progresso(..., cancelavel=False)`. `_com_td`: nenhuma exceção sobe
+  (mensagem com o tipo + linha ERRO no log). Opção sem igual no motor: `Motor.SEM_IGUAL` (id do campo -> motivo; no
+  TraceDraw `ck-cat-janela`), `info_motor()["sem_igual"]`, campos `[data-so-corel]` desligados com o motivo no app.js.
+  Exceção inesperada no TraceDraw: tipo + "Ctrl+Z ... uma vez por etapa"; `_ler_corel` usa `motor().na_thread()`.
+  Teste: `teste_tracedraw_catalogo_progresso.py` (Controlador + binário real).
   ADESIVO no TraceDraw: `tracedraw_adesivo.py` (Python puro + JS; mesmas regras do Corel). ADESIVOS
   (`organizar_adesivo`): pilhas só pelas caixas (`ac.agrupar_pilhas`), a pilha INTEIRA vira 1 bitmap. Sem
   ConvertToBitmap por script, o contorno é `pilhas_em_bitmap`: `JS_MOLDES` (1 run_script: por pilha um quadro

@@ -147,6 +147,30 @@ def dentro_do_adesivo(caixa_obj: Caixa, caixa_rec: Caixa, aneis_obj: Sequence, p
     return (True, "dentro do contorno") if ok else (False, "passa do contorno do adesivo")
 
 
+def uniao_em_caminho(caminhos: Sequence[str]) -> str:
+    """O 'soldar' do Corel para a base em GRUPO: a união dos contornos das partes, como caminho SVG (y para cima,
+    o mesmo sistema do PathData). Precisa do shapely (ValueError sem ele ou sem forma legível)."""
+    if not TEM_SHAPELY:
+        raise ValueError("a base é um grupo e soldar as partes precisa do shapely (reinstale pelo launcher)")
+    partes = []
+    for d in caminhos:
+        for ext, furos in poligonos_de_aneis(aneis_do_caminho(d)):
+            partes.append(Polygon(ext, furos).buffer(0))
+    if not partes:
+        raise ValueError("a base é um grupo sem forma legível")
+    uniao = unary_union(partes)
+    polis = list(getattr(uniao, "geoms", [uniao]))
+    texto = []
+    for p in polis:
+        for anel in [p.exterior] + list(p.interiors):
+            pts = list(anel.coords)[:-1]
+            if len(pts) >= 3:
+                texto.append("M%s Z" % " L".join("%.4f,%.4f" % (x, y) for x, y in pts))
+    if not texto:
+        raise ValueError("a união das partes da base ficou vazia")
+    return " ".join(texto)
+
+
 def alinhado(a: Caixa, b: Caixa, tol: float = TOLERANCIA_ALINHAMENTO_MM) -> bool:
     return all(abs(x - y) <= tol for x, y in zip(a, b))
 
@@ -173,6 +197,7 @@ P.forEach(p => {
       const c = new Shape(id).Duplicate(0, 0);
       if (k === 0) {
         try { c.Outline.SetNoOutline(); } catch (e) {}
+        if (p.grupo) { try { c.Children.forEach(ch => { try { ch.Outline.SetNoOutline(); } catch (e) {} }); } catch (e) {} }
         if (p.branco) { try { c.Fill.ApplyUniformFill(Color.RGB(255, 255, 255)); } catch (e) {} }
       }
       c.PlaceInsideFrame(m, false);
@@ -213,13 +238,22 @@ print(JSON.stringify(out));
 JS_MONTAR = r"""
 const D = %(dados)s;
 const T = D.tol, TP = D.tol_pos;
-const res = [];
+const res = [], novos = [];
 function perto(b, p, t) { return Math.abs(b.left - p.x) <= t && Math.abs(b.bottom - p.y) <= t &&
                                   Math.abs(b.width - p.w) <= t && Math.abs(b.height - p.h) <= t; }
 D.pilhas.forEach(p => {
-  let bmp = null, colocado = false, etapa = 'importando o PNG';
+  let bmp = null, colocado = false, etapa = 'importando o PNG', criado = null, grupo = null;
   try {
-    const base = new Shape(p.base);
+    let base = new Shape(p.base);
+    if (p.d) {          // base em grupo: o recipiente é a união das partes (o 'soldar' do Corel)
+      etapa = 'soldando as partes da base';
+      grupo = base;
+      base = criado = new Layer(p.camada).CreatePath(p.d);
+      if (p.estilo.ow > 0 && p.estilo.oc) base.Outline.SetProperties(p.estilo.ow, new Color(p.estilo.oc));
+      else base.Outline.SetNoOutline();
+      if (p.estilo.fc) base.Fill.ApplyUniformFill(new Color(p.estilo.fc)); else base.Fill.ApplyNoFill();
+      etapa = 'importando o PNG';
+    }
     bmp = new Layer(p.camada).ImportBitmap(p.png);
     etapa = 'ajustando o bitmap';
     bmp.SetSize(p.w, p.h); bmp.SetPosition(p.x, p.y);
@@ -247,8 +281,10 @@ D.pilhas.forEach(p => {
     antigos.forEach(i => { try { new Shape(i).Delete(); } catch (e) {} });
     const ficaram = [];
     p.membros.forEach(i => { try { new Shape(i).Delete(); } catch (e) { ficaram.push(i); } });
+    if (grupo) { try { grupo.Delete(); } catch (e) { ficaram.push(grupo.id); } }
     if (base.FrameContents.length !== 1) throw new Error('o PowerClip novo não ficou só com o bitmap');
     if (p.nome !== null) base.Name = p.nome;
+    novos.push(base.id);
     const bb = base.Bounds;
     res.push({ok: true, base: base.id, bitmap: bmp.id, ehQuadro: ehQuadro, ficaram: ficaram,
               bmp: {x: b.left, y: b.bottom, w: b.width, h: b.height},
@@ -258,11 +294,13 @@ D.pilhas.forEach(p => {
       if (colocado) { try { bmp.ExtractFromFrame(); } catch (e2) {} }
       try { bmp.Delete(); } catch (e2) {}
     }
-    res.push({ok: false, erro: "etapa '" + etapa + "': " + String(e), virou_quadro: colocado});
+    if (criado) { try { criado.Delete(); } catch (e2) {} }
+    res.push({ok: false, erro: "etapa '" + etapa + "': " + String(e), virou_quadro: colocado && !criado});
   }
 });
-try { if (D.selecionar.length) new ShapeRange(D.selecionar.filter(i => { try { new Shape(i).Bounds; return true; }
-      catch (e) { return false; } })).CreateSelection(); } catch (e) {}
+try { const sel = D.selecionar.filter(i => { try { new Shape(i).Bounds; return true; } catch (e) { return false; } });
+      novos.forEach(i => { if (sel.indexOf(i) < 0) sel.push(i); });
+      if (sel.length) new ShapeRange(sel).CreateSelection(); } catch (e) {}
 print(JSON.stringify(res));
 """
 
@@ -299,15 +337,24 @@ def pilhas_em_bitmap(cliente: td.ClienteMcp, arv: tda.Arvore, pilhas: List[Dict[
             base = arv.obj(p["ids"][0])
             cam = arv.camada_de.get(int(p["ids"][0])) or {}
             dados.append(dict(_caixa_xywh(base), ids=[int(i) for i in p["ids"]], camada=cam.get("id"),
-                              branco=_sem_preenchimento(base)))
+                              branco=_sem_preenchimento(base), grupo=base.get("tipo") == tda.TIPO_GRUPO, d=None,
+                              estilo=None))
         with rt.etapa("adesivo: moldes das pilhas", total=len(pilhas)):
-            with rt.com("MCP criar %d molde(s)" % len(pilhas)):
-                moldes = cliente.script_json(_js(JS_MOLDES, pilhas=dados))
+            _bases_em_grupo(cliente, arv, dados, resultados, reg)
+            validas = [k for k in range(len(pilhas)) if not resultados[k]["erro"]]
+            moldes: List[Dict[str, Any]] = [{} for _ in pilhas]
+            if validas:
+                with rt.com("MCP criar %d molde(s)" % len(validas)):
+                    feitos = cliente.script_json(_js(JS_MOLDES, pilhas=[dados[k] for k in validas]))
+                for k, m in zip(validas, feitos):
+                    moldes[k] = m
         pngs: List[Optional[str]] = [None] * len(pilhas)
         etapa = rt.abrir("adesivo: exportar PNG", total=len(pilhas))
         try:
             for k, m in enumerate(moldes):
                 rt.item(k + 1, len(pilhas), "pilha")
+                if k not in validas:
+                    continue
                 if m.get("erro") or not m.get("molde"):
                     resultados[k]["erro"] = "etapa 'molde': %s" % (m.get("erro") or "sem molde")
                     continue
@@ -354,6 +401,29 @@ def pilhas_em_bitmap(cliente: td.ClienteMcp, arv: tda.Arvore, pilhas: List[Dict[
     finally:
         shutil.rmtree(pasta, ignore_errors=True)
     return resultados
+
+
+def _bases_em_grupo(cliente: td.ClienteMcp, arv: tda.Arvore, dados: List[Dict[str, Any]],
+                    resultados: List[Dict[str, Any]], reg: Log) -> None:
+    """Base em GRUPO: o recipiente será a união das partes (o Corel solda); um run_script lê as formas de todas.
+    Sem shapely ou sem forma: a pilha fica com erro (o original não é tocado)."""
+    grupos = [k for k, d in enumerate(dados) if d["grupo"]]
+    if not grupos:
+        return
+    folhas = {k: [o for o in arv.folhas([dados[k]["ids"][0]])] for k in grupos}
+    caminhos = ler_caminhos(cliente, sorted({int(o["id"]) for k in grupos for o in folhas[k]}))
+    for k in grupos:
+        try:
+            dados[k]["d"] = uniao_em_caminho([caminhos.get(int(o["id"]), "") for o in folhas[k]])
+        except ValueError as e:
+            resultados[k]["erro"] = "etapa 'soldando as partes da base': %s" % e
+            continue
+        com_contorno = [o for o in folhas[k] if float(o.get("ow") or 0.0) > 0 and o.get("oc")]
+        com_fill = [o for o in folhas[k] if o.get("ft") == "uniform" and o.get("fc")]
+        dados[k]["estilo"] = {"ow": float(com_contorno[0]["ow"]) if com_contorno else 0.0,
+                              "oc": com_contorno[0]["oc"]["v"] if com_contorno else None,
+                              "fc": com_fill[0]["fc"]["v"] if com_fill else None}
+        reg("Aviso: a base da pilha %d é um grupo; o recipiente virou uma forma só (partes soldadas)." % (k + 1))
 
 
 def _tirar_moldes(cliente: td.ClienteMcp, antes: set, moldes: Sequence[Optional[int]], reg: Log) -> None:

@@ -1,5 +1,22 @@
 # MAPA do PathDraw
 
+- Motor (programa de desenho): `motor.py` = interface `Motor` (na_thread, conectar → ponte, estado, suporta) e
+  `MotorCorel` (embrulha o corel.py; NADA muda no Corel); `motor.obter(nome)`, chave `motor` no config.local.json
+  ('corel' padrão | 'tracedraw'; fora de PADROES/ESCOLHAS, preservada pelo normalizar). `servico.rodar/ler_lista`
+  recebem `motor=` (sem ele: Corel); mensagens/etapas trocam "CorelDRAW" pelo nome do motor (`trocar_nome`).
+  `motor_tracedraw.py` (Python puro): cliente MCP da JANELA aberta (lê `mcp-window.json` da pasta de preferências:
+  `%APPDATA%\TraceDraw` ou `tracedraw-settings` ao lado do exe; POST 127.0.0.1:<porta>/mcp com Bearer, sem
+  proxy/Origin, timeout; `TransporteStdio` = `tracedraw --mcp` só nos testes), `PonteTraceDraw` (mesmas operações
+  do encaixe; 1 run_script `JS_LER` com caixa/PathData/id/nome/cor, 1 `JS_APLICAR` com cópias, giros, movimentos
+  e sobra = 1 Ctrl+Z; caminho SVG achatado em `subcaminhos_svg`; formas `FormaTD` imitam LeftX/TopY/StaticID),
+  `verificar()` (launcher) e `estado()`. Limite: chapas extras lado a lado (sem mover entre páginas).
+  Só o ENCAIXE: `Controlador._em_breve` devolve "em breve no TraceDraw" para adesivo/SVG/base/catálogo/materiais
+  (web: seções `inert` + botões desligados, `aplicarMotor` no app.js; Tk: botões de opção + texto nos botões).
+  Seletor: web `#sel-motor` (seção CorelDRAW), Tk `var_motor`; `Controlador.escolher_motor`. Launcher: cartão
+  `tracedraw` (`launcher.verificar_tracedraw`). Roteiro do usuário: `TESTE-TRACEDRAW.md`. Testes:
+  `teste_motor_tracedraw.py` (binário real `--mcp`), `teste_motor_tracedraw_http.py` (falso do `--mcp-window`),
+  `teste_motor_seletor.py`, `teste_launcher_tracedraw.py`. Levantamento: `/root/co/testes/pathdraw/tracedraw/`.
+
 - Núcleo (Python puro, sem COM): `nesting/` (`quantidades.py` tem as regras de quantidade, inclusive
   `ler_quantidade_todas` / `aplicar_a_todas`, "Quantidade para todas"; `acabamento.py` tem as regras do
   adesivo e do SVG do PathToMesh: cores hex exatas, PILHAS (`agrupar_pilhas`: SÓ caixas, nunca lê curva/contorno), regra nova do

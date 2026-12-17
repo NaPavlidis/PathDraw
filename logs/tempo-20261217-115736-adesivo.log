@@ -1,0 +1,148 @@
+PathDraw - log de tempo (higienizado)
+11:57:36.645 +     2 ms  EXECUÇÃO adesivo (nível detalhado; batimento a cada 5 s; LENTO > 2 s)
+11:57:36.647 +     4 ms  INÍCIO   conectar ao <CONFIG>DRAW
+11:57:36.920 +   277 ms  FIM      conectar ao <CONFIG>DRAW: 273 ms
+11:57:36.929 +   286 ms  INÍCIO   ler a seleção
+11:57:39.425 +   2.78 s  FIM      ler a seleção: 2.50 s  LENTO
+11:57:39.425 +   2.78 s  INFO     80 objeto(s) lido(s)
+11:57:39.425 +   2.78 s  INÍCIO   adesivo (80 objetos)
+11:57:39.489 +   2.85 s  INÍCIO   adesivo > revertendo símbolos (80 objetos)
+11:57:40.205 +   3.56 s  FIM      adesivo > revertendo símbolos: 716 ms
+11:57:40.206 +   3.56 s  INÍCIO   adesivo > separando efeitos Contorno (80 objetos)
+11:57:41.429 +   4.79 s  FIM      adesivo > separando efeitos Contorno: 1.22 s
+11:57:41.429 +   4.79 s  INÍCIO   adesivo > lendo caixas e agrupando pilhas (80 objetos)
+11:57:41.753 +   5.11 s  BATIMENTO ♥ etapa 'adesivo > lendo caixas e agrupando pilhas' há 325 ms
+11:57:43.701 +   7.06 s  FIM      adesivo > lendo caixas e agrupando pilhas: 2.27 s  LENTO
+11:57:43.701 +   7.06 s  INÍCIO   adesivo > adesivo/PowerClip: pilhas (10 objetos)
+11:57:43.787 +   7.14 s  COM      Duplicate (base) pilha 1: 48 ms
+11:57:44.034 +   7.39 s  COM      Duplicate pilha 1: 5 ms
+11:57:44.125 +   7.48 s  COM      Duplicate pilha 1: 10 ms
+11:57:44.164 +   7.52 s  COM      Duplicate pilha 1: 13 ms
+11:57:44.250 +   7.61 s  COM      Duplicate pilha 1: 12 ms
+11:57:44.296 +   7.65 s  COM      Duplicate pilha 1: 11 ms
+11:57:44.346 +   7.70 s  COM      Duplicate pilha 1: 12 ms
+11:57:44.423 +   7.78 s  COM      Duplicate pilha 1: 8 ms
+11:57:44.507 +   7.86 s  COM      Duplicate pilha 1: 12 ms
+11:57:44.660 +   8.02 s  COM      ConvertToBitmapEx pilha 1 (300 dpi): 64 ms
+11:57:44.702 +   8.06 s  COM      AddToPowerClip pilha 1: 8 ms
+11:57:44.857 +   8.21 s  OBJETO   PowerClip 1/10: 1.16 s
+11:57:44.902 +   8.26 s  COM      Duplicate (base) pilha 2: 9 ms
+11:57:45.151 +   8.51 s  COM      Duplicate pilha 2: 5 ms
+11:57:45.232 +   8.59 s  COM      Duplicate pilha 2: 9 ms
+11:57:45.267 +   8.62 s  COM      Duplicate pilha 2: 9 ms
+11:57:45.346 +   8.70 s  COM      Duplicate pilha 2: 11 ms
+11:57:45.392 +   8.75 s  COM      Duplicate pilha 2: 10 ms
+11:57:45.437 +   8.79 s  COM      Duplicate pilha 2: 8 ms
+11:57:45.509 +   8.87 s  COM      Duplicate pilha 2: 9 ms
+11:57:45.579 +   8.94 s  COM      Duplicate pilha 2: 9 ms
+11:57:45.698 +   9.05 s  COM      ConvertToBitmapEx pilha 2 (300 dpi): 42 ms
+11:57:45.753 +   9.11 s  COM      AddToPowerClip pilha 2: 8 ms
+11:57:45.908 +   9.27 s  OBJETO   PowerClip 2/10: 1.05 s
+11:57:45.952 +   9.31 s  COM      Duplicate (base) pilha 3: 10 ms
+11:57:46.258 +   9.62 s  COM      Duplicate pilha 3: 6 ms
+11:57:46.344 +   9.70 s  COM      Duplicate pilha 3: 10 ms
+11:57:46.379 +   9.74 s  COM      Duplicate pilha 3: 10 ms
+11:57:46.461 +   9.82 s  COM      Duplicate pilha 3: 11 ms
+11:57:46.505 +   9.86 s  COM      Duplicate pilha 3: 8 ms
+11:57:46.549 +   9.91 s  COM      Duplicate pilha 3: 9 ms
+11:57:46.616 +   9.97 s  COM      Duplicate pilha 3: 7 ms
+11:57:46.681 +  10.04 s  COM      Duplicate pilha 3: 9 ms
+11:57:46.808 +  10.17 s  COM      ConvertToBitmapEx pilha 3 (300 dpi): 54 ms
+11:57:46.847 +  10.20 s  COM      AddToPowerClip pilha 3: 8 ms
+11:57:46.855 +  10.21 s  BATIMENTO ♥ etapa 'adesivo > adesivo/PowerClip: pilhas' há 3.15 s
+11:57:46.992 +  10.35 s  OBJETO   PowerClip 3/10: 1.08 s
+11:57:47.041 +  10.40 s  COM      Duplicate (base) pilha 4: 10 ms
+11:57:47.267 +  10.62 s  COM      Duplicate pilha 4: 4 ms
+11:57:47.344 +  10.70 s  COM      Duplicate pilha 4: 8 ms
+11:57:47.377 +  10.73 s  COM      Duplicate pilha 4: 9 ms
+11:57:47.446 +  10.80 s  COM      Duplicate pilha 4: 10 ms
+11:57:47.490 +  10.85 s  COM      Duplicate pilha 4: 11 ms
+11:57:47.532 +  10.89 s  COM      Duplicate pilha 4: 8 ms
+11:57:47.599 +  10.96 s  COM      Duplicate pilha 4: 8 ms
+11:57:47.664 +  11.02 s  COM      Duplicate pilha 4: 9 ms
+11:57:47.783 +  11.14 s  COM      ConvertToBitmapEx pilha 4 (300 dpi): 36 ms
+11:57:47.835 +  11.19 s  COM      AddToPowerClip pilha 4: 7 ms
+11:57:47.997 +  11.35 s  OBJETO   PowerClip 4/10: 1.00 s
+11:57:48.042 +  11.40 s  COM      Duplicate (base) pilha 5: 10 ms
+11:57:48.268 +  11.63 s  COM      Duplicate pilha 5: 5 ms
+11:57:48.345 +  11.70 s  COM      Duplicate pilha 5: 8 ms
+11:57:48.378 +  11.74 s  COM      Duplicate pilha 5: 10 ms
+11:57:48.451 +  11.81 s  COM      Duplicate pilha 5: 9 ms
+11:57:48.495 +  11.85 s  COM      Duplicate pilha 5: 9 ms
+11:57:48.535 +  11.89 s  COM      Duplicate pilha 5: 8 ms
+11:57:48.601 +  11.96 s  COM      Duplicate pilha 5: 7 ms
+11:57:48.668 +  12.03 s  COM      Duplicate pilha 5: 9 ms
+11:57:48.793 +  12.15 s  COM      ConvertToBitmapEx pilha 5 (300 dpi): 55 ms
+11:57:48.833 +  12.19 s  COM      AddToPowerClip pilha 5: 7 ms
+11:57:48.985 +  12.34 s  OBJETO   PowerClip 5/10: 987 ms
+11:57:49.030 +  12.39 s  COM      Duplicate (base) pilha 6: 11 ms
+11:57:49.268 +  12.62 s  COM      Duplicate pilha 6: 13 ms
+11:57:49.390 +  12.75 s  COM      Duplicate pilha 6: 8 ms
+11:57:49.428 +  12.79 s  COM      Duplicate pilha 6: 11 ms
+11:57:49.505 +  12.86 s  COM      Duplicate pilha 6: 9 ms
+11:57:49.552 +  12.91 s  COM      Duplicate pilha 6: 10 ms
+11:57:49.597 +  12.95 s  COM      Duplicate pilha 6: 9 ms
+11:57:49.673 +  13.03 s  COM      Duplicate pilha 6: 9 ms
+11:57:49.750 +  13.11 s  COM      Duplicate pilha 6: 10 ms
+11:57:49.886 +  13.24 s  COM      ConvertToBitmapEx pilha 6 (300 dpi): 57 ms
+11:57:49.929 +  13.29 s  COM      AddToPowerClip pilha 6: 8 ms
+11:57:50.214 +  13.57 s  OBJETO   PowerClip 6/10: 1.23 s
+11:57:50.262 +  13.62 s  COM      Duplicate (base) pilha 7: 11 ms
+11:57:50.689 +  14.05 s  COM      Duplicate pilha 7: 6 ms
+11:57:50.778 +  14.13 s  COM      Duplicate pilha 7: 10 ms
+11:57:50.814 +  14.17 s  COM      Duplicate pilha 7: 10 ms
+11:57:50.957 +  14.31 s  COM      Duplicate pilha 7: 27 ms
+11:57:51.055 +  14.41 s  COM      Duplicate pilha 7: 14 ms
+11:57:51.113 +  14.47 s  COM      Duplicate pilha 7: 9 ms
+11:57:51.200 +  14.56 s  COM      Duplicate pilha 7: 9 ms
+11:57:51.312 +  14.67 s  COM      Duplicate pilha 7: 11 ms
+11:57:51.463 +  14.82 s  COM      ConvertToBitmapEx pilha 7 (300 dpi): 64 ms
+11:57:51.502 +  14.86 s  COM      AddToPowerClip pilha 7: 7 ms
+11:57:51.684 +  15.04 s  OBJETO   PowerClip 7/10: 1.47 s
+11:57:51.741 +  15.10 s  COM      Duplicate (base) pilha 8: 12 ms
+11:57:51.955 +  15.31 s  BATIMENTO ♥ etapa 'adesivo > adesivo/PowerClip: pilhas' há 8.25 s
+11:57:51.995 +  15.35 s  COM      Duplicate pilha 8: 7 ms
+11:57:52.075 +  15.43 s  COM      Duplicate pilha 8: 8 ms
+11:57:52.106 +  15.46 s  COM      Duplicate pilha 8: 8 ms
+11:57:52.179 +  15.54 s  COM      Duplicate pilha 8: 9 ms
+11:57:52.249 +  15.61 s  COM      Duplicate pilha 8: 9 ms
+11:57:52.289 +  15.65 s  COM      Duplicate pilha 8: 7 ms
+11:57:52.354 +  15.71 s  COM      Duplicate pilha 8: 7 ms
+11:57:52.425 +  15.78 s  COM      Duplicate pilha 8: 10 ms
+11:57:52.556 +  15.91 s  COM      ConvertToBitmapEx pilha 8 (300 dpi): 54 ms
+11:57:52.597 +  15.95 s  COM      AddToPowerClip pilha 8: 7 ms
+11:57:52.738 +  16.09 s  OBJETO   PowerClip 8/10: 1.05 s
+11:57:52.781 +  16.14 s  COM      Duplicate (base) pilha 9: 10 ms
+11:57:53.046 +  16.40 s  COM      Duplicate pilha 9: 4 ms
+11:57:53.125 +  16.48 s  COM      Duplicate pilha 9: 7 ms
+11:57:53.157 +  16.51 s  COM      Duplicate pilha 9: 10 ms
+11:57:53.250 +  16.61 s  COM      Duplicate pilha 9: 33 ms
+11:57:53.344 +  16.70 s  COM      Duplicate pilha 9: 10 ms
+11:57:53.387 +  16.74 s  COM      Duplicate pilha 9: 8 ms
+11:57:53.453 +  16.81 s  COM      Duplicate pilha 9: 8 ms
+11:57:53.520 +  16.88 s  COM      Duplicate pilha 9: 8 ms
+11:57:53.646 +  17.00 s  COM      ConvertToBitmapEx pilha 9 (300 dpi): 55 ms
+11:57:53.683 +  17.04 s  COM      AddToPowerClip pilha 9: 6 ms
+11:57:53.820 +  17.18 s  OBJETO   PowerClip 9/10: 1.08 s
+11:57:53.873 +  17.23 s  COM      Duplicate (base) pilha 10: 13 ms
+11:57:54.094 +  17.45 s  COM      Duplicate pilha 10: 5 ms
+11:57:54.169 +  17.53 s  COM      Duplicate pilha 10: 7 ms
+11:57:54.200 +  17.56 s  COM      Duplicate pilha 10: 8 ms
+11:57:54.269 +  17.63 s  COM      Duplicate pilha 10: 9 ms
+11:57:54.311 +  17.67 s  COM      Duplicate pilha 10: 10 ms
+11:57:54.352 +  17.71 s  COM      Duplicate pilha 10: 7 ms
+11:57:54.415 +  17.77 s  COM      Duplicate pilha 10: 8 ms
+11:57:54.480 +  17.84 s  COM      Duplicate pilha 10: 10 ms
+11:57:54.604 +  17.96 s  COM      ConvertToBitmapEx pilha 10 (300 dpi): 53 ms
+11:57:54.639 +  18.00 s  COM      AddToPowerClip pilha 10: 7 ms
+11:57:54.777 +  18.13 s  OBJETO   PowerClip 10/10: 957 ms
+11:57:54.777 +  18.13 s  FIM      adesivo > adesivo/PowerClip: pilhas: 11.08 s  LENTO
+11:57:54.889 +  18.25 s  FIM      adesivo: 15.46 s  LENTO
+11:57:55.064 +  18.42 s  INÍCIO   reconferir o estado do <CONFIG>
+11:57:56.065 +  19.42 s  FIM      reconferir o estado do <CONFIG>: 1.00 s
+11:57:56.065 +  19.42 s  RESUMO   execução concluída em 19.42 s; 110 chamada(s) COM cronometrada(s)
+11:57:56.066 +  19.42 s  RESUMO   1. adesivo: 15.46 s
+11:57:56.066 +  19.42 s  RESUMO   2. adesivo > adesivo/PowerClip: pilhas: 11.08 s
+11:57:56.066 +  19.42 s  RESUMO   3. ler a seleção: 2.50 s
+11:57:56.066 +  19.42 s  RESUMO   4. adesivo > lendo caixas e agrupando pilhas: 2.27 s
+11:57:56.066 +  19.42 s  RESUMO   5. adesivo > separando efeitos Contorno: 1.22 s

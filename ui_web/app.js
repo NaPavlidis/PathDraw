@@ -23,7 +23,6 @@
     agrupado: false       // peças iguais agrupadas numa linha só (com quantidade)
   };
   var SVGNS = 'http://www.w3.org/2000/svg';
-  var TEXTO_CONFERINDO = 'Conferindo o CorelDRAW...';
 
   // ------------------------------------------------------------------ ponte com o Python
   function api() { return window.pywebview && window.pywebview.api; }
@@ -176,9 +175,40 @@
       else { b.title = b.dataset.tituloOriginal; b.classList.remove('em-breve'); if (!estado.ocupadoCorel) b.disabled = false; }
     });
   }
+  // O nome do programa de desenho nos textos fixos: 'CorelDRAW' e 'Corel' viram o rótulo do motor ativo
+  // (com o Corel o texto fica como está escrito). Fora: o seletor e o que só vale para o Corel.
+  var FORA_DO_NOME = '#sel-motor, [data-so-corel], #txt-motor-breve, #txt-resumo-corel, .nota-em-breve, [data-fixo-corel]';
+  function nm(texto) {
+    var m = estado.motor;
+    if (!m || !m.rotulo || m.motor === 'corel' || typeof texto !== 'string') return texto;
+    return texto.replace(/CorelDRAW/g, m.rotulo).replace(/\bCorel\b/g, m.rotulo);
+  }
+  function nomeNosTextos() {
+    var orig = nomeNosTextos.orig || (nomeNosTextos.orig = new Map());
+    var pares = [];
+    var passeio = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null);
+    var no;
+    while ((no = passeio.nextNode())) {
+      var pai = no.parentElement;
+      if (!pai || /^(SCRIPT|STYLE|OPTION)$/.test(pai.tagName) || pai.closest(FORA_DO_NOME)) continue;
+      if (orig.has(no) || /Corel/.test(no.nodeValue)) { if (!orig.has(no)) orig.set(no, no.nodeValue); pares.push(no); }
+    }
+    pares.forEach(function (n) { var t = nm(orig.get(n)); if (n.nodeValue !== t) n.nodeValue = t; });
+    Array.prototype.forEach.call(document.querySelectorAll('[title], [aria-label]'), function (e) {
+      if (e.closest(FORA_DO_NOME)) return;
+      ['title', 'aria-label'].forEach(function (a) {
+        var chave = 'orig' + a.replace('-', '');
+        var v = e.getAttribute(a);
+        if (v === null) return;
+        if (e.dataset[chave] === undefined) { if (!/Corel/.test(v)) return; e.dataset[chave] = v; }
+        e.setAttribute(a, nm(e.dataset[chave]));
+      });
+    });
+  }
   function aplicarMotor(m) {
     if (!m || !m.motor) return;
     estado.motor = m;
+    nomeNosTextos();
     if ($('sel-motor').value !== m.motor) $('sel-motor').value = m.motor;
     document.body.setAttribute('data-motor', m.motor);
     Array.prototype.forEach.call(document.querySelectorAll('#cartao-corel .secao-nome'), function (el) { el.textContent = m.rotulo; });
@@ -271,7 +301,7 @@
     return (w || '?') + ' × ' + (h || '?');
   }
   function medidasOpcao(t) {
-    if (t.tipo === 'pagina') return t.largura ? fmt(t.largura) + ' × ' + fmt(t.altura) + ' mm' : 'Corel não conectado';
+    if (t.tipo === 'pagina') return t.largura ? fmt(t.largura) + ' × ' + fmt(t.altura) + ' mm' : nm('Corel não conectado');
     if (t.tipo === 'digitado') return medidasDigitadas() + ' mm';
     return '';
   }
@@ -280,9 +310,9 @@
     var id = estado.selecionado, t = itemTamanho(opcaoDe(id));
     if (!t) return '';
     if (t.tipo === 'pagina') {
-      return 'A chapa é a página inteira do documento ativo do CorelDRAW' +
+      return nm('A chapa é a página inteira do documento ativo do CorelDRAW' +
         (t.largura ? ' (' + fmt(t.largura) + ' × ' + fmt(t.altura) + ' mm agora)' : '') +
-        ', lida de novo na hora de simular e de encaixar. ' + TEXTO_MARGEM_PAGINA;
+        ', lida de novo na hora de simular e de encaixar. ' + TEXTO_MARGEM_PAGINA);
     }
     if (t.tipo === 'a4') return 'A4 em pé: 210 × 297 mm.';
     var salvo = id !== 'digitado' ? itemTamanho(id) : null;
@@ -315,7 +345,7 @@
       var b = botaoTamanho(t, '', i);
       var medidas = medidasOpcao(t);
       if (medidas) b.appendChild(el('span', 't-medidas', medidas));
-      b.title = t.tipo === 'pagina' ? 'A página inteira do documento ativo do CorelDRAW (lida na hora de simular e de encaixar)'
+      b.title = t.tipo === 'pagina' ? nm('A página inteira do documento ativo do CorelDRAW (lida na hora de simular e de encaixar)')
         : (t.tipo === 'a4' ? 'A4 em pé, 210 × 297 mm' : 'Digite a largura e a altura ou escolha um tamanho salvo');
       if (t.tipo === 'pagina' && !t.largura) b.classList.add('desligado');
       lista.appendChild(b);
@@ -802,7 +832,7 @@
     $('btn-cancelar').hidden = true;
     bloco.hidden = true;
     if (!d.ok) {
-      aviso('st-pecas', d.mensagem || 'Não deu para ler as peças. Confira se o CorelDRAW está aberto, com as peças selecionadas, e clique em Atualizar (CorelDRAW).', 'aviso');
+      aviso('st-pecas', d.mensagem || nm('Não deu para ler as peças. Confira se o CorelDRAW está aberto, com as peças selecionadas, e clique em Atualizar (CorelDRAW).'), 'aviso');
       (d.avisos || []).forEach(function (a) { mensagem(a); });
       return;
     }
@@ -1034,7 +1064,7 @@
       if (!$('bloco-progresso').classList.contains('pronto')) $('bloco-progresso').hidden = true;
       return;
     }
-    if (texto === TEXTO_CONFERINDO) {
+    if (/^Conferindo o (CorelDRAW|TraceDraw)\.\.\.$/.test(texto || '')) {
       luzCorel('procurando');
       return;
     }
@@ -1127,7 +1157,7 @@
     }
     (d.avisos || []).forEach(function (a) { resumo.appendChild(nota('aviso', 'i-aviso', a)); });
     if (d.ok && !d.simulado) {
-      resumo.appendChild(nota('ok', 'i-desfazer', (inicio && inicio.msg_desfazer) || 'Para desfazer, aperte Ctrl+Z uma vez no CorelDRAW.'));
+      resumo.appendChild(nota('ok', 'i-desfazer', nm((inicio && inicio.msg_desfazer) || 'Para desfazer, aperte Ctrl+Z uma vez no CorelDRAW.')));
     } else if (d.ok && d.simulado) {
       resumo.appendChild(nota('info', 'i-olho', 'Simulação: nada foi movido. Clique em ENCAIXAR para aplicar.'));
     }
@@ -1290,7 +1320,7 @@
     });
     lista.hidden = !lista.childNodes.length;
     $('st-cat').textContent = 'Conferência: ' + c.semaforo.toUpperCase() +
-      (lista.hidden ? ' (nenhum aviso).' : ' (clique num aviso para selecionar a peça no Corel).');
+      (lista.hidden ? ' (nenhum aviso).' : ' (clique num aviso para selecionar a peça no Corel).'.replace('Corel', (estado.motor && estado.motor.rotulo) || 'Corel'));
   }
   function mostrarFaltam(r) {
     var lista = $('lista-cat-faltam');
@@ -1317,7 +1347,7 @@
       var linha = el('div', 'linha-material');
       var peca = el('button', 'item-catalogo');
       peca.type = 'button';
-      peca.title = 'Selecionar a peça no Corel';
+      peca.title = nm('Selecionar a peça no Corel');
       peca.appendChild(el('span', 'body-sm', p.rotulo + ': ' + p.motivo));
       peca.addEventListener('click', function () { pedirCatalogo('selecionar', { ids: [p.id] }); });
       var campo = el('select', 'campo');
@@ -1408,7 +1438,7 @@
       ], function (sim) {
         if (!sim) {
           $('st-cat').textContent = 'Exportação cancelada: nada foi gravado.' +
-            ((d.linhas || []).length ? ' Ctrl+Z no Corel desfaz a preparação da página.' : '');
+            ((d.linhas || []).length ? nm(' Ctrl+Z no Corel desfaz a preparação da página.') : '');
           return;
         }
         d.pedido[campo] = true;

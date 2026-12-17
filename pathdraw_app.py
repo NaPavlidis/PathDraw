@@ -22,6 +22,7 @@ launcher de antes da troca de nome) e aparecem nos detalhes da janela.
 """
 import os
 import queue
+import re
 import sys
 import threading
 import traceback
@@ -288,7 +289,7 @@ class Controlador:
             if not problema and not self._registrar_tudo():
                 return None
             corel_v = (self.estado_corel or {}).get("versao_nome") or "desconhecida"
-            texto = f"Ação: {acao}\nCorelDRAW: {corel_v}\n\nRelatório:\n{str(relatorio).rstrip()}\n"
+            texto = f"Ação: {acao}\n{self.motor().rotulo}: {corel_v}\n\nRelatório:\n{str(relatorio).rstrip()}\n"
             if tb:
                 texto += f"\nTraceback:\n{str(tb).rstrip()}\n"
             caminho = self._f["gravar_log"](f"janela ({acao})", f"{acao}: "
@@ -332,7 +333,7 @@ class Controlador:
                 caminho = None
                 try:
                     corel_v = (self.estado_corel or {}).get("versao_nome") or "desconhecida"
-                    caminho = self._f["gravar_excecao"](f"janela ({acao}; CorelDRAW: {corel_v})",
+                    caminho = self._f["gravar_excecao"](f"janela ({acao}; {self.motor().rotulo}: {corel_v})",
                                                         type(e), e, e.__traceback__)
                     if caminho:
                         self._f["enviar_fundo"]()
@@ -446,11 +447,13 @@ class Controlador:
         if (estado.get("diagnostico") and estado.get("mensagem") != corel.MSG_NAO_ABERTO
                 and not self._diagnostico_gravado):
             self._diagnostico_gravado = True
-            self._log("CorelDRAW não conectou", estado["diagnostico"])
+            self._log("%s não conectou" % self.motor().rotulo, estado["diagnostico"])
         return estado
 
     def atualizar_corel(self):
-        return self._em_segundo_plano("corel", self._ler_corel, "Conferindo o CorelDRAW...", acao="conferir Corel")
+        return self._em_segundo_plano("corel", self._ler_corel,
+                                      motores.trocar_nome("Conferindo o CorelDRAW...", self.motor()),
+                                      acao="conferir Corel")
 
     def diagnostico(self):
         e = self.estado_corel or {}
@@ -459,7 +462,7 @@ class Controlador:
     def copiar_diagnostico(self, texto=None):
         texto = texto or self.diagnostico()["texto"]
         if not texto:
-            return {"ok": False, "mensagem": "Não há diagnóstico: o CorelDRAW está conectado."}
+            return {"ok": False, "mensagem": "Não há diagnóstico: o %s está conectado." % self.motor().rotulo}
         try:
             ok, msg = self._f["copiar"](texto)
         except Exception as e:
@@ -603,7 +606,7 @@ class Controlador:
                                       + ["⚠ " + a for a in saida.get("avisos", [])])
                 self._registrar_acao("adesivo" if funcao == "adesivo" else "svg", relatorio,
                                      problema=bool(ruins or saida.get("avisos") or gradientes))
-            with rt.etapa("reconferir o estado do Corel"):
+            with rt.etapa(motores.trocar_nome("reconferir o estado do Corel", self.motor())):
                 self._ler_corel()
 
         return self._em_segundo_plano("corel", tarefa, texto, acao="adesivo" if funcao == "adesivo" else "svg")
@@ -997,7 +1000,7 @@ class Controlador:
         """False (e um aviso na tela) enquanto o Corel está sendo mexido: fechar no meio deixaria
         o passo de desfazer do CorelDRAW aberto."""
         if self.ocupado("corel") and not self.fechando:
-            self.emitir({"tipo": "aviso", "titulo": "Aguarde", "mensagem": MSG_ESPERE_FECHAR})
+            self.emitir({"tipo": "aviso", "titulo": "Aguarde", "mensagem": motores.trocar_nome(MSG_ESPERE_FECHAR, self.motor())})
             return False
         return True
 
@@ -1726,7 +1729,7 @@ class JanelaTk(tk.Tk if tk else object):
             self._travar_em_breve()
             if not d["ativo"]:
                 self._mostrar_cancelar(False)
-            if d["ativo"] and d.get("texto") != "Conferindo o CorelDRAW...":
+            if d["ativo"] and not re.match(r"Conferindo o (CorelDRAW|TraceDraw)\.\.\.$", str(d.get("texto") or "")):
                 self._barra(0.0)
                 self.lbl_prog.configure(text=d.get("texto", ""), fg=COR_SUAVE)
         elif tipo == "motor":

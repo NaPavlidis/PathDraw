@@ -26,6 +26,7 @@ A escolha fica no config.local.json, chave 'motor' ('corel' | 'tracedraw'); o pa
 
 from __future__ import annotations
 
+import re
 from contextlib import contextmanager
 from typing import Any, Callable, Dict, Iterator, Optional
 
@@ -64,7 +65,7 @@ def trocar_nome(texto: str, motor: "Motor") -> str:
     """As mensagens do serviço falam em CorelDRAW; com outro motor, o nome dele."""
     if motor is None or motor.nome == COREL:
         return texto
-    return texto.replace("CorelDRAW", motor.rotulo).replace("no Corel", "no " + motor.rotulo)
+    return re.sub(r"\bCorel\b", motor.rotulo, texto.replace("CorelDRAW", motor.rotulo))
 
 
 class Motor:

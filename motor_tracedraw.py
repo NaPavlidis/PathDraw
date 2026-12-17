@@ -882,9 +882,16 @@ class MotorTraceDraw(motor_base.Motor):
         return cliente
 
     def conectar(self, conectar_app: Optional[Callable[[], Any]] = None) -> PonteTraceDraw:
-        cliente = conectar_app() if conectar_app is not None else self._cliente()
-        cliente.iniciar()
-        cliente.conferir_ferramentas()
+        try:
+            cliente = conectar_app() if conectar_app is not None else self._cliente()
+            cliente.iniciar()
+            cliente.conferir_ferramentas()
+        except ErroTraceDraw:
+            raise
+        except Exception as erro:  # noqa: BLE001 - sempre uma mensagem clara (nunca "Erro inesperado" sem contexto)
+            raise ErroTraceDraw("Não consegui falar com o TraceDraw (%s: %s). Confira se ele está aberto, com a "
+                                "opção \"%s\" ligada, e clique em Atualizar." % (type(erro).__name__, erro,
+                                                                                  NOME_OPCAO))
         return PonteTraceDraw(cliente)
 
     def estado(self, conectar_app: Optional[Callable[[], Any]] = None) -> Dict[str, Any]:

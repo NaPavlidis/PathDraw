@@ -81,6 +81,14 @@
   EXATO só no TraceDraw (`alvo_svg`; conferido no SVG exportado: `conferir_materiais`). Ligação: `servico.acabamento(...,
   motor=)` → `_acabamento_td` (Corel sem motor = igual a antes); `Controlador._base_agora_td/_medir_base_td`;
   `progresso_etapas.plano(..., motor='tracedraw')`. Teste: `teste_tracedraw_base_svg.py` (binário real + Corel falso).
+  VARREDURA dos botões nos dois motores (`/root/co/testes/pathdraw/teste_botoes_dois_motores.py`: Corel falso e TraceDraw
+  real `--mcp`, em 'fechado', 'MCP desligado', 'erro de conexão estranho', seleção vazia e peças selecionadas): nenhum
+  botão trava nem termina sem mensagem; nenhum texto/etapa do log do TraceDraw cita o Corel. Nomes: `motor.trocar_nome`
+  (CorelDRAW e a palavra Corel → rótulo do motor; Corel = texto igual) no servico, no texto "Conferindo o ...", na etapa
+  "reconferir o estado do ...", no aviso de fechar e nos logs de erro (`<rótulo>: <versão>`); na tela web, `nm()` e
+  `nomeNosTextos()` (app.js, no `aplicarMotor`) trocam os textos fixos e `title` do HTML/JS (ficam de fora o seletor,
+  `[data-so-corel]`, `[data-fixo-corel]`, `.nota-em-breve`). `MotorTraceDraw.conectar` só levanta `ErroTraceDraw` (qualquer
+  outro erro de rede vira mensagem 'Não consegui falar com o TraceDraw (...)'). Tk (reserva): rótulos fixos não trocam.
   Seletor: web `#sel-motor` (seção CorelDRAW), Tk `var_motor`; `Controlador.escolher_motor`. Launcher: cartão
   `tracedraw` (`launcher.verificar_tracedraw`). Roteiro do usuário: `TESTE-TRACEDRAW.md`. Testes:
   `teste_motor_tracedraw.py` (binário real `--mcp`), `teste_motor_tracedraw_http.py` (falso do `--mcp-window`),

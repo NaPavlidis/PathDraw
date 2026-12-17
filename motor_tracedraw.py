@@ -38,6 +38,7 @@ from typing import Any, Callable, Dict, Iterator, List, Optional, Sequence, Tupl
 import corel
 import motor as motor_base
 import registro_tempo as rt
+import tracedraw_deteccao as det
 from nesting import Peca, Resultado
 from nesting.centralizar import deslocamento_centro
 from nesting.contorno import Cancelado
@@ -67,6 +68,9 @@ MSG_RECUSOU = ("O TraceDraw recusou a conexão (token trocado). Desligue e ligue
 AVISO_LADO_A_LADO = ("No TraceDraw as chapas extras ficam lado a lado na mesma página (o TraceDraw ainda não "
                      "move objetos entre páginas por script).")
 MSG_SEM_DOCUMENTO = "Não há desenho aberto no TraceDraw."
+MSG_ANTIGA = ("Esta versão do TraceDraw%s é antiga demais para o PathDraw: ela responde pelo MCP, mas não tem a "
+              "ferramenta run_script. Atualize o TraceDraw (Microsoft Store ou instalador) e abra de novo.")
+ARQUIVO_CONFIG_LOCAL = "config.local.json"
 
 
 class ErroTraceDraw(corel.ErroCorel):
@@ -293,6 +297,27 @@ class ClienteMcp:
             pass
         return self.servidor
 
+    def conferir_ferramentas(self) -> List[str]:
+        """tools/list: confere que `run_script` existe (não depende da versão do TraceDraw). Versão antiga = erro
+        claro. Devolve os nomes das ferramentas ([] se o servidor não listou)."""
+        try:
+            r = self.rpc("tools/list") or {}
+        except ErroTraceDraw as erro:
+            if "recusou 'tools/list'" in str(erro):
+                raise ErroTraceDraw(MSG_ANTIGA % self._versao_texto())
+            raise
+        ferramentas = r.get("tools")
+        if not isinstance(ferramentas, list):
+            return []
+        nomes = [str(t.get("name")) for t in ferramentas if isinstance(t, dict)]
+        if "run_script" not in nomes:
+            raise ErroTraceDraw(MSG_ANTIGA % self._versao_texto())
+        return nomes
+
+    def _versao_texto(self) -> str:
+        v = str(self.servidor.get("version") or "")
+        return (" (versão %s)" % v) if v else ""
+
     def ferramenta(self, nome: str, **argumentos: Any) -> str:
         r = self.rpc("tools/call", {"name": nome, "arguments": argumentos}) or {}
         texto = "".join(c.get("text", "") for c in r.get("content", []) if isinstance(c, dict))
@@ -324,6 +349,61 @@ def cliente_da_janela(pasta: Optional[str] = None, timeout: float = TIMEOUT_PADR
     if link is None:
         raise ErroTraceDraw(MSG_OPCAO_DESLIGADA if opcao_ligada(pasta) is False else MSG_FECHADO)
     return ClienteMcp(TransporteHttp(link["port"], link["token"], timeout))
+
+
+# ---------------------------------------------------------------- detecção em qualquer instalação
+def ler_config_local(pasta_programa: Optional[str] = None) -> Dict[str, Any]:
+    """O config.local.json do PathDraw ({} se não existir)."""
+    pasta_programa = pasta_programa or os.path.dirname(os.path.abspath(__file__))
+    dados = det.Sistema().ler_json(os.path.join(pasta_programa, ARQUIVO_CONFIG_LOCAL))
+    return dados if isinstance(dados, dict) else {}
+
+
+def gravar_pasta_manual(pasta: str, pasta_programa: Optional[str] = None) -> Tuple[bool, str]:
+    """Guarda a pasta que o usuário indicou ('' = esquecer), sem mexer nas outras chaves do config.local.json."""
+    pasta_programa = pasta_programa or os.path.dirname(os.path.abspath(__file__))
+    caminho = os.path.join(pasta_programa, ARQUIVO_CONFIG_LOCAL)
+    dados = ler_config_local(pasta_programa)
+    if pasta:
+        dados[det.CHAVE_PASTA] = pasta
+    else:
+        dados.pop(det.CHAVE_PASTA, None)
+    try:
+        with open(caminho, "w", encoding="utf-8") as f:
+            json.dump(dados, f, ensure_ascii=False, indent=2)
+    except OSError as erro:
+        return False, "Não deu para guardar a pasta (%s)." % erro
+    return True, ""
+
+
+def mensagem_falha(d: "det.Deteccao") -> str:
+    """O que dizer quando não há conexão: o que achou, onde procurou e o que falta."""
+    if d.instalacoes:
+        partes = ["Instalação do TraceDraw achada: %s." % det.descrever_instalacoes(d.instalacoes)]
+    else:
+        partes = ["Não achei nenhuma instalação do TraceDraw (setup, portátil, Microsoft Store, winget, Chocolatey)."]
+    partes.append("Não achei o arquivo de conexão (%s) de um TraceDraw aberto. Procurei em:\n%s"
+                  % (ARQUIVO_LINK, det.descrever_pastas(d)))
+    if d.opcao_desligada:
+        partes.append("A opção \"%s\" está DESLIGADA nas preferências (Options > Global > General)." % NOME_OPCAO)
+    partes.append("O que falta: TraceDraw aberto? Opção \"%s\" ligada (Options > Global > General)? Se estiver tudo "
+                  "certo, use \"Indicar pasta\" no cartão do TraceDraw do launcher e escolha a pasta de "
+                  "preferências do TraceDraw." % NOME_OPCAO)
+    return "\n".join(partes)
+
+
+def cliente_detectado(cfg: Optional[Dict[str, Any]] = None, timeout: float = TIMEOUT_PADRAO,
+                      sis: Optional["det.Sistema"] = None) -> Tuple[ClienteMcp, "det.Deteccao"]:
+    """O cliente da janela aberta, onde quer que o TraceDraw esteja instalado. Sem conexão: ErroTraceDraw com
+    o texto completo (e `.diagnostico`)."""
+    cfg = ler_config_local() if cfg is None else cfg
+    d = det.detectar(cfg, sis)
+    if d.conexao is None:
+        erro = ErroTraceDraw(mensagem_falha(d))
+        erro.diagnostico = det.texto_diagnostico(d)      # type: ignore[attr-defined]
+        raise erro
+    c = d.conexao
+    return ClienteMcp(TransporteHttp(c["port"], c["token"], timeout)), d
 
 
 # ---------------------------------------------------------------- caminho SVG -> polilinhas
@@ -778,18 +858,26 @@ class MotorTraceDraw(motor_base.Motor):
     rotulo = motor_base.ROTULOS[motor_base.TRACEDRAW]
     Erro = ErroTraceDraw
 
-    def __init__(self, fabrica: Optional[Callable[[], ClienteMcp]] = None, pasta: Optional[str] = None):
+    def __init__(self, fabrica: Optional[Callable[[], ClienteMcp]] = None, pasta: Optional[str] = None,
+                 cfg: Optional[Dict[str, Any]] = None, sis: Optional["det.Sistema"] = None):
         self.fabrica = fabrica
-        self.pasta = pasta
+        self.pasta = pasta              # pasta de preferências fixa (testes); sem ela, detecta em todo o PC
+        self.cfg = cfg                  # None = lê o config.local.json a cada conexão
+        self.sis = sis
+        self.deteccao: Optional["det.Deteccao"] = None
 
     def _cliente(self, timeout: float = TIMEOUT_PADRAO) -> ClienteMcp:
         if self.fabrica is not None:
             return self.fabrica()
-        return cliente_da_janela(self.pasta, timeout)
+        if self.pasta is not None:
+            return cliente_da_janela(self.pasta, timeout)
+        cliente, self.deteccao = cliente_detectado(self.cfg, timeout, self.sis)
+        return cliente
 
     def conectar(self, conectar_app: Optional[Callable[[], Any]] = None) -> PonteTraceDraw:
         cliente = conectar_app() if conectar_app is not None else self._cliente()
         cliente.iniciar()
+        cliente.conferir_ferramentas()
         return PonteTraceDraw(cliente)
 
     def estado(self, conectar_app: Optional[Callable[[], Any]] = None) -> Dict[str, Any]:
@@ -801,8 +889,10 @@ class MotorTraceDraw(motor_base.Motor):
         try:
             cliente = conectar_app() if conectar_app is not None else self._cliente(TIMEOUT_CONFERIR)
             servidor = cliente.iniciar()
+            cliente.conferir_ferramentas()
         except ErroTraceDraw as erro:
             info["mensagem"] = str(erro)
+            info["diagnostico"] = getattr(erro, "diagnostico", "")
             return info
         except Exception as erro:  # noqa: BLE001 - nunca levanta
             info["mensagem"] = "Não consegui falar com o TraceDraw (%s)." % erro
@@ -813,6 +903,9 @@ class MotorTraceDraw(motor_base.Motor):
         info["versao_nome"] = ("TraceDraw %s" % versao).strip()
         url = getattr(cliente.t, "url", "")
         info["conexao"] = "MCP %s" % url if url else "MCP"
+        if self.deteccao is not None and self.deteccao.conexao:
+            info["diagnostico"] = "conexão em %s (%s)" % (self.deteccao.conexao["pasta"],
+                                                          self.deteccao.conexao["origem"])
         try:
             ponte = PonteTraceDraw(cliente)
             dados = ponte._ler(pagina_inteira=False, caminhos=False)
@@ -838,7 +931,10 @@ def verificar(cfg: Optional[Dict[str, Any]] = None, ambiente: Optional[Dict[str,
               achar: Callable[..., Optional[str]] = achar_executavel,
               pasta: Optional[str] = None, testar_conexao: bool = True) -> Tuple[bool, str]:
     """Conferência no padrão da do Corel: instalado? opção MCP ligada? a janela responde? (ok, mensagem).
-    ok=True só com tudo certo; o texto diz o que falta."""
+    ok=True só com tudo certo; o texto diz o que falta. Sem `pasta` nem `achar` próprios, usa a detecção completa
+    (`verificar_detectando`); com eles, a conferência simples de uma pasta só (testes)."""
+    if pasta is None and achar is achar_executavel:
+        return verificar_detectando(cfg, det.Sistema(ambiente) if ambiente is not None else None, testar_conexao)
     try:
         exe = achar(cfg, ambiente) if ambiente is not None else achar(cfg)
     except Exception:
@@ -865,3 +961,33 @@ def verificar(cfg: Optional[Dict[str, Any]] = None, ambiente: Optional[Dict[str,
     versao = servidor.get("version") or ""
     return True, "%s%s, opção MCP ligada e a janela respondeu (porta %d)." % (
         instalado, (" (versão %s)" % versao) if versao else "", link["port"])
+
+
+def verificar_detectando(cfg: Optional[Dict[str, Any]] = None, sis: Optional["det.Sistema"] = None,
+                         testar_conexao: bool = True) -> Tuple[bool, str]:
+    """O cartão do launcher: qual instalação/versão achou, onde procurou o arquivo de conexão e o que falta.
+    Nunca levanta e nunca abre o TraceDraw."""
+    cfg = ler_config_local() if cfg is None else cfg
+    d = det.detectar(cfg, sis)
+    achou = det.descrever_instalacoes(d.instalacoes)
+    if d.conexao is None:
+        if not d.instalacoes and not any(p["existe_pasta"] for p in d.pastas):
+            return False, ("O TraceDraw não foi encontrado neste PC (só é preciso para usar o PathDraw com o "
+                           "TraceDraw; o CorelDRAW continua funcionando). Se ele está instalado, use \"Indicar "
+                           "pasta\" e escolha a pasta de preferências do TraceDraw.\nProcurei em:\n%s"
+                           % det.descrever_pastas(d))
+        return False, mensagem_falha(d)
+    c = d.conexao
+    local = "Conexão: %s (%s)." % (os.path.join(c["pasta"], ARQUIVO_LINK) if sis is None or sis.nome != "windows"
+                                   else c["pasta"] + "\\" + ARQUIVO_LINK, c["origem"])
+    if not testar_conexao:
+        return True, "Instalação: %s. %s Porta %d." % (achou, local, c["port"])
+    try:
+        cliente = ClienteMcp(TransporteHttp(c["port"], c["token"], TIMEOUT_CONFERIR))
+        servidor = cliente.iniciar()
+        cliente.conferir_ferramentas()
+    except ErroTraceDraw as erro:
+        return False, "Instalação: %s. %s A janela respondeu mal: %s" % (achou, local, erro)
+    versao = servidor.get("version") or ""
+    return True, "TraceDraw%s respondeu e tem run_script. %s Instalação: %s." % (
+        (" " + versao) if versao else "", local, achou)

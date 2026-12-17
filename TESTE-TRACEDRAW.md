@@ -59,13 +59,20 @@ arquivo mais novo de `logs/` do PathDraw (`erro-*.log`/`tempo-*.log`).
 1. No TraceDraw: um adesivo com a base (forma com contorno colorido, ex.: elipse com contorno vermelho), letras
    e desenhos POR CIMA; outro com a base já em PowerClip (quadro de recorte) e algo por cima; e um terceiro
    sozinho, sem preenchimento. Selecione tudo. Escolha o dpi (ex.: 300) no passo "5 Adesivo e SVG".
-2. Clique **ADESIVOS**: a barra mostra "Gerando o bitmap (1/3)..." e vai a 100%. Cada pilha vira UM bitmap
-   dentro da base (a base vira PowerClip, no mesmo lugar e na mesma ordem), com o nome "PathDraw adesivo".
+2. Clique **ADESIVOS**: a barra mostra "Gerando o bitmap", "Conferindo o bitmap (1/3)..." e vai a 100%. Cada
+   pilha vira UM bitmap dentro da base (a base vira PowerClip, no mesmo lugar e na mesma ordem), com o nome
+   "PathDraw adesivo".
 3. Confira: a base continua com o contorno ORIGINAL (o magenta só entra no SVG); o bitmap cobre exatamente a
    base (o relatório diz "alinhado a 0.000 mm"); a imagem tem as letras e desenhos nítidos no dpi escolhido;
    a base sem preenchimento ficou com fundo branco. Nenhum objeto "PathDraw molde (temporário)" sobra.
 4. **Um Ctrl+Z** volta tudo como era. Mande o `logs/tempo-...-adesivo.log`.
 5. Observação: no TraceDraw o bitmap sai em RGB (o modo CMYK do bitmap é só do CorelDRAW; o relatório avisa).
+6. A página grande (correção de 17/12/2026: antes os adesivos saíam como retângulos BRANCOS): primeiro numa
+   CÓPIA do arquivo, selecione só UMA pilha, clique ADESIVOS e dê zoom: as letras e os desenhos têm de aparecer
+   no bitmap. Depois, a página inteira (as 237 pilhas). Se algo der errado, o PathDraw agora NÃO deixa o
+   resultado errado: aparece "ADESIVOS NÃO APLICADO", o desenho fica (ou volta) como era, e o relatório diz em
+   que pilha e por quê ("o PNG saiu só com a cor da base", "o PowerClip não tem só o bitmap"...). Nesse caso,
+   mande o `logs/tempo-...-adesivo.log`, o relatório e, se puder, o arquivo .tdraw/.cdr de UMA pilha.
 
 ## 8. Testar "Transformar em adesivo" (aba SVG, botão SVG)
 1. Monte: um PowerClip (pode ser um triângulo ou círculo) com um objeto TODO dentro dele por cima, um objeto que

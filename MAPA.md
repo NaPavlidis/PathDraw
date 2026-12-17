@@ -28,13 +28,19 @@
   (`organizar_adesivo`): pilhas só pelas caixas (`ac.agrupar_pilhas`), a pilha INTEIRA vira 1 bitmap. Sem
   ConvertToBitmap por script, o contorno é `pilhas_em_bitmap`: `JS_MOLDES` (1 run_script: por pilha um quadro
   retangular com a caixa EXATA da base, sem contorno/preenchimento, nome `NOME_MOLDE`, com cópias da pilha; cópia da
-  base sem contorno e, se forma comum sem preenchimento, branca) → por pilha seleciona o molde e a ferramenta `export`
-  com `selection=true, dpi` grava o PNG (caixa = a do molde) → `undo` tira os moldes (`_tirar_moldes` confere os ids
+  base sem contorno e, se forma comum sem preenchimento, branca) e, no MESMO script, seleciona o molde e grava o PNG
+  com `__call('export', {format:'png', selection:true, dpi})` (documento do script; a ferramenta MCP `export` da
+  seleção deu PNG só com a base branca na janela real = "retângulos brancos" de 2026-12-17, e ficou só de reserva)
+  → CONFERE cada PNG (`nesting/png_conteudo.py`, Python puro: filtros None/Sub/Up com inteiros grandes; tamanho,
+  pixel visível, cor diferente da base `_fundo_da_base` quando há objetos por cima; ruim = reserva pela ferramenta
+  e confere de novo; ainda ruim = pilha não montada) → `undo` tira os moldes (`_tirar_moldes` confere os ids
   da página; não bateu = redo + apaga o que é novo, aviso) → `JS_MONTAR` (1 run_script = 1 Ctrl+Z): `ImportBitmap`,
   `SetSize/SetPosition` na caixa da base, conferida a `TOLERANCIA_ALINHAMENTO_MM` 0,1; o bitmap entra no quadro da
   PRÓPRIA base (o `Duplicate` vai para o topo da camada e não há `OrderFrontOf`: assim a ordem fica), contorno e
   preenchimento uniformes da forma regravados (o `PlaceInsideFrame` os troca pelo padrão), conteúdo antigo e o resto da
   pilha apagados; pilha com erro = bitmap apagado, originais ficam. PNG em pasta temporária (o bitmap fica embutido).
+  Depois, `JS_CONFERIR` (só leitura: PowerClip com 1 bitmap na caixa, objetos da pilha consumidos); falhou = `undo`
+  da montagem (ids conferidos), `desfeito` no resultado e `servico` diz "ADESIVOS NÃO APLICADO".
   Base em GRUPO (o Corel solda): `_bases_em_grupo` lê o PathData das partes e `uniao_em_caminho` (shapely; sem ele,
   erro e o original fica) gera o recipiente com `CreatePath` (vai para o topo da camada; estilo da 1ª parte); o grupo sai.
   Bitmap sempre RGB (aviso no modo CMYK); símbolos/efeitos entram como renderizados. 'Transformar em adesivo'
@@ -44,9 +50,12 @@
   caixa, atalho do recipiente retangular, 1 run_script `JS_CAMINHOS` com o `PathData` só dos candidatos; dentro/fora
   por `dentro_do_adesivo` (shapely, se instalado, com `buffer(tol).covers`; senão `ac.objeto_dentro_do_adesivo`);
   furos pela regra par-ímpar (`poligonos_de_aneis`). Ligação: `servico._acabamento_td` (ADESIVOS e SVG);
-  `progresso_etapas.PLANO_TD_ADESIVO/PLANO_TD_SVG_ADESIVO` (etapas `adesivo: moldes das pilhas`, `adesivo: exportar
-  PNG` (pilha i/n), `adesivo: desfazer os moldes`, `adesivo: montar PowerClips (bitmap)`). Teste:
-  `teste_tracedraw_adesivo.py` (binário real + Corel falso nos mesmos casos; confere os pixels dos PNG embutidos).
+  `progresso_etapas.PLANO_TD_ADESIVO/PLANO_TD_SVG_ADESIVO` (etapas `adesivo: moldes e PNG das pilhas`, `adesivo:
+  conferir os PNG` (pilha i/n), `adesivo: desfazer os moldes`, `adesivo: montar PowerClips (bitmap)`, `adesivo:
+  conferir a montagem`). Testes: `teste_tracedraw_adesivo.py` (binário real + Corel falso nos mesmos casos; confere
+  os pixels dos PNG embutidos), `teste_tracedraw_adesivo_conferencia.py` (decodificador = referência nos 5 filtros;
+  1 e 240 pilhas; PNG branco simulado = nada montado e 'NÃO APLICADO'; reserva; conferência ruim = desfeito);
+  tempo: `medir_tracedraw_adesivo_antes_depois.py <raiz> [n]`.
   Sondas: `tracedraw/sonda_adesivo*.py`.
   BASE e SVG no TraceDraw: `tracedraw_acabamento.py` (Python puro + JS; mesmas regras puras do Corel: `catalogo/base.py`
   e `nesting/acabamento.py`). Um run_script por etapa: `JS_LER` (árvore da página: camadas, grupos, quadros de recorte,

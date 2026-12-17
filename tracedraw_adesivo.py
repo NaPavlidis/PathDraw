@@ -8,17 +8,25 @@ regra; o que está POR CIMA e TODO dentro do contorno dele entra; o que passa pa
 fica à parte como peça própria.
 
 O TraceDraw não converte em bitmap com dpi por script; o contorno, por pilha:
-    molde      UM run_script cria, para cada pilha, um quadro de recorte retangular com a caixa EXATA da base
+    molde+PNG  UM run_script cria, para cada pilha, um quadro de recorte retangular com a caixa EXATA da base
                (sem contorno nem preenchimento) e cópias da pilha dentro (a cópia da base sem contorno; sem
-               preenchimento, ganha branco, como no Corel)
-    exportar   cada molde é selecionado e a ferramenta `export` grava a seleção em PNG no dpi pedido (a caixa da
-               seleção é a do molde: o PNG cobre exatamente a base)
+               preenchimento, ganha branco, como no Corel), seleciona o molde e grava o PNG no dpi pedido ALI
+               MESMO (`__call('export', {selection, dpi})`: o documento do script). Na janela real, o export pela
+               ferramenta MCP (seleção da janela, documento só da seleção) deu PNG só com a base branca e o
+               ADESIVOS saiu com retângulos brancos (2026-12-17); a ferramenta ficou só como reserva.
+    conferir   cada PNG é lido aqui (`nesting.png_conteudo`, Python puro e rápido): tamanho = base no dpi, algum
+               pixel visível e, se a pilha tem objetos por cima, algum pixel de cor diferente da base (as letras
+               apareceram). Ruim: refeito pela ferramenta `export` e conferido de novo; ainda ruim = a pilha não
+               é montada (os originais ficam) e o relatório diz o porquê.
     desfazer   a ferramenta `undo` tira os moldes (conferido: a página volta a ter só o que tinha; se não, os
                objetos novos são apagados e há um aviso)
     montar     UM run_script (= um Ctrl+Z): ImportBitmap de cada PNG, SetSize/SetPosition na caixa da base,
                conferida a 0,1 mm; o bitmap entra no quadro da PRÓPRIA base (mantém a ordem de empilhamento; o
                TraceDraw não tem OrderFrontOf), contorno e preenchimento originais regravados, conteúdo antigo e
                os outros objetos da pilha apagados. Pilha com erro: o que ela criou sai e os originais ficam.
+    conferir   `JS_CONFERIR` (só leitura): cada base é PowerClip com UM bitmap na caixa dela e os objetos da
+               pilha sumiram. Se alguma não bate, `undo` da montagem inteira (o desenho volta ao original,
+               conferido pelos ids) e mensagem 'ADESIVOS NÃO APLICADO'.
 
 Dentro/fora do contorno (só no SVG): triagem pela caixa antes (fora da caixa = fora; recipiente retangular com a
 caixa cabendo = dentro, sem ler a forma), depois a forma (`PathData`, um run_script para todos os candidatos)

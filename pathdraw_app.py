@@ -708,8 +708,53 @@ class Controlador:
         except ValueError as e:
             return {"ok": False, "mensagem": "Não medi a base: %s." % e}
 
+    def _catalogo_td(self, acao, dados):
+        """Catálogo e materiais no TraceDraw (tracedraw_catalogo.py: as mesmas regras e saídas do Corel).
+        None = ação que não fala com o programa de desenho (segue o caminho comum)."""
+        import tracedraw_catalogo as t
+        m, base = self.motor(), predefinicoes.base_atual(self.predef)
+        if acao == "cartao":
+            r = t.cartao(self.pasta, m)
+            self._documento_catalogo = r.get("documento", "")
+        elif acao == "conferir":
+            r = t.conferir(m, base=base)
+        elif acao == "selecionar":
+            r = t.selecionar(dados.get("ids"), m)
+        elif acao == "limpar":
+            r = t.limpar(m, dados=dados)
+            if r["ok"]:
+                r["conferencia"] = t.conferir(m, base=base)
+        elif acao == "ignorar":
+            r = t.ignorar_selecao(m)
+        elif acao == "exportar":
+            import servico_catalogo as s
+            r = t.exportar(dados, self.pasta, self._f["versao_atual"]().get("curto", ""), m, base=base)
+            if r["ok"]:
+                r["falta"] = s.faltam(self.pasta, getattr(self, "_documento_catalogo", ""))
+            r["pedido"] = dados
+        elif acao == "sugerir":
+            r = t.sugerir_materiais(self.pasta, m)
+            self._sugestao_materiais = r if r["ok"] else None
+        elif acao == "aplicar_materiais":
+            r = t.aplicar_materiais(self.pasta, getattr(self, "_sugestao_materiais", None), dados.get("escolhas"), m)
+            if r["ok"]:
+                self._sugestao_materiais = None
+        elif acao == "descartar_previa":
+            r = t.descartar_previa(m)
+            if r["ok"]:
+                self._sugestao_materiais = None
+        elif acao == "abrir":
+            r = t.abrir_cdr(dados.get("cdr"), self.pasta, m)
+        else:
+            return None
+        return r
+
     def _catalogo(self, acao, dados):
         import servico_catalogo as s
+        if self.motor_nome != motores.COREL and acao != "base_agora":
+            r = self._catalogo_td(acao, dados)
+            if r is not None:
+                return r
         if acao == "cartao":
             r = s.cartao(self.pasta)
             self._documento_catalogo = r.get("documento", "")
@@ -1164,8 +1209,8 @@ class JanelaTk(tk.Tk if tk else object):
                                activeforeground=COR_TEXTO, highlightthickness=0)
             r.pack(side="left", padx=(6, 0))
             self.radios_motor.append(r)
-        self.lbl_motor_breve = self._rotulo(c, "No TraceDraw já funcionam o ENCAIXE, o SVG, a base e o ADESIVO. "
-                                               "Enviar ao catálogo e materiais: em breve no TraceDraw.",
+        self.lbl_motor_breve = self._rotulo(c, "Alguma função ainda não existe no programa escolhido: "
+                                               "para ela, escolha o CorelDRAW.",
                                             wraplength=380)
         self.btn_diagnostico = self._botao(c, "Copiar diagnóstico", self._copiar_diagnostico)
         self._diag_visivel = False

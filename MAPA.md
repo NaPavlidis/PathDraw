@@ -66,7 +66,14 @@
   erro, original fica. Pilha com base símbolo (`simbolo` em `dados`): sem branco/sem contorno no molde e, na
   montagem, o quadro é NOVO (`CreateClipFrame` na caixa medida; a instância não vira quadro) e a instância sai.
   `_conferir_montagem` também compara a página inteira (ids soltos ou sumidos = `undo` + 'NÃO APLICADO' com o
-  motivo). Teste: `teste_tracedraw_adesivo_simbolo.py`; sondas `tracedraw/sonda_adesivo_simbolo.py`,
+  motivo). 2026-12-18 (usuário: 16 instâncias do mesmo símbolo, 15 sumiram): a regra transitiva de
+  `ac.agrupar_pilhas` juntava tudo numa pilha só (caixas medidas se tocam) e o bitmap único, recortado na base da
+  primeira, engolia as outras; agora `agrupar_pilhas_com_simbolos` (instância = âncora, nunca 2 na mesma pilha; o
+  solto vai para a âncora com mais área em comum) e `_conferir_montagem` conta objetos e instâncias antes x depois
+  (`JS_CONTAR`) e recusa pilha com mais de 1 instância ('ADESIVOS NÃO APLICADO' + undo). Os ~19 s da medição eram
+  o decodificador PNG puro (`caixa_visivel`): agora soma byte a byte em inteiros (filtros 1/2) e varre só as margens
+  (~4x); `_tirar_moldes` marca no log as leituras de ids. Testes: `teste_tracedraw_adesivo_simbolo2.py` (caso do
+  usuário, falha no código antigo), `teste_png_caixa_filtros.py`. Teste: `teste_tracedraw_adesivo_simbolo.py`; sondas `tracedraw/sonda_adesivo_simbolo.py`,
   `sonda_simbolo_*.py`. 'Transformar em adesivo'
   (`adesivo_para_svg`, chamado por `tracedraw_acabamento.preparar_svg(adesivo_no_svg=True)` logo depois da cópia e
   antes de gradientes/base/cores; depois relê a página): `decidir_membros` = a regra do `corel_acabamento.

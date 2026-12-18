@@ -263,6 +263,15 @@ ActivePage.Layers.forEach(l => l.Shapes.ids.forEach(i => ids.push(i)));
 print(JSON.stringify(ids));
 """
 
+# a contagem da conferência: quantos objetos de nível mais alto e quantas instâncias de símbolo a página tem
+JS_CONTAR = r"""
+let n = 0, simbolos = 0;
+ActivePage.Layers.forEach(l => l.Shapes.ids.forEach(i => {
+  n++; try { if (new Shape(i).Type === 'Symbol') simbolos++; } catch (e) {}
+}));
+print(JSON.stringify({n: n, simbolos: simbolos}));
+"""
+
 JS_APAGAR = r"""
 const A = %(ids)s;
 let n = 0;
@@ -404,6 +413,47 @@ def tem_simbolo(arv: tda.Arvore, i: int) -> bool:
     return any(f.get("tipo") == TIPO_SIMBOLO for f in arv.folhas([int(i)]))
 
 
+def agrupar_pilhas_com_simbolos(caixas: Sequence[ac.Caixa], ancora: Sequence[bool],
+                                tol: float = ac.TOLERANCIA_SOBREPOSICAO_MM) -> List[List[int]]:
+    """Como `ac.agrupar_pilhas`, mas duas instâncias de símbolo (âncoras) NUNCA ficam na mesma pilha, nem por um
+    terceiro: com a regra comum (transitiva) as caixas medidas encadeavam as 16 placas numa pilha só e o bitmap
+    único, recortado na base da primeira, engolia as outras 15 (ADESIVOS de 2026-12-18). Cada âncora abre a sua
+    pilha; cada objeto solto vai para a pilha (de âncora) com quem tem mais área em comum, também por um objeto já
+    colocado (letra sobre letra); o que não toca nenhuma âncora se agrupa pela regra comum. Sem âncora, é a regra
+    comum. Devolve índices em ordem crescente por pilha; pilhas na ordem do primeiro objeto."""
+    n = len(caixas)
+    if not any(ancora):
+        return ac.agrupar_pilhas(caixas, tol)
+
+    def area(a: ac.Caixa, b: ac.Caixa) -> float:
+        return max(0.0, min(a[2], b[2]) - max(a[0], b[0])) * max(0.0, min(a[1], b[1]) - max(a[3], b[3]))
+
+    dono: Dict[int, int] = {i: i for i in range(n) if ancora[i]}
+    soltos = [i for i in range(n) if not ancora[i]]
+    mudou = True
+    while mudou and soltos:
+        mudou = False
+        for i in list(soltos):
+            melhor, a_melhor = None, 0.0
+            for j, d in dono.items():
+                if ac.caixas_se_cruzam(caixas[i], caixas[j], tol):
+                    a = area(caixas[i], caixas[j])
+                    # a âncora vale mais que um objeto já colocado quando a área é igual
+                    if a > a_melhor or (a == a_melhor and melhor is not None and ancora[j] and not ancora[melhor[0]]):
+                        melhor, a_melhor = (j, d), a
+            if melhor is not None:
+                dono[i] = melhor[1]
+                soltos.remove(i)
+                mudou = True
+    grupos: Dict[int, List[int]] = {}
+    for i, d in dono.items():
+        grupos.setdefault(d, []).append(i)
+    if soltos:
+        for g in ac.agrupar_pilhas([caixas[i] for i in soltos], tol):
+            grupos[soltos[g[0]]] = [soltos[k] for k in g]
+    return sorted((sorted(g) for g in grupos.values()), key=lambda g: g[0])
+
+
 def _medir_passo(cliente: td.ClienteMcp, antes: set, itens: List[Dict[str, Any]], reg: Log,
                  rotulo: str) -> List[Dict[str, Any]]:
     """Um run_script (quadros + PNG) seguido do `undo` que tira os quadros. Cada item é medido sobre fundo branco E
@@ -537,6 +587,8 @@ def pilhas_em_bitmap(cliente: td.ClienteMcp, arv: tda.Arvore, pilhas: List[Dict[
             simbolo = tem_simbolo(arv, p["ids"][0])
             dados.append(dict(_caixa_xywh(base), ids=[int(i) for i in p["ids"]], camada=cam.get("id"),
                               branco=_sem_preenchimento(base),
+                              n_inst=sum(1 for i in p["ids"] if tem_simbolo(arv, i)),
+                              n_simb=sum(1 for i in p["ids"] if arv.obj(i).get("tipo") == TIPO_SIMBOLO),
                               grupo=base.get("tipo") == tda.TIPO_GRUPO and not simbolo, simbolo=simbolo, d=None,
                               estilo=None, png=os.path.join(pasta, "pilha-%03d.png" % (k + 1))))
         with rt.etapa("adesivo: moldes e PNG das pilhas", total=len(pilhas)):
@@ -609,7 +661,8 @@ def pilhas_em_bitmap(cliente: td.ClienteMcp, arv: tda.Arvore, pilhas: List[Dict[
                     resultados[k]["desvio_mm"] = max(abs(x - y) for x, y in zip(
                         alvo, (b["x"], b["y"] + b["h"], b["x"] + b["w"], b["y"])))
             with rt.etapa("adesivo: conferir a montagem"):
-                _conferir_montagem(cliente, dados, resultados, montar, antes, reg)
+                _conferir_montagem(cliente, dados, resultados, montar, antes, reg,
+                                   simbolos_antes=sum(1 for i in antes if arv.obj(i).get("tipo") == TIPO_SIMBOLO))
     finally:
         shutil.rmtree(pasta, ignore_errors=True)
     return resultados
@@ -648,7 +701,7 @@ def _conferir_png(caminho: Optional[str], dado: Dict[str, Any], arv: tda.Arvore,
 
 
 def _conferir_montagem(cliente: td.ClienteMcp, dados: List[Dict[str, Any]], resultados: List[Dict[str, Any]],
-                       montar: Sequence[int], antes: set, reg: Log) -> None:
+                       montar: Sequence[int], antes: set, reg: Log, simbolos_antes: int = -1) -> None:
     """Depois de montar: cada PowerClip tem UM bitmap na caixa da base e os objetos da pilha foram consumidos. Se
     alguma pilha não bate, a montagem INTEIRA é desfeita (o desenho volta ao original) e todas ficam com erro."""
     feitas = [k for k in montar if resultados[k].get("ok")]
@@ -670,6 +723,18 @@ def _conferir_montagem(cliente: td.ClienteMcp, dados: List[Dict[str, Any]], resu
     agora = set(cliente.script_json(JS_IDS))
     soltos, sumiram = sorted(agora - esperado), sorted(esperado - agora)
     geral = []
+    # contagem de objetos e de instâncias, antes x depois: uma pilha só pode consumir UMA instância (a da base)
+    juntas = [k + 1 for k in feitas if dados[k].get("n_inst", 0) > 1]
+    if juntas:
+        geral.append("a(s) pilha(s) %s juntaram mais de uma instância de símbolo" % ", ".join(map(str, juntas[:8])))
+    contagem = cliente.script_json(JS_CONTAR)
+    if int(contagem.get("n", -1)) != len(esperado):
+        geral.append("a página tinha %d objeto(s) e devia ter %d" % (int(contagem.get("n", -1)), len(esperado)))
+    if simbolos_antes >= 0:
+        consumidas = sum(dados[k].get("n_simb", 0) for k in feitas)
+        if int(contagem.get("simbolos", -1)) != simbolos_antes - consumidas:
+            geral.append("a página tinha %d instância(s) de símbolo e devia ter %d (%d antes, %d viraram bitmap)" % (
+                int(contagem.get("simbolos", -1)), simbolos_antes - consumidas, simbolos_antes, consumidas))
     if soltos:
         geral.append("%d objeto(s) soltos na página (ids %s)" % (len(soltos), ", ".join(map(str, soltos[:8]))))
     if sumiram:
@@ -684,7 +749,7 @@ def _conferir_montagem(cliente: td.ClienteMcp, dados: List[Dict[str, Any]], resu
         motivo += "; e mais %d pilha(s)" % (len(ruins) - 5)
     if geral:
         motivo = "; ".join(([motivo] if motivo else []) + geral)
-    reg("ERRO: a conferência depois de montar falhou (%s). A montagem foi DESFEITA%s." % (
+    reg("ADESIVOS NÃO APLICADO: a conferência depois de montar falhou (%s). A montagem foi DESFEITA%s." % (
         motivo, "; o desenho voltou ao original" if voltou
         else "; ATENÇÃO: o desenho não voltou igual ao original, confira e use Ctrl+Z"))
     por_pilha = dict(ruins)
@@ -788,7 +853,7 @@ def organizar_adesivo(cliente: td.ClienteMcp, pagina_inteira: bool = False, dpi:
             return saida
     with rt.etapa("lendo caixas e agrupando pilhas", total=len(ids)):
         caixas = [tda.caixa(arv.obj(i)) for i in ids]
-        grupos = ac.agrupar_pilhas(caixas, tol_sobreposicao)
+        grupos = agrupar_pilhas_com_simbolos(caixas, [tem_simbolo(arv, i) for i in ids], tol_sobreposicao)
         ordem = {i: k for k, i in enumerate(arv.topo)}
     reg("%d objeto(s) em %d pilha(s)." % (len(ids), len(grupos)))
     pilhas = []

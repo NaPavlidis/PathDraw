@@ -63,6 +63,7 @@ PLANO_TD_FIM: List[Tuple[str, float, str, Optional[str]]] = [
 # o bitmap no TraceDraw (tracedraw_adesivo): moldes e PNG (um run_script), conferir os PNG, desfazer os moldes,
 # montar, conferir a montagem
 PLANO_TD_BITMAP: List[Tuple[str, float, str, Optional[str]]] = [
+    ("adesivo: medir símbolos pelo desenho", 5, "Medindo os símbolos", None),
     ("adesivo: moldes e PNG das pilhas", 45, "Gerando o bitmap", None),
     ("adesivo: conferir os PNG", 15, "Conferindo o bitmap", "pilha"),
     ("adesivo: desfazer os moldes", 3, "Limpando os temporários", None),

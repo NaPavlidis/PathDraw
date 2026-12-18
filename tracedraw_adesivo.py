@@ -57,6 +57,13 @@ Caixa = ac.Caixa
 
 TOLERANCIA_ALINHAMENTO_MM = 0.1     # caixa do bitmap x caixa da base (o pedido: conferir ao 0,1 mm)
 NOME_MOLDE = "PathDraw molde (temporário)"
+TIPO_SIMBOLO = "Symbol"            # instância de símbolo (o `Type` do TraceDraw)
+JANELA_ANTES_MM = 100.0            # medição de símbolo: a janela começa tanto antes do canto lido...
+JANELA_MEDIR_MM = 600.0            # ...e tem este lado (o desenho que passar dela = erro, não montagem errada)
+DPI_GROSSO = 10.0                  # 1ª passada (acha o desenho)
+DPI_FINO = 254.0                   # 2ª passada (0,1 mm por pixel), limitada a PX_MAX_FINO pixels no lado maior
+PX_MAX_FINO = 1500.0
+MARGEM_FINA_MM = 3.0
 
 # os mesmos motivos do Corel (corel_acabamento), para o relatório sair igual
 MOTIVO_FORA = "passa para fora do contorno do adesivo (mesmo que só uma parte)"
@@ -205,7 +212,7 @@ P.forEach(p => {
     m.Outline.SetNoOutline(); m.Fill.ApplyNoFill();
     p.ids.forEach((id, k) => {
       const c = new Shape(id).Duplicate(0, 0);
-      if (k === 0) {
+      if (k === 0 && !p.simbolo) {
         try { c.Outline.SetNoOutline(); } catch (e) {}
         if (p.grupo) { try { c.Children.forEach(ch => { try { ch.Outline.SetNoOutline(); } catch (e) {} }); } catch (e) {} }
         if (p.branco) { try { c.Fill.ApplyUniformFill(Color.RGB(255, 255, 255)); } catch (e) {} }
@@ -220,6 +227,27 @@ P.forEach(p => {
     catch (e) { r.erro_export = String(e); }
     saida.push(r);
   } catch (e) { saida.push({molde: m ? m.id : null, erro: String(e)}); }
+});
+print(JSON.stringify(saida));
+""".replace("P_NOME", json.dumps(NOME_MOLDE))
+
+# A medição de instâncias de símbolo: o script lê dela só a caixa de reserva (10 x 10 mm), mas o TraceDraw a
+# desenha do tamanho do símbolo. Uma cópia dentro de um quadro de recorte (sem contorno/preenchimento) é
+# exportada como PNG; a caixa dos pixels visíveis é o desenho de verdade. Os quadros somem pelo `undo`.
+JS_MEDIR = r"""
+const M = %(itens)s;
+const saida = [];
+M.forEach(it => {
+  let q = null;
+  try {
+    q = new Layer(it.camada).CreateClipFrame(it.x, it.y, it.w, it.h);
+    q.Name = P_NOME;
+    q.Outline.SetNoOutline(); q.Fill.ApplyUniformFill(Color.RGB(it.fundo, it.fundo, it.fundo));
+    new Shape(it.id).Duplicate(0, 0).PlaceInsideFrame(q, false);
+    q.CreateSelection();
+    __call('export', {path: it.png, format: 'png', selection: true, dpi: it.dpi});
+    saida.push({id: it.id, quadro: q.id, png: it.png});
+  } catch (e) { saida.push({id: it.id, quadro: q ? q.id : null, erro: String(e)}); }
 });
 print(JSON.stringify(saida));
 """.replace("P_NOME", json.dumps(NOME_MOLDE))
@@ -267,6 +295,12 @@ D.pilhas.forEach(p => {
       if (p.estilo.ow > 0 && p.estilo.oc) base.Outline.SetProperties(p.estilo.ow, new Color(p.estilo.oc));
       else base.Outline.SetNoOutline();
       if (p.estilo.fc) base.Fill.ApplyUniformFill(new Color(p.estilo.fc)); else base.Fill.ApplyNoFill();
+      etapa = 'importando o PNG';
+    } else if (p.simbolo) {   // instância de símbolo não vira quadro (ficaria 10x10): quadro novo na caixa medida
+      etapa = 'criando o quadro do símbolo';
+      grupo = base;
+      base = criado = new Layer(p.camada).CreateClipFrame(p.x, p.y, p.w, p.h);
+      base.Outline.SetNoOutline(); base.Fill.ApplyNoFill();
       etapa = 'importando o PNG';
     }
     bmp = new Layer(p.camada).ImportBitmap(p.png);
@@ -360,8 +394,128 @@ def _caixa_xywh(o: Dict[str, Any]) -> Dict[str, float]:
 
 def _sem_preenchimento(o: Dict[str, Any]) -> bool:
     """A base precisa do fundo branco no molde? Só forma comum sem preenchimento (o quadro de recorte guarda o
-    preenchimento por dentro e o TraceDraw não o mostra no script: não se mexe)."""
-    return not o.get("quadro") and (o.get("ft") or "none") == "none"
+    preenchimento por dentro e o TraceDraw não o mostra no script: não se mexe; instância de símbolo também não:
+    ela se desenha sozinha)."""
+    return not o.get("quadro") and o.get("tipo") != TIPO_SIMBOLO and (o.get("ft") or "none") == "none"
+
+
+def tem_simbolo(arv: tda.Arvore, i: int) -> bool:
+    """O objeto é uma instância de símbolo ou um grupo que tem uma (a caixa lida dele não é a do desenho)."""
+    return any(f.get("tipo") == TIPO_SIMBOLO for f in arv.folhas([int(i)]))
+
+
+def _medir_passo(cliente: td.ClienteMcp, antes: set, itens: List[Dict[str, Any]], reg: Log,
+                 rotulo: str) -> List[Dict[str, Any]]:
+    """Um run_script (quadros + PNG) seguido do `undo` que tira os quadros. Cada item é medido sobre fundo branco E
+    sobre fundo preto (um desenho branco some no branco; um preto, no preto): a caixa é a união das duas.
+    Devolve, por item, {'erro': texto|None, 'caixa': (x, y, w, h)|None}."""
+    dobrados = []
+    for it in itens:
+        for n, fundo in enumerate((255, 0)):
+            dobrados.append(dict(it, fundo=fundo, png=it["png"].replace(".png", "-%d.png" % n)))
+    with rt.com("MCP medir %d símbolo(s): %s" % (len(itens), rotulo)):
+        feitos = cliente.script_json(_js(JS_MEDIR, itens=dobrados))
+    _tirar_moldes(cliente, antes, [f.get("quadro") for f in feitos], reg)
+    saida = []
+    for k, it in enumerate(itens):
+        caixas, erro = [], None
+        for it2, f in zip(dobrados[2 * k:2 * k + 2], feitos[2 * k:2 * k + 2]):
+            try:
+                if f.get("erro"):
+                    raise ValueError("etapa 'medir': %s" % f["erro"])
+                c = _caixa_do_png(f.get("png"), it2)
+                if c is not None:
+                    caixas.append(c)
+            except ValueError as e:
+                erro = str(e)
+        if erro or not caixas:
+            saida.append({"erro": erro, "caixa": None})
+            continue
+        x0 = min(c[0] for c in caixas)
+        y0 = min(c[1] for c in caixas)
+        x1 = max(c[0] + c[2] for c in caixas)
+        y1 = max(c[1] + c[3] for c in caixas)
+        saida.append({"erro": None, "caixa": (x0, y0, x1 - x0, y1 - y0)})
+    return saida
+
+
+def _caixa_do_png(caminho: Optional[str], item: Dict[str, Any]) -> Optional[Tuple[float, float, float, float]]:
+    """A caixa em mm (x, y de baixo, w, h) dos pixels desenhados (cor diferente do fundo do quadro) do PNG do
+    quadro de medição; None = nada desenhado; ValueError = o desenho encosta na borda do quadro (pode estar
+    cortado) ou o PNG não lê."""
+    if not caminho or not os.path.isfile(caminho):
+        raise ValueError("o PNG da medição não foi gravado")
+    try:
+        with open(caminho, "rb") as f:
+            dados = f.read()
+        info = pngc.conferir(dados, None)
+        caixa = pngc.caixa_visivel(dados, (item["fundo"],) * 3)
+    except (OSError, pngc.PngInvalido) as e:
+        raise ValueError("o PNG da medição não pôde ser lido (%s)" % e)
+    if caixa is None:
+        return None
+    pw, ph = int(info["w"]), int(info["h"])
+    x0, y0, x1, y1 = caixa
+    if x0 <= 0 or y0 <= 0 or x1 >= pw or y1 >= ph:
+        raise ValueError("o desenho passa da janela de medição de %.0f mm" % item["w"])
+    sx, sy = item["w"] / pw, item["h"] / ph
+    return (item["x"] + x0 * sx, item["y"] + item["h"] - y1 * sy, (x1 - x0) * sx, (y1 - y0) * sy)
+
+
+def corrigir_caixas_de_simbolos(cliente: td.ClienteMcp, arv: tda.Arvore, ids: Sequence[int],
+                                reg: Log) -> Dict[int, str]:
+    """A instância de símbolo (e o grupo com uma) tem, para o script, a caixa de reserva 10 x 10 mm, mas é
+    DESENHADA maior: o molde saía como um quadradinho e o original sumia (ADESIVOS de 2026-12-17). Aqui a caixa
+    verdadeira é medida pelo desenho (duas passadas: janela grande em dpi baixo, depois a janela justa em dpi
+    alto) e gravada em `arv` (as cópias de trabalho dos quadros somem pelo undo; o documento não muda). Devolve
+    {id: motivo} dos que não deu para medir: esses NÃO podem ser montados."""
+    alvos = [int(i) for i in ids if tem_simbolo(arv, int(i))]
+    falhas: Dict[int, str] = {}
+    if not alvos:
+        return falhas
+    antes = set(arv.topo)
+    pasta = tempfile.mkdtemp(prefix="pathdraw-medir-")
+    try:
+        with rt.etapa("adesivo: medir símbolos pelo desenho", total=len(alvos)):
+            itens = []
+            for k, i in enumerate(alvos):
+                o = arv.obj(i)
+                itens.append({"id": i, "camada": (arv.camada_de.get(i) or {}).get("id"),
+                              "x": float(o.get("x") or 0.0) - JANELA_ANTES_MM,
+                              "y": float(o.get("y") or 0.0) - JANELA_ANTES_MM,
+                              "w": JANELA_MEDIR_MM, "h": JANELA_MEDIR_MM, "dpi": DPI_GROSSO,
+                              "png": os.path.join(pasta, "g-%03d.png" % k)})
+            grossas: Dict[int, Tuple[float, float, float, float]] = {}
+            for it, f in zip(itens, _medir_passo(cliente, antes, itens, reg, "janela grande")):
+                if f["caixa"] is None:
+                    falhas[it["id"]] = f["erro"] or "o símbolo não desenha nada"
+                else:
+                    grossas[it["id"]] = f["caixa"]
+            finos = []
+            for k, i in enumerate(i for i in alvos if i in grossas):
+                x, y, w, h = grossas[i]
+                lado = max(w, h) + 2 * MARGEM_FINA_MM
+                finos.append({"id": i, "camada": (arv.camada_de.get(i) or {}).get("id"),
+                              "x": x - MARGEM_FINA_MM, "y": y - MARGEM_FINA_MM, "w": w + 2 * MARGEM_FINA_MM,
+                              "h": h + 2 * MARGEM_FINA_MM,
+                              "dpi": min(DPI_FINO, PX_MAX_FINO * 25.4 / lado),
+                              "png": os.path.join(pasta, "f-%03d.png" % k)})
+            fino_de: Dict[int, Tuple[float, float, float, float]] = {}
+            if finos:
+                for it, f in zip(finos, _medir_passo(cliente, antes, finos, reg, "janela justa")):
+                    if f["caixa"] is not None:
+                        fino_de[it["id"]] = f["caixa"]
+            for i, c in grossas.items():
+                real = fino_de.get(i) or c
+                o = arv.obj(i)
+                antiga = tda.caixa(o)
+                o["x"], o["y"], o["w"], o["h"] = real
+                reg("Aviso: %s: a caixa lida era %.1fx%.1f mm (reserva do símbolo); o desenho tem %.1fx%.1f mm em "
+                    "(%.1f; %.1f)." % (o.get("tipo") or "?", antiga[2] - antiga[0], antiga[1] - antiga[3],
+                                       real[2], real[3], real[0], real[1]))
+    finally:
+        shutil.rmtree(pasta, ignore_errors=True)
+    return falhas
 
 
 def pilhas_em_bitmap(cliente: td.ClienteMcp, arv: tda.Arvore, pilhas: List[Dict[str, Any]], dpi: int,
@@ -380,8 +534,10 @@ def pilhas_em_bitmap(cliente: td.ClienteMcp, arv: tda.Arvore, pilhas: List[Dict[
         for k, p in enumerate(pilhas):
             base = arv.obj(p["ids"][0])
             cam = arv.camada_de.get(int(p["ids"][0])) or {}
+            simbolo = tem_simbolo(arv, p["ids"][0])
             dados.append(dict(_caixa_xywh(base), ids=[int(i) for i in p["ids"]], camada=cam.get("id"),
-                              branco=_sem_preenchimento(base), grupo=base.get("tipo") == tda.TIPO_GRUPO, d=None,
+                              branco=_sem_preenchimento(base),
+                              grupo=base.get("tipo") == tda.TIPO_GRUPO and not simbolo, simbolo=simbolo, d=None,
                               estilo=None, png=os.path.join(pasta, "pilha-%03d.png" % (k + 1))))
         with rt.etapa("adesivo: moldes e PNG das pilhas", total=len(pilhas)):
             _bases_em_grupo(cliente, arv, dados, resultados, reg)
@@ -507,21 +663,35 @@ def _conferir_montagem(cliente: td.ClienteMcp, dados: List[Dict[str, Any]], resu
     with rt.com("MCP conferir %d PowerClip(s)" % len(conf)):
         problemas = cliente.script_json(_js(JS_CONFERIR, conf=conf, tol=TOLERANCIA_ALINHAMENTO_MM))
     ruins = [(k, p) for k, p in zip(feitas, problemas) if p]
-    if not ruins:
+    # a página inteira: o que existe agora tem de ser exatamente (o de antes - o que as pilhas montadas
+    # consumiram) + os PowerClips novos; objeto a mais = solto/quadrado esquecido; a menos = original perdido
+    esperado = (set(antes) - {int(i) for k in feitas for i in dados[k]["ids"]}) | {
+        int(resultados[k]["base"]) for k in feitas}
+    agora = set(cliente.script_json(JS_IDS))
+    soltos, sumiram = sorted(agora - esperado), sorted(esperado - agora)
+    geral = []
+    if soltos:
+        geral.append("%d objeto(s) soltos na página (ids %s)" % (len(soltos), ", ".join(map(str, soltos[:8]))))
+    if sumiram:
+        geral.append("%d objeto(s) sumiram (ids %s)" % (len(sumiram), ", ".join(map(str, sumiram[:8]))))
+    if not ruins and not geral:
         return
     with rt.com("MCP undo (montagem com problema)"):
         cliente.ferramenta("undo")
     voltou = set(cliente.script_json(JS_IDS)) == antes
-    motivo = "; ".join("pilha %d: %s" % (k + 1, ", ".join(p)) for k, p in ruins[:5])
+    motivo = "; ".join("pilha %d: %s" % (k + 1, ", ".join(p)) for k, p in ruins[:5] if p)
     if len(ruins) > 5:
         motivo += "; e mais %d pilha(s)" % (len(ruins) - 5)
-    reg("ERRO: a conferência depois de montar falhou em %d pilha(s) (%s). A montagem foi DESFEITA%s." % (
-        len(ruins), motivo, "; o desenho voltou ao original" if voltou
+    if geral:
+        motivo = "; ".join(([motivo] if motivo else []) + geral)
+    reg("ERRO: a conferência depois de montar falhou (%s). A montagem foi DESFEITA%s." % (
+        motivo, "; o desenho voltou ao original" if voltou
         else "; ATENÇÃO: o desenho não voltou igual ao original, confira e use Ctrl+Z"))
+    por_pilha = dict(ruins)
     for k in montar:
-        resultados[k] = {"ok": False, "desfeito": True, "voltou": voltou,
+        resultados[k] = {"ok": False, "desfeito": True, "voltou": voltou, "motivo": motivo,
                          "erro": "conferência depois de montar falhou (%s); montagem desfeita" % (
-                             ", ".join(dict(ruins).get(k) or ["outra pilha falhou"]))}
+                             ", ".join(por_pilha.get(k) or geral or ["outra pilha falhou"]))}
 
 
 def _bases_em_grupo(cliente: td.ClienteMcp, arv: tda.Arvore, dados: List[Dict[str, Any]],
@@ -607,6 +777,15 @@ def organizar_adesivo(cliente: td.ClienteMcp, pagina_inteira: bool = False, dpi:
         return saida
     if ac.ler_modo_cor(modo_cor) == "cmyk":
         reg("Aviso: o TraceDraw grava o bitmap em RGB (PNG); o modo CMYK fica para o CorelDRAW.")
+    nao_medidos = corrigir_caixas_de_simbolos(cliente, arv, ids, reg)
+    if nao_medidos:
+        for i, motivo in sorted(nao_medidos.items()):
+            saida["falhas"] += 1
+            saida["falhas_lista"].append(descrever(arv.obj(i)))
+            reg("%s: ERRO, o original foi mantido (etapa 'medir o símbolo': %s)" % (descrever(arv.obj(i)), motivo))
+        ids = [i for i in ids if i not in nao_medidos]
+        if not ids:
+            return saida
     with rt.etapa("lendo caixas e agrupando pilhas", total=len(ids)):
         caixas = [tda.caixa(arv.obj(i)) for i in ids]
         grupos = ac.agrupar_pilhas(caixas, tol_sobreposicao)
@@ -752,6 +931,9 @@ def adesivo_para_svg(cliente: td.ClienteMcp, arv: tda.Arvore, formas: Sequence[i
         return saida
     if ac.ler_modo_cor(modo_cor) == "cmyk":
         reg("Aviso: o TraceDraw grava o bitmap em RGB (PNG); o modo CMYK fica para o CorelDRAW.")
+    for i, motivo in sorted(corrigir_caixas_de_simbolos(cliente, arv, formas, reg).items()):
+        reg("Aviso: %s: a caixa do símbolo não pôde ser medida (%s); vale a caixa lida." % (
+            descrever(arv.obj(i)), motivo))
     with rt.etapa("adesivo-svg: sobreposição e dentro/fora (por caixa)", total=len(pcs)):
         dec = decidir_membros(arv, formas, lambda ids: ler_caminhos(cliente, ids), tol, tol_sobreposicao)
     rt.nota("adesivo-svg: %(pares_testados)d pares por caixa, %(pares_cruzam)d se cruzam, %(fora_pela_caixa)d fora "

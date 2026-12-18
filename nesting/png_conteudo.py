@@ -127,6 +127,51 @@ def conferir(dados: bytes, fundo: Optional[Sequence[int]] = (255, 255, 255),
     return {"w": w, "h": h, "visivel": visivel, "diferente": diferente, "linhas": lidas}
 
 
+def caixa_visivel(dados: bytes, fundo: Optional[Sequence[int]] = None, alfa_min: int = 32,
+                  tol: int = 24) -> Optional[tuple]:
+    """A caixa (x0, y0, x1, y1) em pixels (x1/y1 exclusivos, y para BAIXO como na imagem) dos pixels com alfa >=
+    `alfa_min` e, se `fundo` (r, g, b) foi dado, de cor diferente dele a mais de `tol` num canal (o TraceDraw grava
+    o quadro sem fundo como branco opaco); None se não há nenhum. Lê tudo, então serve para PNG pequenos (a medição
+    de símbolos, até ~1500 px)."""
+    w, h, bpp, cru = _ler(dados)
+    n = w * bpp
+    passo = 1 + n
+    anterior = bytearray(n)
+    x0, y0, x1, y1 = w, h, -1, -1
+    for y in range(h):
+        filtro = cru[y * passo]
+        out = bytearray(cru[y * passo + 1:(y + 1) * passo])
+        for i in range(n):
+            a = out[i - bpp] if i >= bpp else 0
+            b = anterior[i]
+            c = anterior[i - bpp] if i >= bpp else 0
+            if filtro == 1:
+                out[i] = (out[i] + a) & 255
+            elif filtro == 2:
+                out[i] = (out[i] + b) & 255
+            elif filtro == 3:
+                out[i] = (out[i] + ((a + b) >> 1)) & 255
+            elif filtro == 4:
+                p = a + b - c
+                pa, pb, pc = abs(p - a), abs(p - b), abs(p - c)
+                out[i] = (out[i] + (a if pa <= pb and pa <= pc else b if pb <= pc else c)) & 255
+            elif filtro != 0:
+                raise PngInvalido("PNG com filtro desconhecido (%d)" % filtro)
+        anterior = out
+        achou = []
+        for x in range(w):
+            p = out[x * bpp:(x + 1) * bpp]
+            if bpp == 4 and p[3] < alfa_min:
+                continue
+            if fundo is not None and all(abs(p[c] - int(fundo[c])) <= tol for c in range(3)):
+                continue
+            achou.append(x)
+        if achou:
+            x0, x1 = min(x0, achou[0]), max(x1, achou[-1] + 1)
+            y0, y1 = min(y0, y), y + 1
+    return (x0, y0, x1, y1) if x1 > 0 else None
+
+
 def hex_para_rgb(texto: str) -> Optional[tuple]:
     t = (texto or "").strip().lstrip("#")
     if len(t) != 6:

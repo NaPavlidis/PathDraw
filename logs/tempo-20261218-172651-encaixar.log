@@ -1,0 +1,53 @@
+PathDraw - log de tempo (higienizado)
+17:26:51.590 +     2 ms  EXECUÇÃO encaixar (nível detalhado; batimento a cada 5 s; LENTO > 2 s)
+17:26:51.591 +     3 ms  INÍCIO   conectar ao <CONFIG>DRAW
+17:26:51.924 +   337 ms  FIM      conectar ao <CONFIG>DRAW: 334 ms
+17:26:51.946 +   358 ms  INÍCIO   encaixe: ler as peças
+17:26:52.866 +   1.28 s  FIM      encaixe: ler as peças: 920 ms
+17:26:52.866 +   1.28 s  INFO     8 peça(s) lida(s)
+17:26:52.866 +   1.28 s  INÍCIO   encaixe: contornos e cálculo (8 objetos)
+17:26:53.373 +   1.79 s  OBJETO   encaixando peça 1/20: 0 ms
+17:26:53.373 +   1.79 s  OBJETO   encaixando peça 2/20: 0 ms
+17:26:53.374 +   1.79 s  OBJETO   encaixando peça 3/20: 0 ms
+17:26:53.374 +   1.79 s  OBJETO   encaixando peça 4/20: 0 ms
+17:26:53.374 +   1.79 s  OBJETO   encaixando peça 5/20: 0 ms
+17:26:53.374 +   1.79 s  OBJETO   encaixando peça 6/20: 0 ms
+17:26:53.375 +   1.79 s  OBJETO   encaixando peça 7/20: 0 ms
+17:26:53.375 +   1.79 s  OBJETO   encaixando peça 8/20: 0 ms
+17:26:53.375 +   1.79 s  OBJETO   encaixando peça 9/20: 0 ms
+17:26:53.375 +   1.79 s  OBJETO   encaixando peça 10/20: 0 ms
+17:26:53.375 +   1.79 s  OBJETO   encaixando peça 11/20: 0 ms
+17:26:53.376 +   1.79 s  OBJETO   encaixando peça 12/20: 0 ms
+17:26:53.376 +   1.79 s  OBJETO   encaixando peça 13/20: 0 ms
+17:26:53.376 +   1.79 s  OBJETO   encaixando peça 14/20: 0 ms
+17:26:53.376 +   1.79 s  OBJETO   encaixando peça 15/20: 0 ms
+17:26:53.376 +   1.79 s  OBJETO   encaixando peça 16/20: 0 ms
+17:26:53.376 +   1.79 s  OBJETO   encaixando peça 17/20: 0 ms
+17:26:53.376 +   1.79 s  OBJETO   encaixando peça 18/20: 0 ms
+17:26:53.376 +   1.79 s  OBJETO   encaixando peça 19/20: 0 ms
+17:26:53.376 +   1.79 s  OBJETO   encaixando peça 20/20: 0 ms
+17:26:53.376 +   1.79 s  FIM      encaixe: contornos e cálculo: 510 ms
+17:26:53.377 +   1.79 s  INÍCIO   encaixe: mover as peças no <CONFIG> (8 objetos)
+17:26:53.643 +   2.06 s  COM      AddPagesEx (5 página(s)): 52 ms
+17:26:54.142 +   2.55 s  COM      mover/girar peça: 43 ms
+17:26:54.295 +   2.71 s  COM      mover/girar peça: 54 ms
+17:26:54.295 +   2.71 s  OBJETO   movendo peça 1/8: 153 ms
+17:26:54.455 +   2.87 s  COM      mover/girar peça: 52 ms
+17:26:54.455 +   2.87 s  OBJETO   movendo peça 2/8: 160 ms
+17:26:54.646 +   3.06 s  COM      mover/girar peça: 64 ms
+17:26:54.646 +   3.06 s  OBJETO   movendo peça 3/8: 191 ms
+17:26:54.813 +   3.23 s  COM      mover/girar peça: 72 ms
+17:26:54.813 +   3.23 s  OBJETO   movendo peça 4/8: 166 ms
+17:26:54.911 +   3.32 s  COM      mover/girar peça: 38 ms
+17:26:54.912 +   3.32 s  OBJETO   movendo peça 5/8: 99 ms
+17:26:55.028 +   3.44 s  COM      mover/girar peça: 38 ms
+17:26:55.028 +   3.44 s  OBJETO   movendo peça 6/8: 117 ms
+17:26:55.122 +   3.54 s  COM      mover/girar peça: 51 ms
+17:26:55.123 +   3.54 s  OBJETO   movendo peça 7/8: 94 ms
+17:26:55.349 +   3.76 s  OBJETO   movendo peça 8/8: 226 ms
+17:26:55.349 +   3.76 s  FIM      encaixe: mover as peças no <CONFIG>: 1.97 s
+17:26:56.122 +   4.53 s  RESUMO   execução concluída em 4.53 s; 9 chamada(s) COM cronometrada(s)
+17:26:56.123 +   4.54 s  RESUMO   1. encaixe: mover as peças no <CONFIG>: 1.97 s
+17:26:56.123 +   4.54 s  RESUMO   2. encaixe: ler as peças: 920 ms
+17:26:56.123 +   4.54 s  RESUMO   3. encaixe: contornos e cálculo: 510 ms
+17:26:56.123 +   4.54 s  RESUMO   4. conectar ao <CONFIG>DRAW: 334 ms

@@ -1,0 +1,4 @@
+PathDraw - log de tempo (higienizado)
+13:27:22.180 +     2 ms  EXECUÇÃO ler peças (nível detalhado; batimento a cada 5 s; LENTO > 2 s)
+13:27:22.659 +   481 ms  COM      MCP ler a seleção: 44 ms
+13:27:22.672 +   493 ms  RESUMO   execução concluída em 493 ms; 1 chamada(s) COM cronometrada(s)

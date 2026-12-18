@@ -120,8 +120,13 @@ arquivo mais novo de `logs/` do PathDraw (`erro-*.log`/`tempo-*.log`).
 ## O que é diferente no TraceDraw
 - No TraceDraw as cores de MATERIAL ficam em RGB exato (o SVG do TraceDraw sai em RGB e o CMYK não volta exato);
   as demais viram CMYK (sem perfil de cor); o magenta é CMYK 0,100,0,0.
-- Mais de uma chapa: as chapas extras ficam **lado a lado na mesma página** (o TraceDraw ainda não move objetos
-  entre páginas por script); o relatório avisa.
+- Mais de uma chapa: **cada chapa na sua página**, como no Corel: a chapa 1 na página ativa e as outras em
+  páginas novas logo depois dela, do tamanho da chapa (com "Separar cada peça em páginas próprias", todas as
+  chapas vão para páginas novas com o nome da chapa). Só com "Na mesma página" ficam lado a lado. Tudo num
+  único Ctrl+Z. Se a criação das páginas falhar, o PathDraw desfaz a tentativa, deixa as chapas lado a lado na
+  página ativa e avisa o motivo (nenhuma peça se perde). Conferir no TraceDraw real: 3 chapas viram 3 páginas,
+  nomes/cores/grupos/PowerClips iguais, um Ctrl+Z volta ao começo. O log (`logs/tempo-*.log`) traz o tempo por
+  etapa ("mover/girar ... páginas novas ... limpar a origem"). Teste: `teste_tracedraw_paginas.py`.
 - Limpar/Exportar do catálogo: um Ctrl+Z por ETAPA (limpeza, gradientes, adesivo, base); no Corel é um só.
 - "Ignorar seleção": o objeto é redesenhado pelo contorno na camada oculta (o TraceDraw não move entre camadas por
   script); texto, bitmap, grupo e PowerClip são recusados com o motivo.

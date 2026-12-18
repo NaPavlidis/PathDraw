@@ -19,7 +19,12 @@
   testes); `ClienteMcp.conferir_ferramentas` (tools/list: exige `run_script`, senão `MSG_ANTIGA`). Cartão do
   launcher mostra instalação/versão, onde achou/procurou e o que falta; botão "Indicar pasta..." (web
   `ApiLauncher.indicar_pasta_tracedraw`, Tk `_indicar_pasta_tracedraw`, `launcher.guardar_pasta_tracedraw`).
-  Teste: `teste_tracedraw_deteccao.py`. Limite: chapas extras lado a lado (sem mover entre páginas).
+  Teste: `teste_tracedraw_deteccao.py`. Encaixe por página: `PonteTraceDraw.aplicar` põe as chapas lado a lado (rascunho) e, no mesmo
+  `run_script` (`JS_APLICAR`, 1 undo), faz `Page.Duplicate` da página ativa de trás para a frente (cada cópia
+  nasce logo depois da origem), deixa em cada cópia só as formas da chapa (deslocadas de volta, caixas
+  conferidas), `SetSize` = chapa, nome da chapa (`separar_paginas`: todas em páginas novas) e apaga as da
+  origem; contagem de formas/páginas conferida. Falha ("PAGINAS: ...") => `undo` + refaz lado a lado com
+  `AVISO_LADO_A_LADO`. `mesma_pagina` segue lado a lado. Teste: `teste_tracedraw_paginas.py`.
   TUDO liberado (`MotorTraceDraw.suporta`: encaixe/svg/base/adesivo/catalogo/materiais); o mecanismo
   `Controlador._em_breve` / `aplicarMotor` (app.js) / `lbl_motor_breve` fica para um motor futuro (`EM_BREVE` genérico,
   sem "em breve no TraceDraw").
@@ -124,7 +129,7 @@
   confirmado no Corel). Teste: `/root/co/testes/pathdraw/teste_gradiente.py`.
 - Centralizar na página (`centralizar_h`/`centralizar_v`, padrão desligadas): `nesting/centralizar.py`
   calcula o deslocamento do bloco; `corel.PonteCorel.aplicar` soma ao destino de cada peça (mesmo passo de
-  desfazer), por página; com chapas lado a lado é um bloco só; a sobra não é marcada (aviso). A prévia e o
+  desfazer), por página (no TraceDraw também, por chapa/página); com chapas lado a lado é um bloco só; a sobra não é marcada (aviso). A prévia e o
   relatório continuam sem o deslocamento. Sem opção na CLI. Teste: `/root/co/testes/pathdraw/teste_centralizar.py`.
 - Enviar ao catálogo (só janela web; sem rede, um documento por vez, só a página ativa): puro em `catalogo/`
   (`caminhos.py` código/modalidade pelo caminho, destino `<troféu>/SVG/<código>.svg`, o que falta,

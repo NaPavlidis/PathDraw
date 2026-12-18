@@ -73,6 +73,16 @@ arquivo mais novo de `logs/` do PathDraw (`erro-*.log`/`tempo-*.log`).
    resultado errado: aparece "ADESIVOS NÃO APLICADO", o desenho fica (ou volta) como era, e o relatório diz em
    que pilha e por quê ("o PNG saiu só com a cor da base", "o PowerClip não tem só o bitmap"...). Nesse caso,
    mande o `logs/tempo-...-adesivo.log`, o relatório e, se puder, o arquivo .tdraw/.cdr de UMA pilha.
+7. **Adesivo com SÍMBOLOS** (correção de 17/12/2026: placas repetidas em grade viravam quadradinhos brancos soltos e
+   não faziam PowerClip, e a conferência dizia "OK"). Causa: a instância de símbolo diz ao script que tem 10 x 10 mm,
+   mas é desenhada do tamanho do símbolo. Agora o PathDraw MEDE o desenho de cada instância (cópias temporárias que
+   somem sozinhas; o relatório traz "Aviso: Symbol: a caixa lida era 10.0x10.0 mm ...; o desenho tem 60.4x30.3 mm") e
+   monta o PowerClip com um quadro retangular novo nessa caixa (o contorno exato do símbolo não é legível; o quadro
+   é sem contorno nem preenchimento). Teste: numa CÓPIA, selecione UMA placa (instância) com o texto por cima e
+   clique ADESIVOS: vira 1 PowerClip do tamanho da placa, com o bitmap dentro; confira o zoom. Depois, a grade toda
+   (cada PowerClip no lugar da placa dele; nenhum quadradinho). Se o símbolo não desenhar nada ou o desenho passar
+   de 600 mm, a pilha NÃO é montada e o original fica. A conferência agora também desfaz tudo se sobrar objeto
+   solto na página ou sumir um original ("ADESIVOS NÃO APLICADO" com o motivo). Mande o log se algo ficar estranho.
 
 ## 8. Testar "Transformar em adesivo" (aba SVG, botão SVG)
 1. Monte: um PowerClip (pode ser um triângulo ou círculo) com um objeto TODO dentro dele por cima, um objeto que

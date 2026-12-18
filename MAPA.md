@@ -57,7 +57,17 @@
   da montagem (ids conferidos), `desfeito` no resultado e `servico` diz "ADESIVOS NÃO APLICADO".
   Base em GRUPO (o Corel solda): `_bases_em_grupo` lê o PathData das partes e `uniao_em_caminho` (shapely; sem ele,
   erro e o original fica) gera o recipiente com `CreatePath` (vai para o topo da camada; estilo da 1ª parte); o grupo sai.
-  Bitmap sempre RGB (aviso no modo CMYK); símbolos/efeitos entram como renderizados. 'Transformar em adesivo'
+  Bitmap sempre RGB (aviso no modo CMYK); efeitos entram como renderizados. SÍMBOLOS (2026-12-17): a instância
+  (`Type` 'Symbol') e o grupo com uma dão ao script a caixa de reserva 10x10 mm (o `Bounds` não é o desenho; não há
+  revert/ungroup por script; `ConvertToCurves` também dá 10x10), então `corrigir_caixas_de_simbolos` roda antes de
+  agrupar as pilhas: `JS_MEDIR` põe uma cópia num quadro (fundo branco e, em outro, preto) e exporta o PNG, 2
+  passadas (janela de 600 mm a 10 dpi; janela justa a até 254 dpi), `png_conteudo.caixa_visivel` acha a caixa dos
+  pixels; grava em `arv` a caixa real (o `undo` tira os quadros); não mediu (vazio, passa da janela) = pilha com
+  erro, original fica. Pilha com base símbolo (`simbolo` em `dados`): sem branco/sem contorno no molde e, na
+  montagem, o quadro é NOVO (`CreateClipFrame` na caixa medida; a instância não vira quadro) e a instância sai.
+  `_conferir_montagem` também compara a página inteira (ids soltos ou sumidos = `undo` + 'NÃO APLICADO' com o
+  motivo). Teste: `teste_tracedraw_adesivo_simbolo.py`; sondas `tracedraw/sonda_adesivo_simbolo.py`,
+  `sonda_simbolo_*.py`. 'Transformar em adesivo'
   (`adesivo_para_svg`, chamado por `tracedraw_acabamento.preparar_svg(adesivo_no_svg=True)` logo depois da cópia e
   antes de gradientes/base/cores; depois relê a página): `decidir_membros` = a regra do `corel_acabamento.
   adesivo_para_svg` (PowerClips do mais alto ao mais baixo, por baixo/travado/fora com os MESMOS motivos), triagem pela

@@ -1,0 +1,46 @@
+PathDraw - log de tempo (higienizado)
+00:25:31.872 +     3 ms  EXECUÇÃO adesivo (nível detalhado; batimento a cada 5 s; LENTO > 2 s)
+00:25:31.872 +     3 ms  INÍCIO   conectar ao <CONFIG>
+00:25:32.349 +   479 ms  FIM      conectar ao <CONFIG>: 476 ms
+00:25:32.349 +   480 ms  INÍCIO   adesivo
+00:25:32.349 +   480 ms  INÍCIO   adesivo > ler a seleção
+00:25:32.376 +   507 ms  COM      MCP ler a página: 27 ms
+00:25:32.376 +   507 ms  COM      MCP ler a página: 27 ms
+00:25:32.376 +   507 ms  FIM      adesivo > ler a seleção: 27 ms
+00:25:32.377 +   508 ms  INÍCIO   adesivo > adesivo: medir símbolos pelo desenho (16 objetos)
+00:25:32.535 +   666 ms  COM      MCP <OBJ>: 157 ms
+00:25:32.549 +   680 ms  COM      MCP <OBJ>: 14 ms
+00:25:36.026 +   4.16 s  COM      MCP <OBJ>: 566 ms
+00:25:36.036 +   4.17 s  COM      MCP <OBJ>: 9 ms
+00:25:36.914 +   5.05 s  BATIMENTO ♥ etapa 'adesivo > adesivo: medir símbolos pelo desenho' há 4.54 s
+00:25:42.074 +  10.20 s  BATIMENTO ♥ etapa 'adesivo > adesivo: medir símbolos pelo desenho' há 9.70 s
+00:25:47.163 +  15.29 s  BATIMENTO ♥ etapa 'adesivo > adesivo: medir símbolos pelo desenho' há 14.79 s
+00:25:52.315 +  20.45 s  BATIMENTO ♥ etapa 'adesivo > adesivo: medir símbolos pelo desenho' há 19.94 s
+00:25:55.652 +  23.78 s  FIM      adesivo > adesivo: medir símbolos pelo desenho: 23.27 s  LENTO
+00:25:55.663 +  23.79 s  INÍCIO   adesivo > lendo caixas e agrupando pilhas (48 objetos)
+00:25:55.663 +  23.79 s  FIM      adesivo > lendo caixas e agrupando pilhas: 0 ms
+00:25:55.664 +  23.79 s  INÍCIO   adesivo > adesivo: moldes e PNG das pilhas (1 objetos)
+00:25:55.697 +  23.83 s  COM      MCP <OBJ>: 34 ms
+00:25:55.698 +  23.83 s  FIM      adesivo > adesivo: moldes e PNG das pilhas: 34 ms
+00:25:55.698 +  23.83 s  INÍCIO   adesivo > adesivo: conferir os PNG (1 objetos)
+00:25:55.707 +  23.84 s  OBJETO   pilha 1/1: 9 ms
+00:25:55.707 +  23.84 s  FIM      adesivo > adesivo: conferir os PNG: 10 ms
+00:25:55.707 +  23.84 s  INÍCIO   adesivo > adesivo: desfazer os moldes
+00:25:55.710 +  23.84 s  COM      MCP <OBJ>: 2 ms
+00:25:55.732 +  23.86 s  FIM      adesivo > adesivo: desfazer os moldes: 25 ms
+00:25:55.732 +  23.86 s  INÍCIO   adesivo > adesivo: montar PowerClips (bitmap) (1 objetos)
+00:25:55.750 +  23.88 s  COM      MCP <OBJ>: 18 ms
+00:25:55.750 +  23.88 s  FIM      adesivo > adesivo: montar PowerClips (bitmap): 18 ms
+00:25:55.750 +  23.88 s  INÍCIO   adesivo > adesivo: conferir a montagem
+00:25:55.760 +  23.89 s  COM      MCP <OBJ>: 10 ms
+00:25:55.787 +  23.92 s  FIM      adesivo > adesivo: conferir a montagem: 37 ms
+00:25:55.788 +  23.92 s  FIM      adesivo: 23.44 s  LENTO
+00:25:55.901 +  24.03 s  INÍCIO   reconferir o estado do <CONFIG>
+00:25:56.421 +  24.55 s  COM      MCP ler a seleção: 24 ms
+00:25:56.421 +  24.55 s  FIM      reconferir o estado do <CONFIG>: 520 ms
+00:25:56.421 +  24.55 s  RESUMO   execução concluída em 24.55 s; 11 chamada(s) COM cronometrada(s)
+00:25:56.421 +  24.55 s  RESUMO   1. adesivo: 23.44 s
+00:25:56.421 +  24.55 s  RESUMO   2. adesivo > adesivo: medir símbolos pelo desenho: 23.27 s
+00:25:56.421 +  24.55 s  RESUMO   3. reconferir o estado do <CONFIG>: 520 ms
+00:25:56.421 +  24.55 s  RESUMO   4. conectar ao <CONFIG>: 476 ms
+00:25:56.422 +  24.55 s  RESUMO   5. adesivo > adesivo: conferir a montagem: 37 ms

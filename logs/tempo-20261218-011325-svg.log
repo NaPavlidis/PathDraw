@@ -1,0 +1,71 @@
+PathDraw - log de tempo (higienizado)
+01:13:25.224 +     2 ms  EXECUÇÃO svg (nível detalhado; batimento a cada 5 s; LENTO > 2 s)
+01:13:25.232 +    10 ms  INÍCIO   conectar ao <CONFIG>
+01:13:25.739 +   518 ms  FIM      conectar ao <CONFIG>: 507 ms
+01:13:25.739 +   518 ms  INÍCIO   SVG: copiar para página nova
+01:13:25.777 +   555 ms  COM      MCP copiar para página nova: 37 ms
+01:13:25.777 +   555 ms  FIM      SVG: copiar para página nova: 38 ms
+01:13:25.777 +   555 ms  INFO     48 objeto(s) copiado(s)
+01:13:25.777 +   556 ms  INÍCIO   cores do SVG + conversão CMYK (48 objetos)
+01:13:25.778 +   556 ms  OBJETO   convertendo cor 1/48: 0 ms
+01:13:25.779 +   557 ms  OBJETO   convertendo cor 2/48: 0 ms
+01:13:25.779 +   557 ms  OBJETO   convertendo cor 3/48: 0 ms
+01:13:25.779 +   558 ms  OBJETO   convertendo cor 4/48: 0 ms
+01:13:25.779 +   558 ms  OBJETO   convertendo cor 5/48: 0 ms
+01:13:25.779 +   558 ms  OBJETO   convertendo cor 6/48: 0 ms
+01:13:25.779 +   558 ms  OBJETO   convertendo cor 7/48: 0 ms
+01:13:25.780 +   558 ms  OBJETO   convertendo cor 8/48: 0 ms
+01:13:25.780 +   558 ms  OBJETO   convertendo cor 9/48: 0 ms
+01:13:25.780 +   558 ms  OBJETO   convertendo cor 10/48: 0 ms
+01:13:25.780 +   558 ms  OBJETO   convertendo cor 11/48: 0 ms
+01:13:25.780 +   558 ms  OBJETO   convertendo cor 12/48: 0 ms
+01:13:25.780 +   558 ms  OBJETO   convertendo cor 13/48: 0 ms
+01:13:25.780 +   558 ms  OBJETO   convertendo cor 14/48: 0 ms
+01:13:25.780 +   558 ms  OBJETO   convertendo cor 15/48: 0 ms
+01:13:25.780 +   559 ms  OBJETO   convertendo cor 16/48: 0 ms
+01:13:25.780 +   559 ms  OBJETO   convertendo cor 17/48: 0 ms
+01:13:25.780 +   559 ms  OBJETO   convertendo cor 18/48: 0 ms
+01:13:25.780 +   559 ms  OBJETO   convertendo cor 19/48: 0 ms
+01:13:25.780 +   559 ms  OBJETO   convertendo cor 20/48: 0 ms
+01:13:25.780 +   559 ms  OBJETO   convertendo cor 21/48: 0 ms
+01:13:25.781 +   559 ms  OBJETO   convertendo cor 22/48: 0 ms
+01:13:25.781 +   559 ms  OBJETO   convertendo cor 23/48: 0 ms
+01:13:25.781 +   560 ms  OBJETO   convertendo cor 24/48: 0 ms
+01:13:25.782 +   560 ms  OBJETO   convertendo cor 25/48: 0 ms
+01:13:25.782 +   560 ms  OBJETO   convertendo cor 26/48: 0 ms
+01:13:25.782 +   560 ms  OBJETO   convertendo cor 27/48: 0 ms
+01:13:25.782 +   560 ms  OBJETO   convertendo cor 28/48: 0 ms
+01:13:25.782 +   560 ms  OBJETO   convertendo cor 29/48: 0 ms
+01:13:25.782 +   560 ms  OBJETO   convertendo cor 30/48: 0 ms
+01:13:25.782 +   560 ms  OBJETO   convertendo cor 31/48: 0 ms
+01:13:25.782 +   561 ms  OBJETO   convertendo cor 32/48: 0 ms
+01:13:25.783 +   561 ms  OBJETO   convertendo cor 33/48: 0 ms
+01:13:25.783 +   561 ms  OBJETO   convertendo cor 34/48: 0 ms
+01:13:25.783 +   562 ms  OBJETO   convertendo cor 35/48: 0 ms
+01:13:25.784 +   562 ms  OBJETO   convertendo cor 36/48: 0 ms
+01:13:25.784 +   562 ms  OBJETO   convertendo cor 37/48: 0 ms
+01:13:25.784 +   562 ms  OBJETO   convertendo cor 38/48: 0 ms
+01:13:25.784 +   563 ms  OBJETO   convertendo cor 39/48: 0 ms
+01:13:25.785 +   563 ms  OBJETO   convertendo cor 40/48: 0 ms
+01:13:25.785 +   564 ms  OBJETO   convertendo cor 41/48: 0 ms
+01:13:25.785 +   564 ms  OBJETO   convertendo cor 42/48: 0 ms
+01:13:25.786 +   564 ms  OBJETO   convertendo cor 43/48: 0 ms
+01:13:25.786 +   564 ms  OBJETO   convertendo cor 44/48: 0 ms
+01:13:25.786 +   565 ms  OBJETO   convertendo cor 45/48: 0 ms
+01:13:25.787 +   565 ms  OBJETO   convertendo cor 46/48: 0 ms
+01:13:25.787 +   565 ms  OBJETO   convertendo cor 47/48: 0 ms
+01:13:25.802 +   580 ms  COM      MCP pintar 48: 14 ms
+01:13:25.802 +   580 ms  OBJETO   convertendo cor 48/48: 15 ms
+01:13:25.802 +   580 ms  FIM      cores do SVG + conversão CMYK: 24 ms
+01:13:25.802 +   580 ms  INÍCIO   SVG: exportar
+01:13:26.001 +   779 ms  COM      MCP export SVG: 198 ms
+01:13:26.037 +   815 ms  FIM      SVG: exportar: 235 ms
+01:13:26.038 +   816 ms  INÍCIO   reconferir o estado do <CONFIG>
+01:13:26.566 +   1.34 s  COM      MCP ler a seleção: 25 ms
+01:13:26.566 +   1.34 s  FIM      reconferir o estado do <CONFIG>: 528 ms
+01:13:26.566 +   1.34 s  RESUMO   execução concluída em 1.34 s; 4 chamada(s) COM cronometrada(s)
+01:13:26.566 +   1.34 s  RESUMO   1. reconferir o estado do <CONFIG>: 528 ms
+01:13:26.566 +   1.34 s  RESUMO   2. conectar ao <CONFIG>: 507 ms
+01:13:26.566 +   1.34 s  RESUMO   3. SVG: exportar: 235 ms
+01:13:26.566 +   1.34 s  RESUMO   4. SVG: copiar para página nova: 38 ms
+01:13:26.567 +   1.35 s  RESUMO   5. cores do SVG + conversão CMYK: 24 ms

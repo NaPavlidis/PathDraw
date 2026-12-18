@@ -1,0 +1,9 @@
+PathDraw - log de tempo (higienizado)
+00:23:37.320 +     3 ms  EXECUÇÃO adesivo (nível detalhado; batimento a cada 5 s; LENTO > 2 s)
+00:23:37.356 +    39 ms  INÍCIO   conectar ao CorelDRAW
+00:23:37.649 +   331 ms  FIM      conectar ao CorelDRAW: 293 ms
+00:23:37.649 +   332 ms  INÍCIO   reconferir o estado do Corel
+00:23:37.933 +   616 ms  FIM      reconferir o estado do Corel: 285 ms
+00:23:37.934 +   617 ms  RESUMO   execução concluída em 616 ms; 0 chamada(s) COM cronometrada(s)
+00:23:37.934 +   617 ms  RESUMO   1. conectar ao CorelDRAW: 293 ms
+00:23:37.934 +   617 ms  RESUMO   2. reconferir o estado do Corel: 285 ms

@@ -65,8 +65,9 @@ MSG_SEM_RESPOSTA = ("O TraceDraw não respondeu a tempo (a janela pode estar ocu
                     "aberta). Feche os diálogos do TraceDraw e tente de novo.")
 MSG_RECUSOU = ("O TraceDraw recusou a conexão (token trocado). Desligue e ligue de novo a opção \"%s\" ou "
                "reabra o TraceDraw." % NOME_OPCAO)
-AVISO_LADO_A_LADO = ("No TraceDraw as chapas extras ficam lado a lado na mesma página (o TraceDraw ainda não "
-                     "move objetos entre páginas por script).")
+# só no plano B: as páginas das chapas falharam (o %s é o motivo), tudo foi desfeito e refeito lado a lado
+AVISO_LADO_A_LADO = ("Não consegui separar as chapas em páginas no TraceDraw (%s). Desfiz essa tentativa e deixei "
+                     "as chapas lado a lado na mesma página; nenhuma peça foi perdida.")
 MSG_SEM_DOCUMENTO = "Não há desenho aberto no TraceDraw."
 MSG_ANTIGA = ("Esta versão do TraceDraw%s é antiga demais para o PathDraw: ela responde pelo MCP, mas não tem a "
               "ferramenta run_script. Atualize o TraceDraw (Microsoft Store ou instalador) e abra de novo.")
@@ -75,6 +76,10 @@ ARQUIVO_CONFIG_LOCAL = "config.local.json"
 
 class ErroTraceDraw(corel.ErroCorel):
     """Erro do TraceDraw com a mensagem para o usuário (vira ok=False, como os erros do Corel)."""
+
+
+class _PaginasNaoBateu(ErroTraceDraw):
+    """O script terminou, mas as páginas criadas não bateram com o esperado (então se desfaz)."""
 
 
 # ---------------------------------------------------------------- onde estão as coisas no PC
@@ -621,8 +626,11 @@ if (D.ajustar) pg.SetSize(D.w, D.h);
 const novos = {};
 D.copias.forEach(c => { novos[c.chave] = new Shape(c.de).Duplicate(0, 0).id; });
 let feitas = 0;
+const t0 = Date.now();
+const grupos = [];                       // chapa -> ids das formas dela (peças e sobra)
 D.itens.forEach(it => {
   const s = new Shape(it.id !== null ? it.id : novos[it.chave]);
+  (grupos[it.chapa] = grupos[it.chapa] || []).push(s.id);
   if (it.modo === 'caixa') {
     if (it.ang) s.Rotate(it.ang);
     const b = s.Bounds;
@@ -651,12 +659,64 @@ if (D.sobras.length) {
       q.Fill.ApplyNoFill();
       q.Outline.SetProperties(D.linha_sobra, Color.RGB(220, 38, 38));
       q.Name = r.nome;
+      (grupos[r.chapa] = grupos[r.chapa] || []).push(q.id);
       sobras++;
     });
     ativa.Activate();
   } catch (e) { erro_sobra = String(e); }
 }
-print(JSON.stringify({feitas: feitas, copias: Object.keys(novos).length, sobras: sobras, erro_sobra: erro_sobra}));
+const t1 = Date.now();
+// Uma página por chapa: Page.Duplicate copia a página inteira (nomes, cores, grupos, quadros de recorte e
+// instâncias de símbolo vêm juntos); na cópia ficam só as formas daquela chapa, levadas de volta ao canto da
+// página; no fim saem da página de origem. Tudo conferido (contagem e caixas); qualquer falha lança o erro
+// e o PathDraw desfaz o script inteiro (um undo) e refaz lado a lado.
+let paginas = 0, t2 = t1, t3 = t1;
+if (D.paginas) try {
+  const G = D.paginas;
+  const contar = () => { let n = 0, np = 0; ActiveDocument.Pages.forEach(p => { np++; p.Layers.forEach(l => { n += l.Shapes.ids.length; }); }); return [n, np]; };
+  const [total0, pags0] = contar();
+  const orig = [];
+  pg.Layers.forEach(l => l.Shapes.ids.forEach(i => orig.push(i)));
+  const destino = {};
+  let movidas = 0;
+  grupos.forEach((g, k) => (g || []).forEach(i => { if (i in destino) throw new Error('forma repetida em duas chapas'); destino[i] = k; movidas++; }));
+  if (movidas !== feitas + sobras) throw new Error('as chapas não somam as formas (' + movidas + ' de ' + (feitas + sobras) + ')');
+  const antes = {};
+  orig.forEach(i => { if (i in destino) { const b = new Shape(i).Bounds; antes[i] = [b.left, b.bottom, b.width, b.height]; } });
+  for (let k = D.n_chapas - 1; k >= G.primeira; k--) {   // de trás para a frente: cada cópia nasce logo depois da origem
+    const p1 = pg.Duplicate();
+    const nv = [];
+    p1.Layers.forEach(l => l.Shapes.ids.forEach(i => nv.push(i)));
+    if (nv.length !== orig.length) throw new Error('a cópia da página ' + (k + 1) + ' não bateu com a original');
+    p1.SetSize(G.w, G.h);
+    const dx = -k * G.passo, dy = G.h - pg.SizeHeight;
+    let mantidas = 0;
+    orig.forEach((o, j) => {
+      const s = new Shape(nv[j]);
+      if (destino[o] !== k) { s.Delete(); return; }
+      s.Move(dx, dy);
+      const b = s.Bounds, a = antes[o];
+      if (Math.abs(b.left - (a[0] + dx)) > 0.01 || Math.abs(b.bottom - (a[1] + dy)) > 0.01 ||
+          Math.abs(b.width - a[2]) > 0.01 || Math.abs(b.height - a[3]) > 0.01)
+        throw new Error('uma forma saiu do lugar na página ' + (k + 1));
+      mantidas++;
+    });
+    if (mantidas !== (grupos[k] || []).length) throw new Error('faltou forma na página ' + (k + 1));
+    p1.Name = G.nomes[k];
+    paginas++;
+  }
+  t2 = Date.now();
+  orig.forEach(o => { if (destino[o] >= G.primeira) new Shape(o).Delete(); });
+  const [total1, pags1] = contar();
+  if (total1 !== total0 || pags1 !== pags0 + paginas) throw new Error('a conta não fechou (formas ' + total0 + ' -> ' + total1 + ')');
+  if (G.primeira === 0) {                  // 'uma peça por página': a origem ficou vazia; mostra a chapa 1
+    const alvo = pg.Index + 1;
+    ActiveDocument.Pages.forEach(p => { if (p.Index === alvo) p.Activate(); });
+  }
+  t3 = Date.now();
+} catch (e) { throw new Error('PAGINAS: ' + (e && e.message ? e.message : String(e))); }
+print(JSON.stringify({feitas: feitas, copias: Object.keys(novos).length, sobras: sobras, erro_sobra: erro_sobra,
+  paginas: paginas, ms_mover: t1 - t0, ms_paginas: t2 - t1, ms_limpar: t3 - t2}));
 """
 
 
@@ -770,14 +830,41 @@ class PonteTraceDraw:
                 progresso: Optional[Callable[[int, int], None]] = None,
                 exemplares: Optional[Dict[Any, Sequence[int]]] = None, paginas_por_peca: bool = False,
                 marcar_sobra: bool = False, centralizar_h: bool = False, centralizar_v: bool = False) -> List[Any]:
-        """Move e gira tudo num único run_script (um passo de desfazer). As chapas extras ficam lado a lado na
-        página ativa (o TraceDraw não move objetos entre páginas por script). Devolve [página ativa]."""
+        """Move e gira tudo num único run_script (um passo de desfazer). Como no Corel, cada chapa vai para a
+        sua página: a chapa 1 na página ativa e as outras em páginas novas (depois da ativa), do tamanho da
+        chapa; com 'uma peça por página' todas vão para páginas novas, com o nome da chapa. Com `mesma_pagina`
+        ficam lado a lado na página ativa. As páginas são feitas no mesmo script (Page.Duplicate e limpeza); se
+        algo falhar, desfaz tudo e refaz lado a lado, com aviso. Devolve [página ativa]."""
         exemplares = exemplares or {}
-        if resultado.n_chapas > 1 and (paginas_por_peca or not mesma_pagina):
-            self.avisos.append(AVISO_LADO_A_LADO)   # 'uma peça por página' também fica lado a lado
+        paginas_por_peca = bool(paginas_por_peca)
+        paginar = resultado.n_chapas > 0 and (paginas_por_peca or (resultado.n_chapas > 1 and not mesma_pagina))
+        try:
+            return self._aplicar(resultado, formas, ajustar_pagina, paginar, paginas_por_peca, distancia_chapas,
+                                 progresso, exemplares, marcar_sobra, centralizar_h, centralizar_v)
+        except ErroTraceDraw as e:
+            # só desfaz (undo) quando o script chegou a mexer no desenho e falhou na parte das páginas
+            if not paginar or ("PAGINAS:" not in str(e) and not isinstance(e, _PaginasNaoBateu)):
+                raise
+            motivo = str(e).split("PAGINAS:")[-1].strip()
+        # falhou com páginas: desfaz o script inteiro (1 undo) e refaz lado a lado
+        rt.nota("páginas das chapas falharam (%s): desfazendo e refazendo lado a lado" % motivo[:200])
+        try:
+            self.cliente.ferramenta("undo")
+        except Exception as e2:
+            raise ErroTraceDraw("Não consegui criar as páginas das chapas (%s) e também não consegui desfazer. "
+                                "Use Ctrl+Z no TraceDraw para voltar ao estado anterior. (%s)" % (motivo, e2))
+        self.avisos.append(AVISO_LADO_A_LADO % motivo)
+        return self._aplicar(resultado, formas, ajustar_pagina, False, paginas_por_peca, distancia_chapas,
+                             progresso, exemplares, marcar_sobra, centralizar_h, centralizar_v)
+
+    def _aplicar(self, resultado: Resultado, formas: Sequence[FormaTD], ajustar_pagina: bool, paginar: bool,
+                 paginas_por_peca: bool, distancia_chapas: float, progresso: Optional[Callable[[int, int], None]],
+                 exemplares: Dict[Any, Sequence[int]], marcar_sobra: bool, centralizar_h: bool,
+                 centralizar_v: bool) -> List[Any]:
+        cw, ch = float(resultado.chapa_largura), float(resultado.chapa_altura)
         pw, ph = self.tamanho_pagina()
-        if ajustar_pagina:
-            pw, ph = float(resultado.chapa_largura), float(resultado.chapa_altura)
+        if ajustar_pagina and not paginas_por_peca:
+            pw, ph = cw, ch
         passo = resultado.chapa_largura + distancia_chapas
 
         precisa: Dict[Any, int] = {}
@@ -796,26 +883,36 @@ class PonteTraceDraw:
             instancias[pid] = lista
 
         centralizar = centralizar_h or centralizar_v
-        centro: Tuple[float, float] = (0.0, 0.0)
+        centros: Dict[int, Tuple[float, float]] = {}   # chapa -> (dx, dy), y para baixo
         if centralizar and resultado.colocacoes:
-            centro = deslocamento_centro([(c.chapa * passo + c.x, c.y, c.largura, c.altura)
-                                          for c in resultado.colocacoes], pw, ph, centralizar_h, centralizar_v)
-        esq, topo = centro[0], ph - centro[1]       # canto superior esquerdo da página (y para cima)
+            if paginar:             # cada chapa é centrada na sua página (a chapa 1 na ativa, as outras do tamanho da chapa)
+                blocos: Dict[int, List[Any]] = {}
+                for c in resultado.colocacoes:
+                    blocos.setdefault(c.chapa, []).append(c)
+                for k, bloco in blocos.items():
+                    w_k, h_k = (pw, ph) if (k == 0 and not paginas_por_peca) else (cw, ch)
+                    centros[k] = deslocamento_centro([(c.x, c.y, c.largura, c.altura) for c in bloco],
+                                                     w_k, h_k, centralizar_h, centralizar_v)
+            else:                   # lado a lado: o conjunto de todas as chapas é um bloco só
+                bloco_todo = deslocamento_centro([(c.chapa * passo + c.x, c.y, c.largura, c.altura)
+                                                  for c in resultado.colocacoes], pw, ph, centralizar_h, centralizar_v)
+                centros = {k: bloco_todo for k in range(resultado.n_chapas)}
 
         itens: List[Dict[str, Any]] = []
         for c in resultado.colocacoes:
             fid, chave, ref_de = instancias[c.peca_id][c.copia]
+            esq, topo = centros.get(c.chapa, (0.0, 0.0))[0], ph - centros.get(c.chapa, (0.0, 0.0))[1]
             base_x = esq + c.chapa * passo
             if c.ref_x is not None and ref_de in self.referencias:
                 rx, ry = self.referencias[ref_de]
                 angulo = float(c.angulo or 0.0) % 360.0
                 if abs(angulo) < 1e-9 or abs(angulo - 360.0) < 1e-9:
                     angulo = 0.0
-                itens.append({"id": fid, "chave": chave, "modo": "contorno", "rx": rx, "ry": ry, "ang": angulo,
-                              "ax": base_x + float(c.ref_x), "ay": topo - float(c.ref_y)})
+                itens.append({"id": fid, "chave": chave, "chapa": c.chapa, "modo": "contorno", "rx": rx, "ry": ry,
+                              "ang": angulo, "ax": base_x + float(c.ref_x), "ay": topo - float(c.ref_y)})
             else:
-                itens.append({"id": fid, "chave": chave, "modo": "caixa", "ang": 90.0 if c.girada else 0.0,
-                              "ax": base_x + c.x, "ay": topo - c.y})
+                itens.append({"id": fid, "chave": chave, "chapa": c.chapa, "modo": "caixa",
+                              "ang": 90.0 if c.girada else 0.0, "ax": base_x + c.x, "ay": topo - c.y})
 
         sobras: List[Dict[str, Any]] = []
         if marcar_sobra and centralizar:
@@ -826,27 +923,35 @@ class PonteTraceDraw:
                 if not s:
                     continue
                 sobras.append({"x": i * passo + s["x"], "y": ph - s["y"] - s["altura"], "w": s["largura"],
-                               "h": s["altura"], "nome": "Sobra %s x %s mm" % (_mm(s["largura"]),
-                                                                               _mm(s["altura"]))})
-        total = len(itens) + len(copias)
-        if progresso is not None:
-            try:
-                progresso(0, total)
-            except Exception:
-                pass
-        dados = {"ajustar": bool(ajustar_pagina), "w": float(resultado.chapa_largura),
-                 "h": float(resultado.chapa_altura), "copias": copias, "itens": itens, "sobras": sobras,
-                 "camada_sobra": NOME_CAMADA_SOBRA, "linha_sobra": LARGURA_LINHA_SOBRA}
+                               "h": s["altura"], "chapa": i, "nome": "Sobra %s x %s mm" % (_mm(s["largura"]),
+                                                                                           _mm(s["altura"]))})
+        n_paginas = resultado.n_chapas if paginar else 0
+        total = len(itens) + len(copias) + n_paginas        # a barra conta as peças e uma etapa por página
+
+        def barra(feito: int) -> None:
+            if progresso is not None:
+                try:
+                    progresso(feito, total)
+                except Exception:
+                    pass
+
+        barra(0)
+        dados = {"ajustar": bool(ajustar_pagina) and not paginas_por_peca, "w": cw, "h": ch, "copias": copias,
+                 "itens": itens, "sobras": sobras, "camada_sobra": NOME_CAMADA_SOBRA,
+                 "linha_sobra": LARGURA_LINHA_SOBRA, "n_chapas": resultado.n_chapas,
+                 "paginas": ({"primeira": 0 if paginas_por_peca else 1, "w": cw, "h": ch, "passo": passo,
+                              "nomes": [resultado.nome_chapa(k) for k in range(resultado.n_chapas)]}
+                             if paginar else None)}
         with rt.com("MCP aplicar o encaixe %d" % total):     # rótulo + número: passa na higienização do log
             r = self.cliente.script_json(_js(JS_APLICAR, dados=dados))
+        rt.nota("encaixe no TraceDraw: mover/girar %d ms, páginas novas %d ms (%d), limpar a origem %d ms"
+                % (r.get("ms_mover", 0), r.get("ms_paginas", 0), r.get("paginas", 0), r.get("ms_limpar", 0)))
+        if paginar and r.get("paginas") != resultado.n_chapas - (0 if paginas_por_peca else 1):
+            raise _PaginasNaoBateu("o número de páginas criadas não bateu (%s)" % r.get("paginas"))
         if r.get("erro_sobra"):
             self.avisos.append("Não deu para marcar a sobra no TraceDraw (%s); o encaixe foi feito."
                                % r["erro_sobra"])
-        if progresso is not None:
-            try:
-                progresso(total, total)
-            except Exception:
-                pass
+        barra(total)
         return [None]
 
 

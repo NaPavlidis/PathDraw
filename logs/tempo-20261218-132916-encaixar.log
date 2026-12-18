@@ -1,0 +1,169 @@
+PathDraw - log de tempo (higienizado)
+13:29:16.547 +     2 ms  EXECUÇÃO encaixar (nível detalhado; batimento a cada 5 s; LENTO > 2 s)
+13:29:16.547 +     3 ms  INÍCIO   conectar ao <CONFIG>
+13:29:16.998 +   454 ms  FIM      conectar ao <CONFIG>: 451 ms
+13:29:16.999 +   454 ms  INÍCIO   encaixe: ler as peças
+13:29:17.025 +   480 ms  COM      MCP ler a seleção: 26 ms
+13:29:17.025 +   480 ms  FIM      encaixe: ler as peças: 26 ms
+13:29:17.025 +   480 ms  INFO     6 peça(s) lida(s)
+13:29:17.025 +   481 ms  INÍCIO   encaixe: <CONFIG>s e cálculo (6 objetos)
+13:29:17.030 +   485 ms  OBJETO   lendo <CONFIG> 1/6: 3 ms
+13:29:17.031 +   486 ms  OBJETO   lendo <CONFIG> 2/6: 1 ms
+13:29:17.033 +   488 ms  OBJETO   lendo <CONFIG> 3/6: 2 ms
+13:29:17.034 +   489 ms  OBJETO   lendo <CONFIG> 4/6: 0 ms
+13:29:17.034 +   490 ms  OBJETO   lendo <CONFIG> 5/6: 1 ms
+13:29:17.252 +   707 ms  OBJETO   lendo <CONFIG> 6/6: 217 ms
+13:29:17.280 +   735 ms  OBJETO   encaixando peça 1/2790: 27 ms
+13:29:17.308 +   763 ms  OBJETO   encaixando peça 2/2790: 28 ms
+13:29:17.334 +   790 ms  OBJETO   encaixando peça 3/2790: 27 ms
+13:29:17.361 +   816 ms  OBJETO   encaixando peça 4/2790: 27 ms
+13:29:17.383 +   839 ms  OBJETO   encaixando peça 5/2790: 22 ms
+13:29:17.449 +   904 ms  OBJETO   encaixando peça 6/2790: 66 ms
+13:29:17.510 +   965 ms  OBJETO   encaixando peça 7/2790: 61 ms
+13:29:17.590 +   1.05 s  OBJETO   encaixando peça 8/2790: 80 ms
+13:29:17.671 +   1.13 s  OBJETO   encaixando peça 9/2790: 81 ms
+13:29:17.775 +   1.23 s  OBJETO   encaixando peça 10/2790: 104 ms
+13:29:17.942 +   1.40 s  OBJETO   encaixando peça 11/2790: 167 ms
+13:29:18.138 +   1.59 s  OBJETO   encaixando peça 12/2790: 196 ms
+13:29:18.324 +   1.78 s  OBJETO   encaixando peça 13/2790: 185 ms
+13:29:18.575 +   2.03 s  OBJETO   encaixando peça 14/2790: 251 ms
+13:29:18.805 +   2.26 s  OBJETO   encaixando peça 15/2790: 231 ms
+13:29:19.014 +   2.47 s  OBJETO   encaixando peça 16/2790: 208 ms
+13:29:19.258 +   2.71 s  OBJETO   encaixando peça 17/2790: 244 ms
+13:29:19.525 +   2.98 s  OBJETO   encaixando peça 18/2790: 267 ms
+13:29:19.778 +   3.23 s  OBJETO   encaixando peça 19/2790: 253 ms
+13:29:20.038 +   3.49 s  OBJETO   encaixando peça 20/2790: 260 ms
+13:29:20.332 +   3.79 s  OBJETO   encaixando peça 21/2790: 294 ms
+13:29:20.632 +   4.09 s  OBJETO   encaixando peça 22/2790: 300 ms
+13:29:20.957 +   4.41 s  OBJETO   encaixando peça 23/2790: 325 ms
+13:29:21.275 +   4.73 s  OBJETO   encaixando peça 24/2790: 318 ms
+13:29:21.587 +   5.04 s  OBJETO   encaixando peça 25/2790: 312 ms
+13:29:21.671 +   5.13 s  BATIMENTO ♥ etapa 'encaixe: <CONFIG>s e cálculo' há 4.65 s
+13:29:21.915 +   5.37 s  OBJETO   encaixando peça 26/2790: 328 ms
+13:29:22.270 +   5.73 s  OBJETO   encaixando peça 27/2790: 355 ms
+13:29:22.626 +   6.08 s  OBJETO   encaixando peça 28/2790: 356 ms
+13:29:22.975 +   6.43 s  OBJETO   encaixando peça 29/2790: 349 ms
+13:29:23.381 +   6.84 s  OBJETO   encaixando peça 30/2790: 406 ms
+13:29:23.751 +   7.21 s  OBJETO   encaixando peça 31/2790: 370 ms
+13:29:24.168 +   7.62 s  OBJETO   encaixando peça 32/2790: 417 ms
+13:29:24.579 +   8.03 s  OBJETO   encaixando peça 33/2790: 412 ms
+13:29:25.007 +   8.46 s  OBJETO   encaixando peça 34/2790: 427 ms
+13:29:25.430 +   8.89 s  OBJETO   encaixando peça 35/2790: 423 ms
+13:29:25.869 +   9.32 s  OBJETO   encaixando peça 36/2790: 439 ms
+13:29:26.310 +   9.77 s  OBJETO   encaixando peça 37/2790: 441 ms
+13:29:26.754 +  10.21 s  OBJETO   encaixando peça 38/2790: 444 ms
+13:29:26.772 +  10.23 s  BATIMENTO ♥ etapa 'encaixe: <CONFIG>s e cálculo' há 9.75 s
+13:29:27.209 +  10.66 s  OBJETO   encaixando peça 39/2790: 455 ms
+13:29:27.679 +  11.13 s  OBJETO   encaixando peça 40/2790: 470 ms
+13:29:28.145 +  11.60 s  OBJETO   encaixando peça 41/2790: 466 ms
+13:29:28.615 +  12.07 s  OBJETO   encaixando peça 42/2790: 469 ms
+13:29:29.096 +  12.55 s  OBJETO   encaixando peça 43/2790: 481 ms
+13:29:29.562 +  13.02 s  OBJETO   encaixando peça 44/2790: 466 ms
+13:29:30.010 +  13.46 s  OBJETO   encaixando peça 45/2790: 447 ms
+13:29:30.484 +  13.94 s  OBJETO   encaixando peça 46/2790: 474 ms
+13:29:30.972 +  14.43 s  OBJETO   encaixando peça 47/2790: 488 ms
+13:29:31.477 +  14.93 s  OBJETO   encaixando peça 48/2790: 505 ms
+13:29:31.854 +  15.31 s  BATIMENTO ♥ etapa 'encaixe: <CONFIG>s e cálculo' há 14.83 s
+13:29:32.004 +  15.46 s  OBJETO   encaixando peça 49/2790: 528 ms
+13:29:32.574 +  16.03 s  OBJETO   encaixando peça 50/2790: 569 ms
+13:29:33.248 +  16.70 s  OBJETO   encaixando peça 51/2790: 675 ms
+13:29:33.906 +  17.36 s  OBJETO   encaixando peça 52/2790: 658 ms
+13:29:34.579 +  18.03 s  OBJETO   encaixando peça 53/2790: 672 ms
+13:29:35.265 +  18.72 s  OBJETO   encaixando peça 54/2790: 686 ms
+13:29:35.998 +  19.45 s  OBJETO   encaixando peça 55/2790: 733 ms
+13:29:36.802 +  20.26 s  OBJETO   encaixando peça 56/2790: 804 ms
+13:29:36.956 +  20.41 s  BATIMENTO ♥ etapa 'encaixe: <CONFIG>s e cálculo' há 19.93 s
+13:29:37.602 +  21.06 s  OBJETO   encaixando peça 57/2790: 799 ms
+13:29:38.396 +  21.85 s  OBJETO   encaixando peça 58/2790: 794 ms
+13:29:39.280 +  22.74 s  OBJETO   encaixando peça 59/2790: 885 ms
+13:29:40.705 +  24.16 s  OBJETO   encaixando peça 60/2790: 1.42 s
+13:29:41.806 +  25.26 s  OBJETO   encaixando peça 61/2790: 1.10 s
+13:29:42.106 +  25.56 s  BATIMENTO ♥ etapa 'encaixe: <CONFIG>s e cálculo' há 25.08 s
+13:29:42.821 +  26.28 s  OBJETO   encaixando peça 62/2790: 1.01 s
+13:29:43.825 +  27.28 s  OBJETO   encaixando peça 63/2790: 1.00 s
+13:29:44.825 +  28.28 s  OBJETO   encaixando peça 64/2790: 999 ms
+13:29:45.789 +  29.24 s  OBJETO   encaixando peça 65/2790: 964 ms
+13:29:46.764 +  30.22 s  OBJETO   encaixando peça 66/2790: 975 ms
+13:29:47.223 +  30.68 s  BATIMENTO ♥ etapa 'encaixe: <CONFIG>s e cálculo' há 30.20 s
+13:29:47.734 +  31.19 s  OBJETO   encaixando peça 67/2790: 969 ms
+13:29:48.700 +  32.15 s  OBJETO   encaixando peça 68/2790: 966 ms
+13:29:49.670 +  33.13 s  OBJETO   encaixando peça 69/2790: 970 ms
+13:29:50.692 +  34.15 s  OBJETO   encaixando peça 70/2790: 1.02 s
+13:29:51.683 +  35.14 s  OBJETO   encaixando peça 71/2790: 991 ms
+13:29:52.306 +  35.76 s  BATIMENTO ♥ etapa 'encaixe: <CONFIG>s e cálculo' há 35.28 s
+13:29:52.651 +  36.11 s  OBJETO   encaixando peça 72/2790: 968 ms
+13:29:53.611 +  37.07 s  OBJETO   encaixando peça 73/2790: 959 ms
+13:29:54.583 +  38.04 s  OBJETO   encaixando peça 74/2790: 973 ms
+13:29:55.598 +  39.05 s  OBJETO   encaixando peça 75/2790: 1.01 s
+13:29:56.610 +  40.07 s  OBJETO   encaixando peça 76/2790: 1.01 s
+13:29:57.406 +  40.86 s  BATIMENTO ♥ etapa 'encaixe: <CONFIG>s e cálculo' há 40.38 s
+13:29:57.627 +  41.08 s  OBJETO   encaixando peça 77/2790: 1.02 s
+13:29:58.641 +  42.10 s  OBJETO   encaixando peça 78/2790: 1.01 s
+13:29:59.650 +  43.11 s  OBJETO   encaixando peça 79/2790: 1.01 s
+13:30:00.663 +  44.12 s  OBJETO   encaixando peça 80/2790: 1.01 s
+13:30:01.675 +  45.13 s  OBJETO   encaixando peça 81/2790: 1.01 s
+13:30:02.505 +  45.96 s  BATIMENTO ♥ etapa 'encaixe: <CONFIG>s e cálculo' há 45.48 s
+13:30:02.690 +  46.15 s  OBJETO   encaixando peça 82/2790: 1.01 s
+13:30:03.852 +  47.31 s  OBJETO   encaixando peça 83/2790: 1.16 s
+13:30:04.861 +  48.32 s  OBJETO   encaixando peça 84/2790: 1.01 s
+13:30:05.871 +  49.33 s  OBJETO   encaixando peça 85/2790: 1.01 s
+13:30:06.877 +  50.33 s  OBJETO   encaixando peça 86/2790: 1.01 s
+13:30:07.590 +  51.05 s  BATIMENTO ♥ etapa 'encaixe: <CONFIG>s e cálculo' há 50.56 s
+13:30:07.882 +  51.34 s  OBJETO   encaixando peça 87/2790: 1.01 s
+13:30:08.886 +  52.34 s  OBJETO   encaixando peça 88/2790: 1.00 s
+13:30:09.894 +  53.35 s  OBJETO   encaixando peça 89/2790: 1.01 s
+13:30:09.900 +  53.36 s  OBJETO   encaixando peça 90/2790: 6 ms
+13:30:09.921 +  53.38 s  OBJETO   encaixando peça 91/2790: 21 ms
+13:30:09.935 +  53.39 s  OBJETO   encaixando peça 92/2790: 14 ms
+13:30:09.946 +  53.40 s  OBJETO   encaixando peça 93/2790: 12 ms
+13:30:09.960 +  53.42 s  OBJETO   encaixando peça 94/2790: 13 ms
+13:30:09.993 +  53.45 s  OBJETO   encaixando peça 95/2790: 33 ms
+13:30:10.019 +  53.47 s  OBJETO   encaixando peça 96/2790: 26 ms
+13:30:10.045 +  53.50 s  OBJETO   encaixando peça 97/2790: 25 ms
+13:30:10.071 +  53.53 s  OBJETO   encaixando peça 98/2790: 26 ms
+13:30:10.103 +  53.56 s  OBJETO   encaixando peça 99/2790: 32 ms
+13:30:10.157 +  53.61 s  OBJETO   encaixando peça 100/2790: 54 ms
+13:30:10.204 +  53.66 s  OBJETO   encaixando peça 101/2790: 47 ms
+13:30:10.243 +  53.70 s  OBJETO   encaixando peça 102/2790: 38 ms
+13:30:10.283 +  53.74 s  OBJETO   encaixando peça 103/2790: 41 ms
+13:30:10.339 +  53.79 s  OBJETO   encaixando peça 104/2790: 56 ms
+13:30:10.443 +  53.90 s  OBJETO   encaixando peça 105/2790: 104 ms
+13:30:10.551 +  54.01 s  OBJETO   encaixando peça 106/2790: 108 ms
+13:30:10.668 +  54.12 s  OBJETO   encaixando peça 107/2790: 117 ms
+13:30:10.791 +  54.25 s  OBJETO   encaixando peça 108/2790: 123 ms
+13:30:10.950 +  54.41 s  OBJETO   encaixando peça 109/2790: 159 ms
+13:30:11.125 +  54.58 s  OBJETO   encaixando peça 110/2790: 174 ms
+13:30:11.323 +  54.78 s  OBJETO   encaixando peça 111/2790: 198 ms
+13:30:11.524 +  54.98 s  OBJETO   encaixando peça 112/2790: 201 ms
+13:30:11.757 +  55.21 s  OBJETO   encaixando peça 113/2790: 233 ms
+13:30:12.058 +  55.51 s  OBJETO   encaixando peça 114/2790: 301 ms
+13:30:12.342 +  55.80 s  OBJETO   encaixando peça 115/2790: 284 ms
+13:30:12.623 +  56.08 s  OBJETO   encaixando peça 116/2790: 281 ms
+13:30:12.689 +  56.14 s  BATIMENTO ♥ etapa 'encaixe: <CONFIG>s e cálculo' há 55.66 s
+13:30:12.952 +  56.41 s  OBJETO   encaixando peça 117/2790: 328 ms
+13:30:13.270 +  56.73 s  OBJETO   encaixando peça 118/2790: 318 ms
+13:30:13.644 +  57.10 s  OBJETO   encaixando peça 119/2790: 374 ms
+13:30:14.070 +  57.53 s  OBJETO   encaixando peça 120/2790: 427 ms
+13:30:14.526 +  57.98 s  OBJETO   encaixando peça 121/2790: 456 ms
+13:30:14.990 +  58.45 s  OBJETO   encaixando peça 122/2790: 464 ms
+13:30:15.456 +  58.91 s  OBJETO   encaixando peça 123/2790: 465 ms
+13:30:15.897 +  59.35 s  OBJETO   encaixando peça 124/2790: 441 ms
+13:30:16.343 +  59.80 s  OBJETO   encaixando peça 125/2790: 446 ms
+13:30:16.806 +1 min 00.3 s  OBJETO   encaixando peça 126/2790: 463 ms
+13:30:17.275 +1 min 00.7 s  OBJETO   encaixando peça 127/2790: 469 ms
+13:30:17.277 +1 min 00.7 s  OBJETO   encaixando peça 128/2790: 2 ms
+13:30:17.451 +1 min 00.9 s  OBJETO   encaixando peça 2790/2790: 173 ms
+13:30:17.451 +1 min 00.9 s  FIM      encaixe: <CONFIG>s e cálculo: 1 min 00.4 s  LENTO
+13:30:17.469 +1 min 00.9 s  INÍCIO   encaixe: mover as peças no <CONFIG> (90 objetos)
+13:30:17.505 +1 min 01.0 s  COM      MCP aplicar o encaixe 174: 35 ms
+13:30:17.505 +1 min 01.0 s  INFO     encaixe no <CONFIG>: mover/girar 10 ms, páginas novas 0 ms (0), limpar a origem 0 ms
+13:30:17.505 +1 min 01.0 s  OBJETO   movendo peça 0/174: 35 ms
+13:30:17.505 +1 min 01.0 s  OBJETO   movendo peça 174/174: 0 ms
+13:30:17.505 +1 min 01.0 s  FIM      encaixe: mover as peças no <CONFIG>: 36 ms
+13:30:17.788 +1 min 01.2 s  BATIMENTO ♥
+13:30:18.178 +1 min 01.6 s  COM      MCP ler a seleção: 21 ms
+13:30:18.180 +1 min 01.6 s  RESUMO   execução concluída em 1 min 01.6 s; 3 chamada(s) COM cronometrada(s)
+13:30:18.181 +1 min 01.6 s  RESUMO   1. encaixe: <CONFIG>s e cálculo: 1 min 00.4 s
+13:30:18.181 +1 min 01.6 s  RESUMO   2. conectar ao <CONFIG>: 451 ms
+13:30:18.181 +1 min 01.6 s  RESUMO   3. encaixe: mover as peças no <CONFIG>: 36 ms
+13:30:18.181 +1 min 01.6 s  RESUMO   4. encaixe: ler as peças: 26 ms

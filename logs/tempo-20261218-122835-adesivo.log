@@ -1,0 +1,24 @@
+PathDraw - log de tempo (higienizado)
+12:28:35.412 +     2 ms  EXECUÇÃO adesivo (nível detalhado; batimento a cada 5 s; LENTO > 2 s)
+12:28:35.473 +    64 ms  INÍCIO   conectar ao <CONFIG>
+12:28:35.944 +   535 ms  FIM      conectar ao <CONFIG>: 470 ms
+12:28:35.996 +   587 ms  INÍCIO   adesivo
+12:28:35.997 +   587 ms  INÍCIO   adesivo > ler a seleção
+12:28:36.800 +   1.39 s  COM      MCP ler a página: 803 ms
+12:28:36.800 +   1.39 s  COM      MCP ler a página: 803 ms
+12:28:36.800 +   1.39 s  FIM      adesivo > ler a seleção: 804 ms
+12:28:36.801 +   1.39 s  INÍCIO   adesivo > adesivo: medir símbolos pelo desenho (1 objetos)
+12:28:36.920 +   1.51 s  COM      MCP <OBJ>: 118 ms
+12:28:37.046 +   1.64 s  COM      MCP <OBJ>: 126 ms
+12:28:37.077 +   1.67 s  COM      MCP <OBJ>: 31 ms
+12:28:37.121 +   1.71 s  FIM      adesivo > adesivo: medir símbolos pelo desenho: 320 ms
+12:28:37.124 +   1.71 s  FIM      adesivo: 1.13 s
+12:28:37.222 +   1.81 s  INÍCIO   reconferir o estado do <CONFIG>
+12:28:37.689 +   2.28 s  COM      MCP ler a seleção: 27 ms
+12:28:37.690 +   2.28 s  FIM      reconferir o estado do <CONFIG>: 468 ms
+12:28:37.690 +   2.28 s  RESUMO   execução concluída em 2.28 s; 6 chamada(s) COM cronometrada(s)
+12:28:37.690 +   2.28 s  RESUMO   1. adesivo: 1.13 s
+12:28:37.690 +   2.28 s  RESUMO   2. adesivo > ler a seleção: 804 ms
+12:28:37.690 +   2.28 s  RESUMO   3. conectar ao <CONFIG>: 470 ms
+12:28:37.690 +   2.28 s  RESUMO   4. reconferir o estado do <CONFIG>: 468 ms
+12:28:37.690 +   2.28 s  RESUMO   5. adesivo > adesivo: medir símbolos pelo desenho: 320 ms

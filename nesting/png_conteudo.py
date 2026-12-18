@@ -138,37 +138,73 @@ def caixa_visivel(dados: bytes, fundo: Optional[Sequence[int]] = None, alfa_min:
     passo = 1 + n
     anterior = bytearray(n)
     x0, y0, x1, y1 = w, h, -1, -1
+    baixos = int.from_bytes(b"\x7f" * n, "little")
+    altos = int.from_bytes(b"\x80" * n, "little")
+    todos = int.from_bytes(b"\xff" * n, "little")
+
+    def soma(a: int, b: int) -> int:
+        # soma byte a byte (módulo 256) de dois inteiros que carregam a linha inteira: muito mais rápido que um
+        # laço por byte (a medição de símbolos lê dezenas de PNG de ~1500 px e levava ~19 s)
+        return (((a & baixos) + (b & baixos)) ^ ((a ^ b) & altos)) & todos
+
+    fundo_linha = (bytes(tuple(int(fundo[c]) for c in range(3)) + ((255,) if bpp == 4 else ())) * w
+                   if fundo is not None else None)
+
+    def visivel(p: bytes) -> bool:
+        if bpp == 4 and p[3] < alfa_min:
+            return False
+        return fundo is None or any(abs(p[c] - int(fundo[c])) > tol for c in range(3))
+
     for y in range(h):
         filtro = cru[y * passo]
-        out = bytearray(cru[y * passo + 1:(y + 1) * passo])
-        for i in range(n):
-            a = out[i - bpp] if i >= bpp else 0
-            b = anterior[i]
-            c = anterior[i - bpp] if i >= bpp else 0
-            if filtro == 1:
-                out[i] = (out[i] + a) & 255
-            elif filtro == 2:
-                out[i] = (out[i] + b) & 255
-            elif filtro == 3:
-                out[i] = (out[i] + ((a + b) >> 1)) & 255
-            elif filtro == 4:
-                p = a + b - c
-                pa, pb, pc = abs(p - a), abs(p - b), abs(p - c)
-                out[i] = (out[i] + (a if pa <= pb and pa <= pc else b if pb <= pc else c)) & 255
-            elif filtro != 0:
-                raise PngInvalido("PNG com filtro desconhecido (%d)" % filtro)
+        bruto = cru[y * passo + 1:(y + 1) * passo]
+        if filtro == 0:
+            out = bytes(bruto)
+        elif filtro == 2:
+            out = soma(int.from_bytes(bruto, "little"), int.from_bytes(anterior, "little")).to_bytes(n, "little")
+        elif filtro == 1:
+            v, s = int.from_bytes(bruto, "little"), bpp
+            while s < n:                      # soma de prefixos com passo bpp: v[i] += v[i-s], s dobrando
+                v = soma(v, (v << (8 * s)) & todos)
+                s *= 2
+            out = v.to_bytes(n, "little")
+        elif filtro in (3, 4):
+            o = bytearray(bruto)
+            for i in range(n):
+                a = o[i - bpp] if i >= bpp else 0
+                b = anterior[i]
+                if filtro == 3:
+                    o[i] = (o[i] + ((a + b) >> 1)) & 255
+                else:
+                    c = anterior[i - bpp] if i >= bpp else 0
+                    p = a + b - c
+                    pa, pb, pc = abs(p - a), abs(p - b), abs(p - c)
+                    o[i] = (o[i] + (a if pa <= pb and pa <= pc else b if pb <= pc else c)) & 255
+            out = bytes(o)
+        else:
+            raise PngInvalido("PNG com filtro desconhecido (%d)" % filtro)
         anterior = out
-        achou = []
-        for x in range(w):
-            p = out[x * bpp:(x + 1) * bpp]
-            if bpp == 4 and p[3] < alfa_min:
-                continue
-            if fundo is not None and all(abs(p[c] - int(fundo[c])) <= tol for c in range(3)):
-                continue
-            achou.append(x)
-        if achou:
-            x0, x1 = min(x0, achou[0]), max(x1, achou[-1] + 1)
-            y0, y1 = min(y0, y), y + 1
+        # primeiro e último pixel visíveis da linha: varre de cada ponta até achar (só a margem é percorrida)
+        esq = 0
+        while esq < w:
+            if fundo_linha is not None:                      # pula de 32 em 32 pixels o que é igual ao fundo
+                while esq + 32 <= w and out[esq * bpp:(esq + 32) * bpp] == fundo_linha[:32 * bpp]:
+                    esq += 32
+            if esq >= w or visivel(out[esq * bpp:(esq + 1) * bpp]):
+                break
+            esq += 1
+        if esq >= w:
+            continue
+        dir_ = w - 1
+        while dir_ > esq:
+            if fundo_linha is not None:
+                while dir_ - 31 > esq and out[(dir_ - 31) * bpp:(dir_ + 1) * bpp] == fundo_linha[:32 * bpp]:
+                    dir_ -= 32
+            if dir_ <= esq or visivel(out[dir_ * bpp:(dir_ + 1) * bpp]):
+                break
+            dir_ -= 1
+        x0, x1 = min(x0, esq), max(x1, dir_ + 1)
+        y0, y1 = min(y0, y), y + 1
     return (x0, y0, x1, y1) if x1 > 0 else None
 
 

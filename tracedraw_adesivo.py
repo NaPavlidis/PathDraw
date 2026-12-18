@@ -785,16 +785,22 @@ def _bases_em_grupo(cliente: td.ClienteMcp, arv: tda.Arvore, dados: List[Dict[st
 def _tirar_moldes(cliente: td.ClienteMcp, antes: set, moldes: Sequence[Optional[int]], reg: Log) -> None:
     """Desfaz o run_script dos moldes (a página volta a ser o que era). Se o `undo` não bater, refaz e apaga o
     que é novo (fica um passo a mais no Ctrl+Z, com aviso)."""
-    if not any(m for m in moldes) and set(cliente.script_json(JS_IDS)) == antes:
-        return          # nada foi criado: o undo desfaria o que é do usuário
+    if not any(m for m in moldes):
+        with rt.com("MCP ler os ids (antes do undo dos moldes)"):
+            igual = set(cliente.script_json(JS_IDS)) == antes
+        if igual:
+            return          # nada foi criado: o undo desfaria o que é do usuário
     with rt.com("MCP undo (moldes)"):
         cliente.ferramenta("undo")
-    depois = set(cliente.script_json(JS_IDS))
+    # (esta leitura não tinha marca no log e escondia ~19 s da medição do usuário: agora aparece)
+    with rt.com("MCP ler os ids (depois do undo dos moldes)"):
+        depois = set(cliente.script_json(JS_IDS))
     if depois == antes:
         return
     with rt.com("MCP redo (moldes)"):
         cliente.ferramenta("redo")
-    sobra = sorted(set(cliente.script_json(JS_IDS)) - antes)
+    with rt.com("MCP ler os ids (depois do redo dos moldes)"):
+        sobra = sorted(set(cliente.script_json(JS_IDS)) - antes)
     if sobra:
         cliente.script_json(_js(JS_APAGAR, ids=sobra))
     reg("Aviso: os moldes temporários foram apagados um a um (o Ctrl+Z tem um passo a mais).")

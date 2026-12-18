@@ -1,0 +1,24 @@
+PathDraw - log de tempo (higienizado)
+13:26:34.915 +     2 ms  EXECUÇÃO encaixar (nível detalhado; batimento a cada 5 s; LENTO > 2 s)
+13:26:34.916 +     3 ms  INÍCIO   conectar ao <CONFIG>DRAW
+13:26:35.203 +   290 ms  FIM      conectar ao <CONFIG>DRAW: 287 ms
+13:26:35.214 +   300 ms  INÍCIO   encaixe: ler as peças
+13:26:35.452 +   539 ms  FIM      encaixe: ler as peças: 238 ms
+13:26:35.452 +   539 ms  INFO     6 peça(s) lida(s)
+13:26:35.452 +   539 ms  INÍCIO   encaixe: <CONFIG>s e cálculo (6 objetos)
+13:26:40.038 +   5.12 s  BATIMENTO ♥ etapa 'encaixe: <CONFIG>s e cálculo' há 4.59 s
+13:26:42.691 +   7.78 s  OBJETO   lendo <CONFIG> 1/6: 1.30 s
+13:26:45.139 +  10.23 s  BATIMENTO ♥ etapa 'encaixe: <CONFIG>s e cálculo' há 9.69 s
+13:26:46.476 +  11.56 s  LENTO    objeto lendo <CONFIG> 2/6: 3.79 s
+13:26:50.240 +  15.33 s  BATIMENTO ♥ etapa 'encaixe: <CONFIG>s e cálculo' há 14.79 s
+13:26:52.429 +  17.52 s  LENTO    objeto lendo <CONFIG> 3/6: 5.95 s
+13:26:55.355 +  20.44 s  BATIMENTO ♥ etapa 'encaixe: <CONFIG>s e cálculo' há 19.90 s
+13:27:00.505 +  25.59 s  BATIMENTO ♥ etapa 'encaixe: <CONFIG>s e cálculo' há 25.05 s
+13:27:01.470 +  26.56 s  LENTO    objeto lendo <CONFIG> 4/6: 9.04 s
+13:27:05.382 +  30.47 s  LENTO    objeto lendo <CONFIG> 5/6: 3.91 s
+13:27:05.382 +  30.47 s  FIM      encaixe: <CONFIG>s e cálculo: 29.93 s  LENTO
+13:27:05.403 +  30.49 s  INFO     EXCEÇÃO: com_error: (-2147352567, <TXT>, (0, <TXT>, <TXT>, None, 0, -2147467259), None)
+13:27:05.554 +  30.64 s  RESUMO   execução concluída em 30.64 s; 0 chamada(s) COM cronometrada(s)
+13:27:05.554 +  30.64 s  RESUMO   1. encaixe: <CONFIG>s e cálculo: 29.93 s
+13:27:05.554 +  30.64 s  RESUMO   2. conectar ao <CONFIG>DRAW: 287 ms
+13:27:05.554 +  30.64 s  RESUMO   3. encaixe: ler as peças: 238 ms

@@ -1,0 +1,48 @@
+PathDraw - registro de erro
+Data: 2026-12-18 13:27:05
+Origem: janela (encaixar; <CONFIG>DRAW: <CONFIG>DRAW 2025 (27.0.121))
+Versão: e9cdee8 (2026-12-18)
+Sistema: Windows 11 (10.0.26300), Python 3.14.10
+Resumo: com_error: (-2147352567, 'Exceção.', (0, 'Segment', 'O sub caminho 10 da curva não tem segmento 3', None, 0, -2147467259), None)
+
+Traceback (most recent call last):
+  File "<CAMINHO>/pathdraw_app.py", line 329, in rodar
+    tarefa()
+    ~~~~~~^^
+  File "<CAMINHO>/pathdraw_app.py", line 510, in tarefa
+    saida = self._f["rodar"](op, simular, progresso=self._progresso, cancelar=self._cancelar.is_set)
+  File "<CAMINHO>/pathdraw_app.py", line 160, in <lambda>
+    rodar=lambda op, simular, progresso=None, cancelar=None: servico.rodar(
+                                                             ~~~~~~~~~~~~~^
+        op, simular, progresso=progresso, cancelar=cancelar, cache=self.cache,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+        motor=self.motor()),
+        ^^^^^^^^^^^^^^^^^^^
+  File "<CAMINHO>/servico.py", line 465, in rodar
+    saida = _rodar(op, simular, conectar, avisar, cancelar, cache, motor, saida)
+  File "<CAMINHO>/servico.py", line 504, in _rodar
+    res, problemas, avisos, lote = calcular(ponte, formas, op, largura, altura, avisar,
+                                   ~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                            0.04, leitura - 0.04 + fatia_calculo, cancelar,
+                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                            cache=cache)
+                                            ^^^^^^^^^^^^
+  File "<CAMINHO>/servico.py", line 286, in calcular
+    lote = montar_lote(ponte, formas, op, cache=cache, progresso=na_leitura, cancelar=cancelar)
+  File "<CAMINHO>/servico.py", line 239, in montar_lote
+    lote.lidas = ponte.ler_pecas(formas, tolerancia=cfg.tolerancia, cache=cache, progresso=progresso,
+                 ~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                 cancelar=cancelar)
+                                 ^^^^^^^^^^^^^^^^^^
+  File "<CAMINHO>/<CONFIG>.py", line 837, in ler_pecas
+    item = ler_<CONFIG>_forma(s, tolerancia)
+  File "<CAMINHO>/<CONFIG>.py", line 1202, in ler_<CONFIG>_forma
+    aneis, linhas = ler_curva(curva, tolerancia)
+                    ~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "<CAMINHO>/<CONFIG>.py", line 1132, in ler_curva
+    fim = _xy(seg.EndNode)
+              ^^^^^^^^^^^
+  File "<CAMINHO>/dynamic.py", line 620, in __getattr__
+    ret = self._oleobj_.Invoke(retEntry.dispid, 0, invoke_type, 1)
+pywintypes.com_error: (-2147352567, 'Exceção.', (0, 'Segment', 'O sub caminho 10 da curva não tem segmento 3', None, 0, -2147467259), None)
+

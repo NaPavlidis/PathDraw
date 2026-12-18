@@ -1,0 +1,14 @@
+PathDraw - registro de erro
+Data: 2026-12-18 12:28:37
+Origem: janela (adesivo)
+Versão: e9cdee8 (2026-12-18)
+Sistema: Windows 11 (10.0.26300), Python 3.14.10
+Resumo: adesivo: ERRO/aviso/exceção
+
+Ação: adesivo
+<CONFIG>: <CONFIG> 0.61.1
+
+Relatório:
+ADESIVOS NÃO APLICADO: nenhuma pilha passou na conferência (o desenho não foi mexido). Veja o motivo no relatório e mande o log ao suporte.
+Group 1441.4x1044.8 mm em (-228.9; -753.4): ERRO, o original foi mantido (etapa 'medir o símbolo': o desenho passa da janela de medição de 600 mm)
+

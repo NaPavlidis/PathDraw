@@ -1,0 +1,31 @@
+PathDraw - log de tempo (higienizado)
+12:28:22.341 +     3 ms  EXECUÇÃO adesivo (nível detalhado; batimento a cada 5 s; LENTO > 2 s)
+12:28:22.352 +    14 ms  INÍCIO   conectar ao CorelDRAW
+12:28:22.675 +   337 ms  FIM      conectar ao CorelDRAW: 323 ms
+12:28:22.683 +   345 ms  INÍCIO   ler a seleção
+12:28:22.764 +   426 ms  FIM      ler a seleção: 81 ms
+12:28:22.765 +   427 ms  INFO     2 objeto(s) lido(s)
+12:28:22.765 +   427 ms  INÍCIO   adesivo (2 objetos)
+12:28:22.843 +   505 ms  INÍCIO   adesivo > revertendo símbolos (2 objetos)
+12:28:22.867 +   529 ms  FIM      adesivo > revertendo símbolos: 24 ms
+12:28:22.868 +   530 ms  INÍCIO   adesivo > separando efeitos <CONFIG> (2 objetos)
+12:28:22.907 +   569 ms  FIM      adesivo > separando efeitos <CONFIG>: 39 ms
+12:28:22.907 +   569 ms  INÍCIO   adesivo > lendo caixas e agrupando pilhas (2 objetos)
+12:28:23.225 +   887 ms  FIM      adesivo > lendo caixas e agrupando pilhas: 318 ms
+12:28:23.225 +   887 ms  INÍCIO   adesivo > adesivo/PowerClip: pilhas (1 objetos)
+12:28:23.246 +   909 ms  COM      Duplicate (base) pilha 1: 10 ms
+12:28:23.268 +   930 ms  COM      Duplicate pilha 1: 5 ms
+12:28:23.357 +   1.02 s  COM      Duplicate pilha 1: 9 ms
+12:28:23.605 +   1.27 s  COM      ConvertToBitmapEx pilha 1 (300 dpi): 113 ms
+12:28:23.730 +   1.39 s  COM      AddToPowerClip pilha 1: 10 ms
+12:28:23.854 +   1.52 s  OBJETO   PowerClip 1/1: 628 ms
+12:28:23.854 +   1.52 s  FIM      adesivo > adesivo/PowerClip: pilhas: 629 ms
+12:28:24.055 +   1.72 s  FIM      adesivo: 1.29 s
+12:28:24.200 +   1.86 s  INÍCIO   reconferir o estado do Corel
+12:28:27.272 +   4.93 s  FIM      reconferir o estado do Corel: 3.07 s  LENTO
+12:28:27.272 +   4.93 s  RESUMO   execução concluída em 4.93 s; 5 chamada(s) COM cronometrada(s)
+12:28:27.272 +   4.93 s  RESUMO   1. reconferir o estado do Corel: 3.07 s
+12:28:27.272 +   4.93 s  RESUMO   2. adesivo: 1.29 s
+12:28:27.272 +   4.93 s  RESUMO   3. adesivo > adesivo/PowerClip: pilhas: 629 ms
+12:28:27.273 +   4.93 s  RESUMO   4. conectar ao CorelDRAW: 323 ms
+12:28:27.273 +   4.94 s  RESUMO   5. adesivo > lendo caixas e agrupando pilhas: 318 ms

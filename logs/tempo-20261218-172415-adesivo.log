@@ -1,0 +1,9 @@
+PathDraw - log de tempo (higienizado)
+17:24:15.852 +     2 ms  EXECUÇÃO adesivo (nível detalhado; batimento a cada 5 s; LENTO > 2 s)
+17:24:15.853 +     2 ms  INÍCIO   conectar ao <CONFIG>
+17:24:16.260 +   409 ms  FIM      conectar ao <CONFIG>: 407 ms
+17:24:16.260 +   410 ms  INÍCIO   reconferir o estado do <CONFIG>
+17:24:16.709 +   859 ms  FIM      reconferir o estado do <CONFIG>: 449 ms
+17:24:16.710 +   860 ms  RESUMO   execução concluída em 860 ms; 0 chamada(s) COM cronometrada(s)
+17:24:16.710 +   860 ms  RESUMO   1. reconferir o estado do <CONFIG>: 449 ms
+17:24:16.710 +   860 ms  RESUMO   2. conectar ao <CONFIG>: 407 ms

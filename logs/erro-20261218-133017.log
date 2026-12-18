@@ -1,0 +1,24 @@
+PathDraw - registro de erro
+Data: 2026-12-18 13:30:17
+Origem: janela (encaixar)
+Versão: e9cdee8 (2026-12-18)
+Sistema: Windows 11 (10.0.26300), Python 3.14.10
+Resumo: encaixar: ERRO/aviso/exceção
+
+Ação: encaixar
+<CONFIG>: <CONFIG> 0.61.1
+
+Relatório:
+Pronto. Para desfazer tudo, aperte Ctrl+Z uma vez no <CONFIG>.
+90 peça(s) em 1 chapa(s) · aproveitamento médio 38.5%
+Encaixe pelo <CONFIG> real (aproveitamento pela área real das peças)
+Sobra <CONFIG>: 1000 × 74,54 mm
+  Peça 1: 15 de 15
+  Peça 2: 15 de 15
+  Peça 3: 15 de 15
+  Peça 4: 15 de 15
+  Peça 5: 15 de 15
+  Peça 6: 15 de 15
+  Chapa 1: 90 peça(s), 38.5%
+⚠ O limite de tempo acabou antes de todas as tentativas: usei o melhor encaixe achado (com mais tempo, pode sair um pouco melhor).
+

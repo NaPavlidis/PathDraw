@@ -1,0 +1,291 @@
+PathDraw - log de tempo (higienizado)
+12:28:54.363 +     2 ms  EXECUÇÃO adesivo (nível detalhado; batimento a cada 5 s; LENTO > 2 s)
+12:28:54.364 +     3 ms  INÍCIO   conectar ao <CONFIG>
+12:28:54.804 +   443 ms  FIM      conectar ao <CONFIG>: 441 ms
+12:28:54.804 +   444 ms  INÍCIO   adesivo
+12:28:54.805 +   444 ms  INÍCIO   adesivo > ler a seleção
+12:28:55.444 +   1.08 s  COM      MCP ler a página: 639 ms
+12:28:55.445 +   1.08 s  COM      MCP ler a página: 640 ms
+12:28:55.445 +   1.08 s  FIM      adesivo > ler a seleção: 640 ms
+12:28:55.447 +   1.09 s  INÍCIO   adesivo > adesivo: medir símbolos pelo desenho (233 objetos)
+12:28:59.474 +   5.11 s  BATIMENTO ♥ etapa 'adesivo > adesivo: medir símbolos pelo desenho' há 4.03 s
+12:29:00.074 +   5.71 s  LENTO    COM MCP <OBJ>: 4.62 s
+12:29:00.144 +   5.78 s  COM      MCP <OBJ>: 69 ms
+12:29:00.176 +   5.81 s  COM      MCP <OBJ>: 32 ms
+12:29:04.599 +  10.24 s  BATIMENTO ♥ etapa 'adesivo > adesivo: medir símbolos pelo desenho' há 9.15 s
+12:29:09.663 +  15.30 s  BATIMENTO ♥ etapa 'adesivo > adesivo: medir símbolos pelo desenho' há 14.22 s
+12:29:11.030 +  16.67 s  LENTO    COM MCP <OBJ>: 7.57 s
+12:29:11.103 +  16.74 s  COM      MCP <OBJ>: 72 ms
+12:29:11.125 +  16.76 s  COM      MCP <OBJ>: 22 ms
+12:29:14.924 +  20.56 s  BATIMENTO ♥ etapa 'adesivo > adesivo: medir símbolos pelo desenho' há 19.48 s
+12:29:20.174 +  25.81 s  BATIMENTO ♥ etapa 'adesivo > adesivo: medir símbolos pelo desenho' há 24.73 s
+12:29:25.208 +  30.85 s  BATIMENTO ♥ etapa 'adesivo > adesivo: medir símbolos pelo desenho' há 29.76 s
+12:29:30.268 +  35.91 s  BATIMENTO ♥ etapa 'adesivo > adesivo: medir símbolos pelo desenho' há 34.82 s
+12:29:35.500 +  41.14 s  BATIMENTO ♥ etapa 'adesivo > adesivo: medir símbolos pelo desenho' há 40.05 s
+12:29:40.619 +  46.26 s  BATIMENTO ♥ etapa 'adesivo > adesivo: medir símbolos pelo desenho' há 45.17 s
+12:29:45.632 +  51.27 s  BATIMENTO ♥ etapa 'adesivo > adesivo: medir símbolos pelo desenho' há 50.19 s
+12:29:50.661 +  56.30 s  BATIMENTO ♥ etapa 'adesivo > adesivo: medir símbolos pelo desenho' há 55.21 s
+12:29:51.369 +  57.01 s  FIM      adesivo > adesivo: medir símbolos pelo desenho: 55.92 s  LENTO
+12:29:51.526 +  57.17 s  INÍCIO   adesivo > lendo caixas e agrupando pilhas (1834 objetos)
+12:29:51.827 +  57.47 s  FIM      adesivo > lendo caixas e agrupando pilhas: 300 ms
+12:29:51.834 +  57.47 s  INÍCIO   adesivo > adesivo: moldes e PNG das pilhas (233 objetos)
+12:29:55.810 +1 min 01.4 s  BATIMENTO ♥ etapa 'adesivo > adesivo: moldes e PNG das pilhas' há 3.98 s
+12:29:59.527 +1 min 05.2 s  LENTO    COM MCP <OBJ>: 7.69 s
+12:29:59.527 +1 min 05.2 s  FIM      adesivo > adesivo: moldes e PNG das pilhas: 7.69 s  LENTO
+12:29:59.527 +1 min 05.2 s  INÍCIO   adesivo > adesivo: conferir os PNG (233 objetos)
+12:29:59.532 +1 min 05.2 s  OBJETO   pilha 1/233: 4 ms
+12:29:59.535 +1 min 05.2 s  OBJETO   pilha 2/233: 3 ms
+12:29:59.537 +1 min 05.2 s  OBJETO   pilha 3/233: 3 ms
+12:29:59.540 +1 min 05.2 s  OBJETO   pilha 4/233: 3 ms
+12:29:59.543 +1 min 05.2 s  OBJETO   pilha 5/233: 3 ms
+12:29:59.546 +1 min 05.2 s  OBJETO   pilha 6/233: 3 ms
+12:29:59.549 +1 min 05.2 s  OBJETO   pilha 7/233: 3 ms
+12:29:59.552 +1 min 05.2 s  OBJETO   pilha 8/233: 3 ms
+12:29:59.555 +1 min 05.2 s  OBJETO   pilha 9/233: 3 ms
+12:29:59.558 +1 min 05.2 s  OBJETO   pilha 10/233: 3 ms
+12:29:59.561 +1 min 05.2 s  OBJETO   pilha 11/233: 3 ms
+12:29:59.564 +1 min 05.2 s  OBJETO   pilha 12/233: 3 ms
+12:29:59.567 +1 min 05.2 s  OBJETO   pilha 13/233: 3 ms
+12:29:59.570 +1 min 05.2 s  OBJETO   pilha 14/233: 3 ms
+12:29:59.573 +1 min 05.2 s  OBJETO   pilha 15/233: 3 ms
+12:29:59.576 +1 min 05.2 s  OBJETO   pilha 16/233: 3 ms
+12:29:59.579 +1 min 05.2 s  OBJETO   pilha 17/233: 3 ms
+12:29:59.582 +1 min 05.2 s  OBJETO   pilha 18/233: 2 ms
+12:29:59.584 +1 min 05.2 s  OBJETO   pilha 19/233: 2 ms
+12:29:59.585 +1 min 05.2 s  OBJETO   pilha 20/233: 2 ms
+12:29:59.587 +1 min 05.2 s  OBJETO   pilha 21/233: 2 ms
+12:29:59.589 +1 min 05.2 s  OBJETO   pilha 22/233: 2 ms
+12:29:59.590 +1 min 05.2 s  OBJETO   pilha 23/233: 2 ms
+12:29:59.592 +1 min 05.2 s  OBJETO   pilha 24/233: 2 ms
+12:29:59.595 +1 min 05.2 s  OBJETO   pilha 25/233: 3 ms
+12:29:59.598 +1 min 05.2 s  OBJETO   pilha 26/233: 3 ms
+12:29:59.600 +1 min 05.2 s  OBJETO   pilha 27/233: 3 ms
+12:29:59.603 +1 min 05.2 s  OBJETO   pilha 28/233: 3 ms
+12:29:59.606 +1 min 05.2 s  OBJETO   pilha 29/233: 3 ms
+12:29:59.608 +1 min 05.2 s  OBJETO   pilha 30/233: 3 ms
+12:29:59.611 +1 min 05.3 s  OBJETO   pilha 31/233: 3 ms
+12:29:59.614 +1 min 05.3 s  OBJETO   pilha 32/233: 3 ms
+12:29:59.617 +1 min 05.3 s  OBJETO   pilha 33/233: 3 ms
+12:29:59.619 +1 min 05.3 s  OBJETO   pilha 34/233: 2 ms
+12:29:59.622 +1 min 05.3 s  OBJETO   pilha 35/233: 2 ms
+12:29:59.625 +1 min 05.3 s  OBJETO   pilha 36/233: 3 ms
+12:29:59.628 +1 min 05.3 s  OBJETO   pilha 37/233: 4 ms
+12:29:59.631 +1 min 05.3 s  OBJETO   pilha 38/233: 3 ms
+12:29:59.634 +1 min 05.3 s  OBJETO   pilha 39/233: 3 ms
+12:29:59.637 +1 min 05.3 s  OBJETO   pilha 40/233: 3 ms
+12:29:59.640 +1 min 05.3 s  OBJETO   pilha 41/233: 3 ms
+12:29:59.643 +1 min 05.3 s  OBJETO   pilha 42/233: 3 ms
+12:29:59.646 +1 min 05.3 s  OBJETO   pilha 43/233: 3 ms
+12:29:59.649 +1 min 05.3 s  OBJETO   pilha 44/233: 3 ms
+12:29:59.651 +1 min 05.3 s  OBJETO   pilha 45/233: 3 ms
+12:29:59.654 +1 min 05.3 s  OBJETO   pilha 46/233: 3 ms
+12:29:59.657 +1 min 05.3 s  OBJETO   pilha 47/233: 3 ms
+12:29:59.660 +1 min 05.3 s  OBJETO   pilha 48/233: 3 ms
+12:29:59.663 +1 min 05.3 s  OBJETO   pilha 49/233: 2 ms
+12:29:59.664 +1 min 05.3 s  OBJETO   pilha 50/233: 2 ms
+12:29:59.666 +1 min 05.3 s  OBJETO   pilha 51/233: 2 ms
+12:29:59.668 +1 min 05.3 s  OBJETO   pilha 52/233: 2 ms
+12:29:59.670 +1 min 05.3 s  OBJETO   pilha 53/233: 2 ms
+12:29:59.672 +1 min 05.3 s  OBJETO   pilha 54/233: 2 ms
+12:29:59.674 +1 min 05.3 s  OBJETO   pilha 55/233: 2 ms
+12:29:59.676 +1 min 05.3 s  OBJETO   pilha 56/233: 2 ms
+12:29:59.678 +1 min 05.3 s  OBJETO   pilha 57/233: 2 ms
+12:29:59.681 +1 min 05.3 s  OBJETO   pilha 58/233: 3 ms
+12:29:59.683 +1 min 05.3 s  OBJETO   pilha 59/233: 3 ms
+12:29:59.686 +1 min 05.3 s  OBJETO   pilha 60/233: 2 ms
+12:29:59.688 +1 min 05.3 s  OBJETO   pilha 61/233: 2 ms
+12:29:59.690 +1 min 05.3 s  OBJETO   pilha 62/233: 2 ms
+12:29:59.693 +1 min 05.3 s  OBJETO   pilha 63/233: 3 ms
+12:29:59.696 +1 min 05.3 s  OBJETO   pilha 64/233: 3 ms
+12:29:59.700 +1 min 05.3 s  OBJETO   pilha 65/233: 3 ms
+12:29:59.703 +1 min 05.3 s  OBJETO   pilha 66/233: 3 ms
+12:29:59.706 +1 min 05.3 s  OBJETO   pilha 67/233: 3 ms
+12:29:59.709 +1 min 05.3 s  OBJETO   pilha 68/233: 3 ms
+12:29:59.711 +1 min 05.4 s  OBJETO   pilha 69/233: 2 ms
+12:29:59.713 +1 min 05.4 s  OBJETO   pilha 70/233: 2 ms
+12:29:59.716 +1 min 05.4 s  OBJETO   pilha 71/233: 3 ms
+12:29:59.719 +1 min 05.4 s  OBJETO   pilha 72/233: 3 ms
+12:29:59.722 +1 min 05.4 s  OBJETO   pilha 73/233: 3 ms
+12:29:59.723 +1 min 05.4 s  OBJETO   pilha 74/233: 2 ms
+12:29:59.725 +1 min 05.4 s  OBJETO   pilha 75/233: 2 ms
+12:29:59.727 +1 min 05.4 s  OBJETO   pilha 76/233: 2 ms
+12:29:59.729 +1 min 05.4 s  OBJETO   pilha 77/233: 2 ms
+12:29:59.731 +1 min 05.4 s  OBJETO   pilha 78/233: 2 ms
+12:29:59.733 +1 min 05.4 s  OBJETO   pilha 79/233: 2 ms
+12:29:59.735 +1 min 05.4 s  OBJETO   pilha 80/233: 2 ms
+12:29:59.738 +1 min 05.4 s  OBJETO   pilha 81/233: 3 ms
+12:29:59.740 +1 min 05.4 s  OBJETO   pilha 82/233: 2 ms
+12:29:59.742 +1 min 05.4 s  OBJETO   pilha 83/233: 2 ms
+12:29:59.745 +1 min 05.4 s  OBJETO   pilha 84/233: 2 ms
+12:29:59.746 +1 min 05.4 s  OBJETO   pilha 85/233: 2 ms
+12:29:59.748 +1 min 05.4 s  OBJETO   pilha 86/233: 2 ms
+12:29:59.750 +1 min 05.4 s  OBJETO   pilha 87/233: 2 ms
+12:29:59.752 +1 min 05.4 s  OBJETO   pilha 88/233: 2 ms
+12:29:59.754 +1 min 05.4 s  OBJETO   pilha 89/233: 2 ms
+12:29:59.756 +1 min 05.4 s  OBJETO   pilha 90/233: 2 ms
+12:29:59.758 +1 min 05.4 s  OBJETO   pilha 91/233: 2 ms
+12:29:59.760 +1 min 05.4 s  OBJETO   pilha 92/233: 2 ms
+12:29:59.762 +1 min 05.4 s  OBJETO   pilha 93/233: 2 ms
+12:29:59.763 +1 min 05.4 s  OBJETO   pilha 94/233: 2 ms
+12:29:59.765 +1 min 05.4 s  OBJETO   pilha 95/233: 2 ms
+12:29:59.767 +1 min 05.4 s  OBJETO   pilha 96/233: 2 ms
+12:29:59.784 +1 min 05.4 s  OBJETO   pilha 97/233: 17 ms
+12:29:59.787 +1 min 05.4 s  OBJETO   pilha 98/233: 2 ms
+12:29:59.789 +1 min 05.4 s  OBJETO   pilha 99/233: 2 ms
+12:29:59.791 +1 min 05.4 s  OBJETO   pilha 100/233: 2 ms
+12:29:59.793 +1 min 05.4 s  OBJETO   pilha 101/233: 2 ms
+12:29:59.795 +1 min 05.4 s  OBJETO   pilha 102/233: 2 ms
+12:29:59.797 +1 min 05.4 s  OBJETO   pilha 103/233: 2 ms
+12:29:59.798 +1 min 05.4 s  OBJETO   pilha 104/233: 2 ms
+12:29:59.800 +1 min 05.4 s  OBJETO   pilha 105/233: 2 ms
+12:29:59.802 +1 min 05.4 s  OBJETO   pilha 106/233: 2 ms
+12:29:59.804 +1 min 05.4 s  OBJETO   pilha 107/233: 2 ms
+12:29:59.805 +1 min 05.4 s  OBJETO   pilha 108/233: 2 ms
+12:29:59.807 +1 min 05.4 s  OBJETO   pilha 109/233: 2 ms
+12:29:59.809 +1 min 05.4 s  OBJETO   pilha 110/233: 2 ms
+12:29:59.811 +1 min 05.4 s  OBJETO   pilha 111/233: 2 ms
+12:29:59.813 +1 min 05.5 s  OBJETO   pilha 112/233: 2 ms
+12:29:59.816 +1 min 05.5 s  OBJETO   pilha 113/233: 3 ms
+12:29:59.818 +1 min 05.5 s  OBJETO   pilha 114/233: 2 ms
+12:29:59.820 +1 min 05.5 s  OBJETO   pilha 115/233: 2 ms
+12:29:59.821 +1 min 05.5 s  OBJETO   pilha 116/233: 2 ms
+12:29:59.823 +1 min 05.5 s  OBJETO   pilha 117/233: 2 ms
+12:29:59.825 +1 min 05.5 s  OBJETO   pilha 118/233: 2 ms
+12:29:59.827 +1 min 05.5 s  OBJETO   pilha 119/233: 2 ms
+12:29:59.829 +1 min 05.5 s  OBJETO   pilha 120/233: 2 ms
+12:29:59.830 +1 min 05.5 s  OBJETO   pilha 121/233: 2 ms
+12:29:59.832 +1 min 05.5 s  OBJETO   pilha 122/233: 2 ms
+12:29:59.834 +1 min 05.5 s  OBJETO   pilha 123/233: 2 ms
+12:29:59.836 +1 min 05.5 s  OBJETO   pilha 124/233: 2 ms
+12:29:59.837 +1 min 05.5 s  OBJETO   pilha 125/233: 2 ms
+12:29:59.839 +1 min 05.5 s  OBJETO   pilha 126/233: 2 ms
+12:29:59.841 +1 min 05.5 s  OBJETO   pilha 127/233: 2 ms
+12:29:59.843 +1 min 05.5 s  OBJETO   pilha 128/233: 2 ms
+12:29:59.845 +1 min 05.5 s  OBJETO   pilha 129/233: 2 ms
+12:29:59.847 +1 min 05.5 s  OBJETO   pilha 130/233: 2 ms
+12:29:59.849 +1 min 05.5 s  OBJETO   pilha 131/233: 2 ms
+12:29:59.851 +1 min 05.5 s  OBJETO   pilha 132/233: 2 ms
+12:29:59.853 +1 min 05.5 s  OBJETO   pilha 133/233: 2 ms
+12:29:59.854 +1 min 05.5 s  OBJETO   pilha 134/233: 2 ms
+12:29:59.856 +1 min 05.5 s  OBJETO   pilha 135/233: 2 ms
+12:29:59.858 +1 min 05.5 s  OBJETO   pilha 136/233: 2 ms
+12:29:59.861 +1 min 05.5 s  OBJETO   pilha 137/233: 2 ms
+12:29:59.863 +1 min 05.5 s  OBJETO   pilha 138/233: 2 ms
+12:29:59.865 +1 min 05.5 s  OBJETO   pilha 139/233: 2 ms
+12:29:59.866 +1 min 05.5 s  OBJETO   pilha 140/233: 2 ms
+12:29:59.868 +1 min 05.5 s  OBJETO   pilha 141/233: 2 ms
+12:29:59.870 +1 min 05.5 s  OBJETO   pilha 142/233: 2 ms
+12:29:59.872 +1 min 05.5 s  OBJETO   pilha 143/233: 2 ms
+12:29:59.874 +1 min 05.5 s  OBJETO   pilha 144/233: 3 ms
+12:29:59.878 +1 min 05.5 s  OBJETO   pilha 145/233: 3 ms
+12:29:59.880 +1 min 05.5 s  OBJETO   pilha 146/233: 2 ms
+12:29:59.882 +1 min 05.5 s  OBJETO   pilha 147/233: 2 ms
+12:29:59.885 +1 min 05.5 s  OBJETO   pilha 148/233: 3 ms
+12:29:59.888 +1 min 05.5 s  OBJETO   pilha 149/233: 3 ms
+12:29:59.890 +1 min 05.5 s  OBJETO   pilha 150/233: 2 ms
+12:29:59.892 +1 min 05.5 s  OBJETO   pilha 151/233: 2 ms
+12:29:59.894 +1 min 05.5 s  OBJETO   pilha 152/233: 2 ms
+12:29:59.896 +1 min 05.5 s  OBJETO   pilha 153/233: 2 ms
+12:29:59.898 +1 min 05.5 s  OBJETO   pilha 154/233: 2 ms
+12:29:59.899 +1 min 05.5 s  OBJETO   pilha 155/233: 2 ms
+12:29:59.901 +1 min 05.5 s  OBJETO   pilha 156/233: 2 ms
+12:29:59.903 +1 min 05.5 s  OBJETO   pilha 157/233: 2 ms
+12:29:59.905 +1 min 05.5 s  OBJETO   pilha 158/233: 2 ms
+12:29:59.907 +1 min 05.5 s  OBJETO   pilha 159/233: 2 ms
+12:29:59.909 +1 min 05.5 s  OBJETO   pilha 160/233: 2 ms
+12:29:59.912 +1 min 05.6 s  OBJETO   pilha 161/233: 3 ms
+12:29:59.914 +1 min 05.6 s  OBJETO   pilha 162/233: 2 ms
+12:29:59.916 +1 min 05.6 s  OBJETO   pilha 163/233: 2 ms
+12:29:59.918 +1 min 05.6 s  OBJETO   pilha 164/233: 2 ms
+12:29:59.920 +1 min 05.6 s  OBJETO   pilha 165/233: 2 ms
+12:29:59.922 +1 min 05.6 s  OBJETO   pilha 166/233: 2 ms
+12:29:59.924 +1 min 05.6 s  OBJETO   pilha 167/233: 2 ms
+12:29:59.926 +1 min 05.6 s  OBJETO   pilha 168/233: 2 ms
+12:29:59.928 +1 min 05.6 s  OBJETO   pilha 169/233: 2 ms
+12:29:59.930 +1 min 05.6 s  OBJETO   pilha 170/233: 2 ms
+12:29:59.932 +1 min 05.6 s  OBJETO   pilha 171/233: 2 ms
+12:29:59.934 +1 min 05.6 s  OBJETO   pilha 172/233: 2 ms
+12:29:59.936 +1 min 05.6 s  OBJETO   pilha 173/233: 2 ms
+12:29:59.937 +1 min 05.6 s  OBJETO   pilha 174/233: 2 ms
+12:29:59.939 +1 min 05.6 s  OBJETO   pilha 175/233: 2 ms
+12:29:59.941 +1 min 05.6 s  OBJETO   pilha 176/233: 2 ms
+12:29:59.944 +1 min 05.6 s  OBJETO   pilha 177/233: 2 ms
+12:29:59.945 +1 min 05.6 s  OBJETO   pilha 178/233: 2 ms
+12:29:59.947 +1 min 05.6 s  OBJETO   pilha 179/233: 2 ms
+12:29:59.949 +1 min 05.6 s  OBJETO   pilha 180/233: 2 ms
+12:29:59.951 +1 min 05.6 s  OBJETO   pilha 181/233: 2 ms
+12:29:59.952 +1 min 05.6 s  OBJETO   pilha 182/233: 2 ms
+12:29:59.954 +1 min 05.6 s  OBJETO   pilha 183/233: 2 ms
+12:29:59.956 +1 min 05.6 s  OBJETO   pilha 184/233: 2 ms
+12:29:59.958 +1 min 05.6 s  OBJETO   pilha 185/233: 2 ms
+12:29:59.960 +1 min 05.6 s  OBJETO   pilha 186/233: 2 ms
+12:29:59.962 +1 min 05.6 s  OBJETO   pilha 187/233: 2 ms
+12:29:59.963 +1 min 05.6 s  OBJETO   pilha 188/233: 2 ms
+12:29:59.965 +1 min 05.6 s  OBJETO   pilha 189/233: 2 ms
+12:29:59.967 +1 min 05.6 s  OBJETO   pilha 190/233: 2 ms
+12:29:59.969 +1 min 05.6 s  OBJETO   pilha 191/233: 2 ms
+12:29:59.970 +1 min 05.6 s  OBJETO   pilha 192/233: 2 ms
+12:29:59.973 +1 min 05.6 s  OBJETO   pilha 193/233: 2 ms
+12:29:59.975 +1 min 05.6 s  OBJETO   pilha 194/233: 2 ms
+12:29:59.977 +1 min 05.6 s  OBJETO   pilha 195/233: 2 ms
+12:29:59.978 +1 min 05.6 s  OBJETO   pilha 196/233: 2 ms
+12:29:59.980 +1 min 05.6 s  OBJETO   pilha 197/233: 2 ms
+12:29:59.982 +1 min 05.6 s  OBJETO   pilha 198/233: 2 ms
+12:29:59.984 +1 min 05.6 s  OBJETO   pilha 199/233: 2 ms
+12:29:59.985 +1 min 05.6 s  OBJETO   pilha 200/233: 2 ms
+12:29:59.987 +1 min 05.6 s  OBJETO   pilha 201/233: 2 ms
+12:29:59.989 +1 min 05.6 s  OBJETO   pilha 202/233: 2 ms
+12:29:59.991 +1 min 05.6 s  OBJETO   pilha 203/233: 2 ms
+12:29:59.992 +1 min 05.6 s  OBJETO   pilha 204/233: 2 ms
+12:29:59.994 +1 min 05.6 s  OBJETO   pilha 205/233: 2 ms
+12:29:59.996 +1 min 05.6 s  OBJETO   pilha 206/233: 2 ms
+12:29:59.998 +1 min 05.6 s  OBJETO   pilha 207/233: 2 ms
+12:29:59.999 +1 min 05.6 s  OBJETO   pilha 208/233: 2 ms
+12:30:00.002 +1 min 05.6 s  OBJETO   pilha 209/233: 2 ms
+12:30:00.004 +1 min 05.6 s  OBJETO   pilha 210/233: 2 ms
+12:30:00.006 +1 min 05.6 s  OBJETO   pilha 211/233: 2 ms
+12:30:00.008 +1 min 05.6 s  OBJETO   pilha 212/233: 2 ms
+12:30:00.010 +1 min 05.6 s  OBJETO   pilha 213/233: 2 ms
+12:30:00.012 +1 min 05.7 s  OBJETO   pilha 214/233: 2 ms
+12:30:00.014 +1 min 05.7 s  OBJETO   pilha 215/233: 2 ms
+12:30:00.016 +1 min 05.7 s  OBJETO   pilha 216/233: 2 ms
+12:30:00.017 +1 min 05.7 s  OBJETO   pilha 217/233: 2 ms
+12:30:00.019 +1 min 05.7 s  OBJETO   pilha 218/233: 2 ms
+12:30:00.021 +1 min 05.7 s  OBJETO   pilha 219/233: 2 ms
+12:30:00.023 +1 min 05.7 s  OBJETO   pilha 220/233: 2 ms
+12:30:00.025 +1 min 05.7 s  OBJETO   pilha 221/233: 2 ms
+12:30:00.027 +1 min 05.7 s  OBJETO   pilha 222/233: 2 ms
+12:30:00.029 +1 min 05.7 s  OBJETO   pilha 223/233: 2 ms
+12:30:00.030 +1 min 05.7 s  OBJETO   pilha 224/233: 2 ms
+12:30:00.033 +1 min 05.7 s  OBJETO   pilha 225/233: 2 ms
+12:30:00.035 +1 min 05.7 s  OBJETO   pilha 226/233: 2 ms
+12:30:00.037 +1 min 05.7 s  OBJETO   pilha 227/233: 2 ms
+12:30:00.039 +1 min 05.7 s  OBJETO   pilha 228/233: 2 ms
+12:30:00.041 +1 min 05.7 s  OBJETO   pilha 229/233: 2 ms
+12:30:00.042 +1 min 05.7 s  OBJETO   pilha 230/233: 2 ms
+12:30:00.044 +1 min 05.7 s  OBJETO   pilha 231/233: 2 ms
+12:30:00.046 +1 min 05.7 s  OBJETO   pilha 232/233: 2 ms
+12:30:00.048 +1 min 05.7 s  OBJETO   pilha 233/233: 2 ms
+12:30:00.048 +1 min 05.7 s  FIM      adesivo > adesivo: conferir os PNG: 521 ms
+12:30:00.048 +1 min 05.7 s  INÍCIO   adesivo > adesivo: desfazer os moldes
+12:30:00.075 +1 min 05.7 s  COM      MCP <OBJ>: 27 ms
+12:30:00.109 +1 min 05.7 s  COM      MCP <OBJ>: 33 ms
+12:30:00.109 +1 min 05.7 s  FIM      adesivo > adesivo: desfazer os moldes: 61 ms
+12:30:00.110 +1 min 05.7 s  INÍCIO   adesivo > adesivo: montar PowerClips (bitmap) (233 objetos)
+12:30:00.807 +1 min 06.4 s  COM      MCP <OBJ>: 696 ms
+12:30:00.807 +1 min 06.4 s  FIM      adesivo > adesivo: montar PowerClips (bitmap): 697 ms
+12:30:00.807 +1 min 06.4 s  INÍCIO   adesivo > adesivo: conferir a montagem
+12:30:00.904 +1 min 06.5 s  BATIMENTO ♥ etapa 'adesivo > adesivo: conferir a montagem' há 97 ms
+12:30:00.931 +1 min 06.6 s  COM      MCP <OBJ>: 106 ms
+12:30:00.991 +1 min 06.6 s  FIM      adesivo > adesivo: conferir a montagem: 184 ms
+12:30:01.037 +1 min 06.7 s  FIM      adesivo: 1 min 06.2 s  LENTO
+12:30:01.171 +1 min 06.8 s  INÍCIO   reconferir o estado do <CONFIG>
+12:30:01.750 +1 min 07.4 s  COM      MCP ler a seleção: 76 ms
+12:30:01.750 +1 min 07.4 s  FIM      reconferir o estado do <CONFIG>: 580 ms
+12:30:01.751 +1 min 07.4 s  RESUMO   execução concluída em 1 min 07.4 s; 14 chamada(s) COM cronometrada(s)
+12:30:01.751 +1 min 07.4 s  RESUMO   1. adesivo: 1 min 06.2 s
+12:30:01.751 +1 min 07.4 s  RESUMO   2. adesivo > adesivo: medir símbolos pelo desenho: 55.92 s
+12:30:01.751 +1 min 07.4 s  RESUMO   3. adesivo > adesivo: moldes e PNG das pilhas: 7.69 s
+12:30:01.751 +1 min 07.4 s  RESUMO   4. adesivo > adesivo: montar PowerClips (bitmap): 697 ms
+12:30:01.751 +1 min 07.4 s  RESUMO   5. adesivo > ler a seleção: 640 ms
+12:30:01.751 +1 min 07.4 s  RESUMO   chamadas COM LENTAS: 3 (a pior: MCP criar 233 molde(s) e exportar os PNG (300 dpi), 7.69 s)

@@ -1,0 +1,12 @@
+PathDraw - log de tempo (higienizado)
+11:32:29.112 +     4 ms  EXECUÇÃO encaixar (nível detalhado; batimento a cada 5 s; LENTO > 2 s)
+11:32:29.114 +     6 ms  INÍCIO   conectar ao <CONFIG>
+11:32:30.028 +   920 ms  FIM      conectar ao <CONFIG>: 914 ms
+11:32:30.028 +   920 ms  INÍCIO   encaixe: ler as peças
+11:32:30.058 +   950 ms  COM      MCP ler a seleção: 30 ms
+11:32:30.058 +   950 ms  FIM      encaixe: ler as peças: 30 ms
+11:32:30.058 +   950 ms  INFO     0 peça(s) lida(s)
+11:32:30.533 +   1.42 s  COM      MCP ler a seleção: 51 ms
+11:32:30.533 +   1.43 s  RESUMO   execução concluída em 1.43 s; 2 chamada(s) COM cronometrada(s)
+11:32:30.534 +   1.43 s  RESUMO   1. conectar ao <CONFIG>: 914 ms
+11:32:30.534 +   1.43 s  RESUMO   2. encaixe: ler as peças: 30 ms

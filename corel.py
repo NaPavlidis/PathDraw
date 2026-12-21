@@ -594,8 +594,9 @@ class CacheGeometria:
         giro = _tentar(lambda: round(float(forma.RotationAngle), 3))
         return (round(float(forma.SizeWidth), 3), round(float(forma.SizeHeight), 3), giro)
 
-    def obter(self, chave: Any, forma: Any):
-        """(poligonos, linhas, espessura, achou) com a posição atual, ou None."""
+    def obter(self, chave: Any, forma: Any, posicao: Optional[Tuple[float, float]] = None):
+        """(poligonos, linhas, espessura, achou) com a posição atual, ou None. `posicao` = (LeftX, TopY) já lidos
+        pelo chamador (poupa duas chamadas COM por forma); sem ela, lê da forma."""
         item = self._itens.get(chave)
         if item is None:
             return None
@@ -603,16 +604,19 @@ class CacheGeometria:
         if self._validade(forma) != validade:
             del self._itens[chave]
             return None
-        dx = float(forma.LeftX) - esq
-        dy = -(float(forma.TopY) - topo)       # y do núcleo = -y do Corel
+        x_atual, y_atual = posicao if posicao is not None else (float(forma.LeftX), float(forma.TopY))
+        dx = x_atual - esq
+        dy = -(y_atual - topo)                 # y do núcleo = -y do Corel
         poligonos, linhas = _deslocar(poligonos, linhas, dx, dy)
         self.acertos += 1
         return poligonos, linhas, espessura, achou
 
-    def guardar(self, chave: Any, forma: Any, poligonos, linhas, espessura, achou) -> None:
+    def guardar(self, chave: Any, forma: Any, poligonos, linhas, espessura, achou,
+                posicao: Optional[Tuple[float, float]] = None) -> None:
         if len(self._itens) >= self.LIMITE:
             self._itens.clear()
-        self._itens[chave] = (self._validade(forma), float(forma.LeftX), float(forma.TopY),
+        x_atual, y_atual = posicao if posicao is not None else (float(forma.LeftX), float(forma.TopY))
+        self._itens[chave] = (self._validade(forma), x_atual, y_atual,
                               poligonos, linhas, espessura, achou)
 
 
@@ -829,23 +833,24 @@ class PonteCorel:
                 raise Cancelado()
             chave = chave_forma(s)
             item = None
+            esq, topo = float(s.LeftX), float(s.TopY)    # lidos UMA vez por forma (o cache e a PecaLida reusam)
             chave_cache = (doc, chave, round(float(tolerancia), 4)) if chave is not None else None
             if cache is not None and chave_cache is not None:
-                item = cache.obter(chave_cache, s)
+                item = cache.obter(chave_cache, s, (esq, topo))
             do_cache = item is not None
             if item is None:
                 item = ler_contorno_forma(s, tolerancia)
                 if cache is not None:
                     cache.leituras += 1
                     if chave_cache is not None:
-                        cache.guardar(chave_cache, s, *item)
+                        cache.guardar(chave_cache, s, *item, posicao=(esq, topo))
             poligonos, linhas, espessura, achou = item
             if not achou or (not poligonos and not linhas):
                 sem_curva += 1
                 poligonos = [(_retangulo_forma(s), [])]
                 linhas = []
             saida.append(PecaLida(i, chave, nome_forma(s), poligonos, linhas, espessura, achou, do_cache,
-                                  esq=float(s.LeftX), topo=float(s.TopY)))
+                                  esq=esq, topo=topo))
             if progresso is not None:
                 _tentar(lambda: progresso(i + 1, total))
         if sem_curva:

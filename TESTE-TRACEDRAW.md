@@ -93,6 +93,14 @@ arquivo mais novo de `logs/` do PathDraw (`erro-*.log`/`tempo-*.log`).
    triângulo, um objeto dentro da caixa mas fora da forma também fica à parte. O relatório diz quantos entraram,
    quantos ficaram à parte e por quê.
 4. Ctrl+Z desfaz uma etapa por vez (cores, adesivo, cópia). Mande o `logs/tempo-...-svg.log`.
+5. **Cancelar** (novo): num documento com várias pilhas/PowerClips, clique ADESIVOS (ou SVG) e aperte **Cancelar** no
+   meio. O PathDraw termina a etapa/pilha em andamento (nunca para no meio de uma chamada), desfaz sozinho o que já
+   tinha feito nessa execução e mostra "Cancelado: ..." na mensagem; o log de tempo ganha a linha "CANCELADO pelo
+   usuário". Confira: o desenho voltou ao que era (e no SVG a página nova some) e o Ctrl+Z seguinte desfaz a ação
+   ANTERIOR sua, não essa. Se o desfazer automático falhar, a mensagem diz quantos Ctrl+Z dar. No SVG com a opção "Criar a
+   base" do CorelDRAW, depois da base não dá mais para cancelar. Sem apertar Cancelar nada muda.
+6. Leitura de curvas (tempo): o log de tempo do SVG com "Transformar em adesivo" traz a linha `leitura de curvas/nós de N
+   forma(s) em X s: ...`; se passar de 5 s o relatório ganha "Aviso: leitura longa de curvas/nós". Mande o log nesse caso.
 
 ## 9. Testar "Enviar ao catálogo" (aba SVG)
 1. Abra no TraceDraw um .cdr salvo em `CATALOGO\<modalidade>\<troféu>\` e clique **Ler documento**: código,

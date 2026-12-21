@@ -93,6 +93,24 @@
   1 e 240 pilhas; PNG branco simulado = nada montado e 'NÃO APLICADO'; reserva; conferência ruim = desfeito);
   tempo: `medir_tracedraw_adesivo_antes_depois.py <raiz> [n]`.
   Sondas: `tracedraw/sonda_adesivo*.py`.
+  **Cancelar em ADESIVOS e SVG (20/12/2026, os dois motores):** `servico.acabamento(..., cancelar=)` (o Controlador passa
+  `cancelar=self._cancelar.is_set` quando a função aceita o parâmetro; as de teste sem ele seguem valendo) → motores
+  `corel_acabamento.organizar_adesivo/adesivo_para_svg` e `tracedraw_adesivo.organizar_adesivo/pilhas_em_bitmap/
+  adesivo_para_svg` e `tracedraw_acabamento.preparar_svg`. Só ENTRE etapas/pilhas (`nesting.contorno.checar_cancelamento`,
+  nunca no meio de uma chamada; TraceDraw: a montagem é 1 run_script único e antes dele os moldes já são desfeitos).
+  `Cancelado.passos` = quantos passos de desfazer já foram dados; `servico._cancelado_acabamento` desfaz SÓ esses
+  (Corel `doc.Undo(n)`, TraceDraw `undo` n vezes; 0 passos = não desfaz nada, para nunca desfazer algo do usuário),
+  devolve `cancelado=True`, mensagem "Cancelado..." (barra/relatório) e `rt.nota("CANCELADO ...")` (log de tempo); se
+  o desfazer falhar, a mensagem manda usar Ctrl+Z. No SVG do Corel não há ponto de parada depois de criar a base (nº de
+  passos desconhecido). Sem `cancelar` as chamadas são idênticas às de antes. Teste: `teste_cancelar_acabamento.py`
+  (Corel falso com varrimento do ponto de cancelamento + TraceDraw real conferindo páginas/objetos idênticos).
+  **Leitura menor (TraceDraw, 'Transformar em adesivo'):** `decidir_membros` com ≥ `LIMIAR_LEITURA_EM_DUAS_ETAPAS` (6)
+  candidatos lê o `PathData` só dos PowerClips e, depois, só dos objetos que a caixa não decide (recipiente retangular
+  com a caixa dentro = dentro sem ler o objeto); abaixo do limiar, 1 chamada como antes. Resultado idêntico (teste com 400
+  cenas aleatórias x 2 tolerâncias). O log traz `adesivo-svg: leitura de curvas/nós de N forma(s) em X s: <formas>` e, se
+  ≥ 5 s, uma linha "Aviso: leitura longa...". Teste: `teste_adesivo_leitura_menor.py`. Corel: `ler_pecas` lê LeftX/TopY
+  1 vez por forma (antes 4), `CacheGeometria.obter/guardar(posicao=)`; teste `teste_ler_pecas_lote.py`. O TraceDraw já lê a
+  seleção e os caminhos num run_script só (nada a agrupar).
   BASE e SVG no TraceDraw: `tracedraw_acabamento.py` (Python puro + JS; mesmas regras puras do Corel: `catalogo/base.py`
   e `nesting/acabamento.py`). Um run_script por etapa: `JS_LER` (árvore da página: camadas, grupos, quadros de recorte,
   cores {v, hex}), `JS_COPIAR` (`Page.Duplicate()` renomeada 'PathDraw SVG', apaga na cópia o que não foi escolhido,

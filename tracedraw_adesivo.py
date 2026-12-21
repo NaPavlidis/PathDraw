@@ -58,6 +58,8 @@ Caixa = ac.Caixa
 
 TOLERANCIA_ALINHAMENTO_MM = 0.1     # caixa do bitmap x caixa da base (o pedido: conferir ao 0,1 mm)
 NOME_MOLDE = "PathDraw molde (temporário)"
+LIMIAR_LEITURA_EM_DUAS_ETAPAS = 6   # a partir de quantos objetos candidatos vale ler os PowerClips antes dos objetos
+LEITURA_LONGA_S = 5.0               # leitura de curvas/nós acima disso é marcada no log (com as formas lidas)
 TIPO_SIMBOLO = "Symbol"            # instância de símbolo (o `Type` do TraceDraw)
 JANELA_ANTES_MM = 100.0            # medição de símbolo: a janela começa tanto antes do canto lido...
 JANELA_MEDIR_MM = 600.0            # ...e tem este lado (o desenho que passar dela = erro, não montagem errada)
@@ -923,6 +925,7 @@ def decidir_membros(arv: tda.Arvore, formas: Sequence[int], caminhos: Callable[[
     altos = sorted(pcs, key=pos, reverse=True)
     # 1) triagem só pelas caixas: quem precisa da forma (o PowerClip e os objetos com a caixa dentro da dele)
     precisa = set()
+    pares: Dict[int, List[int]] = {}               # PowerClip -> objetos candidatos (caixa dentro da dele)
     for pc in altos:
         cp = caixas[pc]
         for f in formas:
@@ -931,9 +934,31 @@ def decidir_membros(arv: tda.Arvore, formas: Sequence[int], caminhos: Callable[[
             cf = caixas[f]
             if not (cf[0] < cp[0] - tol or cf[2] > cp[2] + tol or cf[1] > cp[1] + tol or cf[3] < cp[3] - tol):
                 precisa.update((pc, f))
+                pares.setdefault(pc, []).append(f)
     t0 = time.perf_counter()
-    d = caminhos(sorted(precisa)) if precisa else {}
+    d: Dict[int, str] = {}
+    lidos: List[int] = []                          # os ids lidos (para o log: quais formas pesam)
+    candidatos = precisa - set(pares)
+    if precisa and len(candidatos) >= LIMIAR_LEITURA_EM_DUAS_ETAPAS:
+        # Muitos candidatos: lê SÓ os PowerClips primeiro; quem tem recipiente retangular decide o objeto pela caixa
+        # (o atalho do retângulo, abaixo), então esse objeto nem é lido. Só os que a caixa não decide são lidos.
+        d.update(caminhos(sorted(pares)))
+        lidos.extend(sorted(pares))
+        faltam = set()
+        for pc, fs in pares.items():
+            ret_pc = ac.caixa_se_retangulo(poligonos_de_aneis(aneis_do_caminho(d.get(pc) or "")))
+            for f in fs:
+                if ret_pc is None or not ac.caixa_dentro(caixas[f], ret_pc):
+                    faltam.add(f)
+        if faltam:
+            d.update(caminhos(sorted(faltam)))
+            lidos.extend(sorted(faltam))
+    elif precisa:                                  # poucos candidatos: uma chamada só, como sempre
+        d = caminhos(sorted(precisa))
+        lidos = sorted(precisa)
     stats["tempo_geometria"] = time.perf_counter() - t0
+    stats["lidos"] = lidos
+    stats["candidatos"] = len(candidatos)
     geo: Dict[int, List] = {}
 
     def aneis(i: int) -> List:
@@ -1031,6 +1056,14 @@ def adesivo_para_svg(cliente: td.ClienteMcp, arv: tda.Arvore, formas: Sequence[i
     rt.nota("adesivo-svg: %(pares_testados)d pares por caixa, %(pares_cruzam)d se cruzam, %(fora_pela_caixa)d fora "
             "só pela caixa, %(atalho_retangulo)d dentro pelo atalho do retângulo, %(leituras)d forma(s) lida(s) "
             "(%(tempo_geometria).2f s)" % dec["stats"])
+    lidos = dec["stats"].get("lidos") or []
+    if lidos:     # quais formas dispararam leitura de curvas/nós (para achar as de leitura longa no log)
+        nomes = "; ".join("%d %s" % (i, descrever(arv.obj(i))) for i in lidos[:12])
+        rt.nota("adesivo-svg: leitura de curvas/nós de %d forma(s) em %.2f s: %s%s" % (
+            len(lidos), dec["stats"]["tempo_geometria"], nomes, " ..." if len(lidos) > 12 else ""))
+        if dec["stats"]["tempo_geometria"] >= LEITURA_LONGA_S:
+            reg("Aviso: leitura longa de curvas/nós (%.1f s) em %d forma(s): %s%s" % (
+                dec["stats"]["tempo_geometria"], len(lidos), nomes, " ..." if len(lidos) > 12 else ""))
     for a in dec["avisos"]:
         reg(a)
     motivo = dict(dec["motivo"])

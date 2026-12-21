@@ -50,6 +50,7 @@ import registro_tempo as rt
 import tracedraw_acabamento as tda
 from nesting import acabamento as ac
 from nesting import png_conteudo as pngc
+from nesting.contorno import checar_cancelamento
 from nesting.geometria import ponto_dentro
 
 Log = Callable[[str], None]
@@ -569,8 +570,12 @@ def corrigir_caixas_de_simbolos(cliente: td.ClienteMcp, arv: tda.Arvore, ids: Se
 
 
 def pilhas_em_bitmap(cliente: td.ClienteMcp, arv: tda.Arvore, pilhas: List[Dict[str, Any]], dpi: int,
-                     reg: Log, selecionar_extra: Sequence[int] = ()) -> List[Dict[str, Any]]:
-    """Cada pilha {'ids': [base, ..., topo] (de baixo para cima), 'nome': str|None, 'rotulo'} vira 1 bitmap no
+                     reg: Log, selecionar_extra: Sequence[int] = (),
+                     cancelar: Optional[Callable[[], bool]] = None) -> List[Dict[str, Any]]:
+    """`cancelar()` (opcional): conferido só entre as pilhas da conferência dos PNG e antes da montagem (que é um
+    run_script único e não se interrompe). Os moldes já são desfeitos antes de levantar Cancelado (`.passos` = 0:
+    o desenho volta ao que era). Sem `cancelar` nada muda.
+    Cada pilha {'ids': [base, ..., topo] (de baixo para cima), 'nome': str|None, 'rotulo'} vira 1 bitmap no
     quadro da base. Devolve, na mesma ordem, {'ok', 'erro', 'bitmap', 'caixa'}; com a chave 'desfeito' quando a
     conferência depois de montar falhou e a montagem foi desfeita. Um run_script de montagem só (os moldes são
     desfeitos antes)."""
@@ -578,6 +583,7 @@ def pilhas_em_bitmap(cliente: td.ClienteMcp, arv: tda.Arvore, pilhas: List[Dict[
     if not pilhas:
         return resultados
     antes = set(arv.topo)
+    checar_cancelamento(cancelar)                      # nada foi criado ainda
     pasta = tempfile.mkdtemp(prefix="pathdraw-adesivo-")
     try:
         dados = []
@@ -603,8 +609,12 @@ def pilhas_em_bitmap(cliente: td.ClienteMcp, arv: tda.Arvore, pilhas: List[Dict[
         pngs: List[Optional[str]] = [None] * len(pilhas)
         etapa = rt.abrir("adesivo: conferir os PNG", total=len(pilhas))
         via_ferramenta = 0
+        cancelado = False
         try:
             for k, m in enumerate(moldes):
+                if cancelar is not None and cancelar():
+                    cancelado = True                   # entre pilhas: sai do laço, tira os moldes e para
+                    break
                 rt.item(k + 1, len(pilhas), "pilha")
                 if k not in validas:
                     continue
@@ -640,7 +650,10 @@ def pilhas_em_bitmap(cliente: td.ClienteMcp, arv: tda.Arvore, pilhas: List[Dict[
             rt.nota("adesivo: %d PNG(s) refeitos pela ferramenta export" % via_ferramenta)
         with rt.etapa("adesivo: desfazer os moldes"):
             _tirar_moldes(cliente, antes, [m.get("molde") for m in moldes], reg)
-        montar = [k for k in range(len(pilhas)) if pngs[k]]
+        if cancelado:
+            checar_cancelamento(lambda: True)
+        checar_cancelamento(cancelar)                  # antes da montagem (única e não interrompível)
+        montar =[k for k in range(len(pilhas)) if pngs[k]]
         if montar:
             selecionar = [int(pilhas[k]["ids"][0]) for k in montar] + [int(i) for i in selecionar_extra]
             for k in range(len(pilhas)):
@@ -824,8 +837,10 @@ def _escolhidos(arv: tda.Arvore, pagina_inteira: bool) -> Tuple[List[int], int]:
 
 def organizar_adesivo(cliente: td.ClienteMcp, pagina_inteira: bool = False, dpi: int = ac.DPI_PADRAO,
                       modo_cor: str = "auto", log: Optional[Log] = None,
-                      tol_sobreposicao: float = ac.TOLERANCIA_SOBREPOSICAO_MM) -> Dict[str, Any]:
-    """O botão ADESIVOS no TraceDraw. Devolve {'feitas', 'falhas', 'falhas_lista', 'linhas', 'lidas', 'avisos'}
+                      tol_sobreposicao: float = ac.TOLERANCIA_SOBREPOSICAO_MM,
+                      cancelar: Optional[Callable[[], bool]] = None) -> Dict[str, Any]:
+    """O botão ADESIVOS no TraceDraw. `cancelar()`: só entre etapas/pilhas, nunca no meio de uma chamada (levanta
+    nesting.contorno.Cancelado; a montagem é um run_script único, então até ela nada foi mudado no desenho). Devolve {'feitas', 'falhas', 'falhas_lista', 'linhas', 'lidas', 'avisos'}
     (as mesmas chaves do Corel, mais quantos objetos foram lidos). Um Ctrl+Z desfaz tudo."""
     linhas: List[str] = []
     avisos: List[str] = []
@@ -848,7 +863,9 @@ def organizar_adesivo(cliente: td.ClienteMcp, pagina_inteira: bool = False, dpi:
         return saida
     if ac.ler_modo_cor(modo_cor) == "cmyk":
         reg("Aviso: o TraceDraw grava o bitmap em RGB (PNG); o modo CMYK fica para o CorelDRAW.")
+    checar_cancelamento(cancelar)
     nao_medidos = corrigir_caixas_de_simbolos(cliente, arv, ids, reg)
+    checar_cancelamento(cancelar)
     if nao_medidos:
         for i, motivo in sorted(nao_medidos.items()):
             saida["falhas"] += 1
@@ -867,7 +884,7 @@ def organizar_adesivo(cliente: td.ClienteMcp, pagina_inteira: bool = False, dpi:
         membros = sorted((ids[i] for i in g), key=lambda i: ordem.get(i, 0))
         rotulo = "%d (%s)" % (n + 1, "; ".join(descrever(arv.obj(i)) for i in membros))
         pilhas.append({"ids": membros, "nome": ac.MARCA_ADESIVO, "rotulo": rotulo})
-    res = pilhas_em_bitmap(cliente, arv, pilhas, int(dpi), reg)
+    res = pilhas_em_bitmap(cliente, arv, pilhas, int(dpi), reg, cancelar=cancelar)
     if any(r.get("desfeito") for r in res):
         saida["desfeito"] = True
         saida["voltou"] = all(r.get("voltou", True) for r in res if r.get("desfeito"))
@@ -979,8 +996,10 @@ def ler_caminhos(cliente: td.ClienteMcp, ids: Sequence[int]) -> Dict[int, str]:
 
 def adesivo_para_svg(cliente: td.ClienteMcp, arv: tda.Arvore, formas: Sequence[int], dpi: int = ac.DPI_PADRAO,
                      modo_cor: str = "auto", log: Optional[Log] = None, tol: float = ac.TOLERANCIA_DENTRO_MM,
-                     tol_sobreposicao: float = ac.TOLERANCIA_SOBREPOSICAO_MM) -> Dict[str, Any]:
-    """'Transformar em adesivo' do botão SVG no TraceDraw (na cópia, antes da base e das cores). As mesmas chaves
+                     tol_sobreposicao: float = ac.TOLERANCIA_SOBREPOSICAO_MM,
+                     cancelar: Optional[Callable[[], bool]] = None) -> Dict[str, Any]:
+    """'Transformar em adesivo' do botão SVG no TraceDraw (na cópia, antes da base e das cores). `cancelar()`: só
+    entre etapas (levanta Cancelado, `.passos` = 0: esta função só muda o desenho na montagem final). As mesmas chaves
     do Corel: {'formas' (ids que seguem: o PowerClip no lugar, sem os que entraram), 'powerclips', 'feitos',
     'falhas', 'entraram', 'a_parte', 'linhas', 'resumo'}. Um Ctrl+Z (a montagem)."""
     linhas: List[str] = []
@@ -1002,9 +1021,11 @@ def adesivo_para_svg(cliente: td.ClienteMcp, arv: tda.Arvore, formas: Sequence[i
         return saida
     if ac.ler_modo_cor(modo_cor) == "cmyk":
         reg("Aviso: o TraceDraw grava o bitmap em RGB (PNG); o modo CMYK fica para o CorelDRAW.")
+    checar_cancelamento(cancelar)
     for i, motivo in sorted(corrigir_caixas_de_simbolos(cliente, arv, formas, reg).items()):
         reg("Aviso: %s: a caixa do símbolo não pôde ser medida (%s); vale a caixa lida." % (
             descrever(arv.obj(i)), motivo))
+    checar_cancelamento(cancelar)
     with rt.etapa("adesivo-svg: sobreposição e dentro/fora (por caixa)", total=len(pcs)):
         dec = decidir_membros(arv, formas, lambda ids: ler_caminhos(cliente, ids), tol, tol_sobreposicao)
     rt.nota("adesivo-svg: %(pares_testados)d pares por caixa, %(pares_cruzam)d se cruzam, %(fora_pela_caixa)d fora "
@@ -1017,7 +1038,7 @@ def adesivo_para_svg(cliente: td.ClienteMcp, arv: tda.Arvore, formas: Sequence[i
     for n, pc in enumerate(pcs, start=1):
         pilhas.append({"ids": [pc] + dec["membros"][pc], "nome": None,
                        "rotulo": "%d (%s)" % (n, descrever(arv.obj(pc)))})
-    res = pilhas_em_bitmap(cliente, arv, pilhas, int(dpi), reg)
+    res = pilhas_em_bitmap(cliente, arv, pilhas, int(dpi), reg, cancelar=cancelar)
     entraram = set()
     for p, r in zip(pilhas, res):
         seus = p["ids"][1:]

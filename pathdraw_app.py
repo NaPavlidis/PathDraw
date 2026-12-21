@@ -20,6 +20,7 @@ launcher sabe que o programa abriu e pode se fechar. Avisos do launcher (ex.: a 
 falhou) chegam pela variável de ambiente PATHDRAW_AVISOS (ou a antiga TRACE_DRAW_AVISOS, de um
 launcher de antes da troca de nome) e aparecem nos detalhes da janela.
 """
+import inspect
 import os
 import queue
 import re
@@ -162,8 +163,8 @@ class Controlador:
                            motor=self.motor()),
                        ler_lista=lambda op, progresso=None, cancelar=None: servico.ler_lista(
                            op, progresso=progresso, cancelar=cancelar, cache=self.cache, motor=self.motor()),
-                       acabamento=lambda funcao, dados, progresso=None: servico.acabamento(
-                           funcao, dados, progresso=progresso,
+                       acabamento=lambda funcao, dados, progresso=None, cancelar=None: servico.acabamento(
+                           funcao, dados, progresso=progresso, cancelar=cancelar,
                            motor=None if self.motor_nome == motores.COREL else self.motor()),
                        versao_atual=reg.versao_atual, catalogo=self._catalogo,
                        abrir_pasta=abrir_pasta, copiar=copiar_texto, gravar_log=reg.gravar_log,
@@ -594,10 +595,23 @@ class Controlador:
 
         def tarefa():
             self._ultimo_progresso = (-1.0, "")
-            saida = self._f["acabamento"](funcao, dados, progresso=self._progresso)
+            self._cancelar.clear()
+            f_acabamento = self._f["acabamento"]
+            try:      # funções de teste sem o parâmetro `cancelar` continuam valendo
+                aceita = "cancelar" in inspect.signature(f_acabamento).parameters
+            except (TypeError, ValueError):
+                aceita = False
+            if aceita:
+                saida = f_acabamento(funcao, dados, progresso=self._progresso, cancelar=self._cancelar.is_set)
+            else:
+                saida = f_acabamento(funcao, dados, progresso=self._progresso)
             saida["tipo"] = "acabamento"
             saida["funcao"] = funcao
             self.emitir(saida)
+            if saida.get("cancelado"):        # o log registra que o usuário cancelou (e o que foi desfeito)
+                self._registrar_acao("adesivo" if funcao == "adesivo" else "svg",
+                                     "\n".join([str(saida.get("mensagem", ""))] + list(saida.get("linhas", []))),
+                                     problema=False)
             ruins = [x for x in saida.get("linhas", []) if "ERRO" in x or "não tratado" in x or x.startswith("Aviso")]
             # TEMPORÁRIO: gradiente reconhecido também vai para o log (diagnóstico no Corel do usuário)
             gradientes = any(", gradiente (por " in x for x in saida.get("linhas", []))

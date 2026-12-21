@@ -574,8 +574,12 @@ def ler_opcoes_acabamento(dados: Optional[Dict[str, Any]]) -> Dict[str, Any]:
 def acabamento(funcao: str, dados: Optional[Dict[str, Any]] = None,
                conectar: Optional[Callable[[], Any]] = None,
                progresso: Optional[Progresso] = None,
-               motor: Optional["motores.Motor"] = None) -> Dict[str, Any]:
-    """Roda 'adesivo' (organizar adesivo/gravação) ou 'svg' (pronto para o SVG do PathToMesh) na seleção.
+               motor: Optional["motores.Motor"] = None,
+               cancelar: Optional[Callable[[], bool]] = None) -> Dict[str, Any]:
+    """`cancelar()` (opcional, o botão Cancelar): conferido só ENTRE pilhas/etapas, nunca no meio de uma chamada;
+    ao cancelar, o que já foi feito nesta execução é desfeito (`_desfazer_cancelado`) e a saída traz
+    cancelado=True e a mensagem "Cancelado...". Sem `cancelar` o fluxo e o tempo são os de sempre.
+    Roda 'adesivo' (organizar adesivo/gravação) ou 'svg' (pronto para o SVG do PathToMesh) na seleção.
     Devolve {'ok', 'mensagem', 'linhas' (o relatório, uma por peça), 'avisos'}. Erro de valor/Corel vira ok=False.
     motor: sem ele (ou Corel), o CorelDRAW exatamente como antes; o TraceDraw vai para `_acabamento_td`.
 
@@ -586,8 +590,8 @@ def acabamento(funcao: str, dados: Optional[Dict[str, Any]] = None,
     td = motor is not None and motor.nome != motores.COREL
     if td:
         avisar = (lambda a0: lambda fracao, texto: a0(fracao, motores.trocar_nome(texto, motor)))(avisar)
-    rodar = (lambda an: _acabamento_td(funcao, dados, motor, avisar, an)) if td else (
-        lambda an: _acabamento(funcao, dados, conectar, avisar, an))
+    rodar = (lambda an: _acabamento_td(funcao, dados, motor, avisar, an, cancelar)) if td else (
+        lambda an: _acabamento(funcao, dados, conectar, avisar, an, cancelar))
     try:
         op0 = ler_opcoes_acabamento(dados)
         andamento = progresso_etapas.Andamento(
@@ -602,7 +606,30 @@ def acabamento(funcao: str, dados: Optional[Dict[str, Any]] = None,
         progresso_etapas.ligar(rt.REGISTRO, None)
 
 
-def _acabamento_td(funcao, dados, motor, avisar, andamento) -> Dict[str, Any]:
+def _cancelado_acabamento(saida: Dict[str, Any], passos: int, desfazer: Callable[[int], Any],
+                          avisar: Progresso) -> Dict[str, Any]:
+    """Fecha um ADESIVOS/SVG cancelado: desfaz os `passos` de desfazer que a execução já tinha dado (0 = nada mudou,
+    então não desfaz nada, para nunca desfazer algo do usuário), avisa na barra e no log de tempo."""
+    saida["cancelado"] = True
+    saida["ok"] = False
+    passos = max(0, int(passos))
+    if passos == 0:
+        texto = "Cancelado: nada foi mudado no desenho."
+    else:
+        try:
+            desfazer(passos)
+            texto = "Cancelado: o que já tinha sido feito nesta execução foi desfeito (%d passo(s) de desfazer)." % passos
+        except Exception as erro:
+            texto = ("Cancelado, mas não deu para desfazer sozinho (%s): use Ctrl+Z %d vez(es) para voltar ao "
+                     "original." % (erro, passos))
+    saida["mensagem"] = texto
+    saida["linhas"] = [texto]
+    rt.nota("CANCELADO pelo usuário: " + texto)
+    avisar(0.0, "Cancelado.")
+    return saida
+
+
+def _acabamento_td(funcao, dados, motor, avisar, andamento, cancelar=None) -> Dict[str, Any]:
     """ADESIVOS, SVG (com 'Transformar em adesivo' e a base na conversão) no TraceDraw: mesmas regras do Corel, um
     run_script por etapa (tracedraw_acabamento.py e tracedraw_adesivo.py)."""
     import tracedraw_acabamento as tda
@@ -621,17 +648,23 @@ def _acabamento_td(funcao, dados, motor, avisar, andamento) -> Dict[str, Any]:
             avisar(0.0, nome("Conectando ao CorelDRAW..."))
             with rt.etapa(nome("conectar ao CorelDRAW")):
                 ponte = motor.conectar()
+            extra = {} if cancelar is None else {"cancelar": cancelar}   # sem cancelar: chamada idêntica à de antes
             if funcao == "adesivo":
                 import tracedraw_adesivo as tad
                 with rt.etapa("adesivo"):
                     ra = tad.organizar_adesivo(ponte.cliente, pagina_inteira=op["pagina_inteira"], dpi=op["dpi"],
-                                               modo_cor=op["modo_cor"])
+                                               modo_cor=op["modo_cor"], **extra)
             else:
                 r = tda.preparar_svg(ponte.cliente, pagina_inteira=op["pagina_inteira"],
                                      criar_base_op=op["criar_base"], base=(dados or {}).get("base"),
                                      regras_antigas=op["regras_antigas"], limite=op["limite_mdf6"],
                                      nome_pagina=NOME_PAGINA_SVG, adesivo_no_svg=op["adesivo_no_svg"],
-                                     dpi=op["dpi"], modo_cor=op["modo_cor"])
+                                     dpi=op["dpi"], modo_cor=op["modo_cor"], **extra)
+        except contorno.Cancelado as c:
+            def desfazer(n):
+                for _ in range(n):
+                    ponte.cliente.ferramenta("undo")
+            return _cancelado_acabamento(saida, c.passos, desfazer, avisar)
         except motor.Erro as erro:
             saida["mensagem"] = str(erro)
             return saida
@@ -682,7 +715,7 @@ def _acabamento_td(funcao, dados, motor, avisar, andamento) -> Dict[str, Any]:
     return saida
 
 
-def _acabamento(funcao, dados, conectar, avisar, andamento) -> Dict[str, Any]:
+def _acabamento(funcao, dados, conectar, avisar, andamento, cancelar=None) -> Dict[str, Any]:
     import corel_acabamento
     from nesting import acabamento as ac
     conectar = conectar or (lambda: corel.conectar(abrir=False))
@@ -705,9 +738,12 @@ def _acabamento(funcao, dados, conectar, avisar, andamento) -> Dict[str, Any]:
                 if not formas:
                     saida["mensagem"] = MSG_SEM_PECAS_PAGINA if op["pagina_inteira"] else MSG_SEM_PECAS_SELECAO
                     return saida
+                extra = {} if cancelar is None else {"cancelar": cancelar}   # sem cancelar: chamadas idênticas às de antes
+                passos = 0                    # passos de desfazer já dados nesta execução (para o Cancelar)
+                contorno.checar_cancelamento(cancelar)
                 if funcao == "adesivo":
                     with rt.etapa("adesivo", total=len(formas)):
-                        r = corel_acabamento.organizar_adesivo(ponte, formas, op["dpi"], op["modo_cor"])
+                        r = corel_acabamento.organizar_adesivo(ponte, formas, op["dpi"], op["modo_cor"], **extra)
                     saida["ok"] = r["feitas"] > 0
                     resumo = "Adesivo: %d pilha(s) feita(s), %d com erro (as com erro ficaram como eram)." % (
                         r["feitas"], r["falhas"])
@@ -721,21 +757,34 @@ def _acabamento(funcao, dados, conectar, avisar, andamento) -> Dict[str, Any]:
                             _, formas = ponte.copiar_para_pagina_nova(formas, NOME_PAGINA_SVG)
                     finally:
                         ponte.doc.EndCommandGroup()
+                    passos = 1                # a cópia para a página nova é 1 passo de desfazer
+                    contorno.checar_cancelamento(cancelar, passos)
                     linhas_pagina = ["Cópia: %d objeto(s) copiado(s) para a página nova '%s'; os originais "
                                      "continuam intactos na página '%s'." % (
                                          len(formas), NOME_PAGINA_SVG, pagina_origem)]
                     linhas_adesivo, resumo_adesivo = [], ""
                     if op["adesivo_no_svg"]:   # 'Transformar em adesivo': só nas cópias, antes das cores
                         with rt.etapa("SVG: transformar em adesivo", total=len(formas)):
-                            ra = corel_acabamento.adesivo_para_svg(ponte, formas, op["dpi"], op["modo_cor"])
+                            try:
+                                ra = corel_acabamento.adesivo_para_svg(ponte, formas, op["dpi"], op["modo_cor"],
+                                                                       **extra)
+                            except contorno.Cancelado as c:
+                                c.passos += passos
+                                raise
                         formas = ra["formas"]
                         linhas_adesivo, resumo_adesivo = ra["linhas"], ra["resumo"]
+                        if ra["feitos"]:
+                            passos += 1       # a montagem dos PowerClips é 1 passo de desfazer
+                        contorno.checar_cancelamento(cancelar, passos)
                     aviso_base, linhas_base = "", []
                     if op["criar_base"]:      # a base apoia-se nas cópias (selecionadas na página nova)
+                        contorno.checar_cancelamento(cancelar, passos)
                         import corel_catalogo
                         with rt.etapa("SVG: criar a base"):
                             _, aviso_base, linhas_base = corel_catalogo.criar_base_na_conversao(
                                 ponte, (dados or {}).get("base"), formas)
+                    if not op["criar_base"]:  # depois da base, quantos passos há não é conhecido: aí não cancela
+                        contorno.checar_cancelamento(cancelar, passos)
                     with rt.etapa("SVG: cores e CMYK", total=len(formas)):
                         r = corel_acabamento.preparar_svg(ponte, formas, op["limite_mdf6"],
                                                           regras_antigas=op["regras_antigas"])
@@ -756,6 +805,8 @@ def _acabamento(funcao, dados, conectar, avisar, andamento) -> Dict[str, Any]:
                 if saida["ok"]:      # 100% só quando deu certo; erro volta ao estado normal pela tela
                     andamento.concluir() if andamento else avisar(1.0, "Pronto.")
                 return saida
+        except contorno.Cancelado as c:
+            return _cancelado_acabamento(saida, c.passos, lambda n: ponte.doc.Undo(n), avisar)
         except corel.ErroCorel as erro:
             saida["mensagem"] = str(erro)
             return saida

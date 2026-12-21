@@ -78,7 +78,18 @@ MAX_CANDIDATAS = 250_000
 
 
 class Cancelado(Exception):
-    """O usuário cancelou o cálculo."""
+    """O usuário cancelou o cálculo. `passos` = quantos passos de desfazer o que já foi feito nesta execução
+    ocupa (0 = nada foi mudado no desenho); quem trata o cancelamento desfaz só esse tanto."""
+    passos = 0
+
+
+def checar_cancelamento(cancelar, passos: int = 0) -> None:
+    """Ponto de parada ENTRE etapas/pilhas (nunca no meio de uma chamada): se `cancelar()` for True, levanta
+    Cancelado com os passos de desfazer a refazer. Sem `cancelar` não faz nada (fluxo e tempo idênticos)."""
+    if cancelar is not None and cancelar():
+        erro = Cancelado()
+        erro.passos = int(passos)
+        raise erro
 
 
 @dataclass

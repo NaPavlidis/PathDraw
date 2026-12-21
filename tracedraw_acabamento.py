@@ -32,7 +32,7 @@ import os
 import re
 import tempfile
 import xml.etree.ElementTree as ET
-from typing import Any, Dict, List, Optional, Sequence, Tuple
+from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 import motor_tracedraw as td
 import registro_tempo as rt
@@ -40,6 +40,7 @@ from catalogo import base as bases
 from catalogo import conferencia as cf
 from catalogo.base import MARCA as MARCA_BASE
 from nesting import acabamento as ac
+from nesting.contorno import Cancelado, checar_cancelamento
 from vendor.pathtomesh import infos_svg as ptm
 
 Cmyk = Tuple[int, int, int, int]
@@ -745,8 +746,11 @@ def _exportar(cliente: td.ClienteMcp, caminho: str, indice_pagina: int) -> str:
 def preparar_svg(cliente: td.ClienteMcp, pagina_inteira: bool = False, criar_base_op: bool = False,
                  base: Any = None, regras_antigas: bool = False, limite: float = ac.LIMITE_MDF_6_PADRAO,
                  pasta_saida: str = "", nome_pagina: str = NOME_PAGINA_SVG, adesivo_no_svg: bool = False,
-                 dpi: int = ac.DPI_PADRAO, modo_cor: str = "auto") -> Dict[str, Any]:
-    """O botão SVG no TraceDraw. Devolve {'ok', 'tratadas', 'nao_tratadas', 'linhas', 'avisos', 'arquivo',
+                 dpi: int = ac.DPI_PADRAO, modo_cor: str = "auto",
+                 cancelar: Optional[Callable[[], bool]] = None) -> Dict[str, Any]:
+    """O botão SVG no TraceDraw. `cancelar()` (opcional): só entre as etapas (cópia, adesivo, gradientes, base,
+    cores); levanta nesting.contorno.Cancelado com `.passos` = quantos run_script (um undo cada) já mudaram o
+    desenho. Depois de pintar as cores já não cancela (exportar é a última etapa). Sem `cancelar` nada muda. Devolve {'ok', 'tratadas', 'nao_tratadas', 'linhas', 'avisos', 'arquivo',
     'copiadas', 'origem', 'base_criada', 'aviso_base', 'cores_exatas', 'resumo_adesivo'}. Cada etapa = um
     run_script (= um Ctrl+Z). `adesivo_no_svg`: 'Transformar em adesivo' (tracedraw_adesivo) logo depois da
     cópia, antes da base e das cores, como no Corel."""
@@ -768,19 +772,28 @@ def preparar_svg(cliente: td.ClienteMcp, pagina_inteira: bool = False, criar_bas
     indice = int(arv.pagina.get("indice") or 1) - 1
     pasta_saida = pasta_saida or os.path.join(os.path.dirname(os.path.abspath(__file__)), PASTA_SAIDA)
 
+    passos = 1                         # a cópia já é 1 passo de desfazer (um run_script)
+    checar_cancelamento(cancelar, passos)
     if adesivo_no_svg:
         import tracedraw_adesivo as tad
         with rt.etapa("SVG: transformar em adesivo", total=len(formas)):
-            ra = tad.adesivo_para_svg(cliente, arv, formas, dpi, modo_cor)
+            try:
+                ra = tad.adesivo_para_svg(cliente, arv, formas, dpi, modo_cor, cancelar=cancelar)
+            except Cancelado as c:
+                c.passos += passos         # a própria etapa não mudou nada; sobra só o que veio antes (a cópia)
+                raise
             formas = list(ra["formas"])
             if ra["feitos"]:
+                passos += 1
                 with rt.etapa("adesivo-svg: reler a página"):
                     arv = ler(cliente)
         saida["linhas"] += ra["linhas"]
         saida["resumo_adesivo"] = ra["resumo"]
+        checar_cancelamento(cancelar, passos)
 
     paradas: Dict[int, Any] = {}
     if arv.tem_gradiente(formas):
+        checar_cancelamento(cancelar, passos)
         with rt.etapa("SVG: ler paradas dos gradientes"):
             tmp = os.path.join(tempfile.mkdtemp(prefix="pathdraw-grad-"), "paradas.svg")
             try:
@@ -796,6 +809,7 @@ def preparar_svg(cliente: td.ClienteMcp, pagina_inteira: bool = False, criar_bas
                     pass
 
     if criar_base_op:
+        checar_cancelamento(cancelar, passos)
         with rt.etapa("SVG: criar a base"):
             with rt.etapa("base: ver se já existe base"):
                 ja_tem = tem_base(arv)
@@ -826,6 +840,7 @@ def preparar_svg(cliente: td.ClienteMcp, pagina_inteira: bool = False, criar_bas
             if aviso:
                 saida["linhas"].append(aviso)
 
+    checar_cancelamento(cancelar, passos + (1 if saida["base_criada"] else 0))
     with rt.etapa("cores do SVG + conversão CMYK", total=len(formas)):
         plano = Plano(arv, paradas, regras_antigas, limite)
         for k, fid in enumerate(formas):

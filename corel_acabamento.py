@@ -23,6 +23,7 @@ from typing import Any, Callable, Dict, List, NamedTuple, Optional, Tuple
 import registro_tempo as rt
 from corel import CDR_GRUPO, _filhos_do_grupo, _itens, _tentar, nome_forma, sem_redesenho
 from nesting import acabamento as ac
+from nesting.contorno import checar_cancelamento
 
 NOME_DESFAZER_ADESIVO = "PathDraw: organizar adesivo"
 NOME_DESFAZER_SVG = "PathDraw: pronto para SVG"
@@ -685,8 +686,11 @@ def _uma_pilha(ponte: Any, pilha: List[Any], dpi: int, modo: str, log: Log, rotu
 
 def organizar_adesivo(ponte: Any, formas: List[Any], dpi: int = ac.DPI_PADRAO, modo_cor: str = "auto",
                       log: Optional[Log] = None,
-                      tol_sobreposicao: float = ac.TOLERANCIA_SOBREPOSICAO_MM) -> Dict[str, Any]:
-    """Função 1, em LOTE robusto. Devolve {'feitas' (pilhas), 'falhas' (pilhas), 'falhas_lista' (rótulos das
+                      tol_sobreposicao: float = ac.TOLERANCIA_SOBREPOSICAO_MM,
+                      cancelar: Optional[Callable[[], bool]] = None) -> Dict[str, Any]:
+    """Função 1, em LOTE robusto. `cancelar()` (opcional) é conferido só ENTRE etapas e entre pilhas; se der True
+    levanta nesting.contorno.Cancelado (com `.passos` = passos de desfazer a refazer, 0 se nada mudou) depois de
+    fechar o grupo de desfazer e religar o Corel. Sem `cancelar` nada muda. Devolve {'feitas' (pilhas), 'falhas' (pilhas), 'falhas_lista' (rótulos das
     pilhas com erro), 'linhas'}. Um passo de desfazer.
     - A lista de formas, as caixas e as pilhas são capturadas UMA vez, no início (referências, não índices
       de Shapes); cada pilha é processada isolada, sem ler a seleção atual nem a coleção Shapes.
@@ -710,14 +714,15 @@ def organizar_adesivo(ponte: Any, formas: List[Any], dpi: int = ac.DPI_PADRAO, m
     # o desfazer começa ANTES da reversão dos símbolos: tudo fica num passo só
     doc.BeginCommandGroup(NOME_DESFAZER_ADESIVO)
     try:
-        return _organizar(ponte, formas, dpi, modo, reg, linhas, estado, tol_sobreposicao)
+        return _organizar(ponte, formas, dpi, modo, reg, linhas, estado, tol_sobreposicao, cancelar)
     finally:
         doc.EndCommandGroup()
         _tentar(lambda: app.Refresh())
 
 
 def _organizar(ponte: Any, formas: List[Any], dpi: int, modo: str, reg: Log, linhas: List[str],
-               estado: Dict[str, Any], tol_sobreposicao: float) -> Dict[str, Any]:
+               estado: Dict[str, Any], tol_sobreposicao: float,
+               cancelar: Optional[Callable[[], bool]] = None) -> Dict[str, Any]:
     app, doc = ponte.app, ponte.doc
     for nome, valor in (("Optimization", True), ("EventsEnabled", False), ("ScreenUpdating", False)):
         if estado[nome] is not None:               # só mexe no que existe nesta versão
@@ -726,7 +731,13 @@ def _organizar(ponte: Any, formas: List[Any], dpi: int, modo: str, reg: Log, lin
     lista_falhas: List[str] = []
     resultados: List[Any] = []
     intactos: List[Any] = []
+    n_rev = n_sep = 0
+
+    def parar() -> None:
+        # só há o que desfazer (1 passo: o grupo) se algo foi mesmo mudado; falha isolada já se limpa sozinha
+        checar_cancelamento(cancelar, 1 if (n_rev or n_sep or feitas) else 0)
     try:
+        parar()
         # símbolos da seleção viram objetos comuns (só instâncias da seleção; a definição fica)
         with rt.etapa("revertendo símbolos", total=len(formas)):
             formas, simbolos_falhos, n_rev = reverter_simbolos(formas, reg, ponte)
@@ -734,12 +745,14 @@ def _organizar(ponte: Any, formas: List[Any], dpi: int, modo: str, reg: Log, lin
             reg("%d símbolo(s) revertido(s) em objetos comuns%s." % (
                 n_rev, "; %d não reverteu" % len(simbolos_falhos) if simbolos_falhos else ""))
         # efeito Contorno: controle e contorno gerado viram objetos comuns, os dois dentro das pilhas
+        parar()
         sids_simbolos = {_sid(f) for f in simbolos_falhos}
         with rt.etapa("separando efeitos Contorno", total=len(formas)):
             formas, contornos_falhos, n_sep = separar_contornos(formas, reg, ponte)
         if n_sep:
             reg("%d efeito(s) Contorno separado(s)." % n_sep)
             simbolos_falhos = [f for f in formas if _sid(f) in sids_simbolos]
+        parar()
         ids_falhos = {id(f) for f in simbolos_falhos}
         ids_contorno = {id(f) for f in contornos_falhos}
         with rt.etapa("lendo caixas e agrupando pilhas", total=len(formas)):
@@ -753,6 +766,7 @@ def _organizar(ponte: Any, formas: List[Any], dpi: int, modo: str, reg: Log, lin
         reg("%d objeto(s) em %d pilha(s)." % (len(formas), len(pilhas)))
         etapa_pilhas = rt.abrir("adesivo/PowerClip: pilhas", total=len(pilhas))
         for n, indices in enumerate(pilhas):
+            parar()                                    # entre pilhas, nunca no meio de uma
             rt.item(n + 1, len(pilhas), "PowerClip")
             rotulo = "%d" % (n + 1)
             try:
@@ -816,8 +830,10 @@ def _geometria_y_para_cima(forma: Any) -> Tuple[List[Any], List[Any]]:
 
 def adesivo_para_svg(ponte: Any, formas: List[Any], dpi: int = ac.DPI_PADRAO, modo_cor: str = "auto",
                      log: Optional[Log] = None, tol: float = ac.TOLERANCIA_DENTRO_MM,
-                     tol_sobreposicao: float = ac.TOLERANCIA_SOBREPOSICAO_MM) -> Dict[str, Any]:
-    """Opção 'Transformar em adesivo' do botão SVG (roda na CÓPIA, antes das cores do SVG).
+                     tol_sobreposicao: float = ac.TOLERANCIA_SOBREPOSICAO_MM,
+                     cancelar: Optional[Callable[[], bool]] = None) -> Dict[str, Any]:
+    """Opção 'Transformar em adesivo' do botão SVG (roda na CÓPIA, antes das cores do SVG). `cancelar()`: só
+    entre etapas e entre PowerClips; levanta Cancelado (`.passos` = 1 se algum PowerClip já foi montado).
     A regra do ADESIVOS em TODOS os PowerClips: os objetos POR CIMA do PowerClip que estão TOTALMENTE dentro do
     contorno dele (o recipiente; geometria da forma, folga `tol` mm) entram, e a pilha vira 1 bitmap em
     PowerClip no recipiente (`_uma_pilha`). Objeto que passa para fora, ainda que só uma parte, NÃO entra:
@@ -852,6 +868,7 @@ def adesivo_para_svg(ponte: Any, formas: List[Any], dpi: int = ac.DPI_PADRAO, mo
     with rt.etapa("adesivo-svg: ordem de empilhamento"):
         ordem = _ordem_de_baixo_para_cima(ponte, formas, reg, sids)
     pos = {id(f): k for k, f in enumerate(ordem)}
+    checar_cancelamento(cancelar)                      # ainda nada foi mudado no desenho
     membros: Dict[int, List[Any]] = {id(p): [] for p in pcs}
     reservado: Dict[int, int] = {}                     # objeto -> PowerClip que o levou
     motivo: Dict[int, str] = {}                        # objeto -> por que fica à parte
@@ -930,7 +947,9 @@ def adesivo_para_svg(ponte: Any, formas: List[Any], dpi: int = ac.DPI_PADRAO, mo
                 "%(leituras)d leitura(s) de curva/nós (%(tempo_geometria).2f s)" % stats)
         entraram_ok = set()
         etapa_pcs = rt.abrir("adesivo-svg: montar PowerClips (bitmap)", total=len(pcs))
+        checar_cancelamento(cancelar)                  # antes de montar: nada foi mudado ainda
         for n, pc in enumerate(pcs, start=1):
+            checar_cancelamento(cancelar, 1 if saida["feitos"] else 0)   # entre PowerClips
             rt.item(n, len(pcs), "PowerClip")
             seus = sorted(membros[id(pc)], key=lambda f: pos.get(id(f), 0))
             rotulo = "%d (%s)" % (n, descrever_forma(pc, caixas[id(pc)]))

@@ -210,6 +210,31 @@ def geometria_real(peca: PecaContorno, com_folga: bool = True):
     return geom
 
 
+def _aparar_lados_retos(g, real, espaco: float):
+    """A margem da simplificação (`s`) deixava lados retos a 2*s um do outro (folga com espaçamento 0).
+    Nos lados da caixa em que o desenho é uma RETA, `g` é aparado a meio espaço dela. Nos lados em curva
+    a margem fica: ela também cobre o erro de achatar a curva em segmentos."""
+    x0, y0, x1, y1 = real.bounds
+    aneis = [a.coords for p in getattr(real, "geoms", [real]) for a in [p.exterior]]
+    retos = [0.0, 0.0, 0.0, 0.0]        # comprimento reto em x0, y0, x1, y1
+    for anel in aneis:
+        pts = np.asarray(anel)
+        for lado, (eixo, valor) in enumerate(((0, x0), (1, y0), (0, x1), (1, y1))):
+            no_lado = np.abs(pts[:, eixo] - valor) < 1e-3
+            par = no_lado[:-1] & no_lado[1:]
+            retos[lado] += float(np.abs(np.diff(pts[:, 1 - eixo]))[par].sum())
+    # reta = ao menos 1/4 do lado (um trecho de curva achatada é bem menor e não fica no eixo)
+    reto = [r >= 0.25 * ((y1 - y0) if k % 2 == 0 else (x1 - x0)) > 0 for k, r in enumerate(retos)]
+    if not any(reto):
+        return g
+    # o EPS/2 compensa o polígono de teste (EPS menor): encostadas, sem uma entrar na outra
+    meio = espaco / 2.0 + EPS / 2.0 + 1e-4
+    a0, b0, a1, b1 = g.bounds
+    aparada = g.intersection(box(x0 - meio if reto[0] else a0, y0 - meio if reto[1] else b0,
+                                 x1 + meio if reto[2] else a1, y1 + meio if reto[3] else b1))
+    return _so_poligonos(aparada) or g
+
+
 def _so_poligonos(geom):
     """Só as partes com área (o make_valid/union pode devolver linhas soltas)."""
     if geom.geom_type in ("Polygon", "MultiPolygon"):
@@ -328,6 +353,7 @@ class _Preparada:
             if not g.is_valid:
                 g = shapely.make_valid(g)
             g = _so_poligonos(g) or girar(inflada, ang, self.ref)
+            g = _aparar_lados_retos(g, real_girada, espaco)
             teste = g.buffer(-EPS, join_style="mitre")
             teste = _so_poligonos(teste) if not teste.is_empty else None
             if teste is None or teste.is_empty:

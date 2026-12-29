@@ -1,0 +1,6 @@
+PathDraw - log de tempo (higienizado)
+16:25:00.548 +     2 ms  EXECUÇÃO catálogo (base_salvar) (nível detalhado; batimento a cada 5 s; LENTO > 2 s)
+16:25:00.548 +     3 ms  INÍCIO   catálogo: base_salvar
+16:25:00.550 +     5 ms  FIM      catálogo: base_salvar: 2 ms
+16:25:00.551 +     5 ms  RESUMO   execução concluída em 5 ms; 0 chamada(s) COM cronometrada(s)
+16:25:00.551 +     5 ms  RESUMO   1. catálogo: base_salvar: 2 ms

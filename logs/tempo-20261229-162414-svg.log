@@ -1,0 +1,66 @@
+PathDraw - log de tempo (higienizado)
+16:24:14.204 +     2 ms  EXECUÇÃO svg (nível detalhado; batimento a cada 5 s; LENTO > 2 s)
+16:24:14.205 +     3 ms  INÍCIO   conectar ao <CONFIG>
+16:24:14.666 +   464 ms  FIM      conectar ao <CONFIG>: 461 ms
+16:24:14.666 +   464 ms  INÍCIO   SVG: copiar para página nova
+16:24:14.694 +   492 ms  COM      MCP copiar para página nova: 28 ms
+16:24:14.694 +   492 ms  FIM      SVG: copiar para página nova: 28 ms
+16:24:14.694 +   492 ms  INFO     5 objeto(s) copiado(s)
+16:24:14.694 +   492 ms  INÍCIO   SVG: transformar em adesivo (5 objetos)
+16:24:14.694 +   492 ms  INÍCIO   SVG: transformar em adesivo > adesivo-svg: detectar PowerClips (5 objetos)
+16:24:14.694 +   493 ms  FIM      SVG: transformar em adesivo > adesivo-svg: detectar PowerClips: 0 ms
+16:24:14.694 +   493 ms  INÍCIO   SVG: transformar em adesivo > adesivo-svg: sobreposição e dentro/fora (por caixa) (2 objetos)
+16:24:14.695 +   493 ms  FIM      SVG: transformar em adesivo > adesivo-svg: sobreposição e dentro/fora (por caixa): 0 ms
+16:24:14.695 +   493 ms  INFO     adesivo-svg: 6 pares por caixa, 5 se cruzam, 0 fora só pela caixa, 0 dentro pelo atalho do retângulo, 0 forma(s) lida(s) (0.00 s)
+16:24:14.696 +   494 ms  INÍCIO   SVG: transformar em adesivo > adesivo: moldes e PNG das pilhas (2 objetos)
+16:24:14.858 +   656 ms  COM      MCP <OBJ>: 161 ms
+16:24:14.858 +   656 ms  FIM      SVG: transformar em adesivo > adesivo: moldes e PNG das pilhas: 162 ms
+16:24:14.858 +   656 ms  INÍCIO   SVG: transformar em adesivo > adesivo: conferir os PNG (2 objetos)
+16:24:14.874 +   672 ms  OBJETO   pilha 1/2: 16 ms
+16:24:14.889 +   687 ms  OBJETO   pilha 2/2: 14 ms
+16:24:14.889 +   687 ms  FIM      SVG: transformar em adesivo > adesivo: conferir os PNG: 31 ms
+16:24:14.889 +   687 ms  INÍCIO   SVG: transformar em adesivo > adesivo: desfazer os moldes
+16:24:14.898 +   696 ms  COM      MCP <OBJ>: 9 ms
+16:24:14.909 +   707 ms  COM      MCP <OBJ>: 10 ms
+16:24:14.909 +   707 ms  FIM      SVG: transformar em adesivo > adesivo: desfazer os moldes: 20 ms
+16:24:14.909 +   707 ms  INÍCIO   SVG: transformar em adesivo > adesivo: montar PowerClips (bitmap) (2 objetos)
+16:24:14.951 +   749 ms  COM      MCP <OBJ>: 42 ms
+16:24:14.951 +   749 ms  FIM      SVG: transformar em adesivo > adesivo: montar PowerClips (bitmap): 43 ms
+16:24:14.951 +   750 ms  INÍCIO   SVG: transformar em adesivo > adesivo: conferir a montagem
+16:24:14.964 +   762 ms  COM      MCP <OBJ>: 12 ms
+16:24:15.004 +   802 ms  FIM      SVG: transformar em adesivo > adesivo: conferir a montagem: 53 ms
+16:24:15.006 +   804 ms  INÍCIO   SVG: transformar em adesivo > adesivo-svg: reler a página
+16:24:15.042 +   840 ms  COM      MCP ler a página: 36 ms
+16:24:15.042 +   840 ms  FIM      SVG: transformar em adesivo > adesivo-svg: reler a página: 36 ms
+16:24:15.042 +   840 ms  FIM      SVG: transformar em adesivo: 348 ms
+16:24:15.042 +   840 ms  INÍCIO   SVG: criar a base
+16:24:15.042 +   840 ms  INÍCIO   SVG: criar a base > base: ver se já existe base
+16:24:15.042 +   840 ms  FIM      SVG: criar a base > base: ver se já existe base: 0 ms
+16:24:15.042 +   840 ms  INÍCIO   SVG: criar a base > base: caixa do troféu
+16:24:15.042 +   840 ms  FIM      SVG: criar a base > base: caixa do troféu: 0 ms
+16:24:15.042 +   840 ms  INÍCIO   SVG: criar a base > base: cor do fundo (5 objetos)
+16:24:15.042 +   841 ms  FIM      SVG: criar a base > base: cor do fundo: 0 ms
+16:24:15.042 +   841 ms  INÍCIO   SVG: criar a base > base: criar os retângulos
+16:24:15.053 +   851 ms  COM      MCP criar a base 2: 11 ms
+16:24:15.053 +   851 ms  FIM      SVG: criar a base > base: criar os retângulos: 11 ms
+16:24:15.053 +   852 ms  FIM      SVG: criar a base: 12 ms
+16:24:15.054 +   852 ms  INÍCIO   cores do SVG + conversão CMYK (5 objetos)
+16:24:15.054 +   852 ms  OBJETO   convertendo cor 1/5: 0 ms
+16:24:15.054 +   852 ms  OBJETO   convertendo cor 2/5: 0 ms
+16:24:15.054 +   853 ms  OBJETO   convertendo cor 3/5: 0 ms
+16:24:15.055 +   853 ms  OBJETO   convertendo cor 4/5: 0 ms
+16:24:15.069 +   868 ms  COM      MCP pintar 5: 15 ms
+16:24:15.069 +   868 ms  OBJETO   convertendo cor 5/5: 15 ms
+16:24:15.069 +   868 ms  FIM      cores do SVG + conversão CMYK: 16 ms
+16:24:15.070 +   868 ms  INÍCIO   SVG: exportar
+16:24:15.117 +   915 ms  COM      MCP export SVG: 47 ms
+16:24:15.126 +   924 ms  FIM      SVG: exportar: 57 ms
+16:24:15.127 +   925 ms  INÍCIO   reconferir o estado do <CONFIG>
+16:24:15.664 +   1.46 s  COM      MCP ler a seleção: 23 ms
+16:24:15.665 +   1.46 s  FIM      reconferir o estado do <CONFIG>: 538 ms
+16:24:15.665 +   1.46 s  RESUMO   execução concluída em 1.46 s; 11 chamada(s) COM cronometrada(s)
+16:24:15.665 +   1.46 s  RESUMO   1. reconferir o estado do <CONFIG>: 538 ms
+16:24:15.665 +   1.46 s  RESUMO   2. conectar ao <CONFIG>: 461 ms
+16:24:15.665 +   1.46 s  RESUMO   3. SVG: transformar em adesivo: 348 ms
+16:24:15.665 +   1.46 s  RESUMO   4. SVG: transformar em adesivo > adesivo: moldes e PNG das pilhas: 162 ms
+16:24:15.665 +   1.46 s  RESUMO   5. SVG: exportar: 57 ms

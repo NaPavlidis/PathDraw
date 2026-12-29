@@ -1,0 +1,28 @@
+PathDraw - log de tempo (higienizado)
+16:21:53.278 +     3 ms  EXECUÇÃO svg (nível detalhado; batimento a cada 5 s; LENTO > 2 s)
+16:21:53.399 +   125 ms  INÍCIO   conectar ao <CONFIG>
+16:21:53.903 +   629 ms  FIM      conectar ao <CONFIG>: 504 ms
+16:21:53.903 +   629 ms  INÍCIO   SVG: copiar para página nova
+16:21:53.931 +   657 ms  COM      MCP copiar para página nova: 28 ms
+16:21:53.931 +   657 ms  FIM      SVG: copiar para página nova: 28 ms
+16:21:53.931 +   657 ms  INFO     5 objeto(s) copiado(s)
+16:21:53.932 +   657 ms  INÍCIO   cores do SVG + conversão CMYK (5 objetos)
+16:21:53.932 +   658 ms  OBJETO   convertendo cor 1/5: 0 ms
+16:21:53.933 +   659 ms  OBJETO   convertendo cor 2/5: 0 ms
+16:21:53.933 +   659 ms  OBJETO   convertendo cor 3/5: 0 ms
+16:21:53.934 +   660 ms  OBJETO   convertendo cor 4/5: 0 ms
+16:21:53.955 +   680 ms  COM      MCP pintar 8: 20 ms
+16:21:53.955 +   681 ms  OBJETO   convertendo cor 5/5: 21 ms
+16:21:53.955 +   681 ms  FIM      cores do SVG + conversão CMYK: 23 ms
+16:21:53.955 +   681 ms  INÍCIO   SVG: exportar
+16:21:54.020 +   745 ms  COM      MCP export SVG: 64 ms
+16:21:54.025 +   750 ms  FIM      SVG: exportar: 70 ms
+16:21:54.025 +   751 ms  INÍCIO   reconferir o estado do <CONFIG>
+16:21:54.578 +   1.30 s  COM      MCP ler a seleção: 24 ms
+16:21:54.578 +   1.30 s  FIM      reconferir o estado do <CONFIG>: 553 ms
+16:21:54.579 +   1.30 s  RESUMO   execução concluída em 1.30 s; 4 chamada(s) COM cronometrada(s)
+16:21:54.579 +   1.30 s  RESUMO   1. reconferir o estado do <CONFIG>: 553 ms
+16:21:54.579 +   1.30 s  RESUMO   2. conectar ao <CONFIG>: 504 ms
+16:21:54.579 +   1.30 s  RESUMO   3. SVG: exportar: 70 ms
+16:21:54.579 +   1.30 s  RESUMO   4. SVG: copiar para página nova: 28 ms
+16:21:54.579 +   1.30 s  RESUMO   5. cores do SVG + conversão CMYK: 23 ms

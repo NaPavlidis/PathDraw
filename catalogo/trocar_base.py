@@ -4,6 +4,7 @@ Python puro, sem falar com o programa de desenho (quem lê e aplica é `tracedra
 A regra é SÓ de posição, na primeira página, com as peças de baixo para cima na ordem de empilhamento:
 - base fictícia = peça larga (>= 65% da largura do desenho), baixa (topo nos 25% de baixo) e ATRÁS das demais
   (as primeiras da pilha; a primeira peça que não é base encerra a procura);
+- as chapas seguintes da mesma pilha (mesmos lados, encostadas, subindo) também são base, mesmo acima dos 25%;
 - PowerClip, bitmap e texto nunca são base: por cima dela são a plaquinha/miniatura e ficam;
 - retângulo COM efeito que cobre tudo, também atrás, é a sombra da base antiga: sai junto, mas só se houver base;
 - tudo num grupo único: vale o que está dentro dele;
@@ -42,6 +43,9 @@ RECUO_MM, RECUO_REDONDA_MM = 6.0, 5.0        # da chapa de cima, por lado
 FOLGA_PE_MM = 8.0                            # por lado: a base nunca é mais estreita que o pé + isto
 FAIXA_PE_MM = 10.0                           # nos 8 SVG a base está a até 2,3 mm do centro desta faixa
 CORPO_MINIMO = 0.30                          # da altura do troféu: abaixo disso não mede o pé
+TOLERANCIA_LADO_MM = 1.0                     # chapas da mesma pilha têm os mesmos lados
+ALTURA_FUNDO_6_MM = 300.0                    # troféu sem a base MAIS alto que isto: a peça de fundo é MDF 6 mm
+SILHUETA_IGUAL = 0.90                        # da maior área: entre silhuetas parecidas o fundo é a de trás
 
 Objeto = Dict[str, Any]
 Ponto = Tuple[float, float]
@@ -92,6 +96,14 @@ def cobrem_tudo(itens: Sequence[Objeto]) -> List[int]:
             and float(o["h"]) >= COBRE_TUDO * (tudo[1] - tudo[3])]
 
 
+def _continua_a_pilha(c: Caixa, chapas_: Sequence[Caixa], altura: float) -> bool:
+    """A peça é mais uma chapa da base: baixa, com os dois lados iguais aos de uma chapa já achada, e encosta nela
+    mas vai mais para cima (a pilha sobe). O corpo do troféu tem outra largura e não passa aqui."""
+    return c[1] - c[3] <= TOPO_MAXIMO * altura and any(
+        abs(c[0] - q[0]) <= TOLERANCIA_LADO_MM and abs(c[2] - q[2]) <= TOLERANCIA_LADO_MM
+        and q[3] <= c[3] <= q[1] < c[1] for q in chapas_)
+
+
 def detectar(itens: Sequence[Objeto], com_efeito: Collection[int] = ()) -> Dict[str, List[int]]:
     """{'base', 'sombra', 'mantidos'}: ids. 'mantidos' = plaquinha/miniatura/texto largos e baixos, que ficam.
     Sem base, 'sombra' também é vazia (nada a remover)."""
@@ -117,6 +129,13 @@ def detectar(itens: Sequence[Objeto], com_efeito: Collection[int] = ()) -> Dict[
             break
     if not base:
         return saida
+    # as chapas de cima da pilha: logo acima das já achadas, na ordem e na posição, com os mesmos lados
+    chapas_ = [caixa(o) for o in itens if int(o["id"]) in base]
+    for o in itens[len(base) + len(sombra):]:
+        if not e_peca(o) or not _continua_a_pilha(caixa(o), chapas_, altura):
+            break
+        base.append(int(o["id"]))
+        chapas_.append(caixa(o))
     saida["base"], saida["sombra"] = base, sombra
     saida["mantidos"] = [int(o["id"]) for o in resto if int(o["id"]) not in base and larga_e_baixa(o)]
     return saida
@@ -140,6 +159,40 @@ def trofeu(itens: Sequence[Objeto], fora: Collection[int]) -> Caixa:
     if c is None:
         raise ErroTroca("não achei as peças do troféu para medir o pé (só sobraram PowerClip, bitmap ou texto)")
     return c
+
+
+def altura_sem_base(itens: Sequence[Objeto], base: Collection[int], placa: Collection[int]) -> float:
+    """A altura (mm) do troféu sem a base antiga e sem o que estava na frente dela (plaquinha, miniatura)."""
+    fora = set(base) | set(placa)
+    c = trofeu(itens, fora if any(e_peca(o) for o in itens if int(o["id"]) not in fora) else base)
+    return c[1] - c[3]
+
+
+def fundo_de_6(altura: float) -> bool:
+    """MAIS de ALTURA_FUNDO_6_MM. O arredondamento a 0,001 mm só tira o ruído da conta (300,0000000001 é 300)."""
+    return round(altura, 3) > ALTURA_FUNDO_6_MM
+
+
+def peca_de_fundo(topo: Sequence[int], objetos: Dict[int, Objeto], fora: Collection[int]) -> Optional[int]:
+    """O id da peça de trás do corpo: a maior silhueta (entre as parecidas, a de trás), nunca a base (`fora`), nem
+    peça baixa como a plaquinha. Grupo: a maior peça de dentro. None se não achou ou se o grupo foi transformado."""
+    itens = [objetos[int(i)] for i in topo if int(i) in objetos and int(i) not in fora]
+    while True:
+        pecas = [o for o in itens if e_peca(o)]
+        tudo = bases.caixa_envolvente([caixa(o) for o in pecas])
+        if tudo is None:
+            return None
+        def area(o: Objeto) -> float:
+            return float(o["w"]) * float(o["h"])
+        pecas = [o for o in pecas if float(o["h"]) >= CORPO_MINIMO * (tudo[1] - tudo[3])]
+        maior = max(area(o) for o in pecas) if pecas else 0.0
+        fundo = next((o for o in pecas if area(o) >= SILHUETA_IGUAL * maior), None)
+        if fundo is None or fundo.get("tipo") != "Group":
+            return int(fundo["id"]) if fundo else None
+        itens = [objetos[int(i)] for i in fundo.get("filhos") or [] if int(i) in objetos]
+        dentro = bases.caixa_envolvente([caixa(o) for o in itens])
+        if dentro is None or max(abs(a - b) for a, b in zip(dentro, caixa(fundo))) > TOLERANCIA_GRUPO_MM:
+            return None
 
 
 def medir_pagina_3d(itens: Sequence[Objeto]) -> Optional[Dict[str, Any]]:

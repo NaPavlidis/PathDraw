@@ -115,7 +115,7 @@ def executar(cliente: Any, plano: Dict[str, Any], destino: Dict[str, str], origi
     with tempfile.TemporaryDirectory(prefix="pathdraw-pronto-") as temp:
         def tratar() -> Dict[str, Any]:
             r = tda.preparar_svg(cliente, pagina_inteira=True, pasta_saida=temp, adesivo_no_svg=True, dpi=dpi,
-                                 modo_cor=modo_cor, pronto=True)
+                                 modo_cor=modo_cor, pronto=True, altura=float(plano["altura"]))
             if r.get("falhas_adesivo"):
                 raise ErroPronto("%d adesivo(s) não viraram bitmap (%s)" % (r["falhas_adesivo"], "; ".join(
                     x for x in r["linhas"] if "ERRO" in x)[:300]))
@@ -164,13 +164,17 @@ def executar(cliente: Any, plano: Dict[str, Any], destino: Dict[str, str], origi
         gravados.append(destino["svg"])
         with rt.etapa("pronto: salvar o CDR"):
             etapa("salvar o CDR 25", lambda: salvar_cdr(cliente, destino["cdr"], original))
-    linhas += v["linhas"]
+    linhas += v["linhas"] + (r.get("fundo") or [])
     if v["sem_material"]:
         linhas.append("ATENÇÃO: %d peça(s) SEM material reconhecido: o PathToMesh não as usa. Na página 'PathDraw SVG', "
                       "use Sugerir materiais e Aplicar, e exporte de novo" % len(v["sem_material"]))
     if r.get("duvidas"):
-        linhas.append("O layout não diz o material destas peças, confira:")
+        linhas.append("Foram para MDF 3 mm porque o contorno não é de um material conhecido (%d), confira:"
+                      % len(r["duvidas"]))
         linhas += ["- " + d for d in r["duvidas"][:30]]
+    if r.get("imagens_soltas"):
+        linhas.append("Imagem solta, sem contorno: não tem material e o PathToMesh não a usa. Confira:")
+        linhas += ["- " + d for d in r["imagens_soltas"][:30]]
     linhas += ["SVG: " + destino["svg"], "CDR 25: " + destino["cdr"], r.get("resumo_adesivo") or ""]
     return {"linhas": [x for x in linhas if x] + r["avisos"], "cdr": destino["cdr"], "svg": destino["svg"],
             "arvore": v["arvore"], "materiais": v["materiais"], "duvidas": r.get("duvidas") or [],

@@ -38,6 +38,7 @@ import motor_tracedraw as td
 import registro_tempo as rt
 from catalogo import base as bases
 from catalogo import conferencia as cf
+from catalogo import trocar_base as tb
 from catalogo.base import MARCA as MARCA_BASE
 from nesting import acabamento as ac
 from nesting.contorno import Cancelado, checar_cancelamento
@@ -288,6 +289,8 @@ OPS.forEach(o => {
   try {
     const s = new Shape(o.id);
     if (o.fill) s.Fill.ApplyUniformFill(new Color(o.fill));
+    // 'limpo': contorno atrás do preenchimento, caligráfico etc. sairia no SVG como área pintada, sem a cor do contorno
+    if (o.stroke && o.stroke.limpo) s.Outline.SetNoOutline();
     if (o.stroke) s.Outline.SetProperties(o.stroke.w, new Color(o.stroke.cor));
     feitas++;
   } catch (e) { erros[o.id] = String(e); }
@@ -519,7 +522,11 @@ class Plano:
     """As operações de cor (uma por objeto) e o relatório, como o `preparar_svg` do Corel."""
 
     def __init__(self, arv: Arvore, paradas: Dict[int, Any], regras_antigas: bool = False,
-                 limite: float = ac.LIMITE_MDF_6_PADRAO, magenta_rgb: bool = False):
+                 limite: float = ac.LIMITE_MDF_6_PADRAO, magenta_rgb: bool = False, mdf: bool = False,
+                 fundo_6: Optional[int] = None):
+        """`mdf` (só o 'Trocar base'): contorno que não é de material conhecido vira MDF 3 mm; `fundo_6`: o id da
+        peça que vai em MDF 6 mm."""
+        self.mdf, self.fundo_6 = mdf, fundo_6
         self.magenta_rgb = magenta_rgb
         self.magenta = cor_rgb(ac.hex_para_rgb(ac.HEX_ADESIVO)) if magenta_rgb else cor_cmyk(MAGENTA_CMYK)
         self.arv, self.paradas = arv, paradas
@@ -531,11 +538,12 @@ class Plano:
         self.tratadas = self.nao = 0
 
     def _op(self, peca: int, o: Dict[str, Any], fill: Optional[Dict[str, Any]],
-            stroke: Optional[Tuple[float, Dict[str, Any]]]) -> None:
+            stroke: Optional[Tuple[float, Dict[str, Any]]], limpo: bool = False) -> None:
         if fill is None and stroke is None:
             return
         self.ops.append({"id": int(o["id"]), "fill": fill,
-                         "stroke": {"w": stroke[0], "cor": stroke[1]} if stroke else None})
+                         "stroke": dict({"w": stroke[0], "cor": stroke[1]}, **({"limpo": True} if limpo else {}))
+                         if stroke else None})
         self.peca_de_op[int(o["id"])] = peca
 
     def _anotar_material(self, cor: Optional[Dict[str, Any]]) -> None:
@@ -619,6 +627,9 @@ class Plano:
                 texto += " [%s], média %s" % (" ".join(ac.rgb_para_hex(c) for _, c in p), ac.rgb_para_hex(media))
             reg("peça %s: %s" % (rotulo, texto))
             if not p:
+                if self.mdf and not material(hex_normalizado(contorno)):
+                    self._op(i, o, None, (largura, cor_rgb(ac.hex_para_rgb(ac.HEX_MDF_3))), limpo=True)
+                    self._anotar_material(cor_de_v(cor_rgb(ac.hex_para_rgb(ac.HEX_MDF_3))))
                 raise ErroPeca("gradiente sem cores legíveis: ajuste à mão")
             atual = hex_normalizado(contorno) if contorno else ""
             alvo = ac.contorno_do_gradiente(media, atual)
@@ -629,7 +640,7 @@ class Plano:
                 reg("peça %s: gradiente virou cor chapada %s (média), contorno %s (acrílico/material)" % (
                     rotulo, ac.rgb_para_hex(media), alvo))
                 f_final, s_final, n2 = self._cmyk_final(o, fill, contorno, largura, mudou_contorno)
-                self._op(i, o, f_final, s_final)
+                self._op(i, o, f_final, s_final, limpo=self.mdf)
                 reg("peça %s: %s" % (rotulo, "; ".join(n2) if n2 else SEM_MUDANCA_COR))
                 return 1, 0
             notas.append("adesivo (contorno magenta): gradiente mantido")
@@ -651,9 +662,17 @@ class Plano:
         if decisao["preenchimento"] is not None:
             fill = dict(cor_de_v(cor_rgb(decisao["preenchimento"])), _novo=True)
             notas.append("sem preenchimento: preenchimento PRETO %s" % ac.HEX_PREENCHIMENTO_PADRAO)
+        if self.mdf:
+            atual = hex_normalizado(contorno)
+            alvo = (ac.HEX_MDF_6 if int(o["id"]) == self.fundo_6 else
+                    ac.HEX_MDF_3 if not material(atual) else atual)
+            if alvo != atual:
+                contorno, mudou_contorno = cor_de_v(cor_rgb(ac.hex_para_rgb(alvo))), True
+                notas.append("contorno %s: %s" % (atual, "fundo em MDF 6 mm" if alvo == ac.HEX_MDF_6 else
+                                                  "cor sem material conhecido, vai como MDF 3 mm"))
         reg("peça %s: %s" % (rotulo, "; ".join(notas) if notas else "já tem contorno e preenchimento, cores mantidas"))
         f_final, s_final, n2 = self._cmyk_final(o, fill, contorno, largura, mudou_contorno)
-        self._op(i, o, f_final, s_final)
+        self._op(i, o, f_final, s_final, limpo=self.mdf)
         reg("peça %s: %s" % (rotulo, "; ".join(n2) if n2 else SEM_MUDANCA_COR))
         return 1, 0
 
@@ -783,31 +802,65 @@ def _abrir_para_pronto(cliente: td.ClienteMcp, arv: Arvore, linhas: List[str]) -
     return ler(cliente)
 
 
-def sem_material_no_layout(arv: Arvore, formas: Sequence[int]) -> List[str]:
-    """As peças cujo contorno NÃO diz o material (sem contorno, branco comum, ou uma cor fora da tabela): o SVG segue
-    a regra de sempre (branco = MDF 3 mm) e o usuário confere. Gradiente (acrílico) e adesivo têm regra própria."""
-    saida = []
+def _tela(o: Dict[str, Any]) -> str:
+    """O hex do contorno como está no layout ('' = sem contorno)."""
+    return str((o.get("oc") or {}).get("hex") or "").lower() if float(o.get("ow") or 0.0) > 0 else ""
+
+
+def _descrever(o: Dict[str, Any], n: int) -> str:
+    return "%s, %.0f x %.0f mm (contorno %s)" % (o.get("nome") or "peça %d" % n, float(o.get("w") or 0.0),
+                                                 float(o.get("h") or 0.0), _tela(o) or "nenhum")
+
+
+def sem_material_no_layout(arv: Arvore, formas: Sequence[int], fundo_6: Optional[int] = None
+                           ) -> Tuple[List[str], List[str]]:
+    """(peças cujo contorno não diz o material e que por isso vão como MDF 3 mm, imagens soltas a conferir). Gradiente
+    (acrílico) e adesivo têm regra própria; o fundo que vai em 6 mm (`fundo_6`) tem linha própria."""
+    para_mdf, imagens = [], []
     for n, o in enumerate(arv.folhas(formas), start=1):
-        if o.get("quadro") or o.get("tipo") == TIPO_BITMAP or o.get("ft") == "fountain":
-            continue
-        tela = str((o.get("oc") or {}).get("hex") or "").lower() if float(o.get("ow") or 0.0) > 0 else ""
-        if tela in ptm.MAPA_MATERIAIS or material(cor_contorno(o)).get("tipo") == "BASE":
-            continue
-        vai = material(cor_contorno(o) if tela else ac.HEX_CONTORNO_PADRAO).get("nome_material")
-        saida.append("%s, %.0f x %.0f mm (contorno %s: %s)" % (
-            o.get("nome") or "peça %d" % n, float(o.get("w") or 0.0), float(o.get("h") or 0.0), tela or "nenhum",
-            "foi como " + vai if vai else "ficou SEM material"))
-    return saida
+        if o.get("tipo") == TIPO_BITMAP and not o.get("quadro"):
+            imagens.append(_descrever(o, n))
+        elif not (o.get("quadro") or o.get("ft") == "fountain" or int(o["id"]) == fundo_6
+                  or _tela(o) in ptm.MAPA_MATERIAIS):
+            # outra cor que a tolerância do CMYK reconhece (acrílico, base...) segue com o material dela
+            if (material(cor_contorno(o)) or {"nome_material": "MDF_3mm"})["nome_material"] == "MDF_3mm":
+                para_mdf.append(_descrever(o, n))
+    return para_mdf, imagens
+
+
+def decidir_fundo(arv: Arvore, formas: Sequence[int], altura: float) -> Tuple[Optional[int], List[str]]:
+    """(id da peça de fundo que vai em MDF 6 mm ou None, linhas do relatório). `altura`: a do troféu sem a base."""
+    folhas = arv.folhas(formas)
+    base = {int(o["id"]) for o in folhas if material(cor_contorno(o)).get("tipo") == "BASE"}
+    linhas = ["Altura do troféu sem a base: %.3f mm (acima de %.0f mm o fundo é MDF 6 mm)" % (
+        altura, tb.ALTURA_FUNDO_6_MM)]
+    if not tb.fundo_de_6(altura):
+        return None, linhas + ["Fundo: não passa de %.0f mm, nenhuma peça foi para MDF 6 mm" % tb.ALTURA_FUNDO_6_MM]
+    fundo = tb.peca_de_fundo(formas, arv.objetos, base)
+    if fundo is None:
+        return None, linhas + ["ATENÇÃO: não achei a peça de fundo para pôr em MDF 6 mm: ajuste à mão"]
+    o = arv.obj(fundo)
+    nome = _descrever(o, next((n for n, f in enumerate(folhas, start=1) if int(f["id"]) == fundo), 0))
+    mat = material(cor_contorno(o))
+    if mat and mat.get("tipo") != "MDF":
+        return None, linhas + ["ATENÇÃO: o fundo, %s, já é %s e não foi trocado para MDF 6 mm: confira" % (
+            nome, mat["nome_material"])]
+    if o.get("ft") == "fountain":
+        return None, linhas + ["ATENÇÃO: o fundo, %s, tem gradiente (acrílico) e não foi trocado para MDF 6 mm: confira"
+                               % nome]
+    return fundo, linhas + ["Fundo em MDF 6 mm: " + nome]
 
 
 def preparar_svg(cliente: td.ClienteMcp, pagina_inteira: bool = False, criar_base_op: bool = False,
                  base: Any = None, regras_antigas: bool = False, limite: float = ac.LIMITE_MDF_6_PADRAO,
                  pasta_saida: str = "", nome_pagina: str = NOME_PAGINA_SVG, adesivo_no_svg: bool = False,
                  dpi: int = ac.DPI_PADRAO, modo_cor: str = "auto",
-                 cancelar: Optional[Callable[[], bool]] = None, pronto: bool = False) -> Dict[str, Any]:
+                 cancelar: Optional[Callable[[], bool]] = None, pronto: bool = False,
+                 altura: float = 0.0) -> Dict[str, Any]:
     """O botão SVG no TraceDraw. `pronto` (só o 'Trocar base'): abre os grupos com PowerClip, faz a limpeza do
-    catálogo, grava o contorno do adesivo em #ec268f exato e devolve também 'duvidas' (peças sem material no layout),
-    'falhas_adesivo' e 'pagina'. `cancelar()` (opcional): só entre as etapas (cópia, adesivo, gradientes, base,
+    catálogo, grava o contorno do adesivo em #ec268f exato, põe em MDF 3 mm a peça sem material conhecido e em MDF 6 mm
+    o fundo do troféu alto (`altura` = a do troféu sem a base) e devolve também 'duvidas' (peças que foram para 3 mm),
+    'imagens_soltas', 'fundo' (linhas), 'falhas_adesivo' e 'pagina'. `cancelar()` (opcional): só entre as etapas (cópia, adesivo, gradientes, base,
     cores); levanta nesting.contorno.Cancelado com `.passos` = quantos run_script (um undo cada) já mudaram o
     desenho. Depois de pintar as cores já não cancela (exportar é a última etapa). Sem `cancelar` nada muda. Devolve {'ok', 'tratadas', 'nao_tratadas', 'linhas', 'avisos', 'arquivo',
     'copiadas', 'origem', 'base_criada', 'aviso_base', 'cores_exatas', 'resumo_adesivo'}. Cada etapa = um
@@ -908,9 +961,11 @@ def preparar_svg(cliente: td.ClienteMcp, pagina_inteira: bool = False, criar_bas
 
     checar_cancelamento(cancelar, passos + (1 if saida["base_criada"] else 0))
     with rt.etapa("cores do SVG + conversão CMYK", total=len(formas)):
+        fundo_6 = None
         if pronto:
-            saida["duvidas"] = sem_material_no_layout(arv, formas)
-        plano = Plano(arv, paradas, regras_antigas, limite, magenta_rgb=pronto)
+            fundo_6, saida["fundo"] = decidir_fundo(arv, formas, altura)
+            saida["duvidas"], saida["imagens_soltas"] = sem_material_no_layout(arv, formas, fundo_6)
+        plano = Plano(arv, paradas, regras_antigas, limite, magenta_rgb=pronto, mdf=pronto, fundo_6=fundo_6)
         for k, fid in enumerate(formas):
             rt.item(k + 1, len(formas), "convertendo cor")
             o = arv.obj(fid)

@@ -253,7 +253,8 @@ def previa(cliente: td.ClienteMcp, nome: str = "", valores: Any = None, usar_3d:
     plano = {"nome": nome, "documento": arv.dados.get("documento"), "pagina": arv.pagina.get("id"), "topo": arv.topo,
              "saem": [_so_caixa(o) for o in saem], "ficam": [_so_caixa(o) for o in ficam if o["id"] not in movem],
              "movem": [_so_caixa(o) for o in placa], "dx": dx, "dy": dy,
-             "grupos": [_so_caixa(arv.obj(i)) for i in arv.topo], "chapas": chapas}
+             "grupos": [_so_caixa(arv.obj(i)) for i in arv.topo], "chapas": chapas,
+             "altura": tb.altura_sem_base(itens, saem_ids, movem)}
     return {"plano": plano, "linhas": linhas, "forma": usada, "documento": arv.dados.get("documento"),
             "texto": "Confira no desenho o que está selecionado: é isso que será apagado.\n\n" + "\n".join(linhas)}
 

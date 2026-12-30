@@ -172,6 +172,15 @@
   `base_atual`, sem entrar no exportar/importar; nome `base.MARCA` = aviso na conferência; confirmação
   `confirmar: 'base'` antes de gravar). 'Ignorar seleção' = camada oculta `NOME_CAMADA_FORA`.
   Teste: `teste_catalogo_base.py`.
+- 'Trocar base' (aba SVG, Base; só TraceDraw): regra pura em `catalogo/trocar_base.py` (só posição, 1ª página: larga
+  >= 65%, topo nos 25% de baixo e atrás das demais; PowerClip/bitmap/texto ficam e não medem o pé; sombra = retângulo
+  com efeito que cobre tudo; grupo único = olha dentro; seleção do usuário = a base; `medir_pagina_3d`), ligação em
+  `tracedraw_trocar_base.py`: `previa` (lê, seleciona, devolve o plano) e `aplicar` (`JS_TROCAR`, 1 run_script = 1
+  Ctrl+Z; recusa se documento, ordem ou caixas mudaram desde a prévia; erro no meio = `undo`). Chapas: `bases.calcular` +
+  `dados_da_base`, de trás CMYK 0,20,60,20, interna preta. Ações `base_trocar`/`base_trocar_aplicar`
+  (`Controlador._trocar_base`, plano em `_troca_base`, vale uma vez). No Corel: `MotorCorel.INDISPONIVEL` (id do botão ->
+  aviso; `info_motor()["indisponivel"]`) desliga o botão. Testes: `teste_trocar_base_puro.py` e
+  `teste_trocar_base_arquivos.py <CÓDIGO>` (um arquivo real por vez, em cópia; memória vigiada em `trocar_base_comum.py`).
 - Abas do topo (só web): ENCAIXE | SVG (`.abas` no topo, `body[data-aba-ativa]`, `trocarAba()` em app.js; o CSS esconde
   `[data-aba="svg"]` na aba ENCAIXE e vice-versa; ids e funções não mudaram). ENCAIXE: predef, peças, tamanho, opções,
   páginas, Simular/ENCAIXAR, prévia. SVG: Adesivo e SVG, Enviar ao catálogo (base, ignorar seleção, exportar), ADESIVOS/SVG.

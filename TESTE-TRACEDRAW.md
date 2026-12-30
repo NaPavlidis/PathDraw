@@ -43,6 +43,23 @@ arquivo mais novo de `logs/` do PathDraw (`erro-*.log`/`tempo-*.log`).
    e contorno da cor da base. Um **Ctrl+Z** apaga a base. Clicar de novo com a base lá = recusa ("já tem base").
 3. Selecione só a base e clique **Salvar base selecionada como predefinição**: grava a predefinição medida.
 
+### Trocar base (só no TraceDraw)
+Tira da primeira página (LAYOUT) a base desenhada em 3D e põe a da predefinição escolhida. Teste numa CÓPIA do arquivo.
+1. Abra a cópia de um troféu com base desenhada (KAR25001, AUT26002, HIP26001 ou KAR25003), sem nada selecionado,
+   escolha a predefinição de base e clique **Trocar base**.
+2. Aparece a lista do que sai e do que entra, e o que sai fica **selecionado no TraceDraw**. Nada mudou ainda.
+   Confira se é só a base; **Cancelar** deixa tudo como está.
+3. Clique de novo e confirme: a base antiga some e entram as chapas atrás de tudo, a de trás dourada (contorno
+   #f58634) e a interna preta (contorno #3e4095). Plaquinha, miniatura e textos ficam.
+4. Um **Ctrl+Z** no TraceDraw desfaz a troca inteira. O PathDraw não salva o arquivo.
+5. Pegou a coisa errada ou não achou? Cancele, selecione no TraceDraw só a base antiga e clique de novo: a sua
+   seleção é o que sai.
+6. **Usar o tamanho da página 3d, se houver**: com uma página chamada '3d' que tenha a base (KAR25001), usa as
+   proporções dela. Sem essa página vale a predefinição: se ficar grande, ajuste Folga na largura e Profundidade.
+7. CAM25004 e FES25005 (base integrada ao desenho): tem de avisar que não achou e não mudar nada.
+8. Com a base de material já na página: tem de avisar que já tem base.
+9. Com o CorelDRAW escolhido: o botão fica desligado, com o aviso embaixo.
+
 ## 6. Testar o SVG (aba SVG, botão SVG)
 1. Selecione o troféu (com um PowerClip, um gradiente, uma peça sem contorno e uma sem preenchimento) e
    marque **Criar a base ao converter para SVG**. Deixe "Transformar em adesivo" desmarcado (ele é testado no

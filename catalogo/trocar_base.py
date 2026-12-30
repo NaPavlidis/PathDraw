@@ -26,8 +26,8 @@ LARGURA_MINIMA = 0.65        # da largura do desenho
 TOPO_MAXIMO = 0.25           # da altura do desenho, a partir de baixo
 COBRE_TUDO = 0.97            # da largura e da altura: a sombra
 TOLERANCIA_GRUPO_MM = 1.0
-DOURADO = (0, 20, 60, 20)    # CMYK da chapa de trás
-PRETO = (0, 0, 0, 100)       # CMYK da chapa da frente (interna)
+DOURADO = (0, 20, 60, 20)    # CMYK da chapa externa quando o troféu não tem segunda cor (ver catalogo/cores_base.py)
+PRETO = (0, 0, 0, 100)       # CMYK da reserva: só se o fundo do troféu já for dourado
 NAO_E_PECA = ("Text", "Bitmap", "ClipFrame")
 NOMES = {"Group": "Grupo", "Rectangle": "Retângulo", "Curve": "Curva", "Ellipse": "Elipse", "Polygon": "Polígono",
          "Text": "Texto", "Bitmap": "Bitmap", "ClipFrame": "PowerClip", "Symbol": "Símbolo"}
@@ -230,11 +230,6 @@ def com_medida(valores: Any, medida: Dict[str, Any]) -> Dict[str, Any]:
     return dict(bases.normalizar(valores), **{c: medida[c] for c in chaves})
 
 
-def chapas(caixa_trofeu: Caixa, valores: Any) -> List[Dict[str, Any]]:
-    """`bases.calcular` + o preenchimento de cada chapa: a de trás dourada, a interna preta."""
-    return [dict(r, fundo=DOURADO if k == 0 else PRETO) for k, r in enumerate(bases.calcular(caixa_trofeu, valores))]
-
-
 # ---------------------------------------------------------------- proporção automática (medida nos SVG do usuário)
 def _elipse(aneis: Sequence[Sequence[Ponto]]) -> bool:
     """O contorno é uma elipse (elipse convertida em curva)? Um anel só, todos os pontos sobre a elipse da caixa."""
@@ -309,11 +304,11 @@ def chapas_automaticas(centro: float, pe_y: float, largura_pe: float, largura_an
     topo = pe_y + altura * pe
     fora = (centro - largura / 2, topo, centro + largura / 2, topo - altura)
     dentro = (fora[0] + rx, fora[1] - ry, fora[2] - rx, fora[3] + ry)
-    return [_chapa(cor, c, fundo, forma) for cor, c, fundo in (("#f58634", fora, DOURADO), ("#3e4095", dentro, PRETO))]
+    return [_chapa(cor, c, forma) for cor, c in (("#f58634", fora), ("#3e4095", dentro))]
 
 
-def _chapa(cor: str, c: Caixa, fundo: Tuple[int, ...], forma: str) -> Dict[str, Any]:
-    return {"cor": cor, "caixa": c, "fundo": fundo, "forma": forma,
+def _chapa(cor: str, c: Caixa, forma: str) -> Dict[str, Any]:
+    return {"cor": cor, "caixa": c, "forma": forma,
             "material": bases.ptm.MAPA_MATERIAIS[cor]["nome_material"]}
 
 

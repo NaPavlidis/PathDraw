@@ -439,14 +439,16 @@ def fundo_cmyk(cor: Sequence[int]) -> Cmyk:
     return tuple(int(round(v)) for v in cor) if len(cor) == 4 else rgb_para_cmyk(cor)   # type: ignore[return-value]
 
 
-def dados_da_base(retangulos: List[Dict[str, Any]], nome: str, fundo: Cmyk) -> Dict[str, Any]:
-    """O que o JS_BASE recebe: contornos de MATERIAL em RGB exato (só no TraceDraw), preenchimento em CMYK."""
+def dados_da_base(retangulos: List[Dict[str, Any]], nome: str, fundo: Any) -> Dict[str, Any]:
+    """O que o JS_BASE recebe: contornos de MATERIAL em RGB exato (só no TraceDraw), preenchimento em CMYK (4 valores)
+    ou um Color.v pronto (a cor exata de uma peça, no 'Trocar base')."""
     rets = []
     for r in retangulos:
         esq, topo, dir_, baixo = r["caixa"]
         rets.append({"x": esq, "y": baixo, "w": dir_ - esq, "h": topo - baixo, "nome": MARCA_BASE + nome,
                      "contorno": cor_rgb(ac.hex_para_rgb(r["cor"]))})
-    return {"rets": rets, "fundo": cor_cmyk(fundo), "largura": ac.LARGURA_CONTORNO_MM}
+    return {"rets": rets, "fundo": fundo if isinstance(fundo, dict) else cor_cmyk(fundo),
+            "largura": ac.LARGURA_CONTORNO_MM}
 
 
 def linhas_base(nome: str, retangulos: List[Dict[str, Any]]) -> List[str]:
@@ -782,6 +784,23 @@ def _exportar(cliente: td.ClienteMcp, caminho: str, indice_pagina: int) -> str:
         return f.read()
 
 
+def ler_paradas(cliente: td.ClienteMcp, indice_pagina: int) -> Dict[int, Any]:
+    """As paradas dos gradientes da página (só o SVG exportado as mostra; o arquivo temporário é apagado)."""
+    tmp = os.path.join(tempfile.mkdtemp(prefix="pathdraw-grad-"), "paradas.svg")
+    try:
+        with rt.com("MCP export (paradas)"):
+            return paradas_do_svg(_exportar(cliente, tmp, indice_pagina))
+    finally:
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass
+        try:
+            os.rmdir(os.path.dirname(tmp))
+        except OSError:
+            pass
+
+
 def _abrir_para_pronto(cliente: td.ClienteMcp, arv: Arvore, linhas: List[str]) -> Arvore:
     """A cópia do 'Trocar base' antes do adesivo: abre os grupos com PowerClip dentro e faz a limpeza do catálogo
     (texto em curvas, objetos invisíveis e linhas soltas fora). Devolve a página relida."""
@@ -915,18 +934,10 @@ def preparar_svg(cliente: td.ClienteMcp, pagina_inteira: bool = False, criar_bas
     if arv.tem_gradiente(formas):
         checar_cancelamento(cancelar, passos)
         with rt.etapa("SVG: ler paradas dos gradientes"):
-            tmp = os.path.join(tempfile.mkdtemp(prefix="pathdraw-grad-"), "paradas.svg")
             try:
-                with rt.com("MCP export (paradas)"):
-                    paradas = paradas_do_svg(_exportar(cliente, tmp, indice))
+                paradas = ler_paradas(cliente, indice)
             except (td.ErroTraceDraw, OSError, ET.ParseError) as e:
                 saida["avisos"].append("Não deu para ler as cores dos gradientes (%s)." % e)
-            finally:
-                try:
-                    os.remove(tmp)
-                    os.rmdir(os.path.dirname(tmp))
-                except OSError:
-                    pass
 
     if criar_base_op:
         checar_cancelamento(cancelar, passos)

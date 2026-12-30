@@ -6,7 +6,8 @@ Dois passos, sempre nesta ordem:
                               apaga a base antiga e cria a nova atrás de tudo; falhou no meio = `undo`
 A regra que acha a base e as medidas da nova são puras (`catalogo/trocar_base.py`): proporção automática (padrão) ou
 a predefinição (`catalogo.base.calcular`), retangular ou redonda, centrada no pé. A plaquinha que estava sobre a base
-antiga anda junto. Nada aqui salva o arquivo (isso é do `tracedraw_pronto.py`). O CorelDRAW não tem este botão (motor.MotorCorel.INDISPONIVEL).
+antiga anda junto. As CORES das chapas são automáticas (tracedraw_cores_base.py) ou as escolhidas na prévia.
+Nada aqui salva o arquivo (isso é do `tracedraw_pronto.py`). O CorelDRAW não tem este botão (motor.MotorCorel.INDISPONIVEL).
 """
 from __future__ import annotations
 
@@ -16,6 +17,7 @@ from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 import motor_tracedraw as td
 import registro_tempo as rt
 import tracedraw_acabamento as tda
+import tracedraw_cores_base as tcb
 from catalogo import trocar_base as tb
 from nesting import acabamento as ac
 
@@ -159,10 +161,11 @@ def _forma(cliente: td.ClienteMcp, arv: tda.Arvore, ids: Sequence[int]) -> str:
 
 
 def previa(cliente: td.ClienteMcp, nome: str = "", valores: Any = None, usar_3d: bool = True,
-           forma: str = tb.AUTO) -> Dict[str, Any]:
-    """{'plano', 'texto' (a pergunta), 'linhas', 'forma', 'documento'}. Não muda o desenho: só a seleção e a página
+           forma: str = tb.AUTO, cores: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """{'plano', 'texto' (a pergunta), 'linhas', 'forma', 'documento', 'cores'}. Não muda o desenho: só a seleção e a página
     ativa. `nome` vazio = proporção automática; senão a predefinição (`nome`, `valores`). `forma`: 'auto' (a da base
-    antiga), 'reta' ou 'redonda'. tb.ErroTroca com o motivo quando não há o que trocar."""
+    antiga), 'reta' ou 'redonda'. `cores`: {'interna', 'externa'} = '#rrggbb' à mão ou '' (automática).
+    tb.ErroTroca com o motivo quando não há o que trocar."""
     with rt.etapa("trocar base: ler a página"):
         with rt.com("MCP ler a página"):
             r = cliente.script_json(JS_LER)
@@ -207,8 +210,8 @@ def previa(cliente: td.ClienteMcp, nome: str = "", valores: Any = None, usar_3d:
         medido = bool(usar_3d and medida)
         if nome:
             meia = (corpo[2] - corpo[0]) / 2.0
-            chapas = tb.chapas((centro - meia, corpo[1], centro + meia, pe_y),
-                               tb.com_medida(valores, medida) if medido else valores)
+            chapas = tb.bases.calcular((centro - meia, corpo[1], centro + meia, pe_y),
+                                       tb.com_medida(valores, medida) if medido else valores)
             if usada == tb.REDONDA:
                 chapas = tb.arredondar(chapas, pe_y)
         else:
@@ -217,6 +220,9 @@ def previa(cliente: td.ClienteMcp, nome: str = "", valores: Any = None, usar_3d:
         placa = tb.sobre_a_base(itens, saem_ids, antiga, pe_y)
         dx, dy = tb.acompanhar(placa, antiga, pe_y, chapas)
         movem = {o["id"] for o in placa}
+    with rt.etapa("trocar base: cores da base"):
+        pintura = tcb.escolher(cliente, arv, [int(o["id"]) for o in ficam if o["id"] not in movem], len(chapas), cores)
+        chapas = [dict(c, fundo=p["cor"]["v"]) for c, p in zip(chapas, pintura["chapas"])]
     with rt.etapa("trocar base: selecionar a prévia"):
         with rt.com("MCP selecionar"):
             cliente.script_json(tda._js(JS_SELECIONAR, ids=saem_ids))
@@ -227,8 +233,7 @@ def previa(cliente: td.ClienteMcp, nome: str = "", valores: Any = None, usar_3d:
         lista = lista[:MAX_LISTA] + ["- e mais %d" % (len(saem) - MAX_LISTA)]
     padrao = "proporção da predefinição" if nome else "proporção automática"
     nome = nome or tb.NOME_AUTOMATICA
-    novas = ["- %s (%s), %s" % ("chapa interna, preta" if k else "chapa de trás, dourada", c["material"],
-                                _tamanho(c["caixa"])) for k, c in enumerate(chapas)]
+    novas = ["- %s (%s), %s" % (p["nome"], c["material"], _tamanho(c["caixa"])) for c, p in zip(chapas, pintura["chapas"])]
     if medido:
         origem = "tamanho medido da página '%s'" % (r["tres"]["pagina"].get("nome") or "3d")
     elif usar_3d:
@@ -240,7 +245,7 @@ def previa(cliente: td.ClienteMcp, nome: str = "", valores: Any = None, usar_3d:
     linhas = (["Sai (%s, já selecionado no desenho):" % ("a sua seleção" if selecao else "achado pela posição")] + lista
               + ["Forma: %s (%s)" % (tb.NOMES_FORMA[usada], "a da base antiga" if usada == achada else
                                      "escolhida por você; a antiga parece %s" % tb.NOMES_FORMA[achada])]
-              + ["Entra: base '%s' (%s):" % (nome, origem)] + novas)
+              + ["Entra: base '%s' (%s):" % (nome, origem)] + novas + pintura["linhas"])
     if pe:
         linhas.append("Centro: o pé do troféu, que tem %.0f mm de largura" % (pe[1] - pe[0]))
     else:
@@ -254,8 +259,10 @@ def previa(cliente: td.ClienteMcp, nome: str = "", valores: Any = None, usar_3d:
              "saem": [_so_caixa(o) for o in saem], "ficam": [_so_caixa(o) for o in ficam if o["id"] not in movem],
              "movem": [_so_caixa(o) for o in placa], "dx": dx, "dy": dy,
              "grupos": [_so_caixa(arv.obj(i)) for i in arv.topo], "chapas": chapas,
-             "altura": tb.altura_sem_base(itens, saem_ids, movem)}
+             "altura": tb.altura_sem_base(itens, saem_ids, movem), "linhas_cores": pintura["linhas"]}
     return {"plano": plano, "linhas": linhas, "forma": usada, "documento": arv.dados.get("documento"),
+            "cores": [{"chapa": p["chapa"], "nome": p["nome"], "hex": p["cor"]["hex"], "manual": p["manual"]}
+                      for p in pintura["chapas"]],
             "texto": "Confira no desenho o que está selecionado: é isso que será apagado.\n\n" + "\n".join(linhas)}
 
 
@@ -290,4 +297,4 @@ def aplicar(cliente: td.ClienteMcp, plano: Dict[str, Any]) -> Dict[str, Any]:
     with rt.etapa("trocar base: reler para a conferência"):
         arv = tda.ler(cliente)
     return {"arvore": arv, "linhas": ["Base antiga apagada: %d objeto(s)" % len(plano["saem"])]
-            + tda.linhas_base(plano["nome"], plano["chapas"])}
+            + tda.linhas_base(plano["nome"], plano["chapas"]) + plano["linhas_cores"]}

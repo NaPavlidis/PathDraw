@@ -742,10 +742,13 @@
 
   // Exportar / Importar: levar as predefinições de um PC para outro (arquivo .json)
   var escolhaAtual = null;
-  function perguntarEscolha(titulo, texto, opcoes, aoEscolher) {   // (não pode se chamar "escolha": já existe uma função com esse nome)
+  function perguntarEscolha(titulo, texto, opcoes, aoEscolher, extra) {   // (não pode se chamar "escolha": já existe uma função com esse nome)
     escolhaAtual = aoEscolher;
     $('escolha-titulo').textContent = titulo;
     $('escolha-mensagem').textContent = texto;
+    $('escolha-extra').textContent = '';
+    $('escolha-extra').hidden = !extra;
+    if (extra) extra.forEach(function (e) { $('escolha-extra').appendChild(e); });
     var rodape = $('escolha-botoes');
     rodape.textContent = '';
     opcoes.forEach(function (o) {
@@ -1391,6 +1394,29 @@
     $('txt-cat-log').textContent = (linhas || []).join('\n');
     $('txt-cat-log').hidden = !(linhas || []).length;
   }
+  // cores das chapas trocadas à mão na prévia ('' = automática); valem só para o troféu desta prévia
+  var coresTroca = { interna: '', externa: '' };
+  function camposDeCor(cores) {
+    return (cores || []).map(function (c) {
+      var linha = el('div', 'cor-chapa');
+      var rotulo = el('label', 'cor-chapa');
+      var campo = el('input');
+      campo.type = 'color';
+      campo.value = c.hex;
+      campo.title = 'Trocar a cor à mão: a prévia é refeita';
+      campo.addEventListener('change', function () { fecharEscolha({ chapa: c.chapa, cor: campo.value }); });
+      rotulo.appendChild(campo);
+      rotulo.appendChild(el('span', 'body-sm', c.nome + (c.manual ? ' (à mão)' : ' (automática)')));
+      linha.appendChild(rotulo);
+      if (c.manual) {
+        var auto = el('button', 'botao botao-secundario botao-mini', 'Automática');
+        auto.type = 'button';
+        auto.addEventListener('click', function () { fecharEscolha({ chapa: c.chapa, cor: '' }); });
+        linha.appendChild(auto);
+      }
+      return linha;
+    });
+  }
   // 'Trocar base': primeiro a prévia (nada muda, só seleciona), depois a confirmação e aí a troca
   function mostrarTrocaDeBase(d) {
     if (d.ok && d.conferencia) mostrarConferencia(d.conferencia);
@@ -1400,6 +1426,9 @@
     function responder(valor) {
       if (valor === 'reta' || valor === 'redonda') {      // outra forma: refaz a prévia
         $('sel-cat-troca-forma').value = valor;
+        previaTrocaDeBase();
+      } else if (valor && valor.chapa) {                  // outra cor: refaz a prévia
+        coresTroca[valor.chapa] = valor.cor;
         previaTrocaDeBase();
       } else if (valor) pedirCatalogo('base_trocar_aplicar', valor === true ? {} : { existente: valor });
       else $('st-cat').textContent = 'Troca cancelada: nada foi mudado no desenho.';
@@ -1417,11 +1446,11 @@
       { rotulo: 'Cancelar', valor: false },
       d.forma === 'redonda' ? { rotulo: 'Usar retangular', valor: 'reta' } : { rotulo: 'Usar redonda', valor: 'redonda' },
       { rotulo: 'Trocar base', valor: true, principal: true }
-    ], responder);
+    ], responder, camposDeCor(d.cores));
   }
   function previaTrocaDeBase() {
     pedirCatalogo('base_trocar', {
-      usar_3d: $('ck-cat-base-3d').checked, forma: $('sel-cat-troca-forma').value,
+      cores: coresTroca, usar_3d: $('ck-cat-base-3d').checked, forma: $('sel-cat-troca-forma').value,
       proporcao: $('sel-cat-troca-proporcao').value, pronto: $('ck-cat-troca-pronto').checked,
       pasta: $('in-cat-troca-pasta').value, dpi: $('in-dpi').value, modo_cor: $('sel-modo-cor').value
     });
@@ -1500,7 +1529,10 @@
       pedirCatalogo('base_renomear', { nome: baseNoEditor, novo: $('in-cat-base-nome').value });
     });
     ligar('btn-cat-base-agora', function () { pedirCatalogo('base_agora'); });
-    ligar('btn-cat-base-trocar', previaTrocaDeBase);
+    ligar('btn-cat-base-trocar', function () {
+      coresTroca = { interna: '', externa: '' };
+      previaTrocaDeBase();
+    });
     ligar('btn-cat-troca-pasta', function () {
       chamar('base_trocar_escolher_pasta').then(function (r) { if (r && r.pasta) $('in-cat-troca-pasta').value = r.pasta; });
     });

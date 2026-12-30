@@ -741,7 +741,7 @@ class Controlador:
     def _trocar_base(self, acao, dados):
         """'Trocar base' (só TraceDraw): 'base_trocar' = a prévia (seleciona, não muda nada) e guarda o plano;
         'base_trocar_aplicar' = faz exatamente o que a última prévia mostrou, uma vez só.
-        dados da prévia: forma ('auto'|'reta'|'redonda'), proporcao ('auto'|'predefinicao'), usar_3d, pronto (aplica
+        dados da prévia: cores ({'interna', 'externa'}: '#rrggbb' ou '' = automática), forma ('auto'|'reta'|'redonda'), proporcao ('auto'|'predefinicao'), usar_3d, pronto (aplica
         materiais e adesivo e grava SVG e CDR 25), pasta, dpi, modo_cor. Da troca: existente ('substituir'|'outro_nome')."""
         plano, self._troca_base = getattr(self, "_troca_base", None), None
         m = self.motor()
@@ -774,7 +774,7 @@ class Controlador:
                     ponte = m.conectar()
                 if acao == "base_trocar":
                     r = ttb.previa(ponte.cliente, base[0], base[1], usar_3d=bool(dados.get("usar_3d", automatica)),
-                                   forma=str(dados.get("forma") or "auto"))
+                                   forma=str(dados.get("forma") or "auto"), cores=dados.get("cores"))
                     texto = r["texto"]
                     if dados.get("pronto"):
                         opcoes = s.opcoes_bitmap(dict(dados, adesivo_bitmap=True))
@@ -788,6 +788,7 @@ class Controlador:
                         texto += "\n\nUm Ctrl+Z no TraceDraw desfaz tudo. O arquivo não é salvo."
                     self._troca_base = r["plano"]
                     return {"ok": True, "confirmar": True, "texto": texto, "linhas": r["linhas"], "forma": r["forma"],
+                            "cores": r["cores"],
                             "mensagem": "Prévia: nada foi mudado. O que sairia está selecionado no desenho."}
                 if pronto:
                     r = tp.executar(ponte.cliente, plano, pronto["destino"], pronto["original"], pronto["dpi"],

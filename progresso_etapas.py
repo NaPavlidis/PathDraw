@@ -116,6 +116,7 @@ PLANO_TD_CATALOGO: Dict[str, List[Tuple[str, float, str, Optional[str]]]] = {
     # 'Trocar base' (tracedraw_trocar_base.py): a prévia e, depois da confirmação, a troca
     "base_trocar": _TD_CONECTAR + [("trocar base: ler a página", 8, "Lendo a primeira página", None),
                                    ("trocar base: achar a base antiga", 4, "Procurando a base antiga", None),
+                                   ("trocar base: cores da base", 5, "Lendo as cores do troféu", None),
                                    ("trocar base: selecionar a prévia", 2, "Selecionando o que sairia", None)],
     "base_trocar_aplicar": _TD_CONECTAR + [("trocar base: trocar", 8, "Trocando a base", None),
                                            ("trocar base: reler para a conferência", 6, "Conferindo o troféu", None)],

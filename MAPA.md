@@ -174,7 +174,8 @@
   Teste: `teste_catalogo_base.py`.
 - 'Trocar base' (aba SVG, Base; só TraceDraw): regra pura em `catalogo/trocar_base.py`. ACHAR a base antiga: só posição,
   1ª página (larga >= 65%, topo nos 25% de baixo e atrás das demais; PowerClip/bitmap/texto ficam e não medem o pé;
-  sombra = retângulo com efeito que cobre tudo; grupo único = olha dentro; seleção do usuário = a base).
+  sombra = retângulo com efeito que cobre tudo; grupo único = olha dentro; seleção do usuário = a base). As chapas seguintes
+  da mesma pilha (mesmos lados, encostadas, subindo: `_continua_a_pilha`) também saem, mesmo acima dos 25%.
   FORMA (`detectar_forma`): elipse larga (ou curva em forma de elipse) na antiga = círculos; o usuário pode forçar.
   CENTRO = o do PÉ (`pecas_do_pe` + `medir_pe`: largura do contorno do corpo nos `FAIXA_PE_MM` = 10 mm de baixo; nos 8 SVG
   prontos do usuário a base está a até 2,3 mm dele, contra até 19 mm do centro do corpo); sem medida = centro da base
@@ -190,14 +191,19 @@
   sai #ec008c); SVG leve e validação puros em `catalogo/pronto.py` (imagens em `<nome>_Images\`, x/y/width/height sem
   transform, `validar` com a tabela do PathToMesh) + ficha; `save` versão 25 em `<nome>-pronto.cdr`. NUNCA por cima do
   original; já existe = pergunta (`confirmar: 'existe'`; `existente`: 'substituir'|'outro_nome'). Etapa falhou = diz qual,
-  `undo` até a foto das páginas bater e nenhum arquivo pela metade. O material que o layout não diz é LISTADO
-  (`duvidas`), nunca inventado. O TraceDraw não diz o caminho de um .cdr aberto (`file` = null): `tp.documento` usa o
+  `undo` até a foto das páginas bater e nenhum arquivo pela metade. MATERIAIS (só com
+  `pronto`; o botão SVG não muda): contorno que não é de material conhecido = MDF 3 mm (`Plano(mdf=True)`; o contorno é
+  refeito, `limpo`, porque o que fica atrás do preenchimento sai no SVG como área pintada, sem cor de contorno); corpo com
+  mais de `tb.ALTURA_FUNDO_6_MM` (300, estrito; `altura_sem_base` = sem base e sem plaquinha, no plano da prévia) = a
+  peça de trás (`tb.peca_de_fundo`) em MDF 6 mm (`tda.decidir_fundo`; fundo de outro material ou gradiente fica, com
+  aviso). As que foram para 3 mm vão em `duvidas`; bitmap solto em `imagens_soltas`. O TraceDraw não diz o caminho de um .cdr aberto (`file` = null): `tp.documento` usa o
   `recent_files` do settings.json das preferências com o mesmo nome; sem ele, pede a pasta ('Salvar em').
   Ações `base_trocar`/`base_trocar_aplicar` (`Controlador._trocar_base`, plano em `_troca_base`, vale uma vez). No Corel:
   `MotorCorel.INDISPONIVEL` (id do botão -> aviso) desliga o botão. Testes: `teste_trocar_base_puro.py`,
   `teste_trocar_base_arquivos.py <CÓDIGO>` e `teste_trocar_base_pronto.py <CÓDIGO>` (um arquivo real por vez, em cópia;
   memória vigiada em `trocar_base_comum.py`); medir os SVG do usuário: `referencia-bases/medir_pe.py`; amostras:
-  `entregar_trocar_base.py <CÓDIGO>` → `entrega-trocar-base/`.
+  `entregar_trocar_base.py <CÓDIGO>` → `entrega-trocar-base/`; todos em sequência: `rodar_trocar_base.py`; altura e fundo
+  dos SVG do usuário: `referencia-bases/medir_fundo.py`; a pilha de um layout: `referencia-bases/sonda_pilha.py`.
 - PowerClip já MOVIDO no TraceDraw: as caixas de `FrameContents` vêm nas coordenadas do quadro, não da página. `JS_MONTAR`
   (tracedraw_adesivo) confere tirando e recolocando o bitmap, e devolve `dentro` (caixa local) para o `JS_CONFERIR`; antes
   "corrigia" e o bitmap saía deslocado em dobro. Teste: `teste_tracedraw_adesivo_movido.py`.

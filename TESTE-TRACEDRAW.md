@@ -46,7 +46,7 @@ arquivo mais novo de `logs/` do PathDraw (`erro-*.log`/`tempo-*.log`).
 ### Trocar base (só no TraceDraw)
 Tira da primeira página (LAYOUT) a base desenhada em 3D, põe a base de verdade e já deixa o troféu pronto para o
 PathToMesh. O arquivo original nunca é alterado: sai um CDR novo.
-1. Abra um troféu com base desenhada (KAR25001, AUT26002, HIP26001 ou KAR25003), sem nada selecionado, e clique
+1. Abra um troféu com base desenhada (KAR25001, AUT26001, AUT26002, HIP26001 ou KAR25003), sem nada selecionado, e clique
    **Trocar base**.
 2. Aparece a prévia: o que sai (fica **selecionado no TraceDraw**), a **forma** achada, o tamanho das duas chapas, o que
    vai junto (plaquinha) e **onde vai gravar**. Nada mudou ainda. Se a forma estiver errada, clique **Usar redonda** ou
@@ -55,10 +55,19 @@ PathToMesh. O arquivo original nunca é alterado: sai um CDR novo.
    - na página do layout, só a base trocada (dourada atrás, preta por cima, centrada no pé do troféu);
    - uma página nova **PathDraw SVG** com os materiais e o adesivo prontos;
    - `<nome>-pronto.cdr` (CorelDRAW 25) ao lado do original e `SVG/<nome>.svg` com a pasta `<nome>_Images`.
-4. KAR25003: a base tem de sair **redonda** (118 e 108 mm). KAR25001: 197 x 97 mm (medida da página 3d).
-5. Leia a lista no fim: ela diz as peças cujo **material o layout não informa**. Contorno branco ou nenhum vai como MDF
-   3 mm; outra cor fica sem material e não aparece no 3D. Para acertar: na página PathDraw SVG, **Sugerir materiais**,
-   **Aplicar** e **Exportar**.
+4. KAR25003: a base tem de sair **redonda** (118 e 108 mm). KAR25001: 197 x 97 mm (medida da página 3d). AUT26001: saem
+   as **4** chapas da base antiga; ficam a pista, o adesivo triangular e a plaquinha.
+5. Leia a lista no fim:
+   - **MDF 3 mm**: toda peça cujo contorno não é de um material conhecido (preto, cinza, branco, sem contorno...) vai como
+     MDF 3 mm (`#fefefe`) e aparece na lista. Peça que já tem cor de material (acrílico, resina...) e adesivo não mudam;
+     peça com gradiente continua virando acrílico.
+   - **Fundo em MDF 6 mm**: a lista diz a **altura do troféu sem a base** (o corpo, sem contar a plaquinha ou a miniatura
+     que ficam na frente da base). Se passar de **300 mm**, a peça de trás do corpo vai em MDF 6 mm (`#e6e7e8`) e a lista
+     diz qual foi; com 300 mm ou menos nada vai para 6 mm. Se o fundo já é de outro material (acrílico), ele fica e
+     aparece um aviso.
+   - Imagem solta sem contorno (o kart do KAR25003) não tem material: é listada para você conferir.
+   Para mudar algum: na página PathDraw SVG, **Sugerir materiais**, **Aplicar** e **Exportar**, ou mude o contorno à mão.
+   Confira: AUT26002, AUT26004 e HIP26001 com o fundo em 6 mm; AUT26001, KAR25010, KAR25003 e KAR25001 (299,99 mm) sem.
 6. Clique de novo com os arquivos já gravados: tem de perguntar **Gravar com outro nome** ou **Substituir**.
 7. **Salvar em**: escolha outra pasta. Se o PathDraw não descobrir onde está o original, ele pede a pasta aqui.
 8. Desmarque **deixar pronto para o PathToMesh**: só troca a base, não salva nada, e um **Ctrl+Z** desfaz.

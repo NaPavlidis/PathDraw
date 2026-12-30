@@ -266,6 +266,43 @@ ActivePage.Layers.forEach(l => l.Shapes.ids.forEach(i => ids.push(i)));
 print(JSON.stringify(ids));
 """
 
+# tudo o que está na página e dentro dos grupos: [id, grupo em que está (0 = nível mais alto)]
+JS_ESTRUTURA = r"""
+const e = [];
+function ver(i, pai, prof) {
+  e.push([i, pai]);
+  const s = new Shape(i);
+  if (prof < 20 && s.Type === 'Group') s.Children.map(c => c.id).forEach(f => ver(f, i, prof + 1));
+}
+ActivePage.Layers.forEach(l => l.Shapes.ids.forEach(i => ver(i, 0, 0)));
+print(JSON.stringify(e));
+"""
+
+# O grupo desloca, gira, escala ou espelha o que tem dentro? O script só dá as medidas de DENTRO do grupo; então abre uma
+# CÓPIA dele e compara o contorno de cada PowerClip com o do original. As cópias somem pelo `undo`.
+JS_GRUPOS = r"""
+const G = %(ids)s;
+const T = %(tol)s;
+function quadros(i, r) { const s = new Shape(i);
+  if (s.Type === 'Group') s.Children.map(c => c.id).forEach(f => quadros(f, r)); else if (s.IsClipFrame) r.push(i); return r; }
+function abrir(i) { const s = new Shape(i); if (s.Type !== 'Group') return;
+  const f = s.Children.map(c => c.id); s.Ungroup(); f.forEach(abrir); }
+function nums(i) { return (new Shape(i).PathData.match(/-?\d+(\.\d+)?(e-?\d+)?/gi) || []).map(Number); }
+const saida = [];
+G.forEach(g => {
+  let d = null;
+  try {
+    d = new Shape(g).Duplicate(0, 0);
+    const a = quadros(g, []), b = quadros(d.id, []);
+    abrir(d.id);
+    const igual = a.length === b.length && a.every((i, k) => { const p = nums(i), q = nums(b[k]);
+      return p.length === q.length && p.every((v, n) => Math.abs(v - q[n]) <= T); });
+    saida.push({id: g, copia: d.id, muda: !igual});
+  } catch (e) { saida.push({id: g, copia: d ? d.id : null, muda: true, erro: String(e)}); }
+});
+print(JSON.stringify(saida));
+"""
+
 # a contagem da conferência: quantos objetos de nível mais alto e quantas instâncias de símbolo a página tem
 JS_CONTAR = r"""
 let n = 0, simbolos = 0;
@@ -581,6 +618,34 @@ def corrigir_caixas_de_simbolos(cliente: td.ClienteMcp, arv: tda.Arvore, ids: Se
     return falhas
 
 
+def abrir_grupos_transformados(cliente: td.ClienteMcp, arv: tda.Arvore, reg: Log) -> Tuple[tda.Arvore, int]:
+    """PowerClip dentro de um grupo que foi movido, girado, escalado ou espelhado: o script vê as medidas de dentro do
+    grupo, não as da página, e o bitmap sairia deslocado. Esses grupos (só eles) são abertos; os outros ficam. Devolve
+    (a página relida, quantos passos de Ctrl+Z foram dados)."""
+    alvos = arv.grupos_com_quadro()
+    if not alvos:
+        return arv, 0
+    with rt.com("MCP medir %d grupo(s) com PowerClip" % len(alvos)):
+        medidos = cliente.script_json(_js(JS_GRUPOS, ids=alvos, tol=TOLERANCIA_ALINHAMENTO_MM))
+    _tirar_moldes(cliente, set(arv.topo), [m.get("copia") for m in medidos], reg)
+    abrir = {int(m["id"]) for m in medidos if m.get("muda")}
+    if not abrir:
+        return arv, 0
+    n, passos = len(abrir), 0
+    for _ in range(20):                    # um nível de grupo por vez
+        agora = [i for i in arv.grupos_com_quadro() if i in abrir]
+        if not agora:
+            break
+        dentro = {int(f) for i in agora for f in arv.obj(i).get("filhos") or []}
+        with rt.com("MCP desagrupar"):
+            cliente.script_json(_js(tda.JS_DESAGRUPAR, ids=agora))
+        passos += 1
+        abrir |= dentro
+        arv = tda.ler(cliente)
+    reg("Aviso: %d grupo(s) com adesivo dentro estavam movidos, girados ou esticados e foram desagrupados." % n)
+    return arv, passos
+
+
 def pilhas_em_bitmap(cliente: td.ClienteMcp, arv: tda.Arvore, pilhas: List[Dict[str, Any]], dpi: int,
                      reg: Log, selecionar_extra: Sequence[int] = (),
                      cancelar: Optional[Callable[[], bool]] = None) -> List[Dict[str, Any]]:
@@ -601,7 +666,7 @@ def pilhas_em_bitmap(cliente: td.ClienteMcp, arv: tda.Arvore, pilhas: List[Dict[
         dados = []
         for k, p in enumerate(pilhas):
             base = arv.obj(p["ids"][0])
-            cam = arv.camada_de.get(int(p["ids"][0])) or {}
+            cam = arv.camada(p["ids"][0])
             simbolo = tem_simbolo(arv, p["ids"][0])
             dados.append(dict(_caixa_xywh(base), ids=[int(i) for i in p["ids"]], camada=cam.get("id"),
                               branco=_sem_preenchimento(base),
@@ -686,7 +751,7 @@ def pilhas_em_bitmap(cliente: td.ClienteMcp, arv: tda.Arvore, pilhas: List[Dict[
                     resultados[k]["desvio_mm"] = max(abs(x - y) for x, y in zip(
                         alvo, (b["x"], b["y"] + b["h"], b["x"] + b["w"], b["y"])))
             with rt.etapa("adesivo: conferir a montagem"):
-                _conferir_montagem(cliente, dados, resultados, montar, antes, reg,
+                _conferir_montagem(cliente, dados, resultados, montar, antes, reg, arv.pais(),
                                    simbolos_antes=sum(1 for i in antes if arv.obj(i).get("tipo") == TIPO_SIMBOLO))
     finally:
         shutil.rmtree(pasta, ignore_errors=True)
@@ -726,9 +791,12 @@ def _conferir_png(caminho: Optional[str], dado: Dict[str, Any], arv: tda.Arvore,
 
 
 def _conferir_montagem(cliente: td.ClienteMcp, dados: List[Dict[str, Any]], resultados: List[Dict[str, Any]],
-                       montar: Sequence[int], antes: set, reg: Log, simbolos_antes: int = -1) -> None:
+                       montar: Sequence[int], antes: set, reg: Log, pais: Dict[int, int],
+                       simbolos_antes: int = -1) -> None:
     """Depois de montar: cada PowerClip tem UM bitmap na caixa da base e os objetos da pilha foram consumidos. Se
-    alguma pilha não bate, a montagem INTEIRA é desfeita (o desenho volta ao original) e todas ficam com erro."""
+    alguma pilha não bate, a montagem INTEIRA é desfeita (o desenho volta ao original) e todas ficam com erro.
+    `pais` (Arvore.pais): onde cada objeto estava antes, inclusive dentro de grupo; um PowerClip em grupo continua no
+    grupo, não no nível mais alto (30/12/2026: procurado só no nível mais alto, ele 'sumia' e a exportação parava)."""
     feitas = [k for k in montar if resultados[k].get("ok")]
     if not feitas:
         return
@@ -741,12 +809,23 @@ def _conferir_montagem(cliente: td.ClienteMcp, dados: List[Dict[str, Any]], resu
     with rt.com("MCP conferir %d PowerClip(s)" % len(conf)):
         problemas = cliente.script_json(_js(JS_CONFERIR, conf=conf, tol=TOLERANCIA_ALINHAMENTO_MM))
     ruins = [(k, p) for k, p in zip(feitas, problemas) if p]
-    # a página inteira: o que existe agora tem de ser exatamente (o de antes - o que as pilhas montadas
-    # consumiram) + os PowerClips novos; objeto a mais = solto/quadrado esquecido; a menos = original perdido
-    esperado = (set(antes) - {int(i) for k in feitas for i in dados[k]["ids"]}) | {
-        int(resultados[k]["base"]) for k in feitas}
-    agora = set(cliente.script_json(JS_IDS))
-    soltos, sumiram = sorted(agora - esperado), sorted(esperado - agora)
+    # a página inteira, grupos inclusive: o que existe agora tem de ser exatamente (o de antes - o que as pilhas montadas
+    # consumiram) + os PowerClips novos, cada um no mesmo grupo de antes; objeto a mais = solto/quadrado esquecido; a
+    # menos = original perdido
+    consumidos = {int(i) for k in feitas for i in dados[k]["ids"]}
+    for i in sorted(pais):                              # quem está dentro de um grupo consumido foi junto
+        p = i
+        while pais.get(p):
+            p = pais[p]
+            if p in consumidos:
+                consumidos.add(i)
+                break
+    onde = {i: p for i, p in pais.items() if i not in consumidos}
+    onde.update({int(resultados[k]["base"]): pais.get(int(resultados[k]["base"]), 0) for k in feitas})
+    achados = {int(i): int(p) for i, p in cliente.script_json(JS_ESTRUTURA)}
+    soltos, sumiram = sorted(set(achados) - set(onde)), sorted(set(onde) - set(achados))
+    trocados = sorted(i for i, p in onde.items() if i in achados and achados[i] != p)
+    esperado = [i for i, p in onde.items() if not p]    # os do nível mais alto (os que o JS_CONTAR conta)
     geral = []
     # contagem de objetos e de instâncias, antes x depois: uma pilha só pode consumir UMA instância (a da base)
     juntas = [k + 1 for k in feitas if dados[k].get("n_inst", 0) > 1]
@@ -764,6 +843,8 @@ def _conferir_montagem(cliente: td.ClienteMcp, dados: List[Dict[str, Any]], resu
         geral.append("%d objeto(s) soltos na página (ids %s)" % (len(soltos), ", ".join(map(str, soltos[:8]))))
     if sumiram:
         geral.append("%d objeto(s) sumiram (ids %s)" % (len(sumiram), ", ".join(map(str, sumiram[:8]))))
+    if trocados:
+        geral.append("%d objeto(s) mudaram de grupo (ids %s)" % (len(trocados), ", ".join(map(str, trocados[:8]))))
     if not ruins and not geral:
         return
     with rt.com("MCP undo (montagem com problema)"):
@@ -778,8 +859,12 @@ def _conferir_montagem(cliente: td.ClienteMcp, dados: List[Dict[str, Any]], resu
         motivo, "; o desenho voltou ao original" if voltou
         else "; ATENÇÃO: o desenho não voltou igual ao original, confira e use Ctrl+Z"))
     por_pilha = dict(ruins)
+    # 'culpada': a pilha que deu o problema (as outras só foram desfeitas junto); não dá para saber = todas
+    culpadas = set(por_pilha) | {k for k in feitas if int(resultados[k]["base"]) in sumiram + trocados
+                                 or dados[k].get("n_inst", 0) > 1}
     for k in montar:
         resultados[k] = {"ok": False, "desfeito": True, "voltou": voltou, "motivo": motivo,
+                         "culpada": k in culpadas or not culpadas,
                          "erro": "conferência depois de montar falhou (%s); montagem desfeita" % (
                              ", ".join(por_pilha.get(k) or geral or ["outra pilha falhou"]))}
 
@@ -1046,7 +1131,7 @@ def adesivo_para_svg(cliente: td.ClienteMcp, arv: tda.Arvore, formas: Sequence[i
 
     formas = [int(i) for i in formas]
     saida: Dict[str, Any] = {"formas": formas, "powerclips": 0, "feitos": 0, "falhas": 0, "entraram": 0,
-                             "a_parte": {}, "linhas": linhas, "resumo": ""}
+                             "a_parte": {}, "linhas": linhas, "resumo": "", "ruins": []}
     with rt.etapa("adesivo-svg: detectar PowerClips", total=len(formas)):
         pcs = [i for i in formas if arv.obj(i).get("quadro")]
     saida["powerclips"] = len(pcs)
@@ -1094,6 +1179,9 @@ def adesivo_para_svg(cliente: td.ClienteMcp, arv: tda.Arvore, formas: Sequence[i
                 else "; nenhum objeto por cima entrou"))
         else:
             saida["falhas"] += 1
+            if r.get("culpada", True):
+                o = arv.obj(p["ids"][0])
+                saida["ruins"].append("%s (%.0f x %.0f mm)" % (o.get("nome") or "adesivo", o["w"], o["h"]))
             reg("PowerClip %s: ERRO, ficou como era (%s)" % (p["rotulo"], r.get("erro") or "?"))
             for f in seus:
                 motivo[f] = MOTIVO_FALHA

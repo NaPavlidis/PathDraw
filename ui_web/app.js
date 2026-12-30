@@ -1346,7 +1346,7 @@
   }
   // o erro manda usar algo que fica num grupo: o grupo abre sozinho
   var PISTAS_GRUPO = [
-    ['ajustes', /pasta CATALOGO|essa pasta não existe|opções de SVG/i],
+    ['ajustes', /pasta CATALOGO|essa pasta não existe|opções de SVG|Adesivo sempre em bitmap/i],
     ['corrigir', /prévia de materiais|Sugerir materiais|Descartar prévia|Criar base agora|Limpar|Ignorar seleção/],
     ['predefinicoes', /predefinição de base/i]
   ];
@@ -1604,10 +1604,11 @@
     lista.hidden = !lista.childNodes.length;
     $('st-cat').textContent = d.mensagem || '';
   }
-  function mostrarLogCatalogo(linhas, recolhido) {
+  // o relatório: à vista quando deu certo; na falha vem recolhido em 'Ver detalhes' (a mensagem curta já diz o que fazer)
+  function mostrarLogCatalogo(linhas, falhou) {
     $('txt-cat-log').textContent = (linhas || []).join('\n');
     $('det-cat-log').hidden = !(linhas || []).length;
-    $('det-cat-log').open = !recolhido;
+    $('det-cat-log').open = !falhou;
   }
   // cores das chapas trocadas à mão na prévia ('' = automática); valem só para o troféu desta prévia
   var coresTroca = { interna: '', externa: '' };
@@ -1636,7 +1637,7 @@
   function mostrarTrocaDeBase(d) {
     if (d.ok && d.conferencia) mostrarConferencia(d.conferencia);
     if (d.ok && d.acao === 'base_trocar_aplicar') baseTirada(d);
-    mostrarLogCatalogo(d.linhas);
+    mostrarLogCatalogo(d.linhas, !d.ok && !d.confirmar);
     $('st-cat').textContent = d.mensagem || '';
     if (!d.confirmar) return;
     function responder(valor) {
@@ -1692,6 +1693,7 @@
       $('st-cat-bases').textContent = d.mensagem || '';       // junto dos botões que o usuário acabou de usar
       return;
     }
+    var falhou = d.acao === 'exportar' && !d.ok && !d.confirmar;
     if (d.acao === 'sugerir') { mostrarMateriais(d); mostrarLogCatalogo(d.linhas); }
     if ((d.acao === 'aplicar_materiais' || d.acao === 'descartar_previa') && d.ok) {
       limparMateriais();
@@ -1713,12 +1715,12 @@
       mostrarLogCatalogo(d.linhas);
     }
     if (d.acao === 'exportar') {
-      if ((d.linhas || []).length) mostrarLogCatalogo(d.linhas);
+      if ((d.linhas || []).length || falhou) mostrarLogCatalogo(d.linhas, falhou);
       if (d.conferencia) mostrarConferencia(d.conferencia);
       if (d.falta && !$('lista-cat-faltam').hidden) mostrarFaltam(d.falta);
       if (d.base_tirada) baseTirada(d);
     }
-    if ((d.diagnostico || []).length) mostrarLogCatalogo((d.linhas || []).concat(d.diagnostico));
+    if ((d.diagnostico || []).length) mostrarLogCatalogo((d.linhas || []).concat(d.diagnostico), falhou);
     $('st-cat').textContent = d.mensagem || '';
     if (d.acao === 'exportar' && d.confirmar === 'base_perspectiva') {
       mostrarEstadoBase('encontrada');

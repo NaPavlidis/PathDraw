@@ -301,7 +301,7 @@ def _pendentes(arv: tda.Arvore) -> List[Dict[str, Any]]:
     """PowerClips (quadros) que ainda não são um bitmap só com a caixa do recipiente (a regra do Corel)."""
     saida = []
     for n, o in enumerate(arv.folhas_da_pagina(), start=1):
-        if not o.get("quadro") or (arv.camada_de.get(o["id"]) or {}).get("travada"):
+        if not o.get("quadro") or arv.camada(o["id"]).get("travada"):
             continue
         filhos = [arv.objetos.get(int(i)) for i in o.get("filhos") or []]
         if (len(filhos) == 1 and filhos[0] and filhos[0].get("tipo") == tda.TIPO_BITMAP
@@ -343,9 +343,20 @@ def _limpeza(cliente: Any, arv: tda.Arvore, log: List[str]) -> None:
 
 
 def preparar(cliente: Any, bitmap: Any = None, base: Any = None, limpeza: bool = False) -> Dict[str, Any]:
-    """A preparação do Corel (limpeza, gradientes, adesivo em bitmap, base automática), um Ctrl+Z POR ETAPA."""
-    log: List[str] = []
-    saida = {"linhas": log, "diagnostico": [], "falhas": 0, "gradientes": 0, "base": "", "erro": ""}
+    """A preparação do Corel (limpeza, gradientes, adesivo em bitmap, base automática), um Ctrl+Z POR ETAPA. Adesivo que
+    não virou bitmap = a base não é criada. 'passos' = quantos Ctrl+Z ela deu; 'adesivos_ruins' = os que falharam. Uma
+    exceção sai com `.passos_dados`."""
+    saida = {"linhas": [], "diagnostico": [], "falhas": 0, "gradientes": 0, "base": "", "erro": "", "passos": 0,
+             "adesivos_ruins": []}
+    try:
+        return _preparar(cliente, saida, bitmap, base, limpeza)
+    except Exception as e:
+        e.passos_dados = saida["passos"]            # type: ignore[attr-defined]
+        raise
+
+
+def _preparar(cliente: Any, saida: Dict[str, Any], bitmap: Any, base: Any, limpeza: bool) -> Dict[str, Any]:
+    log: List[str] = saida["linhas"]
     with rt.etapa("preparação: conferir base e ler preenchimentos"):
         arv = _ler(cliente)
         rt.nota("%d objeto(s) lido(s)" % len(arv.objetos))
@@ -354,6 +365,7 @@ def preparar(cliente: Any, bitmap: Any = None, base: Any = None, limpeza: bool =
     if limpeza:
         with rt.etapa("preparação: limpeza"):
             _limpeza(cliente, arv, log)
+            saida["passos"] += 1 if log else 0
             arv = _ler(cliente)
     with rt.etapa("preparação: achatar gradientes"):
         avisos: List[str] = []
@@ -362,6 +374,7 @@ def preparar(cliente: Any, bitmap: Any = None, base: Any = None, limpeza: bool =
         if ops:
             with rt.com("MCP achatar %d gradiente(s)" % len(ops)):
                 r = cliente.script_json(_js(tda.JS_PINTAR, ops=ops)) or {}
+            saida["passos"] += 1
             for k, v in (r.get("erros") or {}).items():
                 saida["gradientes"] += 1
                 log.append("ERRO: o gradiente do objeto %s não foi convertido (%s)" % (k, v))
@@ -371,17 +384,25 @@ def preparar(cliente: Any, bitmap: Any = None, base: Any = None, limpeza: bool =
         with rt.etapa("preparação: adesivo/PowerClip em bitmap", total=len(pend)):
             if pend:
                 import tracedraw_adesivo as tad
+                arv, passos = tad.abrir_grupos_transformados(cliente, arv, log.append)
+                if passos:
+                    saida["passos"] += passos
+                    pend = _pendentes(arv)
                 if bitmap.get("modo_cor") == "cmyk":
                     log.append("Aviso: no TraceDraw o bitmap do adesivo sai em RGB.")
                 res = tad.pilhas_em_bitmap(cliente, arv, pend, int(bitmap["dpi"]), log.append)
+                saida["passos"] += 1 if any(r.get("ok") or r.get("virou_quadro") for r in res) else 0
                 for p, r in zip(pend, res):
                     if r.get("ok"):
                         log.append("%s: adesivo em bitmap (%d dpi)" % (p["rotulo"], int(bitmap["dpi"])))
                     else:
                         saida["falhas"] += 1
                         log.append("ERRO: %s não virou bitmap (%s)" % (p["rotulo"], r.get("erro") or "?"))
+                        if r.get("culpada", True):
+                            o = arv.obj(p["ids"][0])
+                            saida["adesivos_ruins"].append("%s (%.0f x %.0f mm)" % (p["rotulo"], o["w"], o["h"]))
                 arv = _ler(cliente)
-    if base is not None and not tda.tem_base(arv):
+    if base is not None and not saida["falhas"] and not tda.tem_base(arv):
         nome, valores = base
         with rt.etapa("preparação: base automática"):
             trofeu = tda.caixa_do_trofeu(arv)
@@ -392,6 +413,7 @@ def preparar(cliente: Any, bitmap: Any = None, base: Any = None, limpeza: bool =
                     retangulos = bases.calcular(trofeu, valores)
                     tda.criar_base(cliente, retangulos, nome, tda.rgb_para_cmyk(bases.COR_FUNDO_PADRAO))
                     saida["base"] = nome
+                    saida["passos"] += 1
                     log.extend(tda.linhas_base(nome, retangulos))
                 except Exception as e:
                     saida["erro"] = str(e)
@@ -437,68 +459,130 @@ def ler_pedido(cliente: Any, dados: Dict[str, Any], pasta_programa: str) -> Dict
     return {"destino": destino, "codigo": caminhos.validar_nome(dados.get("codigo"), "Código")}
 
 
+def _foto(cliente: Any) -> Dict[str, Any]:
+    """Tudo o que o script lê da página aberta (objetos, medidas, cores, conteúdo dos PowerClips), menos a seleção."""
+    return {k: v for k, v in _ler(cliente).dados.items() if k != "selecao"}
+
+
+def _desfazer_exportacao(cliente: Any, antes: Dict[str, Any], passos: int) -> bool:
+    """Ctrl+Z até a página ficar como na foto `antes`; no máximo os `passos` desta exportação: nunca chega ao que o
+    usuário fez. Devolve se voltou."""
+    try:
+        for n in range(passos + 1):
+            if _foto(cliente) == antes:
+                return True
+            if n < passos:
+                with rt.com("MCP undo (exportação que falhou)"):
+                    cliente.ferramenta("undo")
+    except Exception as e:
+        rt.nota("EXCEÇÃO: %s: %s" % (type(e).__name__, e))
+    return False
+
+
+def _mensagem_adesivo(ruins: Sequence[str]) -> str:
+    quais = ", ".join(ruins[:3]) + (" e mais %d" % (len(ruins) - 3) if len(ruins) > 3 else "")
+    um = len(ruins) < 2
+    return ("Nada foi exportado: %s %s não %s bitmap. Refaça-%s no desenho (desagrupe ou monte o PowerClip de novo) ou desmarque "
+            "'Adesivo sempre em bitmap' nos Ajustes automáticos, e exporte de novo."
+            % ("o adesivo" if um else "os adesivos", quais, "virou" if um else "viraram", "o" if um else "os"))
+
+
 def exportar(dados: Dict[str, Any], pasta_programa: str, versao: str, motor: Any, base: Any = None) -> Dict[str, Any]:
-    """As mesmas etapas e confirmações de servico_catalogo.exportar; o SVG sai pela ferramenta `export`."""
+    """As mesmas etapas e confirmações de servico_catalogo.exportar; o SVG sai pela ferramenta `export`. Falhou (sem ser
+    uma pergunta) = tudo o que a exportação mudou no desenho é desfeito, inclusive a base automática que ela criou no
+    pedido anterior, o da pergunta (`motor.exportacao_aberta`: só se o desenho não mudou desde então)."""
     def acao(cliente: Any) -> Dict[str, Any]:
+        aberta, motor.exportacao_aberta = getattr(motor, "exportacao_aberta", None), None
         pedido = ler_pedido(cliente, dados, pasta_programa)
-        destino, codigo = pedido["destino"], pedido["codigo"]
-        if os.path.exists(destino) and not dados.get("sobrescrever"):
-            return pergunta_sobrescrever(destino)
-        prep = preparar(cliente, sc.opcoes_bitmap(dados), base)
-        linhas = prep["linhas"]
-        if dados.get("janela_corel"):
-            linhas.append(MSG_SEM_JANELA)
-        if prep["erro"]:
-            return {"ok": False, "linhas": linhas, "mensagem": "Nada foi gravado: não consegui criar a base (%s). "
-                    "Para exportar sem ela, escolha 'Não criar base'." % prep["erro"]}
-        with rt.etapa("catálogo: conferir"):
-            arv = _ler(cliente)
-            conf = cf.conferir(_itens(arv))
-        if prep["gradientes"]:
-            conf["avisos"].append({"nivel": cf.AMARELO, "tipo": "gradiente", "ids": [],
-                                   "texto": "%d gradiente(s) não viraram cor chapada (veja o log)." % prep["gradientes"]})
-            conf["semaforo"] = cf.pior(conf["semaforo"], cf.AMARELO)
-        if prep["falhas"]:
-            conf["avisos"].append({"nivel": cf.AMARELO, "tipo": "bitmap", "ids": [],
-                                   "texto": "%d adesivo(s) não viraram bitmap (veja o log)." % prep["falhas"]})
-            conf["semaforo"] = cf.pior(conf["semaforo"], cf.AMARELO)
-        if prep["base"] and not dados.get("aceitar_base"):
-            return {"ok": False, "confirmar": "base", "conferencia": conf, "linhas": linhas,
-                    "diagnostico": prep["diagnostico"],
-                    "mensagem": "Criei a base automática '%s': veja no TraceDraw. Exportar com ela? "
-                                "(Ctrl+Z no TraceDraw desfaz a preparação, uma etapa por vez.)" % prep["base"]}
-        if conf["semaforo"] == cf.VERMELHO and not dados.get("aceitar_vermelho"):
-            return {"ok": False, "confirmar": "vermelho", "conferencia": conf, "linhas": linhas,
-                    "diagnostico": prep["diagnostico"],
-                    "mensagem": "A conferência está VERMELHA (há peça que não vai aparecer no 3D). "
-                                "Exportar mesmo assim?"}
-        with tempfile.TemporaryDirectory(prefix="pathdraw-svg-") as temp:
-            nome = codigo + ".svg"
-            try:
-                with rt.etapa("exportação do SVG"):
-                    with rt.com("MCP export (SVG da página)"):
-                        texto = tda._exportar(cliente, os.path.join(temp, nome), int(arv.pagina.get("indice") or 1) - 1)
-            except Exception as e:
-                return {"ok": False, "mensagem": "O TraceDraw não exportou o SVG: %s" % e}
-            ruins = ficha.problemas_do_formato(texto)
-            if ruins:
-                return {"ok": False, "mensagem": "Nada foi gravado: %s." % "; ".join(ruins)}
-            do_svg = cf.conferir(cf.itens_do_svg(texto), medir=False)
-            semaforo = cf.pior(conf["semaforo"], do_svg["semaforo"])
-            avisos = [a["texto"] for a in conf["avisos"]]
-            if semaforo != conf["semaforo"]:
-                avisos += ["No SVG: " + a["texto"] for a in do_svg["avisos"] if a["nivel"] == semaforo]
-            d = ficha.montar(codigo, caminhos.validar_nome(dados.get("modalidade"), "Modalidade"),
-                             dados.get("altura_mm"), dados.get("largura_mm"), do_svg["materiais"],
-                             do_svg["resina"], semaforo, avisos, "PathDraw %s" % (versao or "?"))
-            try:
-                sc._publicar(temp, nome, ficha.inserir(texto, d), destino)
-            except (OSError, ValueError) as e:
-                return {"ok": False, "mensagem": "Não consegui gravar %s: %s" % (destino, e)}
-        return {"ok": True, "destino": destino, "semaforo": semaforo, "avisos": avisos, "conferencia": conf,
-                "linhas": linhas, "diagnostico": prep["diagnostico"],
-                "mensagem": "SVG enviado ao catálogo (%s): %s" % (semaforo, destino)}
+        if os.path.exists(pedido["destino"]) and not dados.get("sobrescrever"):
+            return pergunta_sobrescrever(pedido["destino"])
+        antes, passos = _foto(cliente), 0
+        if aberta and (dados.get("aceitar_base") or dados.get("aceitar_vermelho")) and aberta["depois"] == antes:
+            antes, passos = aberta["antes"], aberta["passos"]
+        conta = {"passos": 0}
+        try:
+            r = _exportar_pedido(cliente, dados, pedido, versao, base, conta)
+        except Exception as e:
+            # o + 1 é o script que pode ter parado no meio
+            passos += max(conta["passos"], getattr(e, "passos_dados", 0)) + 1
+            if not _desfazer_exportacao(cliente, antes, passos):
+                raise
+            rt.nota("EXCEÇÃO: %s: %s" % (type(e).__name__, e))
+            return {"ok": False, "linhas": ["ERRO: %s: %s" % (type(e).__name__, e)],
+                    "mensagem": "Nada foi exportado: o TraceDraw respondeu com erro. O desenho voltou ao original. Tente de "
+                                "novo."}
+        passos += conta["passos"]
+        if r["ok"]:
+            return r
+        if r.get("confirmar"):
+            motor.exportacao_aberta = {"antes": antes, "depois": _foto(cliente), "passos": passos}
+            return r
+        with rt.etapa("catálogo: desfazer a exportação"):
+            voltou = _desfazer_exportacao(cliente, antes, passos)
+        r["mensagem"] = r["mensagem"].rstrip(". ") + (". O desenho voltou ao original." if voltou else
+            ". Não consegui desfazer tudo: use Ctrl+Z no TraceDraw até o desenho voltar.")
+        return r
     return _com_td(acao, motor)
+
+
+def _exportar_pedido(cliente: Any, dados: Dict[str, Any], pedido: Dict[str, str], versao: str, base: Any,
+                     conta: Dict[str, int]) -> Dict[str, Any]:
+    """A exportação em si; `conta['passos']` = quantos Ctrl+Z ela deu até aqui."""
+    destino, codigo = pedido["destino"], pedido["codigo"]
+    prep = preparar(cliente, sc.opcoes_bitmap(dados), base)
+    conta["passos"] = prep["passos"]
+    linhas = prep["linhas"]
+    if prep["falhas"]:
+        return {"ok": False, "linhas": linhas, "diagnostico": prep["diagnostico"],
+                "mensagem": _mensagem_adesivo(prep["adesivos_ruins"])}
+    if dados.get("janela_corel"):
+        linhas.append(MSG_SEM_JANELA)
+    if prep["erro"]:
+        return {"ok": False, "linhas": linhas, "mensagem": "Nada foi gravado: não consegui criar a base (%s). "
+                "Para exportar sem ela, escolha 'Não criar base'." % prep["erro"]}
+    with rt.etapa("catálogo: conferir"):
+        arv = _ler(cliente)
+        conf = cf.conferir(_itens(arv))
+    if prep["gradientes"]:
+        conf["avisos"].append({"nivel": cf.AMARELO, "tipo": "gradiente", "ids": [],
+                               "texto": "%d gradiente(s) não viraram cor chapada (veja o log)." % prep["gradientes"]})
+        conf["semaforo"] = cf.pior(conf["semaforo"], cf.AMARELO)
+    if prep["base"] and not dados.get("aceitar_base"):
+        return {"ok": False, "confirmar": "base", "conferencia": conf, "linhas": linhas,
+                "diagnostico": prep["diagnostico"],
+                "mensagem": "Criei a base automática '%s': veja no TraceDraw. Exportar com ela? "
+                            "(Ctrl+Z no TraceDraw desfaz a preparação, uma etapa por vez.)" % prep["base"]}
+    if conf["semaforo"] == cf.VERMELHO and not dados.get("aceitar_vermelho"):
+        return {"ok": False, "confirmar": "vermelho", "conferencia": conf, "linhas": linhas,
+                "diagnostico": prep["diagnostico"],
+                "mensagem": "A conferência está VERMELHA (há peça que não vai aparecer no 3D). "
+                            "Exportar mesmo assim?"}
+    with tempfile.TemporaryDirectory(prefix="pathdraw-svg-") as temp:
+        nome = codigo + ".svg"
+        try:
+            with rt.etapa("exportação do SVG"):
+                with rt.com("MCP export (SVG da página)"):
+                    texto = tda._exportar(cliente, os.path.join(temp, nome), int(arv.pagina.get("indice") or 1) - 1)
+        except Exception as e:
+            return {"ok": False, "mensagem": "O TraceDraw não exportou o SVG: %s" % e}
+        ruins = ficha.problemas_do_formato(texto)
+        if ruins:
+            return {"ok": False, "mensagem": "Nada foi gravado: %s." % "; ".join(ruins)}
+        do_svg = cf.conferir(cf.itens_do_svg(texto), medir=False)
+        semaforo = cf.pior(conf["semaforo"], do_svg["semaforo"])
+        avisos = [a["texto"] for a in conf["avisos"]]
+        if semaforo != conf["semaforo"]:
+            avisos += ["No SVG: " + a["texto"] for a in do_svg["avisos"] if a["nivel"] == semaforo]
+        d = ficha.montar(codigo, caminhos.validar_nome(dados.get("modalidade"), "Modalidade"),
+                         dados.get("altura_mm"), dados.get("largura_mm"), do_svg["materiais"],
+                         do_svg["resina"], semaforo, avisos, "PathDraw %s" % (versao or "?"))
+        try:
+            sc._publicar(temp, nome, ficha.inserir(texto, d), destino)
+        except (OSError, ValueError) as e:
+            return {"ok": False, "mensagem": "Não consegui gravar %s: %s" % (destino, e)}
+    return {"ok": True, "destino": destino, "semaforo": semaforo, "avisos": avisos, "conferencia": conf,
+            "linhas": linhas, "diagnostico": prep["diagnostico"],
+            "mensagem": "SVG enviado ao catálogo (%s): %s" % (semaforo, destino)}
 
 
 # ---------------------------------------------------------------- materiais

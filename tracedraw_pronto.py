@@ -124,6 +124,7 @@ def executar(cliente: Any, plano: Optional[Dict[str, Any]], destino: Dict[str, s
     nome_svg = os.path.splitext(os.path.basename(destino["svg"]))[0]
     gravados: List[str] = []
     linhas: List[str] = []
+    detalhes: List[str] = []
 
     def etapa(nome: str, fazer: Callable[[], Any]) -> Any:
         try:
@@ -135,11 +136,13 @@ def executar(cliente: Any, plano: Optional[Dict[str, Any]], destino: Dict[str, s
             voltou = _voltar(cliente, antes)
             if isinstance(e, (ConferenciaVermelha, Cancelado)) and voltou:
                 raise
-            raise ErroPronto("Parei na etapa '%s': %s. %s %s" % (
+            erro = ErroPronto("Parei na etapa '%s': %s. %s %s" % (
                 nome, str(e).rstrip(".") or ("cancelado" if isinstance(e, Cancelado) else type(e).__name__),
                 "O desenho voltou ao que era." if voltou else
                 "Não consegui desfazer tudo sozinho: use Ctrl+Z no TraceDraw até voltar.",
                 "Já estava gravado, completo: %s." % ", ".join(gravados) if gravados else "Nenhum arquivo foi gravado."))
+            erro.linhas = detalhes                  # type: ignore[attr-defined]  # o relatório, recolhido na tela
+            raise erro
 
     with tempfile.TemporaryDirectory(prefix="pathdraw-pronto-") as temp:
         def tratar() -> Dict[str, Any]:
@@ -152,8 +155,10 @@ def executar(cliente: Any, plano: Optional[Dict[str, Any]], destino: Dict[str, s
                                  adesivo_no_svg=bool(plano or sem_troca["adesivo"]), dpi=dpi, modo_cor=modo_cor, pronto=True,
                                  altura=float((plano or sem_troca)["altura"]), placa=placa, cancelar=cancelar)
             if r.get("falhas_adesivo"):
-                raise ErroPronto("%d adesivo(s) não viraram bitmap (%s)" % (r["falhas_adesivo"], "; ".join(
-                    x for x in r["linhas"] if "ERRO" in x)[:300]))
+                detalhes.extend("ERRO: " + x if not x.startswith("ERRO") else x for x in r["linhas"] if "ERRO" in x)
+                raise ErroPronto("%s não %s bitmap; refaça no desenho e tente de novo" % (
+                    ", ".join(r.get("adesivos_ruins") or []) or "%d adesivo(s)" % r["falhas_adesivo"],
+                    "virou" if len(r.get("adesivos_ruins") or []) == 1 else "viraram"))
             if not r["ok"] or not r["arquivo"] or not r["cores_exatas"]:
                 raise ErroPronto("; ".join(r["avisos"] + [x for x in r["linhas"] if x.startswith("ERRO")])
                                  or "o SVG não saiu com as cores de material")

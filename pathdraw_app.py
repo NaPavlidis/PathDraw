@@ -807,7 +807,8 @@ class Controlador:
                     r = ttb.aplicar(ponte.cliente, plano)
         except arq.ErroPronto as e:
             texto = str(e)
-            return {"ok": False, "mensagem": texto[:1].upper() + texto[1:].rstrip(".") + "."}
+            return {"ok": False, "mensagem": texto[:1].upper() + texto[1:].rstrip(".") + ".",
+                    "linhas": getattr(e, "linhas", [])}
         except caminhos.ErroCatalogo as e:
             return {"ok": False, "mensagem": str(e)}
         except ttb.tb.ErroTroca as e:

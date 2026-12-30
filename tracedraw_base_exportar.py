@@ -114,7 +114,7 @@ def _tirar(cliente: Any, dados: Dict[str, Any], pasta: str, versao: str, plano: 
                 "A conferência está VERMELHA (há peça que não vai aparecer no 3D). O desenho voltou ao que era e nada foi gravado. Tirar a base e "
                 "exportar mesmo assim?"}
     except (ErroTroca, arq.ErroPronto) as e:
-        return {"ok": False, "mensagem": _frase(e)}
+        return {"ok": False, "mensagem": _frase(e), "linhas": getattr(e, "linhas", [])}
     extra = (" ATENÇÃO: %d peça(s) sem material reconhecido, veja a lista." % len(r["sem_material"])
              if r["sem_material"] else "")
     return {"ok": True, "destino": ped["destino"], "semaforo": r["semaforo"], "avisos": r["avisos"],

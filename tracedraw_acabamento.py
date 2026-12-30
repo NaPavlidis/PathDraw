@@ -326,6 +326,31 @@ class Arvore:
     def visivel(self, i: int) -> bool:
         return bool((self.camada_de.get(int(i)) or {}).get("visivel", True))
 
+    def pais(self) -> Dict[int, int]:
+        """{id: id do grupo em que está (0 = nível mais alto)} de tudo o que está na página e dentro dos grupos (o
+        conteúdo dos quadros de recorte não entra)."""
+        saida: Dict[int, int] = {}
+        fila = [(i, 0) for i in self.topo]
+        while fila:
+            i, pai = fila.pop()
+            saida[int(i)] = int(pai)
+            o = self.objetos.get(int(i)) or {}
+            if o.get("tipo") == TIPO_GRUPO:
+                fila += [(int(f), int(i)) for f in o.get("filhos") or []]
+        return saida
+
+    def camada(self, i: int) -> Dict[str, Any]:
+        """A camada do objeto, também do que está dentro de grupo (`camada_de` só tem o nível mais alto)."""
+        pais, i = self.pais(), int(i)
+        while pais.get(i):
+            i = pais[i]
+        return self.camada_de.get(i) or {}
+
+    def grupos_com_quadro(self) -> List[int]:
+        """Os grupos do nível mais alto (em camada visível e destravada) que têm PowerClip dentro."""
+        return [i for i in self.topo if self.obj(i).get("tipo") == TIPO_GRUPO and self.visivel(i)
+                and not self.camada_de[i].get("travada") and any(o.get("quadro") for o in self.folhas([i]))]
+
     def folhas(self, ids: Sequence[int]) -> List[Dict[str, Any]]:
         """As folhas (grupos abertos; quadro de recorte = uma folha, como o PowerClip no Corel)."""
         saida: List[Dict[str, Any]] = []
@@ -927,6 +952,7 @@ def preparar_svg(cliente: td.ClienteMcp, pagina_inteira: bool = False, criar_bas
         saida["linhas"] += ra["linhas"]
         if pronto:
             saida["falhas_adesivo"], saida["adesivos"] = ra["falhas"], ra["powerclips"]
+            saida["adesivos_ruins"] = ra["ruins"]
         saida["resumo_adesivo"] = ra["resumo"]
         checar_cancelamento(cancelar, passos)
 

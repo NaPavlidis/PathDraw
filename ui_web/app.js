@@ -1447,7 +1447,7 @@
       limparMateriais();
       if (d.falta && !$('lista-cat-faltam').hidden) mostrarFaltam(d.falta);
     }
-    mostrarLogCatalogo(d.linhas);                  // o resumo acima diz o principal
+    mostrarLogCatalogo(d.linhas, true);            // recolhido: o resumo já diz o principal
     dizerTudo(d.confirmar ? '' : d.mensagem || '', d.ok ? 'ok' : d.cancelado ? '' : 'erro', d.resumo);
     if (!d.confirmar) return;
     function seguir(mais) {
@@ -1604,9 +1604,10 @@
     lista.hidden = !lista.childNodes.length;
     $('st-cat').textContent = d.mensagem || '';
   }
-  function mostrarLogCatalogo(linhas) {
+  function mostrarLogCatalogo(linhas, recolhido) {
     $('txt-cat-log').textContent = (linhas || []).join('\n');
-    $('txt-cat-log').hidden = !(linhas || []).length;
+    $('det-cat-log').hidden = !(linhas || []).length;
+    $('det-cat-log').open = !recolhido;
   }
   // cores das chapas trocadas à mão na prévia ('' = automática); valem só para o troféu desta prévia
   var coresTroca = { interna: '', externa: '' };
@@ -1704,13 +1705,12 @@
       dizerTudo('');
       $('luz-catalogo').className = 'luz';
       $('lista-cat-avisos').hidden = true;
-      $('txt-cat-log').hidden = true;
+      mostrarLogCatalogo([]);
       limparMateriais();
     }
     if (d.acao === 'limpar' && d.ok) {
       mostrarConferencia(d.conferencia);
-      $('txt-cat-log').textContent = d.linhas.join('\n');
-      $('txt-cat-log').hidden = !d.linhas.length;
+      mostrarLogCatalogo(d.linhas);
     }
     if (d.acao === 'exportar') {
       if ((d.linhas || []).length) mostrarLogCatalogo(d.linhas);

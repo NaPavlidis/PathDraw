@@ -268,6 +268,17 @@
 - PowerClip já MOVIDO no TraceDraw: as caixas de `FrameContents` vêm nas coordenadas do quadro, não da página. `JS_MONTAR`
   (tracedraw_adesivo) confere tirando e recolocando o bitmap, e devolve `dentro` (caixa local) para o `JS_CONFERIR`; antes
   "corrigia" e o bitmap saía deslocado em dobro. Teste: `teste_tracedraw_adesivo_movido.py`.
+- PowerClip DENTRO DE GRUPO ao exportar (TraceDraw, 30/12/2026, KAR25024: "1 objeto(s) sumiram (ids 44)" sem nada ter
+  sumido; 64 dos 151 .cdr lidos do catálogo têm isso): `_conferir_montagem` compara a página inteira COM o conteúdo dos grupos
+  (`Arvore.pais` x `JS_ESTRUTURA`: a mais, a menos ou em outro grupo = `undo`; 'culpada' = a pilha que deu o problema).
+  Dentro de grupo movido/girado/esticado/espelhado o script só vê medidas locais e o bitmap sairia deslocado:
+  `abrir_grupos_transformados` (`JS_GRUPOS`: abre uma CÓPIA e compara os contornos; `undo`) desagrupa só esses, com aviso.
+  EXPORTAR QUE FALHA desfaz tudo (`tracedraw_catalogo.exportar`: `_foto` da página antes, `_desfazer_exportacao` até bater, no
+  máximo os `passos` contados; `motor.exportacao_aberta` = o pedido anterior, que parou numa pergunta, entra junto se o
+  desenho não mudou). Adesivo que não vira bitmap agora PARA a exportação (antes: aviso amarelo e base criada), com
+  `_mensagem_adesivo` curta; o relatório vai em `#det-cat-log` ('Ver detalhes', recolhido só na falha). Testes:
+  `teste_exportar_adesivo_grupo.py <CÓDIGO>`, `rodar_adesivo_grupo.py`, `teste_tela_exportar_falha.py`,
+  `rodar_adesivo_catalogo.py`; sondas `tracedraw/sonda_grupo_*.py`; imagens em `tela-adesivo-grupo/`.
 - Abas do topo (só web): ENCAIXE | SVG (`.abas` no topo, `body[data-aba-ativa]`, `trocarAba()` em app.js; o CSS esconde
   `[data-aba="svg"]` na aba ENCAIXE e vice-versa; ids e funções não mudaram). ENCAIXE: predef, peças, tamanho, opções,
   páginas, Simular/ENCAIXAR, prévia. SVG: Adesivo e SVG, Enviar ao catálogo (base, ignorar seleção, exportar), ADESIVOS/SVG.

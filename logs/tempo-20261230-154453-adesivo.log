@@ -1,0 +1,37 @@
+PathDraw - log de tempo (higienizado)
+15:44:53.623 +     2 ms  EXECUÇÃO adesivo (nível detalhado; batimento a cada 5 s; LENTO > 2 s)
+15:44:53.624 +     3 ms  INÍCIO   conectar ao <CONFIG>
+15:44:54.114 +   494 ms  FIM      conectar ao <CONFIG>: 491 ms
+15:44:54.115 +   494 ms  INÍCIO   adesivo
+15:44:54.115 +   494 ms  INÍCIO   adesivo > ler a seleção
+15:44:54.138 +   517 ms  COM      MCP ler a página: 23 ms
+15:44:54.138 +   517 ms  COM      MCP ler a página: 23 ms
+15:44:54.138 +   517 ms  FIM      adesivo > ler a seleção: 23 ms
+15:44:54.138 +   517 ms  INÍCIO   adesivo > lendo caixas e agrupando pilhas (2 objetos)
+15:44:54.138 +   517 ms  FIM      adesivo > lendo caixas e agrupando pilhas: 0 ms
+15:44:54.139 +   518 ms  INÍCIO   adesivo > adesivo: moldes e PNG das pilhas (1 objetos)
+15:44:54.350 +   729 ms  COM      MCP <OBJ>: 210 ms
+15:44:54.350 +   729 ms  FIM      adesivo > adesivo: moldes e PNG das pilhas: 211 ms
+15:44:54.350 +   729 ms  INÍCIO   adesivo > adesivo: conferir os PNG (1 objetos)
+15:44:54.394 +   774 ms  OBJETO   pilha 1/1: 44 ms
+15:44:54.395 +   774 ms  FIM      adesivo > adesivo: conferir os PNG: 45 ms
+15:44:54.395 +   774 ms  INÍCIO   adesivo > adesivo: desfazer os moldes
+15:44:54.399 +   778 ms  COM      MCP undo <OBJ>: 4 ms
+15:44:54.428 +   807 ms  COM      MCP <OBJ>: 29 ms
+15:44:54.428 +   807 ms  FIM      adesivo > adesivo: desfazer os moldes: 33 ms
+15:44:54.428 +   807 ms  INÍCIO   adesivo > adesivo: montar PowerClips (bitmap) (1 objetos)
+15:44:54.498 +   877 ms  COM      MCP <OBJ>: 70 ms
+15:44:54.498 +   877 ms  FIM      adesivo > adesivo: montar PowerClips (bitmap): 70 ms
+15:44:54.498 +   877 ms  INÍCIO   adesivo > adesivo: conferir a montagem
+15:44:54.511 +   890 ms  COM      MCP <OBJ>: 13 ms
+15:44:54.562 +   941 ms  FIM      adesivo > adesivo: conferir a montagem: 64 ms
+15:44:54.564 +   943 ms  FIM      adesivo: 450 ms
+15:44:54.564 +   944 ms  INÍCIO   reconferir o estado do <CONFIG>
+15:44:55.071 +   1.45 s  COM      MCP ler a seleção: 32 ms
+15:44:55.072 +   1.45 s  FIM      reconferir o estado do <CONFIG>: 507 ms
+15:44:55.072 +   1.45 s  RESUMO   execução concluída em 1.45 s; 8 chamada(s) COM cronometrada(s)
+15:44:55.072 +   1.45 s  RESUMO   1. reconferir o estado do <CONFIG>: 507 ms
+15:44:55.072 +   1.45 s  RESUMO   2. conectar ao <CONFIG>: 491 ms
+15:44:55.072 +   1.45 s  RESUMO   3. adesivo: 450 ms
+15:44:55.072 +   1.45 s  RESUMO   4. adesivo > adesivo: moldes e PNG das pilhas: 211 ms
+15:44:55.072 +   1.45 s  RESUMO   5. adesivo > adesivo: montar PowerClips (bitmap): 70 ms

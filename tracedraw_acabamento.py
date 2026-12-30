@@ -856,11 +856,12 @@ def preparar_svg(cliente: td.ClienteMcp, pagina_inteira: bool = False, criar_bas
                  pasta_saida: str = "", nome_pagina: str = NOME_PAGINA_SVG, adesivo_no_svg: bool = False,
                  dpi: int = ac.DPI_PADRAO, modo_cor: str = "auto",
                  cancelar: Optional[Callable[[], bool]] = None, pronto: bool = False,
-                 altura: float = 0.0) -> Dict[str, Any]:
+                 altura: float = 0.0, placa: Sequence[Tuple[float, float, float, float]] = ()) -> Dict[str, Any]:
     """O botão SVG no TraceDraw. `pronto` (só o 'Trocar base'): abre os grupos com PowerClip, faz a limpeza do
     catálogo, grava o contorno do adesivo em #ec268f exato, põe em MDF 3 mm a peça sem material conhecido e em MDF 6 mm
     o fundo do troféu alto (`altura` = a do troféu sem a base) e devolve também 'duvidas' (peças que foram para 3 mm),
-    'imagens_soltas', 'fundo' (linhas), 'falhas_adesivo' e 'pagina'. `cancelar()` (opcional): só entre as etapas (cópia, adesivo, gradientes, base,
+    'imagens_soltas', 'fundo' (linhas), 'falhas_adesivo' e 'pagina'; `placa` = as caixas do que foi para a frente da base
+    nova (tracedraw_plaquinha tira a plaquinha de dentro do corpo; 'plaquinha' = linhas). `cancelar()` (opcional): só entre as etapas (cópia, adesivo, gradientes, base,
     cores); levanta nesting.contorno.Cancelado com `.passos` = quantos run_script (um undo cada) já mudaram o
     desenho. Depois de pintar as cores já não cancela (exportar é a última etapa). Sem `cancelar` nada muda. Devolve {'ok', 'tratadas', 'nao_tratadas', 'linhas', 'avisos', 'arquivo',
     'copiadas', 'origem', 'base_criada', 'aviso_base', 'cores_exatas', 'resumo_adesivo'}. Cada etapa = um
@@ -983,6 +984,11 @@ def preparar_svg(cliente: td.ClienteMcp, pagina_inteira: bool = False, criar_bas
     esperados = dict(plano.materiais)
     for h in saida.pop("_mat_base", []):
         esperados[h] = esperados.get(h, 0) + 1
+
+    if pronto and placa:
+        import tracedraw_plaquinha
+        with rt.etapa("SVG: plaquinha na base"):
+            saida["plaquinha"] = tracedraw_plaquinha.colocar(cliente, placa)
 
     with rt.etapa("SVG: exportar"):
         caminho = os.path.join(pasta_saida, _nome_arquivo(str(arv.dados.get("documento") or "")))

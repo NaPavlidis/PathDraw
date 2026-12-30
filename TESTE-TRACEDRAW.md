@@ -65,6 +65,10 @@ PathToMesh. O arquivo original nunca é alterado: sai um CDR novo.
      que ficam na frente da base). Se passar de **300 mm**, a peça de trás do corpo vai em MDF 6 mm (`#e6e7e8`) e a lista
      diz qual foi; com 300 mm ou menos nada vai para 6 mm. Se o fundo já é de outro material (acrílico), ele fica e
      aparece um aviso.
+   - **Plaquinha na base** (o adesivo deitado): na página PathDraw SVG ela fica centralizada na parte livre da frente da
+     base, sem entrar no troféu no 3D. A lista diz a distância até o troféu e até a borda. Se não couber, é reduzida por
+     igual e a lista avisa (AUT26002: 14,5% menor); passou de 25%, ela para aí e a lista pede para conferir. Confira no
+     3D: KAR25010, AUT26001, AUT26002 e HIP26001. O recado do KAR25001 faz parte do corpo e não muda.
    - Imagem solta sem contorno (o kart do KAR25003) não tem material: é listada para você conferir.
    Para mudar algum: na página PathDraw SVG, **Sugerir materiais**, **Aplicar** e **Exportar**, ou mude o contorno à mão.
    Confira: AUT26002, AUT26004 e HIP26001 com o fundo em 6 mm; AUT26001, KAR25010, KAR25003 e KAR25001 (299,99 mm) sem.

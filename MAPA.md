@@ -198,6 +198,13 @@
   peça de trás (`tb.peca_de_fundo`) em MDF 6 mm (`tda.decidir_fundo`; fundo de outro material ou gradiente fica, com
   aviso). As que foram para 3 mm vão em `duvidas`; bitmap solto em `imagens_soltas`. O TraceDraw não diz o caminho de um .cdr aberto (`file` = null): `tp.documento` usa o
   `recent_files` do settings.json das preferências com o mesmo nome; sem ele, pede a pasta ('Salvar em').
+  PLAQUINHA NO 3D (só com `pronto`, só na página 'PathDraw SVG', depois das cores e antes de exportar): o motor põe as
+  costas do corpo na linha do pé e as camadas crescem para a frente, por cima da base. `catalogo/pilha_3d.py` (puro)
+  repete o empilhamento do blender_engine (`ESPESSURA_MM` = as `extrusao` dele: se mudarem lá, mude aqui), `frente` dá a
+  face da frente (camadas até `FAIXA_FRENTE_MM` acima do pé) e `colocar` centraliza na área livre até a borda da chapa
+  interna (`FOLGA_TROFEU_MM` 2; reduz por igual até `REDUCAO_MAXIMA` 25%). `tracedraw_plaquinha.colocar` lê e aplica (1
+  run_script); sem adesivo deitado ali = nada muda. Testes: `teste_plaquinha.py [CÓDIGO]` (antes x depois); medir
+  qualquer SVG: `medir_plaquinha.py`.
   Ações `base_trocar`/`base_trocar_aplicar` (`Controlador._trocar_base`, plano em `_troca_base`, vale uma vez). No Corel:
   `MotorCorel.INDISPONIVEL` (id do botão -> aviso) desliga o botão. Testes: `teste_trocar_base_puro.py`,
   `teste_trocar_base_arquivos.py <CÓDIGO>` e `teste_trocar_base_pronto.py <CÓDIGO>` (um arquivo real por vez, em cópia;

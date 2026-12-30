@@ -2,7 +2,8 @@
 
     1. troca a base                 tracedraw_trocar_base.aplicar
     2. materiais e adesivo          tracedraw_acabamento.preparar_svg(pronto=True): a página nova 'PathDraw SVG' com as
-                                    MESMAS regras dos botões SVG e ADESIVOS; o LAYOUT fica só com a base trocada
+                                    MESMAS regras dos botões SVG e ADESIVOS; o LAYOUT fica só com a base trocada. Nela, a
+                                    plaquinha vai para a área livre da frente da base (tracedraw_plaquinha)
     3. SVG leve                     catalogo/pronto.py (imagens ao lado, validação) + a ficha do catálogo
     4. CDR 25 NOVO                  ferramenta `save` com version=25; nunca por cima do original
 Os arquivos só são gravados depois de tudo conferido. Uma etapa falhou = ErroPronto com o nome dela, o desenho volta
@@ -114,8 +115,10 @@ def executar(cliente: Any, plano: Dict[str, Any], destino: Dict[str, str], origi
 
     with tempfile.TemporaryDirectory(prefix="pathdraw-pronto-") as temp:
         def tratar() -> Dict[str, Any]:
+            placa = [(x + plano["dx"], y + plano["dy"] + o["h"], x + plano["dx"] + o["w"], y + plano["dy"])
+                     for o in plano["movem"] for x, y in ((o["x"], o["y"]),)]
             r = tda.preparar_svg(cliente, pagina_inteira=True, pasta_saida=temp, adesivo_no_svg=True, dpi=dpi,
-                                 modo_cor=modo_cor, pronto=True, altura=float(plano["altura"]))
+                                 modo_cor=modo_cor, pronto=True, altura=float(plano["altura"]), placa=placa)
             if r.get("falhas_adesivo"):
                 raise ErroPronto("%d adesivo(s) não viraram bitmap (%s)" % (r["falhas_adesivo"], "; ".join(
                     x for x in r["linhas"] if "ERRO" in x)[:300]))
@@ -164,7 +167,7 @@ def executar(cliente: Any, plano: Dict[str, Any], destino: Dict[str, str], origi
         gravados.append(destino["svg"])
         with rt.etapa("pronto: salvar o CDR"):
             etapa("salvar o CDR 25", lambda: salvar_cdr(cliente, destino["cdr"], original))
-    linhas += v["linhas"] + (r.get("fundo") or [])
+    linhas += v["linhas"] + (r.get("fundo") or []) + (r.get("plaquinha") or [])
     if v["sem_material"]:
         linhas.append("ATENÇÃO: %d peça(s) SEM material reconhecido: o PathToMesh não as usa. Na página 'PathDraw SVG', "
                       "use Sugerir materiais e Aplicar, e exporte de novo" % len(v["sem_material"]))

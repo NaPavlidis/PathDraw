@@ -124,7 +124,7 @@ PLANO_TD_CATALOGO: Dict[str, List[Tuple[str, float, str, Optional[str]]]] = {
 PLANO_TD_CATALOGO["base_trocar_pronto"] = (
     PLANO_TD_CATALOGO["base_trocar_aplicar"] + PLANO_TD_SVG[1:2]
     + [("SVG: abrir grupos e limpar", 5, "Limpando a cópia (texto em curvas)", None)] + PLANO_TD_SVG_ADESIVO
-    + PLANO_TD_SVG[2:] + PLANO_SVG_CORES + PLANO_TD_FIM
+    + PLANO_TD_SVG[2:] + PLANO_SVG_CORES + [("SVG: plaquinha na base", 3, "Posicionando a plaquinha", None)] + PLANO_TD_FIM
     + [("pronto: conferir o SVG", 4, "Conferindo o SVG para o PathToMesh", None),
        ("pronto: gravar o SVG", 2, "Gravando o SVG", None), ("pronto: salvar o CDR", 10, "Salvando o CDR 25", None)])
 # sem PowerClip pendente, as etapas do bitmap não rodam: o embrulho as dá como feitas

@@ -260,6 +260,12 @@
       rot.classList.toggle('em-breve', !!motivo);
       rot.title = motivo || rot.dataset.tituloOriginal;
     });
+    // 'Trocar base' só existe no TraceDraw: no outro programa, desligado com o aviso à vista
+    var semTroca = (m.indisponivel || {})['btn-cat-base-trocar'] || '';
+    $('btn-cat-base-trocar').disabled = !!semTroca;
+    $('ck-cat-base-3d').disabled = !!semTroca;
+    $('txt-cat-base-trocar').textContent = semTroca;
+    $('txt-cat-base-trocar').hidden = !semTroca;
     travarEmBreve();
   }
   function escolherMotor() {
@@ -1385,6 +1391,20 @@
     $('txt-cat-log').textContent = (linhas || []).join('\n');
     $('txt-cat-log').hidden = !(linhas || []).length;
   }
+  // 'Trocar base': primeiro a prévia (nada muda, só seleciona), depois a confirmação e aí a troca
+  function mostrarTrocaDeBase(d) {
+    if (d.ok && d.conferencia) mostrarConferencia(d.conferencia);
+    mostrarLogCatalogo(d.linhas);
+    $('st-cat').textContent = d.mensagem || '';
+    if (!d.ok || !d.confirmar) return;
+    perguntarEscolha('Trocar base', d.texto, [
+      { rotulo: 'Cancelar', valor: false },
+      { rotulo: 'Trocar base', valor: true, principal: true }
+    ], function (sim) {
+      if (sim) pedirCatalogo('base_trocar_aplicar');
+      else $('st-cat').textContent = 'Troca cancelada: nada foi mudado no desenho.';
+    });
+  }
   function mostrarCatalogo(d) {
     if (d.acao === 'faltam' || d.acao === 'pasta') { mostrarFaltam(d); return; }
     if ((d.acao === 'regras' || d.acao === 'apagar_regra') && d.ok) { mostrarRegras(d); return; }
@@ -1393,6 +1413,7 @@
       $('st-cat').textContent = d.mensagem || '';
       return;
     }
+    if (d.acao === 'base_trocar' || d.acao === 'base_trocar_aplicar') { mostrarTrocaDeBase(d); return; }
     if (d.acao.indexOf('base_') === 0) {
       mostrarBases(d);
       if (d.acao === 'base_medir' && d.ok) $('in-cat-base-medida').value = '';
@@ -1458,6 +1479,7 @@
       pedirCatalogo('base_renomear', { nome: baseNoEditor, novo: $('in-cat-base-nome').value });
     });
     ligar('btn-cat-base-agora', function () { pedirCatalogo('base_agora'); });
+    ligar('btn-cat-base-trocar', function () { pedirCatalogo('base_trocar', { usar_3d: $('ck-cat-base-3d').checked }); });
     ligar('btn-cat-base-medir', function () { pedirCatalogo('base_medir', { nome: $('in-cat-base-medida').value }); });
     $('ck-cat-base-padrao').addEventListener('change', function () {
       pedirCatalogo('base_padrao', { nome: baseNoEditor, marcar: $('ck-cat-base-padrao').checked });

@@ -113,6 +113,12 @@ PLANO_TD_CATALOGO: Dict[str, List[Tuple[str, float, str, Optional[str]]]] = {
                                          ("catálogo: conferir", 3, "Conferindo o troféu", None)],
     "descartar_previa": _TD_CONECTAR + [("materiais: ler a página", 3, "Lendo a página", None),
                                         ("materiais: apagar a prévia", 5, "Apagando a prévia", None)],
+    # 'Trocar base' (tracedraw_trocar_base.py): a prévia e, depois da confirmação, a troca
+    "base_trocar": _TD_CONECTAR + [("trocar base: ler a página", 8, "Lendo a primeira página", None),
+                                   ("trocar base: achar a base antiga", 4, "Procurando a base antiga", None),
+                                   ("trocar base: selecionar a prévia", 2, "Selecionando o que sairia", None)],
+    "base_trocar_aplicar": _TD_CONECTAR + [("trocar base: trocar", 8, "Trocando a base", None),
+                                           ("trocar base: reler para a conferência", 6, "Conferindo o troféu", None)],
 }
 # sem PowerClip pendente, as etapas do bitmap não rodam: o embrulho as dá como feitas
 GRUPOS["preparação: adesivo/PowerClip em bitmap"] = [p[0] for p in PLANO_TD_BITMAP]

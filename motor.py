@@ -39,6 +39,8 @@ PADRAO = COREL
 CHAVE_CONFIG = "motor"
 ROTULOS = {COREL: "CorelDRAW", TRACEDRAW: "TraceDraw"}
 EM_BREVE = "ainda não existe neste programa de desenho"   # hoje nada usa: o TraceDraw faz tudo
+MSG_TROCAR_BASE = ("Trocar base só funciona com o TraceDraw. No CorelDRAW, apague a base antiga e use "
+                   "Criar base agora.")
 # as funções do PathDraw e quem já faz cada uma
 FUNCOES = ("encaixe", "adesivo", "svg", "base", "catalogo", "materiais")
 
@@ -75,6 +77,7 @@ class Motor:
     rotulo = ""
     Erro = corel.ErroCorel          # erros que viram ok=False com a mensagem (não exceção inesperada)
     SEM_IGUAL: Dict[str, str] = {}  # opções da tela sem igual neste programa: id do campo -> motivo (desligadas)
+    INDISPONIVEL: Dict[str, str] = {}   # botões que só outro programa tem: id do botão -> aviso (desligados)
 
     def suporta(self, funcao: str) -> bool:
         return funcao == "encaixe"
@@ -99,6 +102,7 @@ class MotorCorel(Motor):
     nome = COREL
     rotulo = ROTULOS[COREL]
     Erro = corel.ErroCorel
+    INDISPONIVEL = {"btn-cat-base-trocar": MSG_TROCAR_BASE}
 
     def suporta(self, funcao: str) -> bool:
         return True

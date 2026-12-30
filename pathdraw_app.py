@@ -202,7 +202,8 @@ class Controlador:
         return {"motor": m.nome, "rotulo": m.rotulo, "em_breve": motores.EM_BREVE,
                 "opcoes": [{"id": n, "rotulo": motores.ROTULOS[n]} for n in motores.NOMES],
                 "suporta": {f: m.suporta(f) for f in motores.FUNCOES},
-                "sem_igual": dict(getattr(m, "SEM_IGUAL", {}) or {})}
+                "sem_igual": dict(getattr(m, "SEM_IGUAL", {}) or {}),
+                "indisponivel": dict(getattr(m, "INDISPONIVEL", {}) or {})}
 
     def escolher_motor(self, nome):
         """Troca o programa de desenho (salvo no config.local.json) e reconfere a conexão."""
@@ -644,7 +645,8 @@ class Controlador:
                       "base_escolher": "Gravando a base...", "base_salvar": "Gravando a base...",
                       "base_excluir": "Excluindo a base...", "base_duplicar": "Gravando a base...",
                       "base_renomear": "Gravando a base...", "base_padrao": "Gravando a base...",
-                      "base_medir": "Medindo a base selecionada...", "base_agora": "Criando a base..."}
+                      "base_medir": "Medindo a base selecionada...", "base_agora": "Criando a base...",
+                      "base_trocar": "Procurando a base antiga...", "base_trocar_aplicar": "Trocando a base..."}
     ACOES_BASE = ("base_escolher", "base_salvar", "base_excluir", "base_duplicar", "base_renomear",
                   "base_padrao", "base_medir")
     ACOES_MATERIAIS = ("sugerir", "aplicar_materiais", "descartar_previa", "regras", "apagar_regra")
@@ -735,6 +737,40 @@ class Controlador:
         return {"ok": True, "linhas": linhas, "conferencia": cf.conferir(tda.itens_conferencia(arv)),
                 "mensagem": "Base '%s' criada: veja no TraceDraw. Um Ctrl+Z desfaz." % base[0]}
 
+    def _trocar_base(self, acao, dados):
+        """'Trocar base' (só TraceDraw): 'base_trocar' = a prévia (seleciona, não muda nada) e guarda o plano;
+        'base_trocar_aplicar' = faz exatamente o que a última prévia mostrou, uma vez só."""
+        plano, self._troca_base = getattr(self, "_troca_base", None), None
+        m = self.motor()
+        if self.motor_nome != motores.TRACEDRAW:
+            return {"ok": False, "mensagem": motores.MSG_TROCAR_BASE}
+        import tracedraw_trocar_base as ttb
+        from catalogo import conferencia as cf
+        base = predefinicoes.base_atual(self.predef)
+        if acao == "base_trocar" and not base:
+            return {"ok": False, "mensagem": "Escolha uma predefinição de base (está em 'Não criar base')."}
+        if acao == "base_trocar_aplicar" and not plano:
+            return {"ok": False, "mensagem": "Clique em Trocar base para ver a prévia antes de trocar."}
+        try:
+            with m.na_thread():
+                with rt.etapa("conectar ao TraceDraw"):
+                    ponte = m.conectar()
+                if acao == "base_trocar":
+                    r = ttb.previa(ponte.cliente, base[0], base[1], usar_3d=bool(dados.get("usar_3d")))
+                    self._troca_base = r["plano"]
+                    return {"ok": True, "confirmar": True, "texto": r["texto"], "linhas": r["linhas"],
+                            "mensagem": "Prévia: nada foi mudado. O que sairia está selecionado no desenho."}
+                r = ttb.aplicar(ponte.cliente, plano)
+        except ttb.tb.ErroTroca as e:
+            texto = str(e)
+            return {"ok": False, "mensagem": texto if texto[:1].isupper() else "Não troquei a base: %s." % texto}
+        except m.Erro as e:
+            extra = " Se a base já mudou no desenho, use Ctrl+Z no TraceDraw." if acao == "base_trocar_aplicar" else ""
+            return {"ok": False, "mensagem": str(e) + extra}
+        return {"ok": True, "linhas": r["linhas"], "conferencia": cf.conferir(ttb.tda.itens_conferencia(r["arvore"])),
+                "mensagem": "Base trocada por '%s': veja no TraceDraw. Um Ctrl+Z desfaz. O arquivo não foi salvo."
+                            % plano["nome"]}
+
     def _medir_base_td(self):
         """'Salvar base selecionada como predefinição' no TraceDraw (só lê)."""
         import tracedraw_acabamento as tda
@@ -791,6 +827,8 @@ class Controlador:
 
     def _catalogo(self, acao, dados):
         import servico_catalogo as s
+        if acao in ("base_trocar", "base_trocar_aplicar"):
+            return self._trocar_base(acao, dados)
         if self.motor_nome != motores.COREL and acao != "base_agora":
             r = self._catalogo_td(acao, dados)
             if r is not None:

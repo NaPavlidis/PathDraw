@@ -193,7 +193,20 @@
   `base_atual`, sem entrar no exportar/importar; nome `base.MARCA` = aviso na conferência; confirmação
   `confirmar: 'base'` antes de gravar). 'Ignorar seleção' = camada oculta `NOME_CAMADA_FORA`.
   Teste: `teste_catalogo_base.py`.
-- 'Trocar base' (aba SVG, etapa Preparar; só TraceDraw): regra pura em `catalogo/trocar_base.py`. ACHAR a base antiga: só posição,
+- BASE EM PERSPECTIVA AO EXPORTAR (só TraceDraw): `tracedraw_base_exportar.py`. AVISO: depois de `cartao`/`abrir`, na mesma
+  tarefa e com a resposta já na tela, o Controlador emite `base_perspectiva` ('verificando' e depois `ttb.verificar`:
+  'encontrada'|'real'|'nenhuma', ou 'erro'), só leitura, com o cliente já conectado (`motor.cliente_recente`); a tela
+  (`mostrarEstadoBase`, `txt-cat-base-estado`) só mostra 'Verificando...' depois de 300 ms. EXPORTAR: com a caixinha
+  `ck-cat-base-exportar` (config `procurar_base_exportar`, ligada) o pedido leva `troca` (os ajustes); achou = resposta
+  `confirmar: 'base_perspectiva'` com a prévia do botão (`montar_previa`, comum aos dois, aqui SEM usar a seleção) e o
+  pedido volta com `base_perspectiva` 'tirar' | 'manter'; cancelar = `base_trocar_cancelar`, que devolve página e seleção
+  (`plano['voltar']`). 'tirar' com 'Deixar pronto' = `tp.executar(catalogo=pedido)`: o SVG da página pronta vai direto para
+  o destino do catálogo (nenhum outro SVG); conferência vermelha = `ConferenciaVermelha` (desfaz tudo e pergunta). Sem
+  'pronto' = troca e segue `tracedraw_catalogo.exportar` sem base automática (`base_perspectiva: 'feita'`). As perguntas
+  de sempre continuam (`sobrescrever`, `existe` para o CDR). Testes: `teste_base_perspectiva_exportar.py <CÓDIGO|SEMBASE>`
+  (um por vez), `teste_tela_catalogo.py`; imagens: `capturar_base_perspectiva.py` → `tela-base-perspectiva/`.
+- Botão 'Tirar base em perspectiva' (nome antigo 'Trocar base', que segue nos ids, ações, etapas do log e módulos; aba
+  SVG, etapa Preparar; só TraceDraw): regra pura em `catalogo/trocar_base.py`. ACHAR a base antiga: só posição,
   1ª página (larga >= 65%, topo nos 25% de baixo e atrás das demais; PowerClip/bitmap/texto ficam e não medem o pé;
   sombra = retângulo com efeito que cobre tudo; grupo único = olha dentro; seleção do usuário = a base). As chapas seguintes
   da mesma pilha (mesmos lados, encostadas, subindo: `_continua_a_pilha`) também saem, mesmo acima dos 25%.

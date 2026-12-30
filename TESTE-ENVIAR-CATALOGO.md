@@ -123,6 +123,10 @@ um deles dentro de um grupo e dê um nome a um deles.
 
 ## Base automática
 
+Com o **TraceDraw**, a base em perspectiva é achada sozinha: **Exportar para o catálogo** mostra a prévia e pergunta antes
+de tirar (roteiro em `TESTE-TRACEDRAW.md`, "Exportar com a base em perspectiva"). No **CorelDRAW** isso não existe, e o
+exportar continua como está abaixo.
+
 Use um layout seu **sem** peça de base nas cores da tabela e com a base desenhada em perspectiva.
 
 1. Selecione o desenho em perspectiva e clique em **Ignorar seleção**.

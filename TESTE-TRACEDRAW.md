@@ -63,11 +63,26 @@ Os botões daqui ficam nos grupos recolhidos **Corrigir à mão** e **Predefini�
    e contorno da cor da base. Um **Ctrl+Z** apaga a base. Clicar de novo com a base lá = recusa ("já tem base").
 3. Selecione só a base e clique **Salvar base selecionada**: grava a predefinição medida.
 
-### Trocar base (só no TraceDraw)
+### Exportar com a base em perspectiva (só no TraceDraw)
+1. Abra uma cópia do KAR25001 no TraceDraw e, no PathDraw, clique em **Ler documento**. Na etapa **Preparar** aparece
+   **Base em perspectiva encontrada**. Num `-pronto.cdr` aparece **Já tem base de verdade**; no CAM25004, **Não achei
+   base separada**.
+2. Clique direto em **Exportar para o catálogo**: abre a prévia (o que sai, forma, tamanho e cores), com três escolhas:
+   - **Cancelar**: nada muda, e a sua seleção volta;
+   - **Exportar como está**: exporta com a base desenhada, como antes;
+   - **Tirar a base e exportar**: tira a base, grava **um** SVG em `CATALOGO/modalidade/código/SVG` e o `-pronto.cdr`
+     (em **Salvar em**; vazio = ao lado do original ou, se o PathDraw não souber onde ele está, na pasta do troféu).
+   Se o SVG já existe, ele pergunta antes de substituir. O CDR original não muda.
+3. Exporte de novo: não pergunta mais da base e não cria outra.
+4. Em **Ajustes automáticos**, desmarque **Ao exportar, procurar base em perspectiva**: exporta direto. Feche e abra o
+   PathDraw: a caixinha continua desmarcada. Marque de novo.
+5. Com o CorelDRAW escolhido: a etapa Preparar diz que isso só existe no TraceDraw, e exportar não faz pergunta nova.
+
+### Tirar base em perspectiva (só no TraceDraw)
 Tira da primeira página (LAYOUT) a base desenhada em 3D, põe a base de verdade e já deixa o troféu pronto para o
 PathToMesh. O arquivo original nunca é alterado: sai um CDR novo.
 1. Abra um troféu com base desenhada (KAR25001, AUT26001, AUT26002, HIP26001 ou KAR25003), sem nada selecionado, e clique
-   **Trocar base**.
+   **Tirar base em perspectiva**.
 2. Aparece a prévia: o que sai (fica **selecionado no TraceDraw**), a **forma** achada, o tamanho das duas chapas, o que
    vai junto (plaquinha) e **onde vai gravar**. Nada mudou ainda. Se a forma estiver errada, clique **Usar redonda** ou
    **Usar retangular**. **Cancelar** deixa tudo como está.
@@ -75,7 +90,7 @@ PathToMesh. O arquivo original nunca é alterado: sai um CDR novo.
    peça de fundo do troféu, e a **externa** tem a segunda cor que mais aparece nele. Para trocar uma delas à mão, clique no
    quadradinho de cor na própria janela: a prévia é refeita. **Automática** volta à cor calculada. As duas chapas não
    podem ficar com a mesma cor (ele recusa e explica).
-3. **Trocar base**: a barra anda pelas etapas e no fim há:
+3. **Tirar a base**: a barra anda pelas etapas e no fim há:
    - na página do layout, só a base trocada (com as duas cores da prévia, centrada no pé do troféu);
    - uma página nova **PathDraw SVG** com os materiais e o adesivo prontos;
    - `<nome>-pronto.cdr` (CorelDRAW 25) ao lado do original e `SVG/<nome>.svg` com a pasta `<nome>_Images`.
@@ -102,7 +117,7 @@ PathToMesh. O arquivo original nunca é alterado: sai um CDR novo.
    Confira: AUT26002, AUT26004 e HIP26001 com o fundo em 6 mm; AUT26001, KAR25010, KAR25003 e KAR25001 (299,99 mm) sem.
 6. Clique de novo com os arquivos já gravados: tem de perguntar **Gravar com outro nome** ou **Substituir**.
 7. **Salvar em**: escolha outra pasta. Se o PathDraw não descobrir onde está o original, ele pede a pasta aqui.
-8. Em **Ajustes automáticos**, desmarque **Deixar pronto para o PathToMesh**: só troca a base, não salva nada, e um **Ctrl+Z** desfaz.
+8. Em **Ajustes automáticos**, desmarque **Deixar pronto para o PathToMesh**: só tira a base desenhada e põe a de verdade, não salva nada, e um **Ctrl+Z** desfaz.
 9. Em **Ajustes automáticos**, **Tamanho = Predefinição de base**: usa a predefinição escolhida em vez do tamanho automático.
 10. Pegou a coisa errada ou não achou? Cancele, selecione no TraceDraw só a base antiga e clique de novo.
 11. CAM25004 e FES25005 (base integrada ao desenho): tem de avisar que não achou e não mudar nada. Com a base de

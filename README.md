@@ -482,16 +482,19 @@ Seção da barra lateral (janela nova). Para troféus guardados em
 `CATALOGO/<MODALIDADE>/<CÓDIGO>/<CÓDIGO>.cdr`, um documento por vez. De cima para baixo:
 
 1. **Troféu**: **Ler documento** traz o código e a modalidade pelo caminho do `.cdr` (dá para corrigir).
-2. **Preparar**: **Trocar base** (só com o TraceDraw) e **Salvar em**. A frase embaixo do botão diz o que está no
-   automático; se você mudar algum ajuste, aparece também "Mudado por você: ...". No CorelDRAW, a etapa explica
-   o motivo e leva ao botão **Criar base agora**.
-3. **Enviar**: **Exportar para o catálogo** e **Ver o que falta**, com os avisos e o resultado logo abaixo.
+2. **Preparar**: **Tirar base em perspectiva** (só com o TraceDraw: tira a base desenhada, põe a de verdade e já gera
+   SVG, adesivo e CDR 25) e **Salvar em**. Depois de **Ler documento**, a etapa diz se há base em perspectiva, se já
+   tem base de verdade ou se não achou. Embaixo aparece o que está no automático; se você mudar algum ajuste, aparece
+   também "Mudado por você: ...". No CorelDRAW, a etapa explica o motivo e leva ao botão **Criar base agora**.
+3. **Enviar**: **Exportar para o catálogo** e **Ver o que falta**, com os avisos e o resultado logo abaixo. No
+   TraceDraw, se houver base em perspectiva, o exportar mostra a prévia e pergunta: **Tirar a base e exportar**,
+   **Exportar como está** ou **Cancelar**. Nada sai sem você confirmar, e o CDR original não é alterado.
 
 Embaixo ficam três grupos recolhidos. Cada um volta como você deixou e abre sozinho quando um resultado ou um
 erro depende dele:
 
-- **Ajustes automáticos**: forma e tamanho da base, página 3d, deixar pronto para o PathToMesh, adesivo em bitmap,
-  altura e largura do troféu, opções de SVG do Corel e **Pasta CATALOGO**.
+- **Ajustes automáticos**: forma e tamanho da base, página 3d, deixar pronto para o PathToMesh, procurar base em
+  perspectiva ao exportar (ligado), adesivo em bitmap, altura e largura do troféu, opções de SVG do Corel e **Pasta CATALOGO**.
 - **Corrigir à mão**: Conferir, Limpar, os materiais, Criar base agora e Ignorar seleção.
 - **Predefinições de base**: escolher, marcar como padrão, salvar a base selecionada e editar as bases.
 

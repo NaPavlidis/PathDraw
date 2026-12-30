@@ -1,0 +1,14 @@
+PathDraw - log de tempo (higienizado)
+15:43:40.920 +     3 ms  EXECUÇÃO catálogo (cartao) (nível detalhado; batimento a cada 5 s; LENTO > 2 s)
+15:43:40.920 +     3 ms  INÍCIO   catálogo: cartao
+15:43:40.920 +     4 ms  INÍCIO   catálogo: cartao > conectar ao <CONFIG>
+15:43:41.404 +   487 ms  FIM      catálogo: cartao > conectar ao <CONFIG>: 483 ms
+15:43:41.404 +   487 ms  INÍCIO   catálogo: cartao > catálogo: ler o documento
+15:43:41.411 +   494 ms  COM      MCP document_info: 7 ms
+15:43:41.460 +   543 ms  COM      MCP ler a página: 49 ms
+15:43:41.460 +   543 ms  FIM      catálogo: cartao > catálogo: ler o documento: 56 ms
+15:43:41.461 +   544 ms  FIM      catálogo: cartao: 541 ms
+15:43:41.461 +   544 ms  RESUMO   execução concluída em 544 ms; 2 chamada(s) COM cronometrada(s)
+15:43:41.461 +   544 ms  RESUMO   1. catálogo: cartao: 541 ms
+15:43:41.461 +   544 ms  RESUMO   2. catálogo: cartao > conectar ao <CONFIG>: 483 ms
+15:43:41.461 +   544 ms  RESUMO   3. catálogo: cartao > catálogo: ler o documento: 56 ms

@@ -1,0 +1,11 @@
+PathDraw - registro de erro
+Data: 2026-12-30 13:48:19
+Origem: janela
+Versão: 809a158 (2026-12-30)
+Sistema: Windows 11 (10.0.26300), Python 3.14.7
+Resumo: <CONFIG> não conectou
+
+Instalações: no PATH em <CAMINHO>/<CONFIG>.exe
+Pastas procuradas:
+<CAMINHO>/<CONFIG>]: pasta existe, sem arquivo de conexão
+<CAMINHO>/<CONFIG>-settings [pasta portátil ao lado de <CAMINHO>/<CONFIG>.exe]: pasta não existe

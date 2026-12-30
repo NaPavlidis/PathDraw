@@ -1,0 +1,6 @@
+PathDraw - log de tempo (higienizado)
+13:49:37.205 +     2 ms  EXECUÇÃO catálogo (pasta) (nível detalhado; batimento a cada 5 s; LENTO > 2 s)
+13:49:37.205 +     2 ms  INÍCIO   catálogo: pasta
+13:49:37.392 +   189 ms  FIM      catálogo: pasta: 187 ms
+13:49:37.392 +   189 ms  RESUMO   execução concluída em 189 ms; 0 chamada(s) COM cronometrada(s)
+13:49:37.392 +   190 ms  RESUMO   1. catálogo: pasta: 187 ms

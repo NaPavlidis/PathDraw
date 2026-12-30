@@ -1278,14 +1278,13 @@
     erro: ['Não consegui verificar a base: clique em Ler documento de novo', 'aviso']
   };
   var esperaBase = null;
-  function mostrarEstadoBase(nome, pagina) {
+  function mostrarEstadoBase(nome) {
     clearTimeout(esperaBase);
     var linha = $('txt-cat-base-estado'), e = ESTADO_BASE[nome];
     function escrever() {
       linha.hidden = !e;
       linha.firstChild.className = 'luz' + (e && e[1] ? ' ' + e[1] : '');
-      linha.lastChild.textContent = !e ? '' : e[0] + (nome === 'encontrada' && pagina > 1 ?
-        ' na primeira página: abra essa página para tirar a base ao exportar' : '');
+      linha.lastChild.textContent = e ? e[0] : '';
     }
     if (nome !== 'verificando') { escrever(); return; }
     linha.hidden = true;                       // o aviso velho sai já; 'Verificando...' só aparece se demorar
@@ -1785,7 +1784,7 @@
         else if (d.tipo === 'resultado') mostrarResultado(d);
         else if (d.tipo === 'acabamento') mostrarAcabamento(d);
         else if (d.tipo === 'catalogo') { mostrarCatalogo(d); revelarCatalogo(d); }
-        else if (d.tipo === 'base_perspectiva') mostrarEstadoBase(d.estado, d.pagina_ativa);
+        else if (d.tipo === 'base_perspectiva') mostrarEstadoBase(d.estado);
         else if (d.tipo === 'erro') modal(d.titulo, d.mensagem, 'erro');
         else if (d.tipo === 'aviso') modal(d.titulo, d.mensagem, 'aviso');
       } catch (e) {

@@ -5,7 +5,7 @@ O exportar procura a base (só lê). Achou: mostra a MESMA prévia do botão 'Ti
                para CATALOGO/modalidade/código/SVG (um SVG só) e sai também o CDR 25 novo
     'manter'   exporta como está (volta antes a seleção que o usuário tinha)
     cancelar   volta a seleção; nada muda
-Não achou, já tem base de verdade ou a página aberta não é a primeira: exporta como sempre, sem pergunta.
+Não achou, ou a primeira página (ou a página aberta) já tem base de verdade: exporta como sempre, sem pergunta.
 `dados` do pedido: os de tracedraw_catalogo.exportar + troca ({forma, proporcao, usar_3d, pronto, pasta, cores}; é ela que
 pede a procura), base_perspectiva ('tirar' | 'manter' | 'feita'), existente ('substituir' | 'outro_nome', para o CDR)."""
 from __future__ import annotations
@@ -65,21 +65,24 @@ def montar_previa(cliente: Any, dados: Dict[str, Any], base: Any, preferencias: 
 
 
 def _procurar(cliente: Any, dados: Dict[str, Any], pasta: str, base: Any, preferencias: Callable[[], str]) -> Any:
-    """A prévia, se houver base em perspectiva na página que vai ser exportada; None = exportar como sempre."""
+    """A prévia, se houver base em perspectiva; None = exportar como sempre."""
     destino = tcat.ler_pedido(cliente, dados, pasta)["destino"]
     v = ttb.verificar(cliente)
-    if v["estado"] != ttb.ENCONTRADA or v["pagina_ativa"] != 1:
+    if v["estado"] != ttb.ENCONTRADA:
         return None
+    outra = "" if v["pagina_ativa"] == 1 else (
+        "Atenção: está aberta a página %d, e a base em perspectiva está na primeira. 'Tirar a base e exportar' usa a "
+        "primeira página; 'Exportar como está' usa a página aberta.\n\n" % v["pagina_ativa"])
     saida = {"ok": False, "confirmar": "base_perspectiva", "mensagem": "Base em perspectiva encontrada: veja a prévia.",
              "pedido": dados}
     try:
         r = montar_previa(cliente, dict(dados["troca"], dpi=dados.get("dpi"), modo_cor=dados.get("modo_cor")), base,
                           preferencias(), destino)
     except (ErroTroca, arq.ErroPronto, caminhos.ErroCatalogo) as e:
-        return dict(saida, sem_troca=True, texto="Achei a base em perspectiva, mas não consigo tirar agora: "
+        return dict(saida, sem_troca=True, texto=outra + "Achei a base em perspectiva, mas não consigo tirar agora: "
                     + str(e).rstrip(".") + ".")
     r["plano"]["exportar"] = destino
-    return dict(saida, texto=r["texto"], linhas=r["linhas"], forma=r["forma"], cores=r["cores"], plano=r["plano"])
+    return dict(saida, texto=outra + r["texto"], linhas=r["linhas"], forma=r["forma"], cores=r["cores"], plano=r["plano"])
 
 
 def _tirar(cliente: Any, dados: Dict[str, Any], pasta: str, versao: str, plano: Any) -> Dict[str, Any]:
@@ -104,7 +107,8 @@ def _tirar(cliente: Any, dados: Dict[str, Any], pasta: str, versao: str, plano: 
                         catalogo=dict(dados, codigo=ped["codigo"]))
     except tp.ConferenciaVermelha as e:
         return {"ok": False, "confirmar": "vermelho", "conferencia": e.conferencia, "plano": plano, "mensagem":
-                "A conferência está VERMELHA (há peça que não vai aparecer no 3D). %s Exportar mesmo assim?" % e}
+                "A conferência está VERMELHA (há peça que não vai aparecer no 3D). O desenho voltou ao que era e nada foi gravado. Tirar a base e "
+                "exportar mesmo assim?"}
     except (ErroTroca, arq.ErroPronto) as e:
         return {"ok": False, "mensagem": _frase(e)}
     extra = (" ATENÇÃO: %d peça(s) sem material reconhecido, veja a lista." % len(r["sem_material"])

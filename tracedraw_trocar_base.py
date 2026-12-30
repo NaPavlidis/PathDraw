@@ -33,7 +33,8 @@ MSG_MUDOU = "O desenho mudou depois da prévia. Nada foi trocado: clique em Tira
 ENCONTRADA, REAL, NENHUMA = "encontrada", "real", "nenhuma"      # o que `verificar` devolve em 'estado'
 
 JS_VERIFICAR = tda.JS_ARVORE + r"""
-print(JSON.stringify({primeira: __arvore(ActiveDocument.Pages.Item(1)), ativa: ActivePage.Index}));
+const i = ActivePage.Index;
+print(JSON.stringify({primeira: __arvore(ActiveDocument.Pages.Item(1)), ativa: i, aberta: i > 1 ? __arvore(ActivePage) : null}));
 """
 
 # Volta a página ativa e a seleção de antes da prévia (só se ainda for o mesmo documento).
@@ -179,14 +180,14 @@ def _forma(cliente: td.ClienteMcp, arv: tda.Arvore, ids: Sequence[int]) -> str:
 
 def verificar(cliente: td.ClienteMcp) -> Dict[str, Any]:
     """{'estado': ENCONTRADA | REAL | NENHUMA, 'pagina_ativa'} da primeira página, pela mesma regra da prévia e sem
-    olhar a seleção. Só lê: não muda a seleção nem a página, e não lê curva nenhuma."""
+    olhar a seleção. Com outra página aberta que já tem base de verdade (a 'PathDraw SVG'): REAL. Só lê: não muda a seleção nem a página, e não lê curva nenhuma."""
     with rt.etapa("base em perspectiva: verificar"):
         with rt.com("MCP ler a página"):
             r = cliente.script_json(JS_VERIFICAR)
         arv = tda.Arvore(r["primeira"])
         try:
             itens = _itens(arv)
-            if _tem_base(arv, itens):
+            if _tem_base(arv, itens) or (r.get("aberta") and tda.tem_base(tda.Arvore(r["aberta"]))):
                 estado = REAL
             else:
                 achado = tb.detectar(itens, _com_efeito(cliente) if tb.cobrem_tudo(itens) else ())

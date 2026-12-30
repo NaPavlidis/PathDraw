@@ -482,8 +482,8 @@ def _desfazer_exportacao(cliente: Any, antes: Dict[str, Any], passos: int) -> bo
 def _mensagem_adesivo(ruins: Sequence[str]) -> str:
     quais = ", ".join(ruins[:3]) + (" e mais %d" % (len(ruins) - 3) if len(ruins) > 3 else "")
     um = len(ruins) < 2
-    return ("Nada foi exportado: %s %s não %s bitmap. Refaça-%s no desenho (desagrupe ou monte o PowerClip de novo) ou desmarque "
-            "'Adesivo sempre em bitmap' nos Ajustes automáticos, e exporte de novo."
+    return ("Nada foi exportado: %s %s não %s bitmap. Refaça-%s no desenho ou desmarque 'Adesivo sempre em bitmap', e "
+            "exporte de novo."
             % ("o adesivo" if um else "os adesivos", quais, "virou" if um else "viraram", "o" if um else "os"))
 
 

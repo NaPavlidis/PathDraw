@@ -1,0 +1,29 @@
+PathDraw - registro de erro
+Data: 2026-12-30 15:43:49
+Origem: janela (catálogo (exportar))
+Versão: 6b53135 (2026-12-30)
+Sistema: Windows 11 (10.0.26300), Python 3.14.7
+Resumo: catálogo (exportar): ERRO/aviso/exceção
+
+Ação: catálogo (exportar)
+<CONFIG>: <CONFIG> 0.64.1
+
+Relatório:
+ADESIVOS NÃO APLICADO: a conferência depois de montar falhou (a página tinha 9 objeto(s) e devia ter 10; 1 objeto(s) sumiram (ids 44)). A montagem foi DESFEITA; o desenho voltou ao original.
+ERRO: PowerClip 5 não virou bitmap (conferência depois de montar falhou (a página tinha 9 objeto(s) e devia ter 10, 1 objeto(s) sumiram (ids 44)); montagem desfeita)
+ERRO: PowerClip 9 não virou bitmap (conferência depois de montar falhou (a página tinha 9 objeto(s) e devia ter 10, 1 objeto(s) sumiram (ids 44)); montagem desfeita)
+ERRO: PowerClip 11 não virou bitmap (conferência depois de montar falhou (a página tinha 9 objeto(s) e devia ter 10, 1 objeto(s) sumiram (ids 44)); montagem desfeita)
+Base criada automaticamente (Dupla 3+6 mm): Base_3MM, 275.3 x 137.7 mm
+Base criada automaticamente (Dupla 3+6 mm): Base_6MM, 256.1 x 122.5 mm
+peça 49 (Type Rectangle): preenchimento uniform
+peça 48 (Type Rectangle): preenchimento uniform
+peça 47 (Type Rectangle): preenchimento uniform
+peça 46 (Type Rectangle): preenchimento uniform
+peça 44 (Type ClipFrame): preenchimento none
+peça 41 (Type Rectangle): preenchimento none
+peça 40 (Type Curve): preenchimento uniform
+peça 39 (Type Curve): preenchimento uniform
+peça 38 (Type ClipFrame): preenchimento none
+peça 35 (Type Ellipse): preenchimento uniform
+peça 34 (Type ClipFrame): preenchimento none
+

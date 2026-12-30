@@ -1829,6 +1829,8 @@ class JanelaTk(tk.Tk if tk else object):
             self.lbl_versao.configure(text=d["texto"])
         elif tipo == "log" or tipo == "log_inicio":
             pass    # a janela Tk não tem aba de log ao vivo; o arquivo logs/tempo-*.log tem tudo
+        elif tipo == "base_perspectiva":
+            pass    # a janela Tk não tem o 'Enviar ao catálogo'
         elif tipo == "mensagem":
             self._mostrar(d["texto"])
         elif tipo == "ocupado" and d.get("faixa") == "corel":

@@ -73,6 +73,8 @@ Use uma cópia da pasta de um troféu, dentro de uma pasta `CATALOGO/<modalidade
 5. Abra o `KAR25001-pronto.cdr` e clique em **Fazer tudo**: não troca a base nem cria outra; sai um CDR com outro nome.
 6. CAM25004: ele pergunta, porque a base faz parte do desenho. **Exportar sem trocar a base** envia como está.
 7. Um arquivo fora da pasta CATALOGO: ele pergunta o código e a modalidade antes de tudo.
+8. Repita com o KAR25024 (tem adesivo dentro de grupo): tem de terminar sem o erro "objeto sumiu", com os adesivos no lugar.
+   Se um adesivo não converter, aparece qual é e a medida dele, o desenho volta como estava e nada é gravado.
 
 ### Exportar com a base em perspectiva (só no TraceDraw)
 1. Abra uma cópia do KAR25001 no TraceDraw e, no PathDraw, clique em **Ler documento**. Na etapa **Preparar** aparece

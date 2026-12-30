@@ -204,6 +204,14 @@ def restaurar(cliente: td.ClienteMcp, voltar: Dict[str, Any]) -> Dict[str, Any]:
         return cliente.script_json(tda._js(JS_RESTAURAR, p=voltar))
 
 
+def restaurar_depois_de_falhar(cliente: td.ClienteMcp, voltar: Dict[str, Any]) -> None:
+    """`restaurar` sem levantar erro: só se perde a seleção, não vale trocar a mensagem da falha por outra."""
+    try:
+        restaurar(cliente, voltar)
+    except Exception as e:
+        rt.nota("EXCEÇÃO: %s: %s" % (type(e).__name__, e))
+
+
 def previa(cliente: td.ClienteMcp, nome: str = "", valores: Any = None, usar_3d: bool = True,
            forma: str = tb.AUTO, cores: Optional[Dict[str, Any]] = None, usar_selecao: bool = True) -> Dict[str, Any]:
     """{'plano', 'texto' (a pergunta), 'linhas', 'forma', 'documento', 'cores'}. Não muda o desenho: só a seleção e a página

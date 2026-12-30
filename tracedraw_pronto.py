@@ -134,6 +134,8 @@ def executar(cliente: Any, plano: Optional[Dict[str, Any]], destino: Dict[str, s
         except Exception as e:
             rt.nota("EXCEÇÃO: %s: %s" % (type(e).__name__, e))
             voltou = _voltar(cliente, antes)
+            if plano:                               # a prévia abriu a primeira página e selecionou a base
+                ttb.restaurar_depois_de_falhar(cliente, plano["voltar"])
             if isinstance(e, (ConferenciaVermelha, Cancelado)) and voltou:
                 raise
             erro = ErroPronto("Parei na etapa '%s': %s. %s %s" % (
@@ -157,7 +159,7 @@ def executar(cliente: Any, plano: Optional[Dict[str, Any]], destino: Dict[str, s
             if r.get("falhas_adesivo"):
                 detalhes.extend("ERRO: " + x if not x.startswith("ERRO") else x for x in r["linhas"] if "ERRO" in x)
                 raise ErroPronto("%s não %s bitmap; refaça no desenho e tente de novo" % (
-                    ", ".join(r.get("adesivos_ruins") or []) or "%d adesivo(s)" % r["falhas_adesivo"],
+                    tcat.quais_adesivos(r.get("adesivos_ruins") or []) or "%d adesivo(s)" % r["falhas_adesivo"],
                     "virou" if len(r.get("adesivos_ruins") or []) == 1 else "viraram"))
             if not r["ok"] or not r["arquivo"] or not r["cores_exatas"]:
                 raise ErroPronto("; ".join(r["avisos"] + [x for x in r["linhas"] if x.startswith("ERRO")])

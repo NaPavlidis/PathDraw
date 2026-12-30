@@ -99,8 +99,16 @@ def _tirar(cliente: Any, dados: Dict[str, Any], pasta: str, versao: str, plano: 
     p = plano.get("pronto")
     try:
         if not p:
-            r = ttb.aplicar(cliente, plano)
-            return {"ok": True, "feita": True, "linhas": r["linhas"]}
+            antes = tcat._foto(cliente)
+            try:
+                r = ttb.aplicar(cliente, plano)
+            except ErroTroca:
+                ttb.restaurar_depois_de_falhar(cliente, plano["voltar"])
+                raise
+            # se a exportação falhar logo depois, tracedraw_catalogo.exportar desfaz também esta troca (um Ctrl+Z)
+            return {"ok": True, "feita": True, "linhas": r["linhas"], "aberta": {
+                "antes": antes, "depois": tcat._foto(cliente, r["arvore"]), "passos": 1, "voltar": plano["voltar"],
+                "base_tirada": True}}
         if os.path.exists(p["destino"]["cdr"]):
             if dados.get("existente") == "outro_nome":
                 p["destino"] = dict(arq.outro_nome(p["destino"]), svg=ped["destino"])
@@ -141,14 +149,15 @@ def exportar(dados: Dict[str, Any], pasta: str, versao: str, motor: Any, base: A
         r = tcat._com_td(lambda c: _tirar(c, dados, pasta, versao, plano), motor)
         if not r.get("feita"):
             return r
-        feita = r
+        feita, motor.exportacao_aberta = r, r["aberta"]
         dados["base_perspectiva"] = "feita"          # as próximas confirmações não tiram a base de novo
     r = tcat.exportar(dados, pasta, versao, motor, base=None if escolha in ("tirar", "feita") else base)
+    if escolha == "manter" and r["ok"]:
+        r["linhas"] = list(r.get("linhas") or []) + [
+            "Aviso: confira as medidas da ficha: a base desenhada ficou e pode ter entrado na conta"]
     if feita:
         r["linhas"] = feita["linhas"] + list(r.get("linhas") or [])
-        r["base_tirada"] = True
-        if not r["ok"] and not r.get("confirmar"):
-            r["mensagem"] += " A base já foi trocada no desenho: Ctrl+Z no TraceDraw desfaz."
+        r["base_tirada"] = bool(r["ok"] or r.get("confirmar"))      # falhou: a base antiga já voltou
     return r
 
 

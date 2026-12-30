@@ -459,9 +459,9 @@ def ler_pedido(cliente: Any, dados: Dict[str, Any], pasta_programa: str) -> Dict
     return {"destino": destino, "codigo": caminhos.validar_nome(dados.get("codigo"), "Código")}
 
 
-def _foto(cliente: Any) -> Dict[str, Any]:
+def _foto(cliente: Any, arv: Optional[tda.Arvore] = None) -> Dict[str, Any]:
     """Tudo o que o script lê da página aberta (objetos, medidas, cores, conteúdo dos PowerClips), menos a seleção."""
-    return {k: v for k, v in _ler(cliente).dados.items() if k != "selecao"}
+    return {k: v for k, v in (arv or _ler(cliente)).dados.items() if k != "selecao"}
 
 
 def _desfazer_exportacao(cliente: Any, antes: Dict[str, Any], passos: int) -> bool:
@@ -479,8 +479,12 @@ def _desfazer_exportacao(cliente: Any, antes: Dict[str, Any], passos: int) -> bo
     return False
 
 
+def quais_adesivos(ruins: Sequence[str]) -> str:
+    return ", ".join(ruins[:3]) + (" e mais %d" % (len(ruins) - 3) if len(ruins) > 3 else "")
+
+
 def _mensagem_adesivo(ruins: Sequence[str]) -> str:
-    quais = ", ".join(ruins[:3]) + (" e mais %d" % (len(ruins) - 3) if len(ruins) > 3 else "")
+    quais = quais_adesivos(ruins)
     um = len(ruins) < 2
     return ("Nada foi exportado: %s %s não %s bitmap. Refaça-%s no desenho ou desmarque 'Adesivo sempre em bitmap', e "
             "exporte de novo."
@@ -490,15 +494,22 @@ def _mensagem_adesivo(ruins: Sequence[str]) -> str:
 def exportar(dados: Dict[str, Any], pasta_programa: str, versao: str, motor: Any, base: Any = None) -> Dict[str, Any]:
     """As mesmas etapas e confirmações de servico_catalogo.exportar; o SVG sai pela ferramenta `export`. Falhou (sem ser
     uma pergunta) = tudo o que a exportação mudou no desenho é desfeito, inclusive a base automática que ela criou no
-    pedido anterior, o da pergunta (`motor.exportacao_aberta`: só se o desenho não mudou desde então)."""
+    pedido anterior, o da pergunta, e a base que tracedraw_base_exportar acabou de tirar (`motor.exportacao_aberta`: só se
+    o desenho não mudou desde então). A página aberta e a seleção também voltam."""
+    import tracedraw_trocar_base as ttb
+
     def acao(cliente: Any) -> Dict[str, Any]:
         aberta, motor.exportacao_aberta = getattr(motor, "exportacao_aberta", None), None
         pedido = ler_pedido(cliente, dados, pasta_programa)
         if os.path.exists(pedido["destino"]) and not dados.get("sobrescrever"):
             return pergunta_sobrescrever(pedido["destino"])
-        antes, passos = _foto(cliente), 0
-        if aberta and (dados.get("aceitar_base") or dados.get("aceitar_vermelho")) and aberta["depois"] == antes:
-            antes, passos = aberta["antes"], aberta["passos"]
+        arv = _ler(cliente)
+        antes, passos = _foto(cliente, arv), 0
+        voltar = {"documento": arv.dados.get("documento"), "pagina": int(arv.pagina.get("indice") or 1),
+                  "selecao": arv.selecao}
+        if aberta and aberta["depois"] == antes and (aberta.get("base_tirada") or dados.get("aceitar_base")
+                                                     or dados.get("aceitar_vermelho")):
+            antes, passos, voltar = aberta["antes"], aberta["passos"], aberta["voltar"]
         conta = {"passos": 0}
         try:
             r = _exportar_pedido(cliente, dados, pedido, versao, base, conta)
@@ -507,6 +518,7 @@ def exportar(dados: Dict[str, Any], pasta_programa: str, versao: str, motor: Any
             passos += max(conta["passos"], getattr(e, "passos_dados", 0)) + 1
             if not _desfazer_exportacao(cliente, antes, passos):
                 raise
+            ttb.restaurar_depois_de_falhar(cliente, voltar)
             rt.nota("EXCEÇÃO: %s: %s" % (type(e).__name__, e))
             return {"ok": False, "linhas": ["ERRO: %s: %s" % (type(e).__name__, e)],
                     "mensagem": "Nada foi exportado: o TraceDraw respondeu com erro. O desenho voltou ao original. Tente de "
@@ -515,10 +527,12 @@ def exportar(dados: Dict[str, Any], pasta_programa: str, versao: str, motor: Any
         if r["ok"]:
             return r
         if r.get("confirmar"):
-            motor.exportacao_aberta = {"antes": antes, "depois": _foto(cliente), "passos": passos}
+            motor.exportacao_aberta = {"antes": antes, "depois": _foto(cliente), "passos": passos, "voltar": voltar}
             return r
         with rt.etapa("catálogo: desfazer a exportação"):
             voltou = _desfazer_exportacao(cliente, antes, passos)
+            if voltou:
+                ttb.restaurar_depois_de_falhar(cliente, voltar)
         r["mensagem"] = r["mensagem"].rstrip(". ") + (". O desenho voltou ao original." if voltou else
             ". Não consegui desfazer tudo: use Ctrl+Z no TraceDraw até o desenho voltar.")
         return r

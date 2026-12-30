@@ -646,7 +646,9 @@ class Controlador:
                       "base_excluir": "Excluindo a base...", "base_duplicar": "Gravando a base...",
                       "base_renomear": "Gravando a base...", "base_padrao": "Gravando a base...",
                       "base_medir": "Medindo a base selecionada...", "base_agora": "Criando a base...",
-                      "base_trocar": "Procurando a base antiga...", "base_trocar_aplicar": "Trocando a base..."}
+                      "base_trocar": "Procurando a base em perspectiva...",
+                      "base_trocar_aplicar": "Tirando a base em perspectiva...",
+                      "base_trocar_cancelar": "Voltando a seleção..."}
     ACOES_BASE = ("base_escolher", "base_salvar", "base_excluir", "base_duplicar", "base_renomear",
                   "base_padrao", "base_medir")
     ACOES_MATERIAIS = ("sugerir", "aplicar_materiais", "descartar_previa", "regras", "apagar_regra")
@@ -665,8 +667,14 @@ class Controlador:
             return breve
 
         # TraceDraw: barra de progresso pelas etapas do log de tempo (no Corel fica como era: sem barra)
-        pronto = acao == "base_trocar_aplicar" and (getattr(self, "_troca_base", None) or {}).get("pronto")
-        etapas = progresso_etapas.plano_catalogo("base_trocar_pronto" if pronto else acao, self.motor_nome)
+        pronto, plano = (getattr(self, "_troca_base", None) or {}).get("pronto"), acao
+        if acao == "base_trocar_aplicar" and pronto:
+            plano = "base_trocar_pronto"
+        elif acao == "exportar" and dados.get("base_perspectiva") == "tirar":
+            plano = "base_trocar_pronto" if pronto else "exportar_tirar"
+        elif acao == "exportar" and isinstance(dados.get("troca"), dict) and not dados.get("base_perspectiva"):
+            plano = "exportar_procurar"
+        etapas = progresso_etapas.plano_catalogo(plano, self.motor_nome)
         andamento = None
         if etapas:
             andamento = progresso_etapas.Andamento(
@@ -684,6 +692,11 @@ class Controlador:
                 andamento.concluir()
             saida["tipo"], saida["acao"] = "catalogo", acao
             self.emitir(saida)
+            if acao in ("cartao", "abrir") and saida.get("ok") and self.motor_nome == motores.TRACEDRAW:
+                # o aviso da etapa Preparar: a resposta já está na tela; isto só lê e nunca vira erro
+                import tracedraw_base_exportar as tbe
+                self.emitir({"tipo": "base_perspectiva", "estado": "verificando"})
+                self.emitir(dict(tbe.verificar(self.motor()), tipo="base_perspectiva"))
             falhas = [x for x in saida.get("linhas", []) if x.startswith("ERRO")]
             # TEMPORÁRIO: o diagnóstico dos preenchimentos vai sempre para o log (conferir o gradiente no Corel)
             diag = saida.get("diagnostico") or []
@@ -739,7 +752,7 @@ class Controlador:
                 "mensagem": "Base '%s' criada: veja no TraceDraw. Um Ctrl+Z desfaz." % base[0]}
 
     def _trocar_base(self, acao, dados):
-        """'Trocar base' (só TraceDraw): 'base_trocar' = a prévia (seleciona, não muda nada) e guarda o plano;
+        """'Tirar base em perspectiva' (só TraceDraw): 'base_trocar' = a prévia (seleciona, não muda nada) e guarda o plano;
         'base_trocar_aplicar' = faz exatamente o que a última prévia mostrou, uma vez só.
         dados da prévia: cores ({'interna', 'externa'}: '#rrggbb' ou '' = automática), forma ('auto'|'reta'|'redonda'), proporcao ('auto'|'predefinicao'), usar_3d, pronto (aplica
         materiais e adesivo e grava SVG e CDR 25), pasta, dpi, modo_cor. Da troca: existente ('substituir'|'outro_nome')."""
@@ -747,18 +760,19 @@ class Controlador:
         m = self.motor()
         if self.motor_nome != motores.TRACEDRAW:
             return {"ok": False, "mensagem": motores.MSG_TROCAR_BASE}
-        import servico_catalogo as s
+        import tracedraw_base_exportar as tbe
+        import tracedraw_catalogo as tcat
         import tracedraw_trocar_base as ttb
         from catalogo import conferencia as cf
         import tracedraw_pronto as tp
         from catalogo import caminhos, pronto as arq
-        automatica = dados.get("proporcao") != "predefinicao"
-        base = ("", None) if automatica else predefinicoes.base_atual(self.predef)
-        if acao == "base_trocar" and not base:
-            return {"ok": False, "mensagem": "Escolha uma predefinição de base (está em 'Não criar base') ou use a "
-                                             "proporção automática."}
+        if acao == "base_trocar_cancelar":
+            return tbe.cancelar(m, plano)
+        base = predefinicoes.base_atual(self.predef)
+        if acao == "base_trocar" and dados.get("proporcao") == "predefinicao" and not base:
+            return {"ok": False, "mensagem": tbe.MSG_SEM_PREDEFINICAO}
         if acao == "base_trocar_aplicar" and not plano:
-            return {"ok": False, "mensagem": "Clique em Trocar base para ver a prévia antes de trocar."}
+            return {"ok": False, "mensagem": "Clique em Tirar base em perspectiva para ver a prévia antes."}
         pronto = (plano or {}).get("pronto")
         if pronto and acao == "base_trocar_aplicar":
             ja = arq.existentes(pronto["destino"])
@@ -773,26 +787,15 @@ class Controlador:
                 with rt.etapa("conectar ao TraceDraw"):
                     ponte = m.conectar()
                 if acao == "base_trocar":
-                    r = ttb.previa(ponte.cliente, base[0], base[1], usar_3d=bool(dados.get("usar_3d", automatica)),
-                                   forma=str(dados.get("forma") or "auto"), cores=dados.get("cores"))
-                    texto = r["texto"]
-                    if dados.get("pronto"):
-                        opcoes = s.opcoes_bitmap(dict(dados, adesivo_bitmap=True))
-                        original, titulo = tp.documento(ponte.cliente, self._preferencias_td(m))
-                        destino = arq.destinos(original, titulo, str(dados.get("pasta") or ""))
-                        r["plano"]["pronto"] = dict(opcoes, destino=destino, original=original)
-                        texto += ("\n\nDepois, numa página nova 'PathDraw SVG': materiais e adesivo prontos para o "
-                                  "PathToMesh. Grava:\n- %s (CorelDRAW 25)\n- %s\nO arquivo original não é alterado."
-                                  % (destino["cdr"], destino["svg"]))
-                    else:
-                        texto += "\n\nUm Ctrl+Z no TraceDraw desfaz tudo. O arquivo não é salvo."
+                    r = tbe.montar_previa(ponte.cliente, dados, base, self._preferencias_td(m))
                     self._troca_base = r["plano"]
-                    return {"ok": True, "confirmar": True, "texto": texto, "linhas": r["linhas"], "forma": r["forma"],
+                    return {"ok": True, "confirmar": True, "texto": r["texto"], "linhas": r["linhas"], "forma": r["forma"],
                             "cores": r["cores"],
                             "mensagem": "Prévia: nada foi mudado. O que sairia está selecionado no desenho."}
                 if pronto:
                     r = tp.executar(ponte.cliente, plano, pronto["destino"], pronto["original"], pronto["dpi"],
                                     pronto["modo_cor"], self._f["versao_atual"]().get("curto", ""))
+                    self._documento_catalogo = r["documento"] = tcat.documento_aberto(ponte.cliente)
                 else:
                     r = ttb.aplicar(ponte.cliente, plano)
         except arq.ErroPronto as e:
@@ -802,13 +805,13 @@ class Controlador:
             return {"ok": False, "mensagem": str(e)}
         except ttb.tb.ErroTroca as e:
             texto = str(e)
-            return {"ok": False, "mensagem": texto if texto[:1].isupper() else "Não troquei a base: %s." % texto}
+            return {"ok": False, "mensagem": texto if texto[:1].isupper() else "Não tirei a base em perspectiva: %s." % texto}
         except m.Erro as e:
             extra = " Se a base já mudou no desenho, use Ctrl+Z no TraceDraw." if acao == "base_trocar_aplicar" else ""
             return {"ok": False, "mensagem": str(e) + extra}
         if pronto:
             faltam = len(r["sem_material"])
-            return {"ok": True, "linhas": r["linhas"],
+            return {"ok": True, "linhas": r["linhas"], "documento": r["documento"],
                     "conferencia": cf.conferir(ttb.tda.itens_conferencia(r["arvore"])),
                     "mensagem": "Pronto: base trocada, materiais e adesivo aplicados. SVG: %s. CDR 25 novo (é ele que "
                                 "está aberto agora): %s.%s" % (r["svg"], r["cdr"], (
@@ -858,7 +861,13 @@ class Controlador:
             r = t.ignorar_selecao(m)
         elif acao == "exportar":
             import servico_catalogo as s
-            r = t.exportar(dados, self.pasta, self._f["versao_atual"]().get("curto", ""), m, base=base)
+            import tracedraw_base_exportar as tbe
+            plano, self._troca_base = getattr(self, "_troca_base", None), None
+            r = tbe.exportar(dados, self.pasta, self._f["versao_atual"]().get("curto", ""), m, base, plano,
+                             lambda: self._preferencias_td(m))
+            self._troca_base = r.pop("plano", None)
+            if "documento" in r:                      # o CDR novo é o que está aberto agora
+                self._documento_catalogo = r["documento"]
             if r["ok"]:
                 r["falta"] = s.faltam(self.pasta, getattr(self, "_documento_catalogo", ""))
             r["pedido"] = dados
@@ -881,7 +890,7 @@ class Controlador:
 
     def _catalogo(self, acao, dados):
         import servico_catalogo as s
-        if acao in ("base_trocar", "base_trocar_aplicar"):
+        if acao in ("base_trocar", "base_trocar_aplicar", "base_trocar_cancelar"):
             return self._trocar_base(acao, dados)
         if self.motor_nome != motores.COREL and acao != "base_agora":
             r = self._catalogo_td(acao, dados)

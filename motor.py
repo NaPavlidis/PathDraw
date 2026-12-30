@@ -39,8 +39,8 @@ PADRAO = COREL
 CHAVE_CONFIG = "motor"
 ROTULOS = {COREL: "CorelDRAW", TRACEDRAW: "TraceDraw"}
 EM_BREVE = "ainda não existe neste programa de desenho"   # hoje nada usa: o TraceDraw faz tudo
-MSG_TROCAR_BASE = ("Trocar base só funciona com o TraceDraw. No CorelDRAW, apague a base antiga e use "
-                   "Criar base agora.")
+MSG_TROCAR_BASE = ("Achar e tirar a base em perspectiva só existe no TraceDraw; no CorelDRAW, apague a base desenhada e "
+                   "use Criar base agora.")
 # as funções do PathDraw e quem já faz cada uma
 FUNCOES = ("encaixe", "adesivo", "svg", "base", "catalogo", "materiais")
 

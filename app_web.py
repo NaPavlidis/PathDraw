@@ -232,7 +232,7 @@ class Api:
         return self._c.catalogo("pasta", {"pasta": pasta}) if pasta else {"ok": True, "cancelado": True}
 
     def base_trocar_escolher_pasta(self):
-        """'Salvar em' do Trocar base: só devolve a pasta ('' = cancelou)."""
+        """'Salvar em' do Tirar base em perspectiva: só devolve a pasta ('' = cancelou)."""
         return {"ok": True, "pasta": self._dialogo_pasta() or ""}
 
     def simular(self, opcoes):

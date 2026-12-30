@@ -1,4 +1,5 @@
-"""Botão 'Trocar base' no TraceDraw: tira do LAYOUT a base fictícia e põe a da predefinição escolhida.
+"""Botão 'Tirar base em perspectiva' no TraceDraw (nos nomes internos, "trocar base"): tira do LAYOUT a base fictícia
+e põe a da predefinição escolhida. `verificar` só diz se há o que tirar (aviso da tela e exportar).
 
 Dois passos, sempre nesta ordem:
     previa(cliente, ...)      só LÊ e SELECIONA no desenho o que sairia; devolve o plano e o texto da confirmação
@@ -28,13 +29,29 @@ MSG_SEM_BASE = ("Não achei uma base separada para trocar na primeira página (a
                 "Nada foi mudado. Se ela existir, selecione só a base no desenho e clique de novo.")
 MSG_JA_TEM = ("A primeira página já tem base de material (contorno de cor de base). Nada foi mudado. Para trocá-la, "
               "selecione essa base no desenho e clique de novo.")
-MSG_MUDOU = "O desenho mudou depois da prévia. Nada foi trocado: clique em Trocar base de novo."
+MSG_MUDOU = "O desenho mudou depois da prévia. Nada foi trocado: clique em Tirar base em perspectiva de novo."
+ENCONTRADA, REAL, NENHUMA = "encontrada", "real", "nenhuma"      # o que `verificar` devolve em 'estado'
 
-JS_LER = tda.JS_ARVORE + r"""
+JS_VERIFICAR = tda.JS_ARVORE + r"""
+print(JSON.stringify({primeira: __arvore(ActiveDocument.Pages.Item(1)), ativa: ActivePage.Index}));
+"""
+
+# Volta a página ativa e a seleção de antes da prévia (só se ainda for o mesmo documento).
+JS_RESTAURAR = r"""
+const P = %(p)s;
+if (ActiveDocument.Name === P.documento) {
+  ActiveDocument.Pages.Item(P.pagina).Activate();
+  const ids = P.selecao.filter(i => { try { return !!new Shape(i).Type; } catch (e) { return false; } });
+  if (ids.length) new ShapeRange(ids).CreateSelection(); else ActiveDocument.ClearSelection();
+}
+print(JSON.stringify({ok: true}));
+"""
+
+JS_LER =tda.JS_ARVORE + r"""
 const D = ActiveDocument; let tres = null;
 const sel = D.Selection.ids;
 D.Pages.forEach(p => { if (!tres && p.Index > 1 && /(^|[^a-z0-9])3d([^a-z0-9]|$)/i.test(p.Name)) tres = __arvore(p); });
-print(JSON.stringify({primeira: __arvore(D.Pages.Item(1)), tres: tres, selecao: sel}));
+print(JSON.stringify({primeira: __arvore(D.Pages.Item(1)), tres: tres, selecao: sel, ativa: ActivePage.Index}));
 """
 
 JS_SELECIONAR = r"""
@@ -160,11 +177,38 @@ def _forma(cliente: td.ClienteMcp, arv: tda.Arvore, ids: Sequence[int]) -> str:
                                                          or o.get("quadro")][:MAX_CURVAS]))
 
 
+def verificar(cliente: td.ClienteMcp) -> Dict[str, Any]:
+    """{'estado': ENCONTRADA | REAL | NENHUMA, 'pagina_ativa'} da primeira página, pela mesma regra da prévia e sem
+    olhar a seleção. Só lê: não muda a seleção nem a página, e não lê curva nenhuma."""
+    with rt.etapa("base em perspectiva: verificar"):
+        with rt.com("MCP ler a página"):
+            r = cliente.script_json(JS_VERIFICAR)
+        arv = tda.Arvore(r["primeira"])
+        try:
+            itens = _itens(arv)
+            if _tem_base(arv, itens):
+                estado = REAL
+            else:
+                achado = tb.detectar(itens, _com_efeito(cliente) if tb.cobrem_tudo(itens) else ())
+                estado = ENCONTRADA if achado["base"] else NENHUMA
+        except tb.ErroTroca:                # tudo num grupo transformado: não dá para ler as posições
+            estado = NENHUMA
+        rt.nota("base em perspectiva: %s" % estado)
+    return {"estado": estado, "pagina_ativa": int(r.get("ativa") or 1)}
+
+
+def restaurar(cliente: td.ClienteMcp, voltar: Dict[str, Any]) -> Dict[str, Any]:
+    """A página ativa e a seleção de antes da prévia (`plano['voltar']`). Não muda o desenho."""
+    with rt.com("MCP selecionar"):
+        return cliente.script_json(tda._js(JS_RESTAURAR, p=voltar))
+
+
 def previa(cliente: td.ClienteMcp, nome: str = "", valores: Any = None, usar_3d: bool = True,
-           forma: str = tb.AUTO, cores: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+           forma: str = tb.AUTO, cores: Optional[Dict[str, Any]] = None, usar_selecao: bool = True) -> Dict[str, Any]:
     """{'plano', 'texto' (a pergunta), 'linhas', 'forma', 'documento', 'cores'}. Não muda o desenho: só a seleção e a página
     ativa. `nome` vazio = proporção automática; senão a predefinição (`nome`, `valores`). `forma`: 'auto' (a da base
     antiga), 'reta' ou 'redonda'. `cores`: {'interna', 'externa'} = '#rrggbb' à mão ou '' (automática).
+    `usar_selecao`: a seleção do usuário é a base (o botão); False = procura sempre (exportar).
     tb.ErroTroca com o motivo quando não há o que trocar."""
     with rt.etapa("trocar base: ler a página"):
         with rt.com("MCP ler a página"):
@@ -174,7 +218,8 @@ def previa(cliente: td.ClienteMcp, nome: str = "", valores: Any = None, usar_3d:
         if not itens:
             raise tb.ErroTroca("a primeira página está vazia")
     with rt.etapa("trocar base: achar a base antiga"):
-        selecao = [int(i) for i in r.get("selecao") or []]
+        selecionados = [int(i) for i in r.get("selecao") or []]
+        selecao = selecionados if usar_selecao else []
         mantidos: List[int] = []
         if selecao:
             saem_ids = tb.da_selecao(selecao, itens)
@@ -259,7 +304,9 @@ def previa(cliente: td.ClienteMcp, nome: str = "", valores: Any = None, usar_3d:
              "saem": [_so_caixa(o) for o in saem], "ficam": [_so_caixa(o) for o in ficam if o["id"] not in movem],
              "movem": [_so_caixa(o) for o in placa], "dx": dx, "dy": dy,
              "grupos": [_so_caixa(arv.obj(i)) for i in arv.topo], "chapas": chapas,
-             "altura": tb.altura_sem_base(itens, saem_ids, movem), "linhas_cores": pintura["linhas"]}
+             "altura": tb.altura_sem_base(itens, saem_ids, movem), "linhas_cores": pintura["linhas"],
+             "voltar": {"documento": arv.dados.get("documento"), "pagina": int(r.get("ativa") or 1),
+                        "selecao": selecionados}}
     return {"plano": plano, "linhas": linhas, "forma": usada, "documento": arv.dados.get("documento"),
             "cores": [{"chapa": p["chapa"], "nome": p["nome"], "hex": p["cor"]["hex"], "manual": p["manual"]}
                       for p in pintura["chapas"]],

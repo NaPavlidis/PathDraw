@@ -113,6 +113,7 @@ def _com_td(acao: Callable[[Any], Dict[str, Any]], motor: Any) -> Dict[str, Any]
         with motor.na_thread():
             with rt.etapa("conectar ao TraceDraw"):
                 ponte = motor.conectar()
+            motor.cliente_recente = ponte.cliente      # a verificação da base, logo depois, não procura a conexão de novo
             return acao(ponte.cliente)
     except caminhos.ErroCatalogo as e:
         return {"ok": False, "mensagem": str(e)}
@@ -414,21 +415,34 @@ def limpar(motor: Any, dados: Optional[Dict[str, Any]] = None) -> Dict[str, Any]
 PREVIA_PENDENTE = sc.PREVIA_PENDENTE.replace("Corel", "TraceDraw")
 
 
+def documento_aberto(cliente: Any) -> str:
+    return _documento(_info(cliente))
+
+
+def pergunta_sobrescrever(destino: str) -> Dict[str, Any]:
+    return {"ok": False, "confirmar": "sobrescrever", "mensagem": "Já existe: %s. Sobrescrever?" % destino}
+
+
+def ler_pedido(cliente: Any, dados: Dict[str, Any], pasta_programa: str) -> Dict[str, str]:
+    """{'destino', 'codigo'} do pedido de exportação; caminhos.ErroCatalogo se ele não pode seguir. Só lê."""
+    with rt.etapa("catálogo: ler a página"):
+        documento = documento_aberto(cliente)
+        if "documento" in dados and dados["documento"] != documento:
+            raise caminhos.ErroCatalogo("O documento ativo mudou: clique em 'Ler documento' de novo.")
+        arv = _ler(cliente)
+    if _previas(arv):
+        raise caminhos.ErroCatalogo(PREVIA_PENDENTE)
+    destino = caminhos.destino_svg(sc._raiz(documento, pasta_programa), dados.get("modalidade"), dados.get("codigo"))
+    return {"destino": destino, "codigo": caminhos.validar_nome(dados.get("codigo"), "Código")}
+
+
 def exportar(dados: Dict[str, Any], pasta_programa: str, versao: str, motor: Any, base: Any = None) -> Dict[str, Any]:
     """As mesmas etapas e confirmações de servico_catalogo.exportar; o SVG sai pela ferramenta `export`."""
     def acao(cliente: Any) -> Dict[str, Any]:
-        with rt.etapa("catálogo: ler a página"):
-            documento = _documento(_info(cliente))
-            if "documento" in dados and dados["documento"] != documento:
-                return {"ok": False, "mensagem": "O documento ativo mudou: clique em 'Ler documento' de novo."}
-            arv = _ler(cliente)
-        if _previas(arv):
-            return {"ok": False, "mensagem": PREVIA_PENDENTE}
-        raiz = sc._raiz(documento, pasta_programa)
-        destino = caminhos.destino_svg(raiz, dados.get("modalidade"), dados.get("codigo"))
-        codigo = caminhos.validar_nome(dados.get("codigo"), "Código")
+        pedido = ler_pedido(cliente, dados, pasta_programa)
+        destino, codigo = pedido["destino"], pedido["codigo"]
         if os.path.exists(destino) and not dados.get("sobrescrever"):
-            return {"ok": False, "confirmar": "sobrescrever", "mensagem": "Já existe: %s. Sobrescrever?" % destino}
+            return pergunta_sobrescrever(destino)
         prep = preparar(cliente, sc.opcoes_bitmap(dados), base)
         linhas = prep["linhas"]
         if dados.get("janela_corel"):

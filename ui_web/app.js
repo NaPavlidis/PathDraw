@@ -261,7 +261,7 @@
       rot.classList.toggle('em-breve', !!motivo);
       rot.title = motivo || rot.dataset.tituloOriginal;
     });
-    // 'Trocar base' só existe no TraceDraw: no outro programa, desligado com o aviso à vista (e tudo o que é só dele)
+    // 'Tirar base em perspectiva' só existe no TraceDraw: no outro programa, desligado com o aviso à vista (e tudo o que é só dele)
     var semTroca = (m.indisponivel || {})['btn-cat-base-trocar'] || '';
     $('btn-cat-base-trocar').disabled = !!semTroca;
     SO_DA_TROCA.forEach(function (id) {
@@ -269,7 +269,9 @@
       var rotulo = $(id).closest('label');
       if (rotulo) rotulo.classList.toggle('desligado', !!semTroca);
     });
-    $('tit-cat-ajuste-troca').textContent = 'Ao trocar a base' + (semTroca ? ' (só no TraceDraw)' : '');
+    $('tit-cat-ajuste-troca').textContent = 'Ao tirar a base em perspectiva' + (semTroca ? ' (só no TraceDraw)' : '');
+    $('txt-cat-base-faz').hidden = !!semTroca;
+    if (estado.motorDaBase !== m.motor) { estado.motorDaBase = m.motor; mostrarEstadoBase(''); }   // o aviso era do outro programa
     $('lin-cat-base-ir').hidden = !semTroca;
     $('txt-cat-base-trocar').textContent = semTroca;
     $('txt-cat-base-trocar').hidden = !semTroca;
@@ -540,6 +542,7 @@
     // Ao abrir o app, todas as seções vêm fechadas, menos a de Predefinições (o que o usuário
     // abrir/fechar depois vale só até fechar o app).
     Array.prototype.forEach.call(secoes(), function (secao) { definirSecao(secao, secao.dataset.secao === 'predef'); });
+    $('ck-cat-base-exportar').checked = op.procurar_base_exportar !== false;
     estado.gruposCatalogo = op.grupos_catalogo || {};
     Array.prototype.forEach.call(gruposCatalogo(), function (g) { g.open = !!estado.gruposCatalogo[g.dataset.grupoCat]; });
     mostrarBarra();
@@ -1265,7 +1268,29 @@
 
   // ------------------------------------------------------------------ enviar ao catálogo
   var SO_DA_TROCA = ['ck-cat-base-3d', 'sel-cat-troca-forma', 'sel-cat-troca-proporcao', 'ck-cat-troca-pronto',
-    'in-cat-troca-pasta', 'btn-cat-troca-pasta'];
+    'in-cat-troca-pasta', 'btn-cat-troca-pasta', 'ck-cat-base-exportar'];
+  // o aviso da etapa Preparar: há base em perspectiva na primeira página? (só o TraceDraw responde)
+  var ESTADO_BASE = {
+    verificando: ['Verificando a base...', ''],
+    encontrada: ['Base em perspectiva encontrada', 'aviso'],
+    real: ['Já tem base de verdade', 'ok'],
+    nenhuma: ['Não achei base separada: selecione a base no desenho e clique em Tirar base em perspectiva', ''],
+    erro: ['Não consegui verificar a base: clique em Ler documento de novo', 'aviso']
+  };
+  var esperaBase = null;
+  function mostrarEstadoBase(nome, pagina) {
+    clearTimeout(esperaBase);
+    var linha = $('txt-cat-base-estado'), e = ESTADO_BASE[nome];
+    function escrever() {
+      linha.hidden = !e;
+      linha.firstChild.className = 'luz' + (e && e[1] ? ' ' + e[1] : '');
+      linha.lastChild.textContent = !e ? '' : e[0] + (nome === 'encontrada' && pagina > 1 ?
+        ' na primeira página: abra essa página para tirar a base ao exportar' : '');
+    }
+    if (nome !== 'verificando') { escrever(); return; }
+    linha.hidden = true;                       // o aviso velho sai já; 'Verificando...' só aparece se demorar
+    esperaBase = setTimeout(escrever, 300);
+  }
   var medidasLidas = { altura: '', largura: '' };     // as do 'Ler documento': diferente disso = o usuário mudou
   function gruposCatalogo() { return document.querySelectorAll('details[data-grupo-cat]'); }
   function abrirGrupo(nome) { $('gr-cat-' + nome).open = true; }
@@ -1281,8 +1306,11 @@
       if (!$('ck-cat-base-3d').checked) mudado.push('sem o tamanho da página 3d');
       auto.push('cores');
       if (pronto) auto.push('materiais', 'adesivo', 'SVG', 'CDR 25');
-      else mudado.push('só troca a base, sem SVG nem CDR 25');
+      else mudado.push('só tira a base, sem SVG nem CDR 25');
+      if (!$('ck-cat-base-exportar').checked) mudado.push('exportar sem procurar base em perspectiva');
     }
+    escreverSeMudou('txt-cat-base-faz', !troca ? '' : pronto ?
+      'Tira a base desenhada, põe a de verdade e já gera SVG, adesivo e CDR 25' : 'Tira a base desenhada e põe a de verdade');
     if (!$('ck-cat-bitmap').checked) mudado.push('adesivo sem virar bitmap ao enviar');
     if ($('in-cat-altura').value.trim() !== medidasLidas.altura || $('in-cat-largura').value.trim() !== medidasLidas.largura) {
       mudado.push('medidas do troféu');
@@ -1328,8 +1356,48 @@
       altura_mm: $('in-cat-altura').value, largura_mm: $('in-cat-largura').value,
       janela_corel: $('ck-cat-janela').checked
     };
-    if (!extra) Object.assign(d, opcoesBitmap());
+    if (!extra) {
+      Object.assign(d, opcoesBitmap());
+      // TraceDraw: o Python procura a base em perspectiva e, se achar, devolve a prévia antes de exportar
+      if (!$('btn-cat-base-trocar').disabled && $('ck-cat-base-exportar').checked) d.troca = opcoesTroca();
+    }
     pedirCatalogo('exportar', d);
+  }
+  function opcoesTroca() {
+    return {
+      cores: coresTroca, usar_3d: $('ck-cat-base-3d').checked, forma: $('sel-cat-troca-forma').value,
+      proporcao: $('sel-cat-troca-proporcao').value, pronto: $('ck-cat-troca-pronto').checked,
+      pasta: $('in-cat-troca-pasta').value
+    };
+  }
+  function cancelarExportar(d) {
+    // com a prévia da base pendente, a seleção do usuário volta (o Python responde com a mensagem)
+    var pendente = (d.pedido || {}).base_perspectiva === 'tirar' || d.confirmar === 'base_perspectiva';
+    if (pendente) { mostrarLogCatalogo([]); pedirCatalogo('base_trocar_cancelar'); return; }
+    $('st-cat').textContent = 'Exportação cancelada: nada foi gravado.' +
+      ((d.linhas || []).length ? nm(' Ctrl+Z no Corel desfaz a preparação da página.') : '');
+  }
+  // exportar achou a base em perspectiva: a mesma prévia do botão, com três escolhas
+  function mostrarPreviaExportar(d) {
+    var extra = d.sem_troca ? null : camposDeCor(d.cores), botoes = [{ rotulo: 'Cancelar', valor: false }];
+    if (extra) {
+      var outra = d.forma === 'redonda' ? 'reta' : 'redonda';
+      var forma = el('button', 'botao botao-secundario botao-mini', outra === 'reta' ? 'Usar retangular' : 'Usar redonda');
+      forma.type = 'button';
+      forma.addEventListener('click', function () { fecharEscolha({ forma: outra }); });
+      extra.push(forma);
+    }
+    botoes.push({ rotulo: 'Exportar como está', valor: 'manter', principal: !!d.sem_troca });
+    if (!d.sem_troca) botoes.push({ rotulo: 'Tirar a base e exportar', valor: 'tirar', principal: true });
+    perguntarEscolha('Base em perspectiva encontrada', d.texto, botoes, function (valor) {
+      if (!valor) { cancelarExportar(d); return; }
+      if (valor.forma || valor.chapa) {                   // outra forma ou cor: refaz a prévia
+        if (valor.forma) { $('sel-cat-troca-forma').value = valor.forma; resumirAutomatico(); }
+        else coresTroca[valor.chapa] = valor.cor;
+        d.pedido.troca = opcoesTroca();
+      } else d.pedido.base_perspectiva = valor;
+      exportarCatalogo(d.pedido);
+    }, extra);
   }
   function opcoesBitmap() {
     return { adesivo_bitmap: $('ck-cat-bitmap').checked, dpi: $('in-dpi').value, modo_cor: $('sel-modo-cor').value };
@@ -1480,9 +1548,10 @@
       return linha;
     });
   }
-  // 'Trocar base': primeiro a prévia (nada muda, só seleciona), depois a confirmação e aí a troca
+  // 'Tirar base em perspectiva': primeiro a prévia (nada muda, só seleciona), depois a confirmação e aí a troca
   function mostrarTrocaDeBase(d) {
     if (d.ok && d.conferencia) mostrarConferencia(d.conferencia);
+    if (d.ok && d.acao === 'base_trocar_aplicar') baseTirada(d);
     mostrarLogCatalogo(d.linhas);
     $('st-cat').textContent = d.mensagem || '';
     if (!d.confirmar) return;
@@ -1495,29 +1564,30 @@
         coresTroca[valor.chapa] = valor.cor;
         previaTrocaDeBase();
       } else if (valor) pedirCatalogo('base_trocar_aplicar', valor === true ? {} : { existente: valor });
-      else $('st-cat').textContent = 'Troca cancelada: nada foi mudado no desenho.';
+      else $('st-cat').textContent = 'Cancelado: nada foi mudado no desenho.';
     }
-    if (d.confirmar === 'existe') {
-      perguntarEscolha('Trocar base', d.mensagem, [
-        { rotulo: 'Cancelar', valor: false },
-        { rotulo: 'Substituir', valor: 'substituir' },
-        { rotulo: 'Gravar com outro nome', valor: 'outro_nome', principal: true }
-      ], responder);
-      return;
-    }
+    if (d.confirmar === 'existe') { perguntarExiste(d, responder); return; }
     if (!d.ok) return;
-    perguntarEscolha('Trocar base', d.texto, [
+    perguntarEscolha('Tirar base em perspectiva', d.texto, [
       { rotulo: 'Cancelar', valor: false },
       d.forma === 'redonda' ? { rotulo: 'Usar retangular', valor: 'reta' } : { rotulo: 'Usar redonda', valor: 'redonda' },
-      { rotulo: 'Trocar base', valor: true, principal: true }
+      { rotulo: 'Tirar a base', valor: true, principal: true }
     ], responder, camposDeCor(d.cores));
   }
+  function perguntarExiste(d, responder) {
+    perguntarEscolha('Tirar base em perspectiva', d.mensagem, [
+      { rotulo: 'Cancelar', valor: false },
+      { rotulo: 'Substituir', valor: 'substituir' },
+      { rotulo: 'Gravar com outro nome', valor: 'outro_nome', principal: true }
+    ], responder);
+  }
+  // a base saiu: o aviso muda e, se saiu um CDR novo, é ele o documento aberto
+  function baseTirada(d) {
+    mostrarEstadoBase('real');
+    if (d.documento !== undefined && documentoCatalogo !== null) documentoCatalogo = d.documento;
+  }
   function previaTrocaDeBase() {
-    pedirCatalogo('base_trocar', {
-      cores: coresTroca, usar_3d: $('ck-cat-base-3d').checked, forma: $('sel-cat-troca-forma').value,
-      proporcao: $('sel-cat-troca-proporcao').value, pronto: $('ck-cat-troca-pronto').checked,
-      pasta: $('in-cat-troca-pasta').value, dpi: $('in-dpi').value, modo_cor: $('sel-modo-cor').value
-    });
+    pedirCatalogo('base_trocar', Object.assign(opcoesTroca(), { dpi: $('in-dpi').value, modo_cor: $('sel-modo-cor').value }));
   }
   function mostrarCatalogo(d) {
     $('st-cat-bases').textContent = '';
@@ -1528,6 +1598,7 @@
       $('st-cat').textContent = d.mensagem || '';
       return;
     }
+    if (d.acao === 'base_trocar_cancelar') { $('st-cat').textContent = d.mensagem || ''; return; }
     if (d.acao === 'base_trocar' || d.acao === 'base_trocar_aplicar') { mostrarTrocaDeBase(d); return; }
     if (d.acao.indexOf('base_') === 0) {
       mostrarBases(d);
@@ -1565,21 +1636,27 @@
       if ((d.linhas || []).length) mostrarLogCatalogo(d.linhas);
       if (d.conferencia) mostrarConferencia(d.conferencia);
       if (d.falta && !$('lista-cat-faltam').hidden) mostrarFaltam(d.falta);
+      if (d.base_tirada) baseTirada(d);
     }
     if ((d.diagnostico || []).length) mostrarLogCatalogo((d.linhas || []).concat(d.diagnostico));
     $('st-cat').textContent = d.mensagem || '';
-    if (d.acao === 'exportar' && d.confirmar) {
+    if (d.acao === 'exportar' && d.confirmar === 'base_perspectiva') {
+      mostrarEstadoBase('encontrada');
+      mostrarPreviaExportar(d);
+    } else if (d.acao === 'exportar' && d.confirmar === 'existe') {
+      perguntarExiste(d, function (valor) {
+        if (!valor) { cancelarExportar(d); return; }
+        d.pedido.existente = valor;
+        exportarCatalogo(d.pedido);
+      });
+    } else if (d.acao === 'exportar' && d.confirmar) {
       var campo = { vermelho: 'aceitar_vermelho', base: 'aceitar_base' }[d.confirmar] || 'sobrescrever';
       var rotulo = { vermelho: 'Exportar mesmo assim', base: 'Exportar com a base' }[d.confirmar] || 'Sobrescrever';
       perguntarEscolha('Enviar ao catálogo', d.mensagem, [
         { rotulo: 'Cancelar', valor: false },
         { rotulo: rotulo, valor: true, principal: true }
       ], function (sim) {
-        if (!sim) {
-          $('st-cat').textContent = 'Exportação cancelada: nada foi gravado.' +
-            ((d.linhas || []).length ? nm(' Ctrl+Z no Corel desfaz a preparação da página.') : '');
-          return;
-        }
+        if (!sim) { cancelarExportar(d); return; }
         d.pedido[campo] = true;
         exportarCatalogo(d.pedido);
       });
@@ -1633,7 +1710,14 @@
       if (!lista.hidden) { lista.hidden = true; return; }
       pedirCatalogo('regras');
     });
-    ligar('btn-cat-exportar', function () { exportarCatalogo(); });
+    ligar('btn-cat-exportar', function () {
+      coresTroca = { interna: '', externa: '' };
+      exportarCatalogo();
+    });
+    $('ck-cat-base-exportar').addEventListener('change', function () {
+      resumirAutomatico();
+      chamar('guardar_opcoes', { procurar_base_exportar: $('ck-cat-base-exportar').checked });
+    });
     ligar('btn-cat-faltam', function () { pedirCatalogo('faltam'); });
     ligar('btn-cat-pasta', function () { chamar('catalogo_escolher_pasta'); });
   }
@@ -1701,6 +1785,7 @@
         else if (d.tipo === 'resultado') mostrarResultado(d);
         else if (d.tipo === 'acabamento') mostrarAcabamento(d);
         else if (d.tipo === 'catalogo') { mostrarCatalogo(d); revelarCatalogo(d); }
+        else if (d.tipo === 'base_perspectiva') mostrarEstadoBase(d.estado, d.pagina_ativa);
         else if (d.tipo === 'erro') modal(d.titulo, d.mensagem, 'erro');
         else if (d.tipo === 'aviso') modal(d.titulo, d.mensagem, 'aviso');
       } catch (e) {

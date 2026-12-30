@@ -274,6 +274,9 @@
 .avancado[open] > summary .seta { transform: none; }
 .avancado-corpo { display: flex; flex-direction: column; gap: var(--md); padding: 4px 10px 12px; animation: entrar var(--t-entrada) var(--curva-padrao); }
 .dica { margin: 0; overflow-wrap: anywhere; }
+.estado-base { display: flex; align-items: baseline; gap: var(--sm); }
+.estado-base[hidden] { display: none; }
+.estado-base .luz { flex: none; }
 .subtitulo { margin-top: 4px; }
 .botao-largo { width: 100%; }
 /* botões das predefinições: grade de colunas iguais (nada esticado nem cortado) */

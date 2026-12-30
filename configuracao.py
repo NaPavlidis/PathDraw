@@ -80,6 +80,7 @@ PADROES: Dict[str, Any] = {
     "centralizar_h": False,     # True = depois do encaixe, o conjunto no centro da página (horizontal)
     "centralizar_v": False,     # idem, na vertical
     "barra_recolhida": False,   # a barra lateral da janela recolhida (a prévia ocupa a largura)
+    "procurar_base_exportar": True,   # TraceDraw: ao exportar para o catálogo, procurar a base em perspectiva
     "secoes": dict(SECOES),     # seção da barra lateral -> aberta (True) ou recolhida (False)
     "grupos_catalogo": dict(GRUPOS_CATALOGO),   # grupo de 'Enviar ao catálogo' -> aberto ou recolhido
 }
@@ -91,7 +92,7 @@ LIMITE_TEMPO_MIN, LIMITE_TEMPO_MAX = 1.0, 3600.0
 MAX_CHAPAS = 999
 CHAVES_SIM_NAO = ("rotacao", "pagina_inteira", "mesma_pagina", "ajustar_pagina", "separar_grupos",
                   "separar_paginas", "agrupar_iguais", "marcar_sobra",
-                  "centralizar_h", "centralizar_v", "barra_recolhida")
+                  "centralizar_h", "centralizar_v", "barra_recolhida", "procurar_base_exportar")
 # as escolhas de uma lista de opções: chave -> (opções, nome na mensagem de erro)
 ESCOLHAS = {"modo": (MODOS, "Encaixe"), "precisao": (PRECISOES, "Precisão"), "sobra": (SOBRAS, "Sobra"),
             "lado_sobra": (LADOS_SOBRA, "Lado da sobra")}
@@ -585,6 +586,7 @@ def opcoes_da_tela(cfg: Dict[str, Any]) -> Dict[str, Any]:
         "centralizar_h": bool(cfg.get("centralizar_h", False)),
         "centralizar_v": bool(cfg.get("centralizar_v", False)),
         "barra_recolhida": bool(cfg.get("barra_recolhida", False)),
+        "procurar_base_exportar": bool(cfg.get("procurar_base_exportar", True)),
         "secoes": ler_secoes(cfg.get("secoes")),
         "grupos_catalogo": ler_secoes(cfg.get("grupos_catalogo"), padrao=GRUPOS_CATALOGO),
     }

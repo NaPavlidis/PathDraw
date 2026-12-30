@@ -1,4 +1,4 @@
-"""'Trocar base' pronto para o PathToMesh, no TraceDraw: depois da prévia confirmada, tudo em sequência.
+"""'Tirar base em perspectiva' pronto para o PathToMesh, no TraceDraw: depois da prévia confirmada, tudo em sequência.
 
     1. troca a base                 tracedraw_trocar_base.aplicar
     2. materiais e adesivo          tracedraw_acabamento.preparar_svg(pronto=True): a página nova 'PathDraw SVG' com as
@@ -29,6 +29,14 @@ const r = []; ActiveDocument.Pages.forEach(p => { const t = []; p.Layers.forEach
   r.push([p.id, t]); });
 print(JSON.stringify(r));
 """
+
+
+class ConferenciaVermelha(ErroPronto):
+    """Só no exportar para o catálogo: há peça que não aparece no 3D e o usuário ainda não aceitou. Já desfeito."""
+
+    def __init__(self, conferencia: Dict[str, Any]) -> None:
+        super().__init__("")
+        self.conferencia = conferencia
 
 
 def documento(cliente: Any, preferencias: str = "") -> Tuple[str, str]:
@@ -96,9 +104,12 @@ def salvar_cdr(cliente: Any, destino: str, original: str) -> None:
 
 
 def executar(cliente: Any, plano: Dict[str, Any], destino: Dict[str, str], original: str, dpi: int, modo_cor: str,
-             versao: str = "") -> Dict[str, Any]:
-    """{'linhas', 'cdr', 'svg', 'arvore', 'materiais', 'duvidas', 'sem_material'}. ErroPronto se parou."""
+             versao: str = "", catalogo: Any = None) -> Dict[str, Any]:
+    """{'linhas', 'cdr', 'svg', 'arvore', 'materiais', 'duvidas', 'sem_material', 'conferencia', 'semaforo', 'avisos'}.
+    ErroPronto se parou. `catalogo` (o pedido do exportar): código, modalidade e medidas da ficha vêm dele, e a
+    conferência vermelha para tudo (ConferenciaVermelha) se não houver aceitar_vermelho."""
     antes = _foto(cliente)
+    nome_svg = os.path.splitext(os.path.basename(destino["svg"]))[0]
     gravados: List[str] = []
     linhas: List[str] = []
 
@@ -108,6 +119,8 @@ def executar(cliente: Any, plano: Dict[str, Any], destino: Dict[str, str], origi
         except Exception as e:
             rt.nota("EXCEÇÃO: %s: %s" % (type(e).__name__, e))
             voltou = _voltar(cliente, antes)
+            if isinstance(e, ConferenciaVermelha) and voltou:
+                raise
             raise ErroPronto("Parei na etapa '%s': %s. %s %s" % (
                 nome, str(e).rstrip("."), "O desenho voltou ao que era." if voltou else
                 "Não consegui desfazer tudo sozinho: use Ctrl+Z no TraceDraw até voltar.",
@@ -131,7 +144,7 @@ def executar(cliente: Any, plano: Dict[str, Any], destino: Dict[str, str], origi
             with open(r["arquivo"], encoding="utf-8") as f:
                 texto = f.read()
             os.remove(r["arquivo"])
-            texto, imagens = pronto.separar_imagens(texto, destino["nome"])
+            texto, imagens = pronto.separar_imagens(texto, nome_svg)
             ruins = ficha.problemas_do_formato(texto)
             v = pronto.validar(texto, imagens, int(r.get("adesivos") or 0))
             if ruins + v["erros"]:
@@ -140,24 +153,34 @@ def executar(cliente: Any, plano: Dict[str, Any], destino: Dict[str, str], origi
             conf = cf.conferir(tda.itens_conferencia(arv))
             do_svg = cf.conferir(cf.itens_do_svg(texto), medir=False)
             corpo = cf.corpo(tda.itens_conferencia(arv))
-            dados = caminhos.do_documento(original)
-            f_ = ficha.montar(dados["codigo"] or destino["nome"], dados["modalidade"], corpo.altura_mm if corpo else 0,
-                              corpo.largura_mm if corpo else 0, do_svg["materiais"], do_svg["resina"],
-                              cf.pior(conf["semaforo"], do_svg["semaforo"]), [a["texto"] for a in conf["avisos"]],
+            semaforo, avisos = cf.pior(conf["semaforo"], do_svg["semaforo"]), [a["texto"] for a in conf["avisos"]]
+            if catalogo:
+                if conf["semaforo"] == cf.VERMELHO and not catalogo.get("aceitar_vermelho"):
+                    raise ConferenciaVermelha(conf)
+                if semaforo != conf["semaforo"]:
+                    avisos += ["No SVG: " + a["texto"] for a in do_svg["avisos"] if a["nivel"] == semaforo]
+                codigo, modalidade = catalogo["codigo"], caminhos.validar_nome(catalogo.get("modalidade"), "Modalidade")
+                altura, largura = catalogo.get("altura_mm"), catalogo.get("largura_mm")
+            else:
+                dados = caminhos.do_documento(original)
+                codigo, modalidade = dados["codigo"] or destino["nome"], dados["modalidade"]
+                altura, largura = (corpo.altura_mm, corpo.largura_mm) if corpo else (0, 0)
+            f_ = ficha.montar(codigo, modalidade, altura, largura, do_svg["materiais"], do_svg["resina"], semaforo, avisos,
                               "PathDraw %s" % (versao or "?"))
-            return dict(v, texto=ficha.inserir(texto, f_), imagens=imagens, arvore=arv)
+            return dict(v, texto=ficha.inserir(texto, f_), imagens=imagens, arvore=arv, conferencia=conf,
+                        semaforo=semaforo, avisos=avisos)
 
         def gravar_svg(v: Dict[str, Any]) -> None:
-            nome = destino["nome"] + ".svg"
+            nome = nome_svg + ".svg"
             if v["imagens"]:
-                pasta = os.path.join(temp, destino["nome"] + "_Images")
+                pasta = os.path.join(temp, nome_svg + "_Images")
                 os.makedirs(pasta)
                 for arquivo, dados in v["imagens"].items():
                     with open(os.path.join(pasta, arquivo), "wb") as f:
                         f.write(dados)
             sc._publicar(temp, nome, v["texto"], destino["svg"])
 
-        troca = etapa("trocar a base", lambda: ttb.aplicar(cliente, plano))
+        troca = etapa("tirar a base em perspectiva", lambda: ttb.aplicar(cliente, plano))
         linhas += troca["linhas"]
         r = etapa("materiais e adesivo", tratar)
         with rt.etapa("pronto: conferir o SVG"):
@@ -167,6 +190,11 @@ def executar(cliente: Any, plano: Dict[str, Any], destino: Dict[str, str], origi
         gravados.append(destino["svg"])
         with rt.etapa("pronto: salvar o CDR"):
             etapa("salvar o CDR 25", lambda: salvar_cdr(cliente, destino["cdr"], original))
+    if catalogo:        # o CDR novo pode estar na pasta do troféu: o SVG não pode parecer mais antigo que ele
+        try:
+            os.utime(destino["svg"])
+        except OSError:
+            pass
     linhas += v["linhas"] + (r.get("fundo") or []) + (r.get("plaquinha") or [])
     if v["sem_material"]:
         linhas.append("ATENÇÃO: %d peça(s) SEM material reconhecido: o PathToMesh não as usa. Na página 'PathDraw SVG', "
@@ -181,4 +209,5 @@ def executar(cliente: Any, plano: Dict[str, Any], destino: Dict[str, str], origi
     linhas += ["SVG: " + destino["svg"], "CDR 25: " + destino["cdr"], r.get("resumo_adesivo") or ""]
     return {"linhas": [x for x in linhas if x] + r["avisos"], "cdr": destino["cdr"], "svg": destino["svg"],
             "arvore": v["arvore"], "materiais": v["materiais"], "duvidas": r.get("duvidas") or [],
-            "sem_material": v["sem_material"], "detalhes": r["linhas"]}
+            "sem_material": v["sem_material"], "detalhes": r["linhas"], "conferencia": v["conferencia"],
+            "semaforo": v["semaforo"], "avisos": v["avisos"]}

@@ -284,7 +284,9 @@
             </div>
             <div class="etapa-cat" role="group" aria-labelledby="tit-cat-preparar">
               <h3 id="tit-cat-preparar" class="label-lg destaque">Preparar</h3>
-              <button id="btn-cat-base-trocar" type="button" class="botao botao-principal botao-largo" aria-describedby="txt-cat-auto txt-cat-base-trocar" title="Na primeira página: mostra e seleciona a base desenhada em 3D que sairia e, só depois de você confirmar, põe no lugar a base de verdade, centrada no pé. Se houver algo selecionado, é a seleção que sai">Trocar base</button>
+              <button id="btn-cat-base-trocar" type="button" class="botao botao-principal botao-largo" aria-describedby="txt-cat-base-faz txt-cat-auto txt-cat-base-trocar" title="Na primeira página: mostra e seleciona a base desenhada em perspectiva que sairia e, só depois de você confirmar, põe no lugar a base de verdade, centrada no pé. Se houver algo selecionado, é a seleção que sai">Tirar base em perspectiva</button>
+              <p id="txt-cat-base-faz" class="body-sm dica">Tira a base desenhada, põe a de verdade e já gera SVG, adesivo e CDR 25</p>
+              <p id="txt-cat-base-estado" class="body-sm dica estado-base" role="status" hidden><span class="luz" aria-hidden="true"></span><span></span></p>
               <p id="txt-cat-auto" class="body-sm suave dica" aria-live="polite"></p>
               <p id="txt-cat-mudado" class="body-sm aviso dica" aria-live="polite" hidden></p>
               <p id="txt-cat-base-trocar" class="body-sm aviso dica" data-fixo-corel hidden></p>
@@ -294,7 +296,7 @@
               <div id="lin-cat-pasta" class="linha-pasta">
                 <label class="campo-rotulado"><span class="label-md suave">Salvar em</span>
                   <input id="in-cat-troca-pasta" class="campo" autocomplete="off" placeholder="Ao lado do original" title="Pasta do CDR novo; o SVG vai na subpasta SVG dela. Vazio = ao lado do arquivo original"></label>
-                <button id="btn-cat-troca-pasta" type="button" class="botao botao-secundario" title="Escolher a pasta onde o Trocar base grava" aria-label="Escolher a pasta de Salvar em">Pasta…</button>
+                <button id="btn-cat-troca-pasta" type="button" class="botao botao-secundario" title="Escolher a pasta onde o CDR novo é gravado" aria-label="Escolher a pasta de Salvar em">Pasta…</button>
               </div>
             </div>
             <div class="etapa-cat" role="group" aria-labelledby="tit-cat-enviar">
@@ -312,7 +314,7 @@
             <details id="gr-cat-ajustes" class="avancado" data-grupo-cat="ajustes">
               <summary class="label-md" title="O que o PathDraw já faz sozinho; mexa só se um troféu precisar"><svg class="ic seta"><use href="#i-seta"/></svg><span>Ajustes automáticos</span></summary>
               <div class="avancado-corpo">
-                <span id="tit-cat-ajuste-troca" class="label-md suave subtitulo">Ao trocar a base</span>
+                <span id="tit-cat-ajuste-troca" class="label-md suave subtitulo">Ao tirar a base em perspectiva</span>
                 <div class="linha-medidas">
                   <label class="campo-rotulado"><span class="label-md suave">Forma</span>
                     <select id="sel-cat-troca-forma" class="campo" title="Automática: redonda quando a base antiga tem elipse; senão retangular. A prévia mostra a forma achada"><option value="auto">Automática</option><option value="reta">Retangular</option><option value="redonda">Redonda</option></select></label>
@@ -320,8 +322,9 @@
                     <select id="sel-cat-troca-proporcao" class="campo" title="Automático: pela largura da base antiga, na proporção dos troféus já prontos, chapas de 3 e 6 mm. Predefinição: a escolhida em Predefinições de base"><option value="auto">Automático</option><option value="predefinicao">Predefinição de base</option></select></label>
                 </div>
                 <label class="marcador" title="Se o arquivo tem uma página '3d' com a base desenhada, usa o tamanho dela"><input id="ck-cat-base-3d" type="checkbox" checked><span>Usar o tamanho da página 3d, se houver</span></label>
-                <label class="marcador" title="Depois da troca, numa página nova: materiais e adesivo como nos botões SVG e ADESIVOS; grava o SVG e um CDR 25 novo. Desmarcado: só troca a base, sem salvar nada"><input id="ck-cat-troca-pronto" type="checkbox" checked><span>Deixar pronto para o PathToMesh (SVG e CDR 25)</span></label>
+                <label class="marcador" title="Depois de tirar a base, numa página nova: materiais e adesivo como nos botões SVG e ADESIVOS; grava o SVG e um CDR 25 novo. Desmarcado: só tira a base desenhada e põe a de verdade, sem salvar nada"><input id="ck-cat-troca-pronto" type="checkbox" checked><span>Deixar pronto para o PathToMesh (SVG e CDR 25)</span></label>
                 <span class="label-md suave subtitulo">Ao enviar</span>
+                <label class="marcador" title="Se achar a base desenhada em perspectiva, mostra a prévia e pergunta antes de tirar. Sem base em perspectiva, exporta direto. Só no TraceDraw"><input id="ck-cat-base-exportar" type="checkbox" checked><span>Ao exportar, procurar base em perspectiva</span></label>
                 <label class="marcador" title="Ao Limpar e ao Exportar: o conteúdo de cada PowerClip vira um bitmap só (DPI e cor do passo Adesivo e SVG). Um Ctrl+Z desfaz"><input id="ck-cat-bitmap" type="checkbox" checked><span>Adesivo sempre em bitmap</span></label>
                 <div class="linha-medidas">
                   <label class="campo-rotulado"><span class="label-md suave">Altura do troféu</span>

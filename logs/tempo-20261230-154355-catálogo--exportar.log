@@ -1,0 +1,47 @@
+PathDraw - log de tempo (higienizado)
+15:43:55.792 +     3 ms  EXECUÇÃO catálogo (exportar) (nível detalhado; batimento a cada 5 s; LENTO > 2 s)
+15:43:55.793 +     3 ms  INÍCIO   catálogo: exportar
+15:43:55.900 +   111 ms  INÍCIO   catálogo: exportar > conectar ao <CONFIG>
+15:43:56.365 +   575 ms  FIM      catálogo: exportar > conectar ao <CONFIG>: 465 ms
+15:43:56.365 +   575 ms  INÍCIO   catálogo: exportar > catálogo: ler a página
+15:43:56.371 +   581 ms  COM      MCP document_info: 5 ms
+15:43:56.396 +   606 ms  COM      MCP ler a página: 25 ms
+15:43:56.396 +   607 ms  FIM      catálogo: exportar > catálogo: ler a página: 31 ms
+15:43:56.397 +   608 ms  INÍCIO   catálogo: exportar > preparação: conferir base e ler preenchimentos
+15:43:56.425 +   636 ms  COM      MCP ler a página: 28 ms
+15:43:56.425 +   636 ms  INFO     37 objeto(s) lido(s)
+15:43:56.425 +   636 ms  FIM      catálogo: exportar > preparação: conferir base e ler preenchimentos: 28 ms
+15:43:56.426 +   636 ms  INÍCIO   catálogo: exportar > preparação: achatar gradientes
+15:43:56.426 +   636 ms  FIM      catálogo: exportar > preparação: achatar gradientes: 0 ms
+15:43:56.426 +   636 ms  INÍCIO   catálogo: exportar > preparação: adesivo/PowerClip em bitmap (3 objetos)
+15:43:56.427 +   637 ms  INÍCIO   catálogo: exportar > preparação: adesivo/PowerClip em bitmap > adesivo: moldes e PNG das pilhas (3 objetos)
+15:43:56.673 +   884 ms  COM      MCP <OBJ>: 246 ms
+15:43:56.673 +   884 ms  FIM      catálogo: exportar > preparação: adesivo/PowerClip em bitmap > adesivo: moldes e PNG das pilhas: 247 ms
+15:43:56.673 +   884 ms  INÍCIO   catálogo: exportar > preparação: adesivo/PowerClip em bitmap > adesivo: conferir os PNG (3 objetos)
+15:43:56.682 +   892 ms  OBJETO   pilha 1/3: 8 ms
+15:43:56.716 +   926 ms  OBJETO   pilha 2/3: 34 ms
+15:43:56.722 +   932 ms  OBJETO   pilha 3/3: 6 ms
+15:43:56.722 +   932 ms  FIM      catálogo: exportar > preparação: adesivo/PowerClip em bitmap > adesivo: conferir os PNG: 48 ms
+15:43:56.722 +   932 ms  INÍCIO   catálogo: exportar > preparação: adesivo/PowerClip em bitmap > adesivo: desfazer os moldes
+15:43:56.726 +   936 ms  COM      MCP undo <OBJ>: 4 ms
+15:43:56.734 +   945 ms  COM      MCP <OBJ>: 8 ms
+15:43:56.734 +   945 ms  FIM      catálogo: exportar > preparação: adesivo/PowerClip em bitmap > adesivo: desfazer os moldes: 13 ms
+15:43:56.734 +   945 ms  INÍCIO   catálogo: exportar > preparação: adesivo/PowerClip em bitmap > adesivo: montar PowerClips (bitmap) (3 objetos)
+15:43:56.824 +   1.03 s  COM      MCP <OBJ>: 89 ms
+15:43:56.824 +   1.03 s  FIM      catálogo: exportar > preparação: adesivo/PowerClip em bitmap > adesivo: montar PowerClips (bitmap): 89 ms
+15:43:56.824 +   1.03 s  INÍCIO   catálogo: exportar > preparação: adesivo/PowerClip em bitmap > adesivo: conferir a montagem
+15:43:56.835 +   1.05 s  COM      MCP <OBJ>: 11 ms
+15:43:56.921 +   1.13 s  COM      MCP undo <OBJ>: 27 ms
+15:43:56.944 +   1.15 s  FIM      catálogo: exportar > preparação: adesivo/PowerClip em bitmap > adesivo: conferir a montagem: 120 ms
+15:43:56.989 +   1.20 s  COM      MCP ler a página: 43 ms
+15:43:56.989 +   1.20 s  FIM      catálogo: exportar > preparação: adesivo/PowerClip em bitmap: 564 ms
+15:43:56.989 +   1.20 s  INÍCIO   catálogo: exportar > catálogo: conferir
+15:43:57.016 +   1.23 s  COM      MCP ler a página: 26 ms
+15:43:57.016 +   1.23 s  FIM      catálogo: exportar > catálogo: conferir: 27 ms
+15:43:57.016 +   1.23 s  FIM      catálogo: exportar: 1.22 s
+15:43:57.126 +   1.34 s  RESUMO   execução concluída em 1.34 s; 11 chamada(s) COM cronometrada(s)
+15:43:57.126 +   1.34 s  RESUMO   1. catálogo: exportar: 1.22 s
+15:43:57.126 +   1.34 s  RESUMO   2. catálogo: exportar > preparação: adesivo/PowerClip em bitmap: 564 ms
+15:43:57.126 +   1.34 s  RESUMO   3. catálogo: exportar > conectar ao <CONFIG>: 465 ms
+15:43:57.126 +   1.34 s  RESUMO   4. catálogo: exportar > preparação: adesivo/PowerClip em bitmap > adesivo: moldes e PNG das pilhas: 247 ms
+15:43:57.126 +   1.34 s  RESUMO   5. catálogo: exportar > preparação: adesivo/PowerClip em bitmap > adesivo: conferir a montagem: 120 ms

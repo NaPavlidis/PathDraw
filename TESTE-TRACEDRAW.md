@@ -51,12 +51,20 @@ PathToMesh. O arquivo original nunca é alterado: sai um CDR novo.
 2. Aparece a prévia: o que sai (fica **selecionado no TraceDraw**), a **forma** achada, o tamanho das duas chapas, o que
    vai junto (plaquinha) e **onde vai gravar**. Nada mudou ainda. Se a forma estiver errada, clique **Usar redonda** ou
    **Usar retangular**. **Cancelar** deixa tudo como está.
+   A prévia diz também a **cor das duas chapas e de onde veio** cada uma: a **interna** (encostada no fundo) tem a cor da
+   peça de fundo do troféu, e a **externa** tem a segunda cor que mais aparece nele. Para trocar uma delas à mão, clique no
+   quadradinho de cor na própria janela: a prévia é refeita. **Automática** volta à cor calculada. As duas chapas não
+   podem ficar com a mesma cor (ele recusa e explica).
 3. **Trocar base**: a barra anda pelas etapas e no fim há:
-   - na página do layout, só a base trocada (dourada atrás, preta por cima, centrada no pé do troféu);
+   - na página do layout, só a base trocada (com as duas cores da prévia, centrada no pé do troféu);
    - uma página nova **PathDraw SVG** com os materiais e o adesivo prontos;
    - `<nome>-pronto.cdr` (CorelDRAW 25) ao lado do original e `SVG/<nome>.svg` com a pasta `<nome>_Images`.
 4. KAR25003: a base tem de sair **redonda** (118 e 108 mm). KAR25001: 197 x 97 mm (medida da página 3d). AUT26001: saem
    as **4** chapas da base antiga; ficam a pista, o adesivo triangular e a plaquinha.
+   Cores esperadas (interna / externa): KAR25001 preta / dourada; KAR25003 preta / cinza; KAR25010 preta / dourada; AUT26001,
+   AUT26002 e AUT26004 preta / cinza; HIP26001 preta / dourada **com aviso** (as peças dele são todas pretas e o maior
+   adesivo é uma imagem, então vale o dourado padrão). As cores são as mesmas no layout e na página PathDraw SVG, onde
+   um tom de gradiente ou escolhido à mão pode mudar um pouco, porque ali as cores viram CMYK, como nas peças.
 5. Leia a lista no fim:
    - **MDF 3 mm**: toda peça cujo contorno não é de um material conhecido (preto, cinza, branco, sem contorno...) vai como
      MDF 3 mm (`#fefefe`) e aparece na lista. Peça que já tem cor de material (acrílico, resina...) e adesivo não mudam;

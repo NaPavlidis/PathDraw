@@ -184,7 +184,15 @@
   a predefinição é opção (`chapas`, `arredondar`). PLAQUINHA (`sobre_a_base`/`acompanhar`): o que estava na frente da
   antiga anda em bloco para a frente da nova. Ligação em `tracedraw_trocar_base.py`: `previa` (lê, seleciona, devolve o
   plano) e `aplicar` (`JS_TROCAR`, 1 run_script = 1 Ctrl+Z; recusa se o desenho mudou desde a prévia; erro = `undo`).
-  Chapa de trás CMYK 0,20,60,20, interna preta.
+  CORES das chapas (só o preenchimento): regra pura em `catalogo/cores_base.py`, leitura em `tracedraw_cores_base.escolher`
+  (chamada pela `previa`). INTERNA = a cor da peça de fundo (`tb.peca_de_fundo` + `tda.cor_do_fundo`, a mesma do botão SVG).
+  EXTERNA = a segunda cor: área VISÍVEL por cor (`areas_visiveis`, varredura por linhas; PowerClip cobre mas não dá cor;
+  base antiga, plaquinha, texto, bitmap e grupo transformado fora), tons juntos por `mesma_cor` (`TOLERANCIA_TOM` = 15 no
+  Lab; pretos por `ESCURO_L`), fora a do fundo e detalhe < `AREA_MINIMA` (1%). Sem segunda cor = a do maior adesivo do
+  corpo se for todo em vetor; senão dourado (`tb.DOURADO`; preto se o fundo for dourado) com aviso. Nunca as duas iguais.
+  Uma chapa só = a cor do fundo. À mão: `cores` {'interna','externa'} na ação `base_trocar` (campos na janela da prévia,
+  `camposDeCor` em app.js, zerados a cada clique no botão). Regra x SVG do usuário: `referencia-bases/medir_cores.py`;
+  amostras: `entregar_trocar_base.py <CÓDIGO> auto cores` → `entrega-cores/`; testes: `rodar_cores.py`.
   PRONTO PARA O PATHTOMESH (`ck-cat-troca-pronto`, ligado): `tracedraw_pronto.executar`, em sequência: troca;
   `tda.preparar_svg(pronto=True)` = a página nova 'PathDraw SVG' com as regras dos botões SVG e ADESIVOS (mais: abre grupos
   com PowerClip, limpeza do catálogo e contorno do adesivo em RGB exato #ec268f; o botão SVG sozinho segue em CMYK, que

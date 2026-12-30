@@ -1,0 +1,9 @@
+PathDraw - log de tempo (higienizado)
+13:49:53.489 +     2 ms  EXECUÇÃO catálogo (abrir) (nível detalhado; batimento a cada 5 s; LENTO > 2 s)
+13:49:53.490 +     2 ms  INÍCIO   catálogo: abrir
+13:49:53.494 +     7 ms  INÍCIO   catálogo: abrir > conectar ao <CONFIG>
+13:49:53.943 +   455 ms  FIM      catálogo: abrir > conectar ao <CONFIG>: 449 ms
+13:49:53.943 +   455 ms  FIM      catálogo: abrir: 453 ms
+13:49:53.943 +   456 ms  RESUMO   execução concluída em 456 ms; 0 chamada(s) COM cronometrada(s)
+13:49:53.943 +   456 ms  RESUMO   1. catálogo: abrir: 453 ms
+13:49:53.944 +   457 ms  RESUMO   2. catálogo: abrir > conectar ao <CONFIG>: 449 ms

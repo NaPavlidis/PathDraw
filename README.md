@@ -575,14 +575,22 @@ em segundo plano, sem janelas de console:
   mesmo assim (janela clássica e/ou encaixe por retângulo). O `pip` roda a cada
   abertura do launcher e no botão (não há mais o selo `dependencias.ok`);
 - **CorelDRAW** (*Conferir de novo*): confere se o CorelDRAW está instalado
-  (registro do Windows) e se o pywin32 (a ponte com ele) carrega;
+  (só lê o registro do Windows) e se o pywin32 (a ponte com ele) carrega. O
+  launcher **nunca abre o CorelDRAW**: abra à mão quando for usar;
+- **TraceDraw (opcional)** (*Conferir de novo*, *Indicar pasta...*): se ele
+  estiver instalado e fechado, o launcher **abre o TraceDraw junto**, uma vez a
+  cada abertura do launcher (se você fechar depois, ele não reabre; se já estava
+  aberto, não abre outra janela). Fechar o launcher não fecha o TraceDraw. Para
+  não abrir, desmarque **Abrir o TraceDraw junto** no cartão (fica lembrado).
+  Com ele fechado, ou se a abertura falhar, aparece o botão *Abrir TraceDraw*;
 - **Logs de erro** (*Abrir pasta de logs* e *Enviar agora*): envia os logs novos,
   já higienizados, para a branch `logs` do GitHub (se houver login); senão, ficam
   só no PC.
 
 Enquanto trabalha, aparece um bloco de **detalhes** (com *Ocultar*) que some sozinho
 se não houver mensagem. Se o programa não abrir, o launcher fica aberto, mostra o
-erro numa caixa e grava o log.
+erro numa caixa e grava o log. Os cartões e os avisos mostram só uma frase curta; o
+texto completo fica em **Ver detalhes**, recolhido, com o botão *Copiar*.
 
 - Se a atualização disser que não tem acesso, o login do GitHub pode ter
   expirado: rode o `instalar.bat` de novo e faça o login.
@@ -716,6 +724,7 @@ launcher.py        o launcher (igual ao do PathToMesh): atualização (git ou zi
                    CorelDRAW, logs, reinício depois de atualizar, abrir_app (só no clique) e a
                    janela Tkinter de reserva
 launcher_web.py    a janela nova do launcher (pywebview): a ApiLauncher que a tela chama
+tracedraw_abrir.py o cartão do TraceDraw no launcher: conferir e abrir junto (a mesma lógica nas duas janelas)
 pathdraw_app.py    o programa: Controlador (Corel, tamanhos, simular, encaixar) e a janela Tkinter
 app_web.py         a janela nova do programa (pywebview): a Api que a tela chama
 ui_web/            as telas: launcher.html/.js/.css (launcher), app.html/.js (programa); o mesmo

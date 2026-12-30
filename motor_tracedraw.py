@@ -78,6 +78,12 @@ class ErroTraceDraw(corel.ErroCorel):
     """Erro do TraceDraw com a mensagem para o usuário (vira ok=False, como os erros do Corel)."""
 
 
+def _uma_linha(erro: Any, limite: int = 120) -> str:
+    """O erro numa linha curta (para a mensagem; o texto inteiro vai no diagnóstico ou no log)."""
+    linha = (str(erro).strip().splitlines() or [""])[0]
+    return linha if len(linha) <= limite else linha[:limite - 1].rstrip() + "…"
+
+
 class _PaginasNaoBateu(ErroTraceDraw):
     """O script terminou, mas as páginas criadas não bateram com o esperado (então se desfaz)."""
 
@@ -381,31 +387,59 @@ def gravar_pasta_manual(pasta: str, pasta_programa: Optional[str] = None) -> Tup
     return True, ""
 
 
-def mensagem_falha(d: "det.Deteccao") -> str:
-    """O que dizer quando não há conexão: o que achou, onde procurou e o que falta."""
-    if d.instalacoes:
-        partes = ["Instalação do TraceDraw achada: %s." % det.descrever_instalacoes(d.instalacoes)]
-    else:
-        partes = ["Não achei nenhuma instalação do TraceDraw (setup, portátil, Microsoft Store, winget, Chocolatey)."]
-    partes.append("Não achei o arquivo de conexão (%s) de um TraceDraw aberto. Procurei em:\n%s"
-                  % (ARQUIVO_LINK, det.descrever_pastas(d)))
-    if d.opcao_desligada:
-        partes.append("A opção \"%s\" está DESLIGADA nas preferências (Options > Global > General)." % NOME_OPCAO)
-    partes.append("O que falta: TraceDraw aberto? Opção \"%s\" ligada (Options > Global > General)? Se estiver tudo "
-                  "certo, use \"Indicar pasta\" no cartão do TraceDraw do launcher e escolha a pasta de "
-                  "preferências do TraceDraw." % NOME_OPCAO)
+# Uma frase por situação, sem caminhos. Na janela do PathDraw (com "clique em Atualizar")...
+FRASES_APP = {
+    "nao_instalado": "O TraceDraw não foi encontrado neste PC.",
+    "fechado": "O TraceDraw está fechado. Abra o TraceDraw e clique em Atualizar.",
+    "mcp_desligado": ("O TraceDraw está aberto, mas a conexão está desligada. Ligue em Options > Global > General "
+                      "e clique em Atualizar."),
+    "nao_respondeu": ("O TraceDraw está aberto, mas não respondeu. Feche as caixas de diálogo dele e clique em "
+                      "Atualizar."),
+    "indefinido": ("O TraceDraw está fechado ou com a conexão desligada (Options > Global > General). Confira e "
+                   "clique em Atualizar."),
+}
+# ... e no cartão do launcher ('abrindo' e 'falhou_abrir' são do tracedraw_abrir.py). O diagnóstico completo fica só
+# nos detalhes recolhidos e no log.
+FRASES_CARTAO = {
+    "nao_instalado": "Não encontrado neste PC. É opcional.",
+    "fechado": "Instalado e fechado.",
+    "conectado": "Aberto e conectado%s.",
+    "mcp_desligado": "Aberto, mas com a conexão desligada. Ligue no TraceDraw em Options > Global > General.",
+    "nao_respondeu": "Aberto, mas não respondeu. Feche as caixas de diálogo dele e confira de novo.",
+    "antiga": "Aberto, mas a versão%s é antiga demais. Atualize o TraceDraw.",
+    "indefinido": "Instalado. Não deu para saber se está aberto.",
+}
+SITUACOES_NEUTRAS = ("nao_instalado", "fechado", "indefinido")      # não são erro nem sucesso
+
+
+def mensagem_falha(d: "det.Deteccao", sis: Optional["det.Sistema"] = None) -> str:
+    """O que dizer quando não há conexão: uma frase curta (o diagnóstico completo é o `texto_detalhes`)."""
+    aberto = det.esta_aberto(d, sis or det.Sistema())
+    return FRASES_APP[det.situacao_sem_conexao(d, aberto)]
+
+
+def texto_detalhes(d: "det.Deteccao", extra: str = "") -> str:
+    """O diagnóstico completo (detalhes recolhidos e log): instalações, cada pasta olhada e o que conferir."""
+    partes = [extra] if extra else []
+    partes.append(det.texto_diagnostico(d))
+    if d.conexao is None:
+        if d.opcao_desligada:
+            partes.append("A opção \"%s\" está DESLIGADA nas preferências (Options > Global > General)." % NOME_OPCAO)
+        partes.append("O que conferir: o TraceDraw está aberto? A opção \"%s\" está ligada (Options > Global > "
+                      "General)? Se estiver tudo certo, use \"Indicar pasta\" no cartão do TraceDraw do launcher e "
+                      "escolha a pasta de preferências do TraceDraw." % NOME_OPCAO)
     return "\n".join(partes)
 
 
 def cliente_detectado(cfg: Optional[Dict[str, Any]] = None, timeout: float = TIMEOUT_PADRAO,
                       sis: Optional["det.Sistema"] = None) -> Tuple[ClienteMcp, "det.Deteccao"]:
     """O cliente da janela aberta, onde quer que o TraceDraw esteja instalado. Sem conexão: ErroTraceDraw com
-    o texto completo (e `.diagnostico`)."""
+    uma frase curta e o texto completo em `.diagnostico`."""
     cfg = ler_config_local() if cfg is None else cfg
     d = det.detectar(cfg, sis)
     if d.conexao is None:
-        erro = ErroTraceDraw(mensagem_falha(d))
-        erro.diagnostico = det.texto_diagnostico(d)      # type: ignore[attr-defined]
+        erro = ErroTraceDraw(mensagem_falha(d, sis))
+        erro.diagnostico = texto_detalhes(d)      # type: ignore[attr-defined]
         raise erro
     c = d.conexao
     return ClienteMcp(TransporteHttp(c["port"], c["token"], timeout)), d
@@ -994,9 +1028,9 @@ class MotorTraceDraw(motor_base.Motor):
         except ErroTraceDraw:
             raise
         except Exception as erro:  # noqa: BLE001 - sempre uma mensagem clara (nunca "Erro inesperado" sem contexto)
-            raise ErroTraceDraw("Não consegui falar com o TraceDraw (%s: %s). Confira se ele está aberto, com a "
-                                "opção \"%s\" ligada, e clique em Atualizar." % (type(erro).__name__, erro,
-                                                                                  NOME_OPCAO))
+            raise ErroTraceDraw("Não consegui falar com o TraceDraw (%s: %s). Confira se ele está aberto e com a "
+                                "conexão ligada (Options > Global > General) e clique em Atualizar."
+                                % (type(erro).__name__, _uma_linha(erro)))
         return PonteTraceDraw(cliente)
 
     def estado(self, conectar_app: Optional[Callable[[], Any]] = None) -> Dict[str, Any]:
@@ -1014,7 +1048,8 @@ class MotorTraceDraw(motor_base.Motor):
             info["diagnostico"] = getattr(erro, "diagnostico", "")
             return info
         except Exception as erro:  # noqa: BLE001 - nunca levanta
-            info["mensagem"] = "Não consegui falar com o TraceDraw (%s)." % erro
+            info["mensagem"] = "Não consegui falar com o TraceDraw (%s)." % _uma_linha(erro)
+            info["diagnostico"] = "%s: %s" % (type(erro).__name__, erro)
             return info
         info["aberto"] = True
         versao = str(servidor.get("version") or "")
@@ -1084,29 +1119,40 @@ def verificar(cfg: Optional[Dict[str, Any]] = None, ambiente: Optional[Dict[str,
 
 def verificar_detectando(cfg: Optional[Dict[str, Any]] = None, sis: Optional["det.Sistema"] = None,
                          testar_conexao: bool = True) -> Tuple[bool, str]:
-    """O cartão do launcher: qual instalação/versão achou, onde procurou o arquivo de conexão e o que falta.
-    Nunca levanta e nunca abre o TraceDraw."""
+    """(ok, a frase curta do cartão). Nunca levanta e nunca abre o TraceDraw."""
+    r = avaliar(cfg, sis, testar_conexao=testar_conexao)
+    return r["ok"] is True, r["texto"]
+
+
+def avaliar(cfg: Optional[Dict[str, Any]] = None, sis: Optional["det.Sistema"] = None,
+            instalacoes: Optional[List[Dict[str, Any]]] = None, testar_conexao: bool = True) -> Dict[str, Any]:
+    """A situação do TraceDraw para o cartão do launcher: {'situacao' (chave de FRASES_CARTAO), 'texto' (uma frase),
+    'ok' (True, False ou None = neutro), 'detalhes' (diagnóstico completo), 'aberto' (True/False/None), 'versao',
+    'instalacoes', 'opcao_desligada'}. Só lê: nunca abre o TraceDraw."""
     cfg = ler_config_local() if cfg is None else cfg
-    d = det.detectar(cfg, sis)
-    achou = det.descrever_instalacoes(d.instalacoes)
-    if d.conexao is None:
-        if not d.instalacoes and not any(p["existe_pasta"] for p in d.pastas):
-            return False, ("O TraceDraw não foi encontrado neste PC (só é preciso para usar o PathDraw com o "
-                           "TraceDraw; o CorelDRAW continua funcionando). Se ele está instalado, use \"Indicar "
-                           "pasta\" e escolha a pasta de preferências do TraceDraw.\nProcurei em:\n%s"
-                           % det.descrever_pastas(d))
-        return False, mensagem_falha(d)
-    c = d.conexao
-    local = "Conexão: %s (%s)." % (os.path.join(c["pasta"], ARQUIVO_LINK) if sis is None or sis.nome != "windows"
-                                   else c["pasta"] + "\\" + ARQUIVO_LINK, c["origem"])
-    if not testar_conexao:
-        return True, "Instalação: %s. %s Porta %d." % (achou, local, c["port"])
-    try:
+    sis = sis or det.Sistema()
+    d = det.detectar(cfg, sis, instalacoes=instalacoes)
+    situacao, versao, extra, aberto = "", "", "", None
+    if d.conexao is not None:
+        c = d.conexao
+        extra = "Conexão: %s (%s), porta %d." % (c["pasta"], c["origem"], c["port"])
         cliente = ClienteMcp(TransporteHttp(c["port"], c["token"], TIMEOUT_CONFERIR))
-        servidor = cliente.iniciar()
-        cliente.conferir_ferramentas()
-    except ErroTraceDraw as erro:
-        return False, "Instalação: %s. %s A janela respondeu mal: %s" % (achou, local, erro)
-    versao = servidor.get("version") or ""
-    return True, "TraceDraw%s respondeu e tem run_script. %s Instalação: %s." % (
-        (" " + versao) if versao else "", local, achou)
+        try:
+            if testar_conexao:
+                versao = str(cliente.iniciar().get("version") or "")
+                cliente.conferir_ferramentas()
+            situacao, aberto = "conectado", True
+        except Exception as erro:  # noqa: BLE001 - o que responde na porta pode nem ser o TraceDraw
+            extra += "\nA janela respondeu mal: %s" % erro
+            if isinstance(erro, ErroTraceDraw) and str(erro) == MSG_ANTIGA % cliente._versao_texto():
+                situacao, aberto = "antiga", True
+    if not situacao:
+        aberto = det.esta_aberto(d, sis)
+        situacao = det.situacao_sem_conexao(d, aberto)
+    texto = FRASES_CARTAO[situacao]
+    if "%s" in texto:
+        texto %= (" (versão %s)" if situacao == "conectado" else " %s") % versao if versao else ""
+    extra = "Aberto agora: %s\n%s" % ({True: "sim", False: "não"}.get(aberto, "não deu para saber"), extra)
+    return {"situacao": situacao, "texto": texto, "detalhes": texto_detalhes(d, extra.strip()), "aberto": aberto,
+            "ok": True if situacao == "conectado" else (None if situacao in SITUACOES_NEUTRAS else False),
+            "versao": versao, "instalacoes": d.instalacoes, "opcao_desligada": d.opcao_desligada}

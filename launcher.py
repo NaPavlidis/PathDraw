@@ -14,7 +14,8 @@ nova instância (mesmo Python, mesmos argumentos, sem janela de cmd) e fecha est
 --reiniciado=<sha>: no máximo 1 reinício por atualização.
 Depois é só clicar em "Abrir o app": o programa (pathdraw_app.py) abre como um processo
 independente e o launcher se fecha sozinho. Se ele não abrir, o launcher fica aberto, mostra o erro
-e grava o log. O launcher NÃO abre o programa sozinho.
+e grava o log. O launcher NÃO abre o programa sozinho. O TraceDraw, se estiver instalado e fechado, abre
+junto com o launcher (uma vez; opção no cartão: tracedraw_abrir.py). O CorelDRAW nunca é aberto daqui.
 
 O repositório é PRIVADO: o git usa o login que o Git Credential Manager guardou na instalação. O
 download por zip (API do GitHub) só serve para repositório público; aqui, sem login, ele recebe
@@ -42,6 +43,7 @@ import zipfile
 
 import registro_erros as reg
 import tema_janela
+import tracedraw_abrir
 from tema_janela import TEMA
 
 try:
@@ -343,7 +345,7 @@ def atualizar(info, pasta=PASTA):
 # algum deles, o launcher que está aberto ficou velho: ele se reinicia sozinho.
 ARQUIVOS_LAUNCHER = ("launcher.py", "launcher.pyw", "launcher_web.py", "registro_erros.py", "tema_janela.py",
                      "ui_web/launcher.html", "ui_web/launcher.js", "ui_web/launcher.css",
-                     "ui_web/tema.css", "ui_web/estilo.css")
+                     "ui_web/tema.css", "ui_web/estilo.css", "tracedraw_abrir.py", "tracedraw_deteccao.py")
 PASTAS_LAUNCHER = ("assets/icones",)
 FLAG_REINICIADO = "--reiniciado"
 TEXTO_REINICIANDO = "Atualizado, reiniciando…"
@@ -444,6 +446,25 @@ def deve_autoatualizar(info, abrindo):
     return bool(info) and info.get("status") == "disponivel" and not abrindo
 
 
+# ---------------------------------------------------------------- textos curtos
+def resumir(texto, limite=220, linhas=3):
+    """(resumo, detalhes): um texto curto fica como está, sem detalhes; um longo (ou com traceback) vira a primeira
+    linha, e o texto inteiro vai para os detalhes recolhidos. Nada longo aparece solto na tela."""
+    texto = str(texto).strip()
+    cheias = [l.strip() for l in texto.splitlines() if l.strip()]
+    if len(texto) <= limite and len(cheias) <= linhas and "Traceback" not in texto:
+        return texto, ""
+    frase = cheias[0]
+    if len(frase) > limite:
+        frase = frase[:limite].rsplit(" ", 1)[0].rstrip(" ,;:.") + "…"
+    return frase.rstrip(":"), texto
+
+
+def resumir_cartao(texto):
+    """O estado de um cartão: uma linha só."""
+    return resumir(texto, limite=200, linhas=1)
+
+
 # ---------------------------------------------------------------- dependências e CorelDRAW
 
 def python_console():
@@ -539,8 +560,12 @@ def _registro_corel():
     return corel.ler_registro()
 
 
+MSG_COREL_INSTALADO = "Instalado. Abra manualmente quando for usar."
+
+
 def verificar_corel(pasta=PASTA, registro=None, pywin32=None):
-    """Confere o CorelDRAW (o registro do Windows) e o pywin32. Devolve (ok, mensagem)."""
+    """Confere o CorelDRAW (só LÊ o registro do Windows) e o pywin32. Nunca cria CorelDRAW.Application: o usuário abre
+    o Corel à mão. Devolve (ok, mensagem)."""
     if not (pywin32 or pywin32_carrega)():
         return False, ("O pywin32 (a ponte com o CorelDRAW) não carregou. Use \"Instalar de novo\" "
                        "no cartão Dependências.")
@@ -552,20 +577,14 @@ def verificar_corel(pasta=PASTA, registro=None, pywin32=None):
         return False, f"Não deu para conferir o CorelDRAW: {achado.get('erro') or 'sem acesso ao registro do Windows'}."
     progids = achado.get("progids") or []
     if not progids:
-        return False, ("O CorelDRAW não foi encontrado neste PC (nenhum 'CorelDRAW.Application' no registro). "
-                       "Instale o CorelDRAW para usar o PathDraw.")
-    versao = progids[0].get("versao") or ()
-    try:
-        import corel
-        nome = corel.nome_versao(versao[0]) if versao else "CorelDRAW"
-    except Exception:
-        nome = "CorelDRAW"
-    return True, f"{nome} encontrado. O pywin32 (a ponte com ele) carregou."
+        return False, "O CorelDRAW não foi encontrado neste PC."
+    return True, MSG_COREL_INSTALADO
 
 
-def verificar_tracedraw(pasta=PASTA, verificar=None):
-    """Confere o TraceDraw (opcional), no padrão da do Corel: instalado? opção MCP ligada? a janela responde?
-    Devolve (ok, mensagem). Só lê arquivos e testa 127.0.0.1; nunca abre o TraceDraw."""
+def verificar_tracedraw(pasta=PASTA, verificar=None, sis=None, instalacoes=None):
+    """Confere o TraceDraw (opcional): instalado? aberto? opção MCP ligada? a janela responde? Devolve o dict de
+    motor_tracedraw.avaliar (uma frase curta em 'texto', o diagnóstico em 'detalhes'). Só lê arquivos, a lista de
+    processos e 127.0.0.1: quem abre o TraceDraw é o tracedraw_abrir.Cartao. Nunca levanta."""
     try:
         import motor_tracedraw
         cfg = {}
@@ -574,9 +593,23 @@ def verificar_tracedraw(pasta=PASTA, verificar=None):
                 cfg = json.load(f)
         except (OSError, ValueError):
             pass
-        return (verificar or motor_tracedraw.verificar)(cfg if isinstance(cfg, dict) else {})
+        return (verificar or motor_tracedraw.avaliar)(cfg if isinstance(cfg, dict) else {}, sis=sis,
+                                                      instalacoes=instalacoes)
     except Exception as e:
-        return False, f"Não deu para conferir o TraceDraw: {e}"
+        return {"situacao": "erro", "texto": "Não deu para conferir o TraceDraw.", "ok": False, "aberto": None,
+                "detalhes": f"{type(e).__name__}: {e}", "instalacoes": list(instalacoes or [])}
+
+
+def cartao_tracedraw(publicar, avaliar=None, pasta=PASTA, **opcoes):
+    """O cartão do TraceDraw (conferir e abrir), igual nas janelas web e Tk. Depois que a abertura desta vez foi
+    resolvida, um reinício do launcher (atualização) leva o aviso e não abre de novo."""
+    def ao_tratar():
+        if tracedraw_abrir.FLAG_JA_TRATADO not in ARGV:
+            ARGV.append(tracedraw_abrir.FLAG_JA_TRATADO)
+    return tracedraw_abrir.Cartao(publicar, avaliar or verificar_tracedraw, pasta,
+                                  ja_tratado=tracedraw_abrir.FLAG_JA_TRATADO in ARGV, ao_tratar=ao_tratar,
+                                  registrar=lambda resumo, detalhes: reg.gravar_log("launcher", resumo, detalhes),
+                                  **opcoes)
 
 
 def guardar_pasta_tracedraw(pasta_tracedraw, pasta=PASTA):
@@ -690,7 +723,74 @@ def abrir_pasta(caminho):
         os.startfile(caminho)
 
 
+def texto_logs_guardados(pendentes, erro):
+    """O cartão dos logs quando o envio falhou: (texto, ok, detalhes)."""
+    return (f"{len(pendentes)} log(s) de erro guardado(s) neste PC, ainda não enviado(s).", False,
+            f"Pasta: {reg.PASTA_LOGS}\nNão foram enviados: {erro}.")
+
+
+def erro_ao_abrir(msg, caminho):
+    """O aviso 'O app não abriu': (frase curta, detalhes recolhidos)."""
+    curto = resumir(msg, linhas=1)[0]
+    return curto, (msg.strip() + (f"\n\nDetalhes em {caminho}" if caminho else ""))
+
+
 # ---------------------------------------------------------------- janela
+
+class DetalhesTk:
+    """'Ver detalhes' recolhido (Tk): um link que mostra o texto inteiro, com rolagem e 'Copiar'. Sem texto, some."""
+
+    def __init__(self, pai, fontes, fundo, ao_mudar=None):
+        self.texto, self.aberto, self._ao_mudar = "", False, ao_mudar
+        self._pai = pai
+        self.link = tk.Label(pai, text="Ver detalhes", fg=COR_SUAVE, bg=fundo, font=fontes["selo"], cursor="hand2",
+                             anchor="w")
+        self.link.bind("<Button-1>", lambda _e: self.alternar())
+        self.quadro = tk.Frame(pai, bg=COR_CAMPO, padx=8, pady=6)
+        self.btn_copiar = tk.Button(self.quadro, text="Copiar", bg=COR_BOTAO, fg=COR_TEXTO, bd=0, relief="flat",
+                                    activebackground=COR_BOTAO_HOVER, activeforeground=COR_TEXTO, cursor="hand2",
+                                    highlightthickness=0, font=fontes["selo"], padx=10, pady=1, command=self.copiar)
+        self.btn_copiar.pack(side="bottom", anchor="e", pady=(4, 0))
+        self.rolagem = tk.Scrollbar(self.quadro)
+        self.rolagem.pack(side="right", fill="y")
+        self.txt = tk.Text(self.quadro, height=7, width=20, bg=COR_CAMPO, fg=COR_SUAVE, font=fontes["mono"], bd=0,
+                           padx=0, pady=0, wrap="word", highlightthickness=0, selectbackground=COR_TITULO,
+                           selectforeground=COR_SOBRE_TITULO, yscrollcommand=self.rolagem.set)
+        self.txt.pack(side="left", fill="both", expand=True)
+        self.rolagem.configure(command=self.txt.yview)
+
+    def definir(self, texto):
+        texto = str(texto or "").strip()
+        if texto == self.texto:
+            return
+        antes, self.texto = self.texto, texto
+        self.txt.configure(state="normal")
+        self.txt.delete("1.0", "end")
+        self.txt.insert("end", texto)
+        self.txt.configure(state="disabled")
+        self.btn_copiar.configure(text="Copiar")
+        if texto and not antes:
+            self.link.pack(anchor="w", pady=(2, 0))
+        elif not texto:
+            if self.aberto:
+                self.alternar()
+            self.link.pack_forget()
+
+    def alternar(self):
+        self.aberto = not self.aberto
+        self.link.configure(text="Ocultar detalhes" if self.aberto else "Ver detalhes")
+        if self.aberto:
+            self.quadro.pack(fill="x", pady=(4, 0), after=self.link)
+        else:
+            self.quadro.pack_forget()
+        if self._ao_mudar:
+            self._ao_mudar()
+
+    def copiar(self):
+        self._pai.clipboard_clear()
+        self._pai.clipboard_append(self.texto)
+        self.btn_copiar.configure(text="Copiado")
+
 
 class Launcher(tk.Tk if tk else object):
     TEXTO_ABRIR = "▶  Abrir o app"
@@ -726,7 +826,9 @@ class Launcher(tk.Tk if tk else object):
         self._sumir = None
         self._detalhes_visiveis = False
         self._txt_visivel = False         # a caixa de texto só entra no bloco com a 1ª mensagem
+        self.cartao_td = cartao_tracedraw(lambda dados: self._ui(self._mostrar_tracedraw, dados))
         self._montar()
+        self._caber()
         self.after(100, self._ler_fila)
         self._em_segundo_plano(self._verificar_tudo)
 
@@ -766,8 +868,20 @@ class Launcher(tk.Tk if tk else object):
         self._botao(linha, "Conferir de novo", lambda: self._em_segundo_plano(self._verificar_corel))
 
         self.lbl_tracedraw, linha = self._cartao(corpo, "✏ TraceDraw (opcional)")
-        self._botao(linha, "Conferir de novo", lambda: self._em_segundo_plano(self._verificar_tracedraw))
-        self._botao(linha, "Indicar pasta...", self._indicar_pasta_tracedraw)
+        # duas fileiras: três botões numa só esmagariam o texto do cartão
+        cima, baixo = tk.Frame(linha, bg=COR_CARTAO), tk.Frame(linha, bg=COR_CARTAO)
+        cima.pack(anchor="e")
+        baixo.pack(anchor="e", pady=(6, 0))
+        self._botao(cima, "Conferir de novo", lambda: self._em_segundo_plano(self._verificar_tracedraw))
+        self._botao(cima, "Indicar pasta...", self._indicar_pasta_tracedraw)
+        # só aparece com o TraceDraw fechado (ou se não deu para abrir): _mostrar_tracedraw
+        self.btn_abrir_td = self._botao(baixo, "Abrir TraceDraw", self.cartao_td.abrir_agora)
+        self.btn_abrir_td.pack_forget()
+        self.var_abrir_td = tk.BooleanVar(self, value=tracedraw_abrir.abrir_junto(self.cartao_td.pasta))
+        tk.Checkbutton(self.lbl_tracedraw.textos, text="Abrir o TraceDraw junto", variable=self.var_abrir_td,
+                       command=self._guardar_abrir_junto, bg=COR_CARTAO, fg=COR_SUAVE, activebackground=COR_CARTAO,
+                       activeforeground=COR_TEXTO, selectcolor=COR_CAMPO, font=f["selo"], bd=0, highlightthickness=0,
+                       cursor="hand2", anchor="w", padx=0, pady=0).pack(side="bottom", anchor="w", pady=(2, 0))
 
         self.lbl_logs, linha = self._cartao(corpo, "📝 Logs de erro")
         self._botao(linha, "Abrir pasta de logs", lambda: abrir_pasta(reg.PASTA_LOGS))
@@ -799,6 +913,14 @@ class Launcher(tk.Tk if tk else object):
                            padx=0, pady=4, wrap="word", highlightthickness=0,
                            selectbackground=COR_TITULO, selectforeground=COR_SOBRE_TITULO)
         self.txt.configure(state="disabled")
+        self.mais_detalhes = DetalhesTk(self.detalhes, f, COR_CAMPO, self._caber)
+
+    def _caber(self):
+        """A janela cresce (nunca encolhe) até caber o conteúdo, sem passar da tela."""
+        self.update_idletasks()
+        precisa = min(self.winfo_reqheight(), self.winfo_screenheight() - 80)
+        if precisa > max(self.winfo_height(), self.TAMANHO[1]):
+            self.geometry(f"{max(self.winfo_width(), self.TAMANHO[0])}x{precisa}")
 
     @staticmethod
     def medidas_abrir(largura):
@@ -845,6 +967,8 @@ class Launcher(tk.Tk if tk else object):
         estado = tk.Label(textos, text="Aguarde...", fg=COR_SUAVE, bg=COR_CARTAO, font=f["suave"],
                           anchor="w", justify="left", wraplength=260)
         estado.pack(fill="x", pady=(2, 0))
+        estado.textos = textos
+        estado.detalhes = DetalhesTk(textos, f, COR_CARTAO, self._caber)
         return estado, linha
 
     def _botao(self, pai, texto, comando, destaque=False):
@@ -935,6 +1059,10 @@ class Launcher(tk.Tk if tk else object):
             self._sumir = self.after(self.ESPERA_SUMIR_MS, self._ocultar_detalhes)
 
     def _mostrar(self, texto):
+        """Uma mensagem no bloco de detalhes: curta; o texto longo fica em 'Ver detalhes', recolhido."""
+        texto, longo = resumir(texto)
+        if longo:
+            self.mais_detalhes.definir((self.mais_detalhes.texto + "\n\n" + longo).strip())
         self._msgs_na_tarefa = True
         if not self._txt_visivel:
             self.txt.pack(fill="both", expand=True)
@@ -947,11 +1075,14 @@ class Launcher(tk.Tk if tk else object):
         self.txt.see("end")
         self.txt.configure(state="disabled")
 
-    def _status(self, rotulo, texto, ok=None):
+    def _status(self, rotulo, texto, ok=None, detalhes="", neutro=False):
+        """O estado de um cartão: uma frase; o resto fica recolhido. neutro = informação, não o que está fazendo agora."""
+        texto, longo = resumir_cartao(texto)
         cor = COR_SUAVE if ok is None else (COR_OK if ok else COR_AVISO)
         icone = "" if ok is None else ("✅ " if ok else "⚠ ")
         rotulo.configure(text=icone + texto, fg=cor)
-        if ok is None and self.ocupado:
+        rotulo.detalhes.definir(detalhes or longo)
+        if ok is None and self.ocupado and not neutro:
             self.lbl_tarefa.configure(text=texto)          # o que está fazendo agora
 
     # ---- tarefas
@@ -963,7 +1094,7 @@ class Launcher(tk.Tk if tk else object):
         if resultado != "atualizou":          # a atualização já conferiu o pip
             self._verificar_dependencias()
         self._verificar_corel()
-        self._verificar_tracedraw()
+        self.cartao_td.conferir(ao_abrir_launcher=True)      # fechado e instalado: abre junto (uma vez)
         self._enviar_logs()
 
     def _autoatualizar(self):
@@ -1032,7 +1163,8 @@ class Launcher(tk.Tk if tk else object):
     def _verificar_dependencias(self):
         self._ui(self._status, self.lbl_dependencias, "Instalando/conferindo (pip)...")
         ok, msg = instalar_dependencias()
-        self._ui(self._status, self.lbl_dependencias, msg.splitlines()[0], ok)
+        self._ui(self._status, self.lbl_dependencias, msg.splitlines()[0].rstrip(":"), ok,
+                 "" if ok else msg)
         if not ok:
             caminho = reg.gravar_log("launcher", "pip install falhou", msg)
             self._ui(self._mostrar, msg + (f"\nDetalhes em {caminho}" if caminho else ""))
@@ -1042,8 +1174,21 @@ class Launcher(tk.Tk if tk else object):
         self._ui(self._status, self.lbl_corel, msg, ok)
 
     def _verificar_tracedraw(self):
-        ok, msg = verificar_tracedraw()
-        self._ui(self._status, self.lbl_tracedraw, msg, ok)
+        self.cartao_td.conferir()
+
+    def _mostrar_tracedraw(self, d):
+        self._status(self.lbl_tracedraw, d["texto"], d["ok"], d["detalhes"], neutro=True)
+        self.var_abrir_td.set(d["abrir_junto"])
+        if d["pode_abrir"]:
+            self.btn_abrir_td.pack(side="left", padx=(6, 0))
+        else:
+            self.btn_abrir_td.pack_forget()
+
+    def _guardar_abrir_junto(self):
+        erro = self.cartao_td.guardar_opcao(bool(self.var_abrir_td.get()))
+        if erro:
+            self._mostrar(erro)
+            self.var_abrir_td.set(tracedraw_abrir.abrir_junto(self.cartao_td.pasta))
 
     def _indicar_pasta_tracedraw(self):
         from tkinter import filedialog
@@ -1070,9 +1215,7 @@ class Launcher(tk.Tk if tk else object):
             self._ui(self._status, self.lbl_logs,
                      f"{len(enviados)} log(s) de erro enviado(s) para o GitHub (branch '{reg.RAMO_LOGS}').", True)
         else:
-            self._ui(self._status, self.lbl_logs,
-                     f"{len(pendentes)} log(s) de erro guardado(s) neste PC, em:\n{reg.PASTA_LOGS}\n"
-                     f"Não foram enviados: {erro}.", False)
+            self._ui(self._status, self.lbl_logs, *texto_logs_guardados(pendentes, erro))
 
     # ---- botões
     def _clicar_atualizar(self):
@@ -1139,9 +1282,25 @@ class Launcher(tk.Tk if tk else object):
             return
         self.btn_abrir.configure(state="normal", text=self.TEXTO_ABRIR)
         caminho = reg.gravar_log("launcher", "o app não abriu", msg)
-        detalhe = f"\n\nDetalhes em {caminho}" if caminho else ""
-        self._mostrar("O app não abriu:\n" + msg + detalhe)
-        messagebox.showerror("O app não abriu", "Não deu para abrir o app:\n\n" + msg[-1500:] + detalhe, parent=self)
+        curto, detalhes = erro_ao_abrir(msg, caminho)
+        self._mostrar("O app não abriu. " + curto)
+        self._janela_erro("O app não abriu", curto, detalhes)
+
+    def _janela_erro(self, titulo, curto, detalhes):
+        """Aviso de erro com a frase curta e os detalhes recolhidos (o messagebox não sabe recolher)."""
+        j = tk.Toplevel(self, bg=COR_FUNDO, padx=20, pady=16)
+        j.title(titulo)
+        j.transient(self)
+        tk.Label(j, text="⚠ " + titulo, fg=COR_AVISO, bg=COR_FUNDO, font=self.fontes["marca"], anchor="w").pack(fill="x")
+        tk.Label(j, text=curto, fg=COR_TEXTO, bg=COR_FUNDO, font=self.fontes["texto"], anchor="w", justify="left",
+                 wraplength=460).pack(fill="x", pady=(8, 4))
+        DetalhesTk(j, self.fontes, COR_FUNDO).definir(detalhes)
+        rodape = tk.Frame(j, bg=COR_FUNDO)
+        rodape.pack(side="bottom", fill="x", pady=(12, 0))
+        self._botao(rodape, "OK", j.destroy, destaque=True).pack_configure(side="right")
+        j.bind("<Escape>", lambda _e: j.destroy())
+        tema_janela.preparar_janela(j)
+        return j
 
     def _fechar_quando_livre(self, avisou=False):
         """Fecha o launcher; se ainda houver uma tarefa rodando (pip, atualização), espera ela acabar."""

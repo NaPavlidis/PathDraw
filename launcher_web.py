@@ -7,7 +7,8 @@ Faz o mesmo que a janela Tkinter do launcher.py, com as mesmas funções de lá:
      clicar durante a atualização espera ela terminar e então abre; se falhar, só avisa e deixa abrir;
   2. instala as dependências (pip: requirements-base.txt, com o pywin32, o requirements.txt, com o
      pywebview e o shapely, e o requirements-opcional.txt, se existir, que só grava o log se falhar);
-  3. confere o CorelDRAW e o pywin32;
+  3. confere o CorelDRAW e o pywin32 (nunca abre o CorelDRAW) e o TraceDraw, que abre junto se estiver
+     instalado e fechado (uma vez; caixinha no cartão; regras no tracedraw_abrir.py);
   4. envia os logs de erro novos para a branch 'logs';
 e "Abrir o app" abre o programa como um processo independente e fecha o launcher sozinho (se ele
 não abrir, o launcher fica aberto, mostra o erro e grava o log). O launcher NÃO abre o programa
@@ -27,6 +28,7 @@ import traceback
 import launcher
 import registro_erros as reg
 import tema_janela
+import tracedraw_abrir
 
 PASTA_WEB = os.path.join(reg.PASTA_PROJETO, "ui_web")
 PAGINA = os.path.join(PASTA_WEB, "launcher.html")
@@ -47,7 +49,7 @@ class ApiLauncher:
     """Métodos chamados pelo launcher.js (window.pywebview.api.<método>). As tarefas demoradas
     rodam numa thread; o resultado chega à tela por window.pdLauncher.evento({...})."""
 
-    def __init__(self, tarefas=None, abrir_pasta=None):
+    def __init__(self, tarefas=None, abrir_pasta=None, tracedraw=None):
         self._janela = None
         self._fila = queue.Queue()
         self._eventos = []                 # sem janela (testes), os eventos ficam aqui
@@ -74,6 +76,9 @@ class ApiLauncher:
         self._fechada = False              # depois do "fechar", os eventos que sobram são descartados
         self._f.update(tarefas or {})
         self._abrir_pasta = abrir_pasta or launcher.abrir_pasta
+        # tracedraw: opções do cartão (os testes passam um Windows falso, a pasta e os tempos)
+        self._cartao_td = launcher.cartao_tracedraw(self._mostrar_tracedraw, self._f["verificar_tracedraw"],
+                                                    **(tracedraw or {}))
         threading.Thread(target=self._enviar_fila, name="eventos-launcher", daemon=True).start()
 
     # ------------------------------------------------------------ janela e eventos
@@ -111,6 +116,8 @@ class ApiLauncher:
         """Testes: espera as tarefas e a fila terminarem e devolve os eventos."""
         for t in list(self._threads):
             t.join(timeout)
+        for t in list(self._cartao_td.threads):
+            t.join(timeout)
         self._fila.put({"tipo": "_fim"})
         for _ in range(int(timeout * 100)):
             if self._eventos and self._eventos[-1].get("tipo") == "_fim":
@@ -119,11 +126,19 @@ class ApiLauncher:
             threading.Event().wait(0.01)
         return list(self._eventos)
 
-    def _status(self, cartao, texto, ok=None):
-        self._enviar({"tipo": "status", "cartao": cartao, "texto": texto, "ok": ok})
+    def _status(self, cartao, texto, ok=None, detalhes="", **mais):
+        """O estado de um cartão: uma frase; o texto longo vai em 'detalhes' (recolhido na tela)."""
+        texto, longo = launcher.resumir_cartao(texto)
+        dados = {"tipo": "status", "cartao": cartao, "texto": texto, "ok": ok}
+        if detalhes or longo:
+            dados["detalhes"] = detalhes or longo
+        dados.update(mais)
+        self._enviar(dados)
 
     def _mostrar(self, texto):
-        self._enviar({"tipo": "mensagem", "texto": texto.rstrip()})
+        """Uma mensagem no bloco de detalhes: curta; o texto longo vai recolhido."""
+        texto, longo = launcher.resumir(texto)
+        self._enviar(dict({"tipo": "mensagem", "texto": texto}, **({"detalhes": longo} if longo else {})))
 
     def _botao(self, botao, ativo, texto=None):
         dados = {"tipo": "botao", "botao": botao, "ativo": bool(ativo)}
@@ -162,6 +177,7 @@ class ApiLauncher:
                 "logos": {"normal": icone, "largo": icone},
                 "limite_logo": LARGURA_LOGO_LARGO,
                 "texto_abrir": TEXTO_ABRIR,
+                "abrir_junto": tracedraw_abrir.abrir_junto(self._cartao_td.pasta),
                 "pergunta_atualizar": PERGUNTA_ATUALIZAR}
 
     def verificar_tudo(self):
@@ -176,7 +192,7 @@ class ApiLauncher:
         if resultado != "atualizou":          # a atualização já conferiu o pip
             self._verificar_dependencias()
         self._verificar_corel()
-        self._verificar_tracedraw()
+        self._cartao_td.conferir(ao_abrir_launcher=True)      # fechado e instalado: abre junto (uma vez)
         self._enviar_logs()
 
     def _verificar_versao(self):
@@ -195,7 +211,7 @@ class ApiLauncher:
     def _verificar_dependencias(self):
         self._status("dependencias", "Instalando/conferindo (pip)...")
         ok, msg = self._f["instalar_dependencias"]()
-        self._status("dependencias", msg.splitlines()[0], ok)
+        self._status("dependencias", msg.splitlines()[0].rstrip(":"), ok, "" if ok else msg)
         if not ok:
             caminho = reg.gravar_log(ORIGEM, "pip install falhou", msg)
             self._mostrar(msg + (f"\nDetalhes em {caminho}" if caminho else ""))
@@ -205,9 +221,12 @@ class ApiLauncher:
         self._status("corel", msg, ok)
 
     def _verificar_tracedraw(self):
-        """O TraceDraw é opcional: sem ele o cartão só informa (o Corel continua valendo)."""
-        ok, msg = self._f["verificar_tracedraw"]()
-        self._status("tracedraw", msg, ok)
+        """O TraceDraw é opcional: sem ele o cartão só informa (o Corel continua valendo). Só confere: não abre."""
+        self._cartao_td.conferir()
+
+    def _mostrar_tracedraw(self, d):
+        self._status("tracedraw", d["texto"], d["ok"], d["detalhes"], neutro=d["ok"] is None,
+                     pode_abrir=d["pode_abrir"], abrir_junto=d["abrir_junto"])
 
     def _enviar_logs(self):
         pendentes = self._f["logs_pendentes"]()
@@ -222,8 +241,7 @@ class ApiLauncher:
         if enviados:
             self._status("logs", f"{len(enviados)} log(s) de erro enviado(s) para o GitHub (branch '{reg.RAMO_LOGS}').", True)
         else:
-            self._status("logs", f"{len(pendentes)} log(s) de erro guardado(s) neste PC, em:\n{reg.PASTA_LOGS}\n"
-                                 f"Não foram enviados: {erro}.", False)
+            self._status("logs", *launcher.texto_logs_guardados(pendentes, erro))
 
     # ------------------------------------------------------------ botões
     def procurar_atualizacao(self):
@@ -237,6 +255,17 @@ class ApiLauncher:
 
     def conferir_tracedraw(self):
         return self._em_segundo_plano(self._verificar_tracedraw)
+
+    def abrir_tracedraw(self):
+        """Botão 'Abrir TraceDraw' (só com ele fechado): numa thread própria, sem ocupar o launcher."""
+        return {"ok": self._cartao_td.abrir_agora()}
+
+    def guardar_abrir_junto(self, ligado):
+        """A caixinha 'Abrir o TraceDraw junto' (vale na próxima abertura do launcher)."""
+        erro = self._cartao_td.guardar_opcao(bool(ligado))
+        if erro:
+            self._mostrar(erro)
+        return {"ok": not erro}
 
     def _dialogo_pasta(self):
         """Diálogo de escolher pasta (None se cancelou). Os testes trocam esta função."""
@@ -395,10 +424,9 @@ class ApiLauncher:
             return
         self._botao("abrir", True, TEXTO_ABRIR)
         caminho = reg.gravar_log(ORIGEM, "o app não abriu", msg)
-        detalhe = f"\n\nDetalhes em {caminho}" if caminho else ""
-        self._mostrar("O app não abriu:\n" + msg + detalhe)
-        self._enviar({"tipo": "erro", "titulo": "O app não abriu",
-                      "mensagem": "Não deu para abrir o app:\n\n" + msg[-1500:] + detalhe})
+        curto, detalhes = launcher.erro_ao_abrir(msg, caminho)
+        self._mostrar("O app não abriu. " + curto)
+        self._enviar({"tipo": "erro", "titulo": "O app não abriu", "mensagem": curto, "detalhes": detalhes})
 
     def _fechar_quando_livre(self, intervalo=0.5):
         """Fecha o launcher; se ainda houver uma tarefa rodando (pip, atualização), espera ela acabar."""

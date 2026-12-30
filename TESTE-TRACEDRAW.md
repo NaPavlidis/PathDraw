@@ -14,19 +14,38 @@ O CorelDRAW continua sendo o padrão e nada muda nele. O TraceDraw é opcional.
    que o TraceDraw grava em `%APPDATA%\TraceDraw\mcp-window.json`). Desligue quando não for usar.
 
 ## 3. Conferir no launcher
-Abra o launcher do PathDraw (com o TraceDraw ABERTO e a opção ligada): o cartão **TraceDraw (opcional)** diz qual
-instalação achou (instalador, portátil, **Microsoft Store**, winget, Chocolatey) e a versão, em que pasta achou o
-arquivo de conexão (`mcp-window.json`), e se a janela respondeu e tem a ferramenta `run_script`. Funciona com
-qualquer forma de instalação; na Store o arquivo fica em
-`%LOCALAPPDATA%\Packages\<pacote>\LocalCache\Roaming\TraceDraw` (o PathDraw procura sozinho).
-"Conferir de novo" refaz a conferência. Se não achar nada, o cartão lista cada pasta onde procurou e o que falta;
-use **Indicar pasta...** para escolher à mão a pasta de preferências do TraceDraw (a que tem o `mcp-window.json`,
-ou a pasta do pacote da Store). Também dá para pôr o exe em `config.local.json`:
-`"tracedraw_exe": "D:\\Programas\\TraceDraw\\tracedraw.exe"`.
-Versão antiga (sem `run_script`): o cartão avisa para atualizar o TraceDraw.
+Funciona com qualquer forma de instalação (instalador, portátil, **Microsoft Store**, winget, Chocolatey). O cartão
+**TraceDraw (opcional)** mostra só uma frase:
 
-**Se ainda falhar**, mande o texto inteiro do cartão do TraceDraw (ele lista instalação e pastas procuradas) e o
-arquivo mais novo de `logs/` do PathDraw (`erro-*.log`/`tempo-*.log`).
+| O cartão diz | O que fazer |
+|---|---|
+| Não encontrado neste PC. É opcional. | Se está instalado: **Indicar pasta...** |
+| Instalado e fechado. | Nada (não é erro). **Abrir TraceDraw** abre |
+| Abrindo o TraceDraw... | Esperar (até uns 30 s); **Abrir o app** continua livre |
+| Aberto e conectado (versão X). | Tudo certo |
+| Aberto, mas com a conexão desligada. | Ligar a opção do passo 2 e **Conferir de novo** |
+| Aberto, mas não respondeu. | Fechar as caixas de diálogo do TraceDraw e **Conferir de novo** |
+| Aberto, mas a versão X é antiga demais. | Atualizar o TraceDraw |
+| Não deu para abrir o TraceDraw. | **Abrir TraceDraw** tenta de novo; o motivo está em **Ver detalhes** |
+
+**Ver detalhes** abre o diagnóstico completo (instalações, pastas procuradas, o que conferir), com **Copiar**.
+**Indicar pasta...** escolhe à mão a pasta de preferências do TraceDraw (a que tem o `mcp-window.json`, ou a pasta do
+pacote da Store). Também dá para pôr o exe em `config.local.json`:
+`"tracedraw_exe": "D:\\Programas\\TraceDraw\\tracedraw.exe"`.
+
+### Testar a abertura automática
+1. TraceDraw fechado, abra o launcher: o TraceDraw abre sozinho, sem documento, e o cartão chega a "Aberto e conectado".
+   Confira se a janela dele não tomou a frente do launcher (depende do TraceDraw respeitar o pedido do Windows).
+2. Feche o launcher: o TraceDraw continua aberto. Abra o launcher de novo: **não** pode abrir uma segunda janela.
+3. Desligue a opção do passo 2 no TraceDraw, deixe-o aberto e abra o launcher: não abre outra janela e diz onde ligar.
+4. Com o launcher aberto, feche o TraceDraw e clique **Conferir de novo**: "Instalado e fechado.", sem reabrir.
+5. Desmarque **Abrir o TraceDraw junto**, feche os dois e abra o launcher: o TraceDraw não abre, e a caixinha continua
+   desmarcada. Marque de novo.
+6. O **CorelDRAW** não pode abrir em nenhum momento; o cartão dele diz "Instalado. Abra manualmente quando for usar.".
+7. No PathDraw, com o TraceDraw fechado e escolhido: a seção mostra uma frase curta e o resto em **Ver detalhes**.
+
+**Se ainda falhar**, mande o texto de **Ver detalhes** (botão **Copiar**) do cartão do TraceDraw e o arquivo mais novo
+de `logs/` do PathDraw (`erro-*.log`/`tempo-*.log`).
 
 ## 4. Testar o encaixe
 1. No TraceDraw: abra ou desenhe algumas peças e **selecione** as que vão ser encaixadas.
@@ -197,6 +216,7 @@ PathToMesh. O arquivo original nunca é alterado: sai um CDR novo.
 - Limpeza: peças com preenchimento e contorno em objetos separados não são juntadas (ficam como estão e saem no log).
 
 ## Se der erro
-- "O TraceDraw não está aberto, ou a opção ... está desligada": abra o TraceDraw e ligue a opção (passo 2).
+- "O TraceDraw está fechado": abra o TraceDraw e clique em Atualizar.
+- "a conexão está desligada": ligue a opção em Options > Global > General (passo 2) e clique em Atualizar.
 - "recusou a conexão (token trocado)": desligue e ligue a opção, ou reabra o TraceDraw.
 - "não respondeu a tempo": feche as caixas de diálogo abertas no TraceDraw e tente de novo.

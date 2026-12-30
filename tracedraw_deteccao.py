@@ -10,7 +10,7 @@ Duas perguntas:
      Entre vários arquivos vale o MAIS RECENTE cujo pid está vivo e cuja porta responde.
   2. QUAL instalação existe? setup (Program Files, %LOCALAPPDATA%\\Programs, registro Uninstall/.tdraw), portátil (exe
      configurado), Store (Get-AppxPackage, sem listar WindowsApps; alias tracedraw-cli.exe), winget e chocolatey.
-Nada aqui abre o TraceDraw nem escreve fora do config.local.json.
+Só `abrir` abre o TraceDraw (chamada pelo cartão do launcher, tracedraw_abrir.py); a detecção só lê.
 """
 
 from __future__ import annotations
@@ -110,6 +110,35 @@ class Sistema:
         except (OSError, ValueError):
             return False
 
+    def processos(self) -> Optional[Dict[int, str]]:
+        """{pid: nome do exe} de tudo o que está rodando no Windows, ou None se não deu para saber."""
+        if self.nome != "windows" or os.name != "nt":
+            return None
+        try:
+            r = subprocess.run(["tasklist", "/FO", "CSV", "/NH"], capture_output=True, text=True, errors="replace",
+                               timeout=20, stdin=subprocess.DEVNULL,
+                               creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+        except Exception:
+            return None
+        return ler_tasklist(r.stdout or "") if r.returncode == 0 else None
+
+    def iniciar(self, comando: List[str], pasta: str = "") -> Tuple[bool, str]:
+        """Abre um programa independente deste (fechar o launcher não o fecha), sem ativar a janela dele se o
+        programa respeitar o pedido do Windows (SW_SHOWNOACTIVATE). Devolve (ok, erro)."""
+        if self.nome != "windows" or os.name != "nt":
+            return False, "só dá para abrir o TraceDraw no Windows"
+        try:
+            info = subprocess.STARTUPINFO()  # type: ignore[attr-defined]
+            info.dwFlags |= subprocess.STARTF_USESHOWWINDOW  # type: ignore[attr-defined]
+            info.wShowWindow = 4                             # SW_SHOWNOACTIVATE
+            subprocess.Popen(comando, cwd=pasta or None, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
+                             stderr=subprocess.DEVNULL, close_fds=True, startupinfo=info,
+                             creationflags=getattr(subprocess, "DETACHED_PROCESS", 0x00000008)
+                             | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0x00000200))
+            return True, ""
+        except Exception as erro:
+            return False, str(erro)
+
     def powershell(self, comando: str, timeout: float = 15.0) -> str:
         if self.nome != "windows":
             return ""
@@ -163,6 +192,16 @@ class Sistema:
             except OSError:
                 continue
         return saida
+
+
+def ler_tasklist(texto: str) -> Optional[Dict[int, str]]:
+    """A saída de `tasklist /FO CSV /NH` -> {pid: nome}. Nada legível = None (não dá para concluir nada)."""
+    saida: Dict[int, str] = {}
+    for linha in texto.splitlines():
+        m = re.match(r'\s*"([^"]+)","(\d+)"', linha)
+        if m:
+            saida[int(m.group(2))] = m.group(1)
+    return saida or None
 
 
 # ---------------------------------------------------------------- instalações
@@ -365,12 +404,13 @@ class Deteccao:
 
 
 def detectar(cfg: Optional[Dict[str, Any]] = None, sis: Optional[Sistema] = None,
-             usar_powershell: bool = True) -> Deteccao:
+             usar_powershell: bool = True, instalacoes: Optional[List[Dict[str, Any]]] = None) -> Deteccao:
     """Acha instalações e a melhor conexão: entre os mcp-window.json existentes, o mais recente com pid vivo e
-    porta respondendo; se nenhum responde, o mais recente com pid vivo (a porta pode demorar), senão nenhum."""
+    porta respondendo; se nenhum responde, o mais recente com pid vivo (a porta pode demorar), senão nenhum.
+    `instalacoes`: as já achadas há pouco (não procura de novo; usado enquanto o TraceDraw abre)."""
     sis = sis or Sistema()
     d = Deteccao()
-    d.instalacoes = achar_instalacoes(cfg, sis, usar_powershell)
+    d.instalacoes = achar_instalacoes(cfg, sis, usar_powershell) if instalacoes is None else list(instalacoes)
     candidatos = []
     for pasta, origem in pastas_de_conexao(cfg, sis, d.instalacoes):
         arquivo = _juntar(sis, pasta, ARQUIVO_LINK)
@@ -394,6 +434,92 @@ def detectar(cfg: Optional[Dict[str, Any]] = None, sis: Optional[Sistema] = None
             d.conexao = dict(link, pasta=info["pasta"], origem=info["origem"])
             break
     return d
+
+
+# ---------------------------------------------------------------- aberto ou fechado
+def esta_aberto(d: Deteccao, sis: Sistema) -> Optional[bool]:
+    """O TraceDraw está aberto? Pela lista de processos do Windows (com o MCP desligado também conta) E pelo arquivo de
+    conexão com o pid vivo. O Windows reaproveita pids: um arquivo velho cujo pid hoje é de outro programa só conta se
+    a porta dele responder. None = não deu para saber (a lista falhou e não há arquivo de conexão vivo)."""
+    procs = sis.processos()
+    nomes = {NOMES_EXE[0]} | {re.split(r"[\\/]", exe)[-1].lower()
+                              for exe in (exe_para_abrir(i, sis) for i in d.instalacoes) if exe}
+    if procs is not None and any(n.lower() in nomes for n in procs.values()):
+        return True
+    for p in d.pastas:
+        if p["link"] and p["pid_vivo"] is True and (procs is None or p["porta"]):
+            return True
+    return None if procs is None else False
+
+
+def situacao_sem_conexao(d: Deteccao, aberto: Optional[bool]) -> str:
+    """Sem conversa com a janela: 'nao_instalado', 'fechado', 'mcp_desligado', 'nao_respondeu' ou 'indefinido'."""
+    if aberto:
+        if any(p["link"] and p["pid_vivo"] is not False for p in d.pastas):
+            return "nao_respondeu"             # a opção está ligada (o arquivo existe), mas a porta não responde
+        opcoes = [p["opcao"] for p in d.pastas if p["opcao"] is not None]
+        return "nao_respondeu" if opcoes and all(opcoes) else "mcp_desligado"      # a opção vem desligada
+    if not d.instalacoes:
+        return "nao_instalado"
+    return "indefinido" if aberto is None else "fechado"
+
+
+# ---------------------------------------------------------------- abrir o TraceDraw
+# da forma mais direta para a menos direta (o PATH pode ser só o atalho do Chocolatey/winget)
+ORDEM_ABRIR = ("configurado", "portatil", "setup", "registro", "winget", "chocolatey", "path", "store")
+
+
+def exe_para_abrir(i: Dict[str, Any], sis: Sistema) -> str:
+    """O executável do TraceDraw desta instalação, ou ''. O caminho que o usuário configurou vale com qualquer nome; nas
+    outras formas só `tracedraw`: o ícone do registro Uninstall pode ser o DESINSTALADOR (unins000.exe)."""
+    exe = i.get("exe") or ""
+    if i["forma"] == "store":
+        return ""                              # o exe da Store não abre direto: só pelo AUMID
+    if i["forma"] in ("configurado", "portatil") or re.search(r"(^|[\\/])tracedraw(\.exe|\.cmd|\.bat)?$", exe, re.I):
+        return exe
+    vizinho = _juntar(sis, i["local"], "tracedraw.exe") if i.get("local") else ""
+    return vizinho if vizinho and sis.e_arquivo(vizinho) else ""
+
+
+def aumids_store(sis: Sistema, familias: List[str]) -> List[str]:
+    """Os AppUserModelID (<PackageFamilyName>!<App>) do TraceDraw da Store. Só devolve o que o Windows informou:
+    um AUMID inventado faria o Explorer abrir outra coisa."""
+    texto = sis.powershell("Get-StartApps | Where-Object { $_.AppID -like '*TraceDraw*!*' } "
+                           "| ForEach-Object { $_.AppID }")
+    ids = [l.strip() for l in (texto or "").splitlines() if "!" in l]
+    if not ids:
+        texto = sis.powershell("Get-AppxPackage *TraceDraw* | ForEach-Object { $f = $_.PackageFamilyName; "
+                               "(Get-AppxPackageManifest $_).Package.Applications.Application "
+                               "| ForEach-Object { $f + '!' + $_.Id } }")
+        ids = [l.strip() for l in (texto or "").splitlines() if "!" in l]
+    ids = [i for i in ids if re.match(r"^[\w.\-]+![\w.\-]+$", i) and "cli" not in i.split("!", 1)[1].lower()]
+    donos = [f.lower() for f in familias if f]
+    return sorted(set(ids), key=lambda i: (i.split("!", 1)[0].lower() not in donos, i))
+
+
+def abrir(instalacoes: List[Dict[str, Any]], sis: Sistema) -> Tuple[bool, str]:
+    """Abre o TraceDraw (sem documento) pela primeira instalação que funcionar. Quem chama já conferiu que ele não está
+    aberto. Devolve (ok, o que foi tentado/erro, para os detalhes)."""
+    erros = []
+    ordem = {f: n for n, f in enumerate(ORDEM_ABRIR)}
+    for i in sorted(instalacoes, key=lambda i: ordem.get(i["forma"], len(ordem))):
+        exe = exe_para_abrir(i, sis)
+        if exe:
+            ok, erro = sis.iniciar([exe], _pasta_de(sis, exe))
+            if ok:
+                return True, exe
+            erros.append("%s: %s" % (exe, erro))
+    da_store = [i for i in instalacoes if i["forma"] == "store"]
+    if da_store:
+        ids = aumids_store(sis, [i.get("familia") or "" for i in da_store])
+        for aumid in ids[:1]:
+            ok, erro = sis.iniciar(["explorer.exe", "shell:AppsFolder\\" + aumid])
+            if ok:
+                return True, aumid
+            erros.append("%s: %s" % (aumid, erro))
+        if not ids:
+            erros.append("Microsoft Store: o Windows não informou o AppUserModelID do TraceDraw")
+    return False, "\n".join(erros) or "nenhuma instalação com um executável conhecido"
 
 
 # ---------------------------------------------------------------- texto para o usuário

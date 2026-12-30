@@ -16,8 +16,20 @@
   %APPDATA%\TraceDraw, `%LOCALAPPDATA%\Packages\*TraceDraw*\LocalCache\Roaming\TraceDraw`, `tracedraw-settings` ao
   lado de cada exe), `detectar` (entre vários `mcp-window.json`: pid não morto + porta responde, o mais recente).
   `motor_tracedraw.cliente_detectado/verificar_detectando/mensagem_falha` usam isso (pasta fixa = legado de
-  testes); `ClienteMcp.conferir_ferramentas` (tools/list: exige `run_script`, senão `MSG_ANTIGA`). Cartão do
-  launcher mostra instalação/versão, onde achou/procurou e o que falta; botão "Indicar pasta..." (web
+  testes); `ClienteMcp.conferir_ferramentas` (tools/list: exige `run_script`, senão `MSG_ANTIGA`).
+  CARTÃO e ABERTURA no launcher (regras em `tracedraw_abrir.Cartao`, a mesma classe na web e na Tk; ligação em
+  `launcher.cartao_tracedraw`): UMA frase por situação (`motor_tracedraw.FRASES_CARTAO`; na janela do programa,
+  `FRASES_APP`), sem caminhos; o diagnóstico (`texto_detalhes`) só em 'Ver detalhes' recolhido e no log. Quem decide a
+  situação é `motor_tracedraw.avaliar` (só lê; `ok` None = neutro: fechado NÃO é erro) com `det.esta_aberto` (lista do
+  `tasklist` E pid do arquivo de conexão; pid reaproveitado só conta se a porta responder). `conferir(ao_abrir_launcher=
+  True)`: instalado e fechado = abre 1 vez (`tracedraw_abrir_junto` no config.local.json, padrão ligado), confere de novo
+  logo antes (`_iniciar`), espera até 30 s noutra thread. Sem saber se está aberto = não abre sozinho. `det.abrir`: exe
+  (`exe_para_abrir`; nunca o ícone do desinstalador) ou, na Store, `explorer.exe shell:AppsFolder\<AUMID>` com o AUMID que o
+  Windows informou. `--tracedraw-ja-tratado` no ARGV: o launcher reiniciado por atualização não reabre. O CorelDRAW nunca é
+  aberto pelo launcher (`verificar_corel` só lê o registro). Texto longo em cartão, mensagem ou aviso: `launcher.resumir`
+  corta e manda o resto para os detalhes (web `porDetalhes` em launcher.js; Tk `DetalhesTk`). Testes:
+  `teste_launcher_abrir_tracedraw.py` (PC falso em `launcher_falso.py`); imagens: `capturar_tela_launcher.py antes|depois`
+  → `tela-launcher/`. Botão "Indicar pasta..." (web
   `ApiLauncher.indicar_pasta_tracedraw`, Tk `_indicar_pasta_tracedraw`, `launcher.guardar_pasta_tracedraw`).
   Teste: `teste_tracedraw_deteccao.py`. Encaixe por página: `PonteTraceDraw.aplicar` põe as chapas lado a lado (rascunho) e, no mesmo
   `run_script` (`JS_APLICAR`, 1 undo), faz `Page.Duplicate` da página ativa de trás para a frente (cada cópia

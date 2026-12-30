@@ -22,6 +22,18 @@
 }
 .texto-launcher { flex: 1 1 200px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .estado-launcher { white-space: pre-line; overflow-wrap: anywhere; }
+.marcador-launcher { align-items: center; gap: 8px; margin-top: 4px; align-self: flex-start; color: var(--on-surface-variant); }
+/* "Ver detalhes": recolhido; o texto longo tem rolagem própria e "Copiar" */
+.mais-launcher { min-width: 0; }
+.mais-launcher > summary { width: fit-content; cursor: pointer; color: var(--on-surface-variant); border-radius: 4px; }
+.mais-launcher > summary:hover { color: var(--on-surface); }
+.mais-launcher > summary:focus { outline: none; }
+.mais-launcher > summary:focus-visible { box-shadow: var(--anel-foco); }
+.mais-launcher > .relatorio {
+  max-height: clamp(96px, 32vh, 220px); margin: 6px 0; padding: 8px 10px; border-radius: var(--r); overflow-wrap: anywhere;
+  background: var(--surface-container-lowest); color: var(--on-surface-variant);
+}
+.modal > .mais-launcher { min-height: 0; padding: 0 clamp(12px, 3vw, var(--xl)) var(--sm); }
 .linha-botoes { flex: 0 1 auto; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 .linha-botoes .botao { padding: 5px 12px; font-size: 13px; line-height: 18px; }
 
@@ -42,7 +54,7 @@
 .detalhes-cab { display: flex; align-items: center; justify-content: space-between; gap: var(--md); min-height: 24px; }
 #txt-tarefa { overflow-wrap: anywhere; }
 .botao-mini { padding: 2px 10px; font-size: 12px; line-height: 16px; font-weight: 600; }
-.detalhes-launcher.trabalhando .botao-mini { visibility: hidden; }   /* só dá para ocultar depois que termina */
+.detalhes-launcher.trabalhando .detalhes-cab .botao-mini { visibility: hidden; }   /* só dá para ocultar depois que termina */
 /* indicador de trabalho (o arco azul é o que gira; não é contorno) */
 .girando {
   flex: none; width: 12px; height: 12px; border-radius: 9999px;

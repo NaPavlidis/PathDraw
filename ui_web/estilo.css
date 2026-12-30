@@ -392,7 +392,22 @@
 .detalhes.trabalhando .girando { animation: girar 0.9s linear infinite; }
 .detalhes:not(.trabalhando) .girando { display: none; }
 .mensagens { margin: 0; max-height: clamp(64px, 22vh, 200px); overflow: auto; white-space: pre-wrap; user-select: text; color: var(--on-surface-variant); }
-/* Enviar ao catálogo: listas clicáveis (avisos da conferência e o que falta) */
+/* Enviar ao catálogo: três etapas (Troféu, Preparar, Enviar) e, embaixo, os grupos recolhidos */
+.etapa-cat { display: flex; flex-direction: column; gap: var(--sm); min-width: 0; }
+.etapa-cat + .etapa-cat { margin-top: var(--sm); }
+#cartao-catalogo p:empty { display: none; }
+#cartao-catalogo .avancado .linha-medidas { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); }
+#cartao-catalogo .linha-esquerda { justify-content: flex-start; }
+/* numa linha só; na barra estreita os dois campos descem juntos */
+.linha-trofeu { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--sm); }
+.linha-trofeu > .botao { flex: 1 0 92px; min-height: 33px; padding: 2px var(--sm); font-size: 13px; white-space: normal; }
+.campos-trofeu { flex: 100 1 156px; min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sm); }
+.campos-trofeu .campo { padding-left: var(--sm); padding-right: var(--sm); font-size: 13px; }
+.linha-pasta { display: flex; align-items: flex-end; gap: var(--sm); }
+.linha-pasta > .campo-rotulado { flex: 1; }
+.linha-pasta > .botao { flex: none; padding: 6px var(--md); }
+.linha-pasta.desligado { opacity: .55; }
+/* listas clicáveis (avisos da conferência e o que falta) */
 .lista-catalogo { display: flex; flex-direction: column; gap: 4px; max-height: clamp(96px, 30vh, 260px); overflow: auto; }
 .lista-catalogo[hidden] { display: none; }
 .linha-material { display: flex; flex-direction: column; gap: 2px; flex-shrink: 0; }

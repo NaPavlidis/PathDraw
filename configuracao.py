@@ -50,6 +50,8 @@ PREDEFINIDOS_ANTIGOS: Dict[str, Tuple[float, float]] = {
 # (só "predef" abre aberta; a janela abre sempre assim, o que se muda depois vale até fechar o app)
 SECOES: Dict[str, bool] = {"predef": True, "corel": False, "pecas": False, "tamanho": False, "opcoes": False,
                        "paginas": False, "acabamento": False, "catalogo": False}
+# Os grupos recolhidos de 'Enviar ao catálogo' (estes, ao contrário das seções, voltam como o usuário deixou)
+GRUPOS_CATALOGO: Dict[str, bool] = {"ajustes": False, "corrigir": False, "predefinicoes": False}
 MAXIMO_MM = 20000.0             # maior lado aceito para a chapa (20 m)
 MAXIMO_ESPACO = 1000.0          # maior espaçamento/margem aceito (mm)
 MAX_PERSONALIZADOS = 40
@@ -79,6 +81,7 @@ PADROES: Dict[str, Any] = {
     "centralizar_v": False,     # idem, na vertical
     "barra_recolhida": False,   # a barra lateral da janela recolhida (a prévia ocupa a largura)
     "secoes": dict(SECOES),     # seção da barra lateral -> aberta (True) ou recolhida (False)
+    "grupos_catalogo": dict(GRUPOS_CATALOGO),   # grupo de 'Enviar ao catálogo' -> aberto ou recolhido
 }
 MODOS = ("contorno", "retangulo")
 PRECISOES = ("rapido", "equilibrado", "maximo")
@@ -94,15 +97,16 @@ ESCOLHAS = {"modo": (MODOS, "Encaixe"), "precisao": (PRECISOES, "Precisão"), "s
             "lado_sobra": (LADOS_SOBRA, "Lado da sobra")}
 
 
-def ler_secoes(valor: Any, base: Optional[Dict[str, bool]] = None) -> Dict[str, bool]:
-    """O estado das seções da barra lateral: {nome: aberta}. Só as seções conhecidas e só
-    valores True/False contam; o resto fica como em 'base' (ou o padrão)."""
-    saida = dict(base if isinstance(base, dict) else SECOES)
-    for nome in SECOES:
-        saida.setdefault(nome, SECOES[nome])
+def ler_secoes(valor: Any, base: Optional[Dict[str, bool]] = None,
+               padrao: Dict[str, bool] = SECOES) -> Dict[str, bool]:
+    """O estado das seções da barra lateral (ou de outra lista de grupos, em 'padrao'): {nome: aberta}.
+    Só os nomes conhecidos e só valores True/False contam; o resto fica como em 'base' (ou o padrão)."""
+    saida = dict(base if isinstance(base, dict) else padrao)
+    for nome in padrao:
+        saida.setdefault(nome, padrao[nome])
         if isinstance(valor, dict) and isinstance(valor.get(nome), bool):
             saida[nome] = valor[nome]
-    return {nome: bool(saida[nome]) for nome in SECOES}
+    return {nome: bool(saida[nome]) for nome in padrao}
 
 
 def ler_max_chapas(valor: Any) -> int:
@@ -310,6 +314,7 @@ def normalizar(dados: Any) -> Dict[str, Any]:
             pass
     cfg["personalizados"] = _normalizar_personalizados(dados.get("personalizados"))
     cfg["secoes"] = ler_secoes(dados.get("secoes"))
+    cfg["grupos_catalogo"] = ler_secoes(dados.get("grupos_catalogo"), padrao=GRUPOS_CATALOGO)
     tamanho = dados.get("tamanho")
     novo, medidas = migrar_tamanho(tamanho)
     if novo is not None:                       # predefinido antigo (A3, A2, 600 × 400...)
@@ -539,11 +544,12 @@ def guardar_campos(cfg: Dict[str, Any], dados: Any) -> List[str]:
             if cfg.get(chave) != valor:
                 cfg[chave] = valor
                 mudados.append(chave)
-    if "secoes" in dados:
-        secoes = ler_secoes(dados["secoes"], cfg.get("secoes"))
-        if secoes != cfg.get("secoes"):
-            cfg["secoes"] = secoes
-            mudados.append("secoes")
+    for chave, padrao in (("secoes", SECOES), ("grupos_catalogo", GRUPOS_CATALOGO)):
+        if chave in dados:
+            abertas = ler_secoes(dados[chave], cfg.get(chave), padrao)
+            if abertas != cfg.get(chave):
+                cfg[chave] = abertas
+                mudados.append(chave)
     tamanho = dados.get("tamanho")
     if isinstance(tamanho, str):
         novo, _medidas = migrar_tamanho(tamanho)
@@ -580,6 +586,7 @@ def opcoes_da_tela(cfg: Dict[str, Any]) -> Dict[str, Any]:
         "centralizar_v": bool(cfg.get("centralizar_v", False)),
         "barra_recolhida": bool(cfg.get("barra_recolhida", False)),
         "secoes": ler_secoes(cfg.get("secoes")),
+        "grupos_catalogo": ler_secoes(cfg.get("grupos_catalogo"), padrao=GRUPOS_CATALOGO),
     }
 
 

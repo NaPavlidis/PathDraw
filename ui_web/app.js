@@ -15,6 +15,7 @@
     salvos: [],           // os tamanhos salvos pelo usuário (dentro de Personalizado)
     selecionado: 'pagina', corel: null, ocupadoCorel: false,
     predef: { nomes: [], atual: null, alterada: false }, predefIguais: [], nomeAoOk: null,
+    gruposCatalogo: {},    // grupos de Enviar ao catálogo que o USUÁRIO abriu (lembrados; abrir sozinho não conta)
     barraRecolhida: false, // barra lateral recolhida (janela larga; lembrado entre as execuções)
     painelAberto: false,   // janela estreita: a barra aberta por cima da pré-visualização
     cores: ['#93CCFF', '#34D399', '#FFB875', '#ABCAE9', '#C9B6FF', '#FDE68A'],
@@ -260,12 +261,19 @@
       rot.classList.toggle('em-breve', !!motivo);
       rot.title = motivo || rot.dataset.tituloOriginal;
     });
-    // 'Trocar base' só existe no TraceDraw: no outro programa, desligado com o aviso à vista
+    // 'Trocar base' só existe no TraceDraw: no outro programa, desligado com o aviso à vista (e tudo o que é só dele)
     var semTroca = (m.indisponivel || {})['btn-cat-base-trocar'] || '';
     $('btn-cat-base-trocar').disabled = !!semTroca;
-    $('ck-cat-base-3d').disabled = !!semTroca;
+    SO_DA_TROCA.forEach(function (id) {
+      $(id).disabled = !!semTroca;
+      var rotulo = $(id).closest('label');
+      if (rotulo) rotulo.classList.toggle('desligado', !!semTroca);
+    });
+    $('tit-cat-ajuste-troca').textContent = 'Ao trocar a base' + (semTroca ? ' (só no TraceDraw)' : '');
+    $('lin-cat-base-ir').hidden = !semTroca;
     $('txt-cat-base-trocar').textContent = semTroca;
     $('txt-cat-base-trocar').hidden = !semTroca;
+    resumirAutomatico();
     travarEmBreve();
   }
   function escolherMotor() {
@@ -532,6 +540,8 @@
     // Ao abrir o app, todas as seções vêm fechadas, menos a de Predefinições (o que o usuário
     // abrir/fechar depois vale só até fechar o app).
     Array.prototype.forEach.call(secoes(), function (secao) { definirSecao(secao, secao.dataset.secao === 'predef'); });
+    estado.gruposCatalogo = op.grupos_catalogo || {};
+    Array.prototype.forEach.call(gruposCatalogo(), function (g) { g.open = !!estado.gruposCatalogo[g.dataset.grupoCat]; });
     mostrarBarra();
   }
 
@@ -570,6 +580,7 @@
   // resumos dos passos, que aparecem no título quando a seção está fechada.
   var NOMES_MODO = { contorno: 'contorno', retangulo: 'retângulo' };
   function atualizarDependentes() {
+    resumirAutomatico();
     var pagina = opcaoDe(estado.selecionado) === 'pagina';
     $('ck-ajustar').disabled = pagina;
     $('rot-ajustar').classList.toggle('desligado', pagina);
@@ -1253,6 +1264,58 @@
   }
 
   // ------------------------------------------------------------------ enviar ao catálogo
+  var SO_DA_TROCA = ['ck-cat-base-3d', 'sel-cat-troca-forma', 'sel-cat-troca-proporcao', 'ck-cat-troca-pronto',
+    'in-cat-troca-pasta', 'btn-cat-troca-pasta'];
+  var medidasLidas = { altura: '', largura: '' };     // as do 'Ler documento': diferente disso = o usuário mudou
+  function gruposCatalogo() { return document.querySelectorAll('details[data-grupo-cat]'); }
+  function abrirGrupo(nome) { $('gr-cat-' + nome).open = true; }
+  // a frase da etapa Preparar: o que está no automático e, à parte, o que o usuário mudou nos ajustes
+  function resumirAutomatico() {
+    var troca = !$('btn-cat-base-trocar').disabled, pronto = $('ck-cat-troca-pronto').checked;
+    var forma = $('sel-cat-troca-forma'), tamanho = $('sel-cat-troca-proporcao'), auto = [], mudado = [];
+    if (troca) {
+      if (forma.value === 'auto') auto.push('forma');
+      else mudado.push('forma ' + forma.options[forma.selectedIndex].text.toLowerCase());
+      if (tamanho.value === 'auto') auto.push('tamanho');
+      else mudado.push('tamanho da predefinição');
+      if (!$('ck-cat-base-3d').checked) mudado.push('sem o tamanho da página 3d');
+      auto.push('cores');
+      if (pronto) auto.push('materiais', 'adesivo', 'SVG', 'CDR 25');
+      else mudado.push('só troca a base, sem SVG nem CDR 25');
+    }
+    if (!$('ck-cat-bitmap').checked) mudado.push('adesivo sem virar bitmap ao enviar');
+    if ($('in-cat-altura').value.trim() !== medidasLidas.altura || $('in-cat-largura').value.trim() !== medidasLidas.largura) {
+      mudado.push('medidas do troféu');
+    }
+    if ($('ck-cat-janela').checked) mudado.push('opções de SVG à mostra');
+    escreverSeMudou('txt-cat-auto', auto.length ? 'Automático: ' + emLista(auto) : '');
+    escreverSeMudou('txt-cat-mudado', mudado.length ? 'Mudado por você: ' + emLista(mudado) : '');
+  }
+  function emLista(itens) {
+    return itens.length < 2 ? itens.join('') : itens.slice(0, -1).join(', ') + ' e ' + itens[itens.length - 1];
+  }
+  function escreverSeMudou(id, texto) {     // sem reescrever igual: o leitor de tela não repete a frase
+    if ($(id).textContent !== texto) $(id).textContent = texto;
+    $(id).hidden = !texto;
+  }
+  // o erro manda usar algo que fica num grupo: o grupo abre sozinho
+  var PISTAS_GRUPO = [
+    ['ajustes', /pasta CATALOGO|essa pasta não existe|opções de SVG/i],
+    ['corrigir', /prévia de materiais|Sugerir materiais|Descartar prévia|Criar base agora|Limpar|Ignorar seleção/],
+    ['predefinicoes', /predefinição de base/i]
+  ];
+  // depois de cada resposta: abre o grupo do que apareceu e traz a mensagem para a parte visível da barra
+  function revelarCatalogo(d) {
+    if (d.ok === false) {
+      PISTAS_GRUPO.forEach(function (p) { if (p[1].test(d.mensagem || '')) abrirGrupo(p[0]); });
+    }
+    var alvo = $('st-cat');
+    if (d.acao === 'faltam' || d.acao === 'pasta') alvo = $('st-cat-pasta');
+    else if ($('st-cat-bases').textContent) { alvo = $('st-cat-bases'); abrirGrupo('predefinicoes'); }
+    else if (d.acao === 'sugerir' && !$('lista-cat-materiais').hidden) { alvo = $('lista-cat-materiais'); abrirGrupo('corrigir'); }
+    else if (/regra/.test(d.acao) && !$('lista-cat-regras').hidden) { alvo = $('lista-cat-regras'); abrirGrupo('corrigir'); }
+    if (alvo.textContent) alvo.scrollIntoView({ block: 'nearest' });
+  }
   function pedirCatalogo(acao, dados) {
     chamar('catalogo', acao, dados || {});
   }
@@ -1426,6 +1489,7 @@
     function responder(valor) {
       if (valor === 'reta' || valor === 'redonda') {      // outra forma: refaz a prévia
         $('sel-cat-troca-forma').value = valor;
+        resumirAutomatico();
         previaTrocaDeBase();
       } else if (valor && valor.chapa) {                  // outra cor: refaz a prévia
         coresTroca[valor.chapa] = valor.cor;
@@ -1456,6 +1520,7 @@
     });
   }
   function mostrarCatalogo(d) {
+    $('st-cat-bases').textContent = '';
     if (d.acao === 'faltam' || d.acao === 'pasta') { mostrarFaltam(d); return; }
     if ((d.acao === 'regras' || d.acao === 'apagar_regra') && d.ok) { mostrarRegras(d); return; }
     if (d.acao === 'base_agora') {
@@ -1467,7 +1532,8 @@
     if (d.acao.indexOf('base_') === 0) {
       mostrarBases(d);
       if (d.acao === 'base_medir' && d.ok) $('in-cat-base-medida').value = '';
-      $('st-cat').textContent = d.mensagem || '';
+      $('st-cat').textContent = '';
+      $('st-cat-bases').textContent = d.mensagem || '';       // junto dos botões que o usuário acabou de usar
       return;
     }
     if (d.acao === 'sugerir') { mostrarMateriais(d); mostrarLogCatalogo(d.linhas); }
@@ -1483,6 +1549,8 @@
       $('in-cat-modalidade').value = d.modalidade || '';
       $('in-cat-altura').value = d.altura_mm ? fmt(d.altura_mm) : '';
       $('in-cat-largura').value = d.largura_mm ? fmt(d.largura_mm) : '';
+      medidasLidas = { altura: $('in-cat-altura').value, largura: $('in-cat-largura').value };
+      resumirAutomatico();
       $('luz-catalogo').className = 'luz';
       $('lista-cat-avisos').hidden = true;
       $('txt-cat-log').hidden = true;
@@ -1518,6 +1586,20 @@
     }
   }
   function ligarCatalogo() {
+    Array.prototype.forEach.call(gruposCatalogo(), function (g) {
+      // clique ou Enter/Espaço no título (o 'open' só muda depois do clique)
+      g.querySelector('summary').addEventListener('click', function () {
+        setTimeout(function () {
+          estado.gruposCatalogo[g.dataset.grupoCat] = g.open;
+          chamar('guardar_opcoes', { grupos_catalogo: estado.gruposCatalogo });
+        }, 0);
+      });
+    });
+    ligar('btn-cat-base-ir', function () {
+      abrirGrupo('corrigir');
+      $('btn-cat-base-agora').focus();
+      $('btn-cat-base-agora').scrollIntoView({ block: 'nearest' });
+    });
     ligar('btn-cat-ler', function () { pedirCatalogo('cartao'); });
     ligar('btn-cat-conferir', function () { pedirCatalogo('conferir'); });
     ligar('btn-cat-limpar', function () { pedirCatalogo('limpar', opcoesBitmap()); });
@@ -1618,7 +1700,7 @@
         else if (d.tipo === 'pecas') mostrarPecas(d);
         else if (d.tipo === 'resultado') mostrarResultado(d);
         else if (d.tipo === 'acabamento') mostrarAcabamento(d);
-        else if (d.tipo === 'catalogo') mostrarCatalogo(d);
+        else if (d.tipo === 'catalogo') { mostrarCatalogo(d); revelarCatalogo(d); }
         else if (d.tipo === 'erro') modal(d.titulo, d.mensagem, 'erro');
         else if (d.tipo === 'aviso') modal(d.titulo, d.mensagem, 'aviso');
       } catch (e) {

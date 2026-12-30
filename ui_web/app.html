@@ -270,97 +270,140 @@
               <span id="luz-catalogo" class="luz" aria-hidden="true"></span>
             </div>
             <div class="secao-corpo" id="corpo-catalogo">
-            <p class="body-sm apagado dica">Salve o .cdr na pasta do troféu, leia o documento, confira e exporte. Vale só a página atual.</p>
-            <div class="linha-botoes linha-esquerda">
-              <button id="btn-cat-ler" type="button" class="botao botao-secundario botao-mini" title="Código e modalidade pelo caminho do documento ativo; medidas da maior peça de MDF/acrílico">Ler documento</button>
-              <button id="btn-cat-conferir" type="button" class="botao botao-secundario botao-mini" title="Confere cores, peças soltas, resina e tamanho; não muda nada">Conferir</button>
-              <button id="btn-cat-limpar" type="button" class="botao botao-secundario botao-mini" title="Junta preenchimento e contorno, apaga linhas soltas e invisíveis, texto em curvas. Um Ctrl+Z desfaz tudo">Limpar</button>
-            </div>
-            <div class="linha-botoes linha-esquerda">
-              <button id="btn-cat-sugerir" type="button" class="botao botao-secundario botao-mini" title="Monta a lista peça e material, com o motivo, e mostra a prévia no Corel; as peças não mudam">Sugerir materiais</button>
-              <button id="btn-cat-aplicar" type="button" class="botao botao-secundario botao-mini" title="Pinta o contorno das peças com os materiais da lista" disabled>Aplicar</button>
-              <button id="btn-cat-descartar" type="button" class="botao botao-secundario botao-mini" title="Apaga as cópias de prévia; as peças ficam como estavam">Descartar prévia</button>
-              <button id="btn-cat-regras" type="button" class="botao botao-secundario botao-mini" title="Ver ou apagar as regras aprendidas com as suas correções">Regras aprendidas</button>
-            </div>
-            <div id="lista-cat-materiais" class="lista-catalogo" hidden></div>
-            <div id="lista-cat-regras" class="lista-catalogo" hidden></div>
-            <div class="linha-medidas">
-              <label class="campo-rotulado"><span class="label-md suave">Código</span>
-                <input id="in-cat-codigo" class="campo" autocomplete="off" title="Nome da pasta do troféu"></label>
-              <label class="campo-rotulado"><span class="label-md suave">Modalidade</span>
-                <input id="in-cat-modalidade" class="campo" autocomplete="off" title="Nome da pasta da modalidade"></label>
-              <label class="campo-rotulado"><span class="label-md suave">Altura do troféu</span>
-                <span class="com-unidade"><input id="in-cat-altura" class="campo campo-num" inputmode="decimal" autocomplete="off" title="Troféu montado; vazio = o servidor calcula"><span class="unidade suave">mm</span></span></label>
-              <label class="campo-rotulado"><span class="label-md suave">Largura do troféu</span>
-                <span class="com-unidade"><input id="in-cat-largura" class="campo campo-num" inputmode="decimal" autocomplete="off" title="Troféu montado; vazio = o servidor calcula"><span class="unidade suave">mm</span></span></label>
-            </div>
-            <label class="marcador" title="Ao Limpar e ao Exportar: o conteúdo de cada PowerClip vira um bitmap só (DPI e cor do passo Adesivo e SVG). Um Ctrl+Z desfaz"><input id="ck-cat-bitmap" type="checkbox" checked><span>Adesivo sempre em bitmap</span></label>
-            <h3 class="label-lg destaque">Base</h3>
-            <label class="campo-rotulado" title="Se a página não tiver peça de base, ela é criada ao exportar e mostrada antes de gravar"><span class="label-md suave">Predefinição de base</span>
-              <select id="sel-cat-base" class="campo"></select></label>
-            <div class="linha-botoes linha-esquerda">
-              <button id="btn-cat-base-agora" type="button" class="botao botao-secundario botao-mini" title="Cria já no Corel a base da predefinição escolhida, para você ver. Um Ctrl+Z desfaz">Criar base agora</button>
-              <button id="btn-cat-base-trocar" type="button" class="botao botao-secundario botao-mini" title="Na primeira página: mostra e seleciona a base desenhada em 3D que sairia e, só depois de você confirmar, põe no lugar a base de verdade, centrada no pé. Se houver algo selecionado, é a seleção que sai">Trocar base</button>
-              <button id="btn-cat-base-medir" type="button" class="botao botao-secundario botao-mini" title="Desenhe a base (1 ou 2 retângulos com contorno de base) no lugar, junto do troféu, selecione só ela e clique: o PathDraw mede as proporções">Salvar base selecionada como predefinição</button>
-              <button id="btn-cat-ignorar" type="button" class="botao botao-secundario botao-mini" title="Selecione no Corel a base desenhada em perspectiva: ela vai para uma camada oculta e não entra no SVG. Um Ctrl+Z desfaz">Ignorar seleção (fora do SVG)</button>
-            </div>
-            <p id="txt-cat-base-trocar" class="body-sm aviso" data-fixo-corel hidden></p>
-            <div class="linha-medidas">
-              <label class="campo-rotulado"><span class="label-md suave">Trocar base: forma</span>
-                <select id="sel-cat-troca-forma" class="campo" title="Automática: redonda quando a base antiga tem elipse; senão retangular. A prévia mostra a forma achada"><option value="auto">Automática</option><option value="reta">Retangular</option><option value="redonda">Redonda</option></select></label>
-              <label class="campo-rotulado"><span class="label-md suave">Trocar base: tamanho</span>
-                <select id="sel-cat-troca-proporcao" class="campo" title="Automático: pela largura da base antiga, na proporção dos troféus já prontos, chapas de 3 e 6 mm. Predefinição: a escolhida acima"><option value="auto">Automático</option><option value="predefinicao">Predefinição de base</option></select></label>
-            </div>
-            <label class="marcador" title="Vale para o botão Trocar base: se o arquivo tem uma página '3d' com a base desenhada, usa o tamanho dela"><input id="ck-cat-base-3d" type="checkbox" checked><span>Trocar base: usar o tamanho da página 3d, se houver</span></label>
-            <label class="marcador" title="Depois da troca, numa página nova: materiais e adesivo como nos botões SVG e ADESIVOS; grava o SVG e um CDR 25 novo. Desmarcado: só troca a base, sem salvar nada"><input id="ck-cat-troca-pronto" type="checkbox" checked><span>Trocar base: deixar pronto para o PathToMesh (SVG e CDR 25)</span></label>
-            <label class="campo-rotulado"><span class="label-md suave">Salvar em</span>
-              <input id="in-cat-troca-pasta" class="campo" autocomplete="off" placeholder="Ao lado do original" title="Pasta do CDR novo; o SVG vai na subpasta SVG dela. Vazio = ao lado do arquivo original"></label>
-            <div class="linha-botoes linha-esquerda">
-              <button id="btn-cat-troca-pasta" type="button" class="botao botao-secundario botao-mini" title="Escolher a pasta onde o Trocar base grava">Escolher pasta…</button>
-            </div>
-            <label class="campo-rotulado"><span class="label-md suave">Nome da base medida</span>
-              <input id="in-cat-base-medida" class="campo" autocomplete="off" title="Nome da predefinição criada pelo botão 'Salvar base selecionada como predefinição'"></label>
-            <label class="marcador" title="Esta predefinição vem escolhida toda vez que o programa abre"><input id="ck-cat-base-padrao" type="checkbox"><span>Padrão</span></label>
-            <details class="avancado">
-              <summary class="label-md suave">Editar as bases</summary>
-              <div class="linha-medidas">
-                <label class="campo-rotulado"><span class="label-md suave">Nome</span>
-                  <input id="in-cat-base-nome" class="campo" autocomplete="off" title="Mesmo nome grava por cima; nome novo cria outra"></label>
-                <label class="campo-rotulado"><span class="label-md suave">Base de baixo</span>
-                  <select id="sel-cat-base-externa" class="campo" title="Material (cor do contorno) do retângulo de fora"></select></label>
-                <label class="campo-rotulado"><span class="label-md suave">Base de cima</span>
-                  <select id="sel-cat-base-interna" class="campo" title="Material do retângulo de dentro; Nenhuma = base simples"></select></label>
-                <label class="campo-rotulado"><span class="label-md suave">Folga na largura</span>
-                  <span class="com-unidade"><input id="in-cat-base-margem" class="campo campo-num" inputmode="decimal" autocomplete="off" title="Somando os dois lados"><span class="unidade suave">%</span></span></label>
-                <label class="campo-rotulado"><span class="label-md suave">Profundidade</span>
-                  <span class="com-unidade"><input id="in-cat-base-profundidade" class="campo campo-num" inputmode="decimal" autocomplete="off" title="Em relação à largura da base"><span class="unidade suave">%</span></span></label>
-                <label class="campo-rotulado"><span class="label-md suave">Mínimo</span>
-                  <span class="com-unidade"><input id="in-cat-base-minimo" class="campo campo-num" inputmode="decimal" autocomplete="off" title="Profundidade mínima"><span class="unidade suave">mm</span></span></label>
-                <label class="campo-rotulado"><span class="label-md suave">Pé do troféu</span>
-                  <span class="com-unidade"><input id="in-cat-base-pe" class="campo campo-num" inputmode="decimal" autocomplete="off" title="Distância do topo da base; o resto é a frente, da placa"><span class="unidade suave">%</span></span></label>
-                <label class="campo-rotulado"><span class="label-md suave">Recuo lateral</span>
-                  <span class="com-unidade"><input id="in-cat-base-recuo_lado" class="campo campo-num" inputmode="decimal" autocomplete="off" title="Da base de cima, de cada lado"><span class="unidade suave">%</span></span></label>
-                <label class="campo-rotulado"><span class="label-md suave">Recuo em cima/baixo</span>
-                  <span class="com-unidade"><input id="in-cat-base-recuo_vertical" class="campo campo-num" inputmode="decimal" autocomplete="off" title="Da base de cima"><span class="unidade suave">%</span></span></label>
+            <div class="etapa-cat" role="group" aria-labelledby="tit-cat-trofeu">
+              <h3 id="tit-cat-trofeu" class="label-lg destaque">Troféu</h3>
+              <div class="linha-trofeu">
+                <button id="btn-cat-ler" type="button" class="botao botao-principal botao-mini" title="Salve o .cdr na pasta do troféu antes. Lê o código e a modalidade pelo caminho do documento ativo e as medidas da maior peça de MDF/acrílico. Vale só a página atual">Ler documento</button>
+                <div class="campos-trofeu">
+                  <label class="campo-rotulado"><span class="label-md suave">Código</span>
+                    <input id="in-cat-codigo" class="campo" autocomplete="off" title="Nome da pasta do troféu"></label>
+                  <label class="campo-rotulado"><span class="label-md suave">Modalidade</span>
+                    <input id="in-cat-modalidade" class="campo" autocomplete="off" title="Nome da pasta da modalidade"></label>
+                </div>
               </div>
+            </div>
+            <div class="etapa-cat" role="group" aria-labelledby="tit-cat-preparar">
+              <h3 id="tit-cat-preparar" class="label-lg destaque">Preparar</h3>
+              <button id="btn-cat-base-trocar" type="button" class="botao botao-principal botao-largo" aria-describedby="txt-cat-auto txt-cat-base-trocar" title="Na primeira página: mostra e seleciona a base desenhada em 3D que sairia e, só depois de você confirmar, põe no lugar a base de verdade, centrada no pé. Se houver algo selecionado, é a seleção que sai">Trocar base</button>
+              <p id="txt-cat-auto" class="body-sm suave dica" aria-live="polite"></p>
+              <p id="txt-cat-mudado" class="body-sm aviso dica" aria-live="polite" hidden></p>
+              <p id="txt-cat-base-trocar" class="body-sm aviso dica" data-fixo-corel hidden></p>
+              <div id="lin-cat-base-ir" class="linha-botoes linha-esquerda" hidden>
+                <button id="btn-cat-base-ir" type="button" class="botao botao-secundario botao-mini" title="Abre o grupo Corrigir à mão, onde fica o botão Criar base agora">Ir para Criar base agora</button>
+              </div>
+              <div id="lin-cat-pasta" class="linha-pasta">
+                <label class="campo-rotulado"><span class="label-md suave">Salvar em</span>
+                  <input id="in-cat-troca-pasta" class="campo" autocomplete="off" placeholder="Ao lado do original" title="Pasta do CDR novo; o SVG vai na subpasta SVG dela. Vazio = ao lado do arquivo original"></label>
+                <button id="btn-cat-troca-pasta" type="button" class="botao botao-secundario" title="Escolher a pasta onde o Trocar base grava" aria-label="Escolher a pasta de Salvar em">Pasta…</button>
+              </div>
+            </div>
+            <div class="etapa-cat" role="group" aria-labelledby="tit-cat-enviar">
+              <h3 id="tit-cat-enviar" class="label-lg destaque">Enviar</h3>
+              <button id="btn-cat-exportar" type="button" class="botao botao-principal botao-largo" title="Grava CATALOGO/modalidade/código/SVG/código.svg">Exportar para o catálogo</button>
               <div class="linha-botoes linha-esquerda">
-                <button id="btn-cat-base-salvar" type="button" class="botao botao-secundario botao-mini" title="Grava estes valores com este nome">Salvar base</button>
-                <button id="btn-cat-base-duplicar" type="button" class="botao botao-secundario botao-mini" title="Copia a base escolhida">Duplicar base</button>
-                <button id="btn-cat-base-renomear" type="button" class="botao botao-secundario botao-mini" title="Troca o nome da base escolhida pelo que está no campo Nome">Renomear base</button>
-                <button id="btn-cat-base-excluir" type="button" class="botao botao-secundario botao-mini" title="Apaga a base escolhida">Excluir base</button>
+                <button id="btn-cat-faltam" type="button" class="botao botao-secundario botao-mini" title="Troféus com .cdr sem SVG ou com SVG mais antigo que o .cdr">Ver o que falta</button>
+              </div>
+              <p id="st-cat" class="body-sm suave dica"></p>
+              <div id="lista-cat-avisos" class="lista-catalogo" hidden></div>
+              <pre id="txt-cat-log" class="mono-sm mensagens" hidden></pre>
+              <p id="st-cat-pasta" class="mono-sm apagado dica"></p>
+              <div id="lista-cat-faltam" class="lista-catalogo" hidden></div>
+            </div>
+            <details id="gr-cat-ajustes" class="avancado" data-grupo-cat="ajustes">
+              <summary class="label-md" title="O que o PathDraw já faz sozinho; mexa só se um troféu precisar"><svg class="ic seta"><use href="#i-seta"/></svg><span>Ajustes automáticos</span></summary>
+              <div class="avancado-corpo">
+                <span id="tit-cat-ajuste-troca" class="label-md suave subtitulo">Ao trocar a base</span>
+                <div class="linha-medidas">
+                  <label class="campo-rotulado"><span class="label-md suave">Forma</span>
+                    <select id="sel-cat-troca-forma" class="campo" title="Automática: redonda quando a base antiga tem elipse; senão retangular. A prévia mostra a forma achada"><option value="auto">Automática</option><option value="reta">Retangular</option><option value="redonda">Redonda</option></select></label>
+                  <label class="campo-rotulado"><span class="label-md suave">Tamanho</span>
+                    <select id="sel-cat-troca-proporcao" class="campo" title="Automático: pela largura da base antiga, na proporção dos troféus já prontos, chapas de 3 e 6 mm. Predefinição: a escolhida em Predefinições de base"><option value="auto">Automático</option><option value="predefinicao">Predefinição de base</option></select></label>
+                </div>
+                <label class="marcador" title="Se o arquivo tem uma página '3d' com a base desenhada, usa o tamanho dela"><input id="ck-cat-base-3d" type="checkbox" checked><span>Usar o tamanho da página 3d, se houver</span></label>
+                <label class="marcador" title="Depois da troca, numa página nova: materiais e adesivo como nos botões SVG e ADESIVOS; grava o SVG e um CDR 25 novo. Desmarcado: só troca a base, sem salvar nada"><input id="ck-cat-troca-pronto" type="checkbox" checked><span>Deixar pronto para o PathToMesh (SVG e CDR 25)</span></label>
+                <span class="label-md suave subtitulo">Ao enviar</span>
+                <label class="marcador" title="Ao Limpar e ao Exportar: o conteúdo de cada PowerClip vira um bitmap só (DPI e cor do passo Adesivo e SVG). Um Ctrl+Z desfaz"><input id="ck-cat-bitmap" type="checkbox" checked><span>Adesivo sempre em bitmap</span></label>
+                <div class="linha-medidas">
+                  <label class="campo-rotulado"><span class="label-md suave">Altura do troféu</span>
+                    <span class="com-unidade"><input id="in-cat-altura" class="campo campo-num" inputmode="decimal" autocomplete="off" title="Troféu montado; vazio = o servidor calcula"><span class="unidade suave">mm</span></span></label>
+                  <label class="campo-rotulado"><span class="label-md suave">Largura do troféu</span>
+                    <span class="com-unidade"><input id="in-cat-largura" class="campo campo-num" inputmode="decimal" autocomplete="off" title="Troféu montado; vazio = o servidor calcula"><span class="unidade suave">mm</span></span></label>
+                </div>
+                <label class="marcador" data-so-corel title="Abre a janela de exportação SVG do CorelDRAW antes de gravar"><input id="ck-cat-janela" type="checkbox"><span>Mostrar as opções de SVG do Corel</span></label>
+                <div class="linha-botoes linha-esquerda">
+                  <button id="btn-cat-pasta" type="button" class="botao botao-secundario botao-mini" title="Escolher a pasta CATALOGO">Pasta CATALOGO…</button>
+                </div>
               </div>
             </details>
-            <label class="marcador" data-so-corel title="Abre a janela de exportação SVG do CorelDRAW antes de gravar"><input id="ck-cat-janela" type="checkbox"><span>Mostrar as opções de SVG do Corel</span></label>
-            <button id="btn-cat-exportar" type="button" class="botao botao-principal" title="Grava CATALOGO/modalidade/código/SVG/código.svg">Exportar para o catálogo</button>
-            <p id="st-cat" class="body-sm suave"></p>
-            <div id="lista-cat-avisos" class="lista-catalogo" hidden></div>
-            <pre id="txt-cat-log" class="mono-sm mensagens" hidden></pre>
-            <div class="linha-botoes linha-esquerda">
-              <button id="btn-cat-faltam" type="button" class="botao botao-secundario botao-mini" title="Troféus com .cdr sem SVG ou com SVG mais antigo que o .cdr">Ver o que falta</button>
-              <button id="btn-cat-pasta" type="button" class="botao botao-secundario botao-mini" title="Escolher a pasta CATALOGO">Pasta CATALOGO…</button>
-            </div>
-            <p id="st-cat-pasta" class="mono-sm apagado"></p>
-            <div id="lista-cat-faltam" class="lista-catalogo" hidden></div>
+            <details id="gr-cat-corrigir" class="avancado" data-grupo-cat="corrigir">
+              <summary class="label-md" title="Para conferir ou refazer uma parte à mão"><svg class="ic seta"><use href="#i-seta"/></svg><span>Corrigir à mão</span></summary>
+              <div class="avancado-corpo">
+                <span class="label-md suave subtitulo">Desenho</span>
+                <div class="linha-botoes linha-esquerda">
+                  <button id="btn-cat-conferir" type="button" class="botao botao-secundario botao-mini" title="Confere cores, peças soltas, resina e tamanho; não muda nada">Conferir</button>
+                  <button id="btn-cat-limpar" type="button" class="botao botao-secundario botao-mini" title="Junta preenchimento e contorno, apaga linhas soltas e invisíveis, texto em curvas. Um Ctrl+Z desfaz tudo">Limpar</button>
+                </div>
+                <span class="label-md suave subtitulo">Materiais</span>
+                <div class="linha-botoes linha-esquerda">
+                  <button id="btn-cat-sugerir" type="button" class="botao botao-secundario botao-mini" title="Monta a lista peça e material, com o motivo, e mostra a prévia no Corel; as peças não mudam">Sugerir materiais</button>
+                  <button id="btn-cat-aplicar" type="button" class="botao botao-secundario botao-mini" title="Pinta o contorno das peças com os materiais da lista" disabled>Aplicar</button>
+                  <button id="btn-cat-descartar" type="button" class="botao botao-secundario botao-mini" title="Apaga as cópias de prévia; as peças ficam como estavam">Descartar prévia</button>
+                  <button id="btn-cat-regras" type="button" class="botao botao-secundario botao-mini" title="Ver ou apagar as regras aprendidas com as suas correções">Regras aprendidas</button>
+                </div>
+                <div id="lista-cat-materiais" class="lista-catalogo" hidden></div>
+                <div id="lista-cat-regras" class="lista-catalogo" hidden></div>
+                <span class="label-md suave subtitulo">Base</span>
+                <div class="linha-botoes linha-esquerda">
+                  <button id="btn-cat-base-agora" type="button" class="botao botao-secundario botao-mini" title="Cria já no Corel a base da predefinição escolhida, para você ver. Um Ctrl+Z desfaz">Criar base agora</button>
+                  <button id="btn-cat-ignorar" type="button" class="botao botao-secundario botao-mini" title="Selecione no Corel a base desenhada em perspectiva: ela vai para uma camada oculta e não entra no SVG. Um Ctrl+Z desfaz">Ignorar seleção</button>
+                </div>
+              </div>
+            </details>
+            <details id="gr-cat-predefinicoes" class="avancado" data-grupo-cat="predefinicoes">
+              <summary class="label-md" title="Os modelos de base usados por Criar base agora e ao exportar"><svg class="ic seta"><use href="#i-seta"/></svg><span>Predefinições de base</span></summary>
+              <div class="avancado-corpo">
+                <label class="campo-rotulado" title="Se a página não tiver peça de base, ela é criada ao exportar e mostrada antes de gravar"><span class="label-md suave">Predefinição</span>
+                  <select id="sel-cat-base" class="campo"></select></label>
+                <p id="st-cat-bases" class="body-sm suave dica" role="status"></p>
+                <label class="marcador" title="Esta predefinição vem escolhida toda vez que o programa abre"><input id="ck-cat-base-padrao" type="checkbox"><span>Padrão</span></label>
+                <label class="campo-rotulado"><span class="label-md suave">Nome da base medida</span>
+                  <input id="in-cat-base-medida" class="campo" autocomplete="off" title="Nome da predefinição criada pelo botão Salvar base selecionada"></label>
+                <div class="linha-botoes linha-esquerda">
+                  <button id="btn-cat-base-medir" type="button" class="botao botao-secundario botao-mini" title="Desenhe a base (1 ou 2 retângulos com contorno de base) no lugar, junto do troféu, selecione só ela e clique: o PathDraw mede as proporções e salva como predefinição">Salvar base selecionada</button>
+                </div>
+                <details class="avancado">
+                  <summary class="label-md"><svg class="ic seta"><use href="#i-seta"/></svg><span>Editar as bases</span></summary>
+                  <div class="avancado-corpo">
+                  <div class="linha-medidas">
+                    <label class="campo-rotulado"><span class="label-md suave">Nome</span>
+                      <input id="in-cat-base-nome" class="campo" autocomplete="off" title="Mesmo nome grava por cima; nome novo cria outra"></label>
+                    <label class="campo-rotulado"><span class="label-md suave">Base de baixo</span>
+                      <select id="sel-cat-base-externa" class="campo" title="Material (cor do contorno) do retângulo de fora"></select></label>
+                    <label class="campo-rotulado"><span class="label-md suave">Base de cima</span>
+                      <select id="sel-cat-base-interna" class="campo" title="Material do retângulo de dentro; Nenhuma = base simples"></select></label>
+                    <label class="campo-rotulado"><span class="label-md suave">Folga na largura</span>
+                      <span class="com-unidade"><input id="in-cat-base-margem" class="campo campo-num" inputmode="decimal" autocomplete="off" title="Somando os dois lados"><span class="unidade suave">%</span></span></label>
+                    <label class="campo-rotulado"><span class="label-md suave">Profundidade</span>
+                      <span class="com-unidade"><input id="in-cat-base-profundidade" class="campo campo-num" inputmode="decimal" autocomplete="off" title="Em relação à largura da base"><span class="unidade suave">%</span></span></label>
+                    <label class="campo-rotulado"><span class="label-md suave">Mínimo</span>
+                      <span class="com-unidade"><input id="in-cat-base-minimo" class="campo campo-num" inputmode="decimal" autocomplete="off" title="Profundidade mínima"><span class="unidade suave">mm</span></span></label>
+                    <label class="campo-rotulado"><span class="label-md suave">Pé do troféu</span>
+                      <span class="com-unidade"><input id="in-cat-base-pe" class="campo campo-num" inputmode="decimal" autocomplete="off" title="Distância do topo da base; o resto é a frente, da placa"><span class="unidade suave">%</span></span></label>
+                    <label class="campo-rotulado"><span class="label-md suave">Recuo lateral</span>
+                      <span class="com-unidade"><input id="in-cat-base-recuo_lado" class="campo campo-num" inputmode="decimal" autocomplete="off" title="Da base de cima, de cada lado"><span class="unidade suave">%</span></span></label>
+                    <label class="campo-rotulado"><span class="label-md suave">Recuo em cima/baixo</span>
+                      <span class="com-unidade"><input id="in-cat-base-recuo_vertical" class="campo campo-num" inputmode="decimal" autocomplete="off" title="Da base de cima"><span class="unidade suave">%</span></span></label>
+                  </div>
+                  <div class="linha-botoes linha-esquerda">
+                    <button id="btn-cat-base-salvar" type="button" class="botao botao-secundario botao-mini" title="Grava estes valores com este nome">Salvar base</button>
+                    <button id="btn-cat-base-duplicar" type="button" class="botao botao-secundario botao-mini" title="Copia a base escolhida">Duplicar base</button>
+                    <button id="btn-cat-base-renomear" type="button" class="botao botao-secundario botao-mini" title="Troca o nome da base escolhida pelo que está no campo Nome">Renomear base</button>
+                    <button id="btn-cat-base-excluir" type="button" class="botao botao-secundario botao-mini" title="Apaga a base escolhida">Excluir base</button>
+                  </div>
+                  </div>
+                </details>
+              </div>
+            </details>
             </div>
           </section>
 

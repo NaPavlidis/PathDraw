@@ -170,7 +170,7 @@
   Roteiro do usuário: `TESTE-ENVIAR-CATALOGO.md`. Testes: `teste_catalogo_{puro,corel,janela}.py` (o puro lê
   `/root/Catalogo`).
 - TELA de Enviar ao catálogo (`#cartao-catalogo` em app.html; só disposição, os ids e as ações são os de sempre): etapas
-  `.etapa-cat` Troféu, Preparar e Enviar (um `botao-principal` em cada) e três `<details class="avancado"
+  'Fazer tudo' no topo e `.etapa-cat` Troféu, Preparar e Enviar (botões secundários) e três `<details class="avancado"
   data-grupo-cat>`: `gr-cat-ajustes`, `gr-cat-corrigir`, `gr-cat-predefinicoes` (Editar as bases fica dentro deste).
   O que o usuário abre fica em `grupos_catalogo` do config.local.json (`configuracao.GRUPOS_CATALOGO`); abrir sozinho
   não grava. Em app.js: `resumirAutomatico` (frase `txt-cat-auto` e "Mudado por você" em `txt-cat-mudado`),
@@ -205,6 +205,18 @@
   'pronto' = troca e segue `tracedraw_catalogo.exportar` sem base automática (`base_perspectiva: 'feita'`). As perguntas
   de sempre continuam (`sobrescrever`, `existe` para o CDR). Testes: `teste_base_perspectiva_exportar.py <CÓDIGO|SEMBASE>`
   (um por vez), `teste_tela_catalogo.py`; imagens: `capturar_base_perspectiva.py` → `tela-base-perspectiva/`.
+- 'FAZER TUDO' (`btn-cat-tudo`, o ÚNICO `botao-principal` do cartão; só TraceDraw: no Corel, `MotorCorel.INDISPONIVEL`):
+  `tracedraw_fazer_tudo.fazer`, ação `fazer_tudo`. Só encadeia: `tp.documento` (o TraceDraw não dá o caminho do .cdr
+  aberto) → `ttb.verificar` → `tbe.montar_previa` (sem mostrar) → `tp.executar`. Sem estado entre pedidos: as perguntas
+  (`confirmar`: 'codigo' | 'sem_base' | 'sobrescrever' | 'existe') vêm ANTES de mudar o desenho e 'vermelho' com ele já de
+  volta; o pedido volta com a resposta. Sem troca (base de verdade ou `sem_base`): `tp.executar(plano=None, sem_troca=...)`
+  na página que `_pagina_a_usar` ativa; a 'PathDraw SVG' de um '-pronto' é refeita e a velha sai (`JS_TIRAR_PAGINA`), sem
+  decidir de novo o fundo. MEDIDAS da ficha: as da página pronta (antes dos materiais o corpo ainda não é reconhecido: dava
+  0 x 0), salvo as digitadas. O que foi digitado no cartão só vale para o mesmo desenho (`_titulo_catalogo`). CANCELAR:
+  `cancelar=` em `tp.executar`/`preparar_svg`, entre etapas, até começar a gravar (`TEXTOS_GRAVANDO`). Na tela
+  (`pedirTudo`/`mostrarTudo`) a barra `#bloco-progresso` muda para junto do botão e volta a Resultado na tarefa seguinte.
+  Testes: `teste_fazer_tudo.py <CÓDIGO> [extras]` (todos: `rodar_fazer_tudo.py`), `teste_tela_catalogo.py`; imagens:
+  `capturar_fazer_tudo.py` → `tela-fazer-tudo/`.
 - Botão 'Tirar base em perspectiva' (nome antigo 'Trocar base', que segue nos ids, ações, etapas do log e módulos; aba
   SVG, etapa Preparar; só TraceDraw): regra pura em `catalogo/trocar_base.py`. ACHAR a base antiga: só posição,
   1ª página (larga >= 65%, topo nos 25% de baixo e atrás das demais; PowerClip/bitmap/texto ficam e não medem o pé;

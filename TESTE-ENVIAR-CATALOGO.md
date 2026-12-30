@@ -4,6 +4,9 @@ Onde fica cada coisa: **Conferir**, **Limpar**, os materiais, **Criar base agora
 **Corrigir à mão**; **Adesivo sempre em bitmap**, altura, largura, opções de SVG do Corel e **Pasta CATALOGO…** em
 **Ajustes automáticos**; o resto da base em **Predefinições de base**. Clique no nome do grupo para abrir.
 
+**Fazer tudo** só funciona com o TraceDraw (roteiro no `TESTE-TRACEDRAW.md`). Com o CorelDRAW escolhido, confira que ele
+aparece desligado, com a frase dizendo isso. O roteiro abaixo é o das partes, no CorelDRAW.
+
 Use uma **cópia** de um troféu (ex.: uma pasta `CATALOGO/TESTE/TES00001/TES00001.cdr`).
 
 1. Atualize o PathDraw pelo launcher e abra o app. Abra o `.cdr` de teste no CorelDRAW.

@@ -63,6 +63,17 @@ Os botões daqui ficam nos grupos recolhidos **Corrigir à mão** e **Predefini�
    e contorno da cor da base. Um **Ctrl+Z** apaga a base. Clicar de novo com a base lá = recusa ("já tem base").
 3. Selecione só a base e clique **Salvar base selecionada**: grava a predefinição medida.
 
+### Fazer tudo (só no TraceDraw)
+Use uma cópia da pasta de um troféu, dentro de uma pasta `CATALOGO/<modalidade>/<código>`.
+1. Abra o KAR25001 no TraceDraw e, no PathDraw, clique em **Fazer tudo** (nem precisa de **Ler documento**). A barra,
+   embaixo do botão, mostra cada etapa. No fim, confira o resumo: SVG, CDR 25, cores da base, medidas e o que conferir.
+2. Abra a pasta: um SVG em `SVG` e o `KAR25001-pronto.cdr`. O `KAR25001.cdr` continua com a data antiga.
+3. Abra o original e clique de novo: ele pergunta do SVG e depois do CDR que já existem. Escolha **Cancelar**: nada muda.
+4. Clique outra vez e, no meio, em **Cancelar**: o desenho volta ao que era e nada é gravado.
+5. Abra o `KAR25001-pronto.cdr` e clique em **Fazer tudo**: não troca a base nem cria outra; sai um CDR com outro nome.
+6. CAM25004: ele pergunta, porque a base faz parte do desenho. **Exportar sem trocar a base** envia como está.
+7. Um arquivo fora da pasta CATALOGO: ele pergunta o código e a modalidade antes de tudo.
+
 ### Exportar com a base em perspectiva (só no TraceDraw)
 1. Abra uma cópia do KAR25001 no TraceDraw e, no PathDraw, clique em **Ler documento**. Na etapa **Preparar** aparece
    **Base em perspectiva encontrada**. Num `-pronto.cdr` aparece **Já tem base de verdade**; no CAM25004, **Não achei

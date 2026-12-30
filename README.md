@@ -479,7 +479,20 @@ entende (o PathToMesh lê o **contorno** e exige a cor exata da tabela dele):
 ## Enviar ao catálogo
 
 Seção da barra lateral (janela nova). Para troféus guardados em
-`CATALOGO/<MODALIDADE>/<CÓDIGO>/<CÓDIGO>.cdr`, um documento por vez. De cima para baixo:
+`CATALOGO/<MODALIDADE>/<CÓDIGO>/<CÓDIGO>.cdr`, um documento por vez.
+
+**Fazer tudo** (só com o TraceDraw) é o botão principal: um clique para o troféu aberto. Lê o documento, tira a base em
+perspectiva e põe a de verdade, aplica materiais e adesivo, confere, grava o SVG no catálogo e um CDR 25 novo
+(`<nome>-pronto.cdr`). Vale o que estiver em **Ajustes automáticos** e **Salvar em**. O CDR original não é alterado e a
+prévia da base não aparece: o clique já é a confirmação. A barra mostra a etapa e tem **Cancelar**, até começar a gravar.
+
+- Já tem base de verdade: segue sem trocar.
+- Só para e pergunta se: não achou uma base separada; não sabe o código ou a modalidade; o SVG ou o CDR já existe; a
+  conferência deu vermelha.
+- Uma etapa falhou ou você cancelou: ele diz o que houve e o desenho volta ao original.
+- No fim, um resumo: o que foi feito, onde gravou, cores da base, medidas da ficha e o que conferir.
+
+Ou vá por partes, de cima para baixo:
 
 1. **Troféu**: **Ler documento** traz o código e a modalidade pelo caminho do `.cdr` (dá para corrigir).
 2. **Preparar**: **Tirar base em perspectiva** (só com o TraceDraw: tira a base desenhada, põe a de verdade e já gera

@@ -13,7 +13,7 @@ from __future__ import annotations
 import json
 import os
 import tempfile
-from typing import Any, Callable, Dict, List, Tuple
+from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import registro_tempo as rt
 import servico_catalogo as sc
@@ -22,12 +22,21 @@ import tracedraw_catalogo as tcat
 import tracedraw_trocar_base as ttb
 from catalogo import caminhos, conferencia as cf, ficha, pronto
 from catalogo.pronto import ErroPronto
+from nesting.contorno import Cancelado, checar_cancelamento
 
 MAX_DESFAZER = 20          # cada etapa é um run_script; as desta sequência são bem menos que isto
 JS_FOTO = r"""
 const r = []; ActiveDocument.Pages.forEach(p => { const t = []; p.Layers.forEach(l => t.push([l.id, l.Shapes.ids]));
   r.push([p.id, t]); });
 print(JSON.stringify(r));
+"""
+
+
+# A 'PathDraw SVG' de onde saiu a nova (documento que já era um '-pronto'): sai, para não ficar em dobro. Um Ctrl+Z.
+JS_TIRAR_PAGINA = r"""
+let n = 0; ActiveDocument.Pages.forEach(p => { if (p.id === %(id)s) n = p.Index; });
+if (n && ActivePage.Index !== n) ActiveDocument.Pages.Item(n).Delete();
+print(JSON.stringify({n: n}));
 """
 
 
@@ -103,11 +112,14 @@ def salvar_cdr(cliente: Any, destino: str, original: str) -> None:
         os.remove(guardado)
 
 
-def executar(cliente: Any, plano: Dict[str, Any], destino: Dict[str, str], original: str, dpi: int, modo_cor: str,
-             versao: str = "", catalogo: Any = None) -> Dict[str, Any]:
+def executar(cliente: Any, plano: Optional[Dict[str, Any]], destino: Dict[str, str], original: str, dpi: int, modo_cor: str,
+             versao: str = "", catalogo: Any = None, sem_troca: Optional[Dict[str, Any]] = None,
+             cancelar: Optional[Callable[[], bool]] = None) -> Dict[str, Any]:
     """{'linhas', 'cdr', 'svg', 'arvore', 'materiais', 'duvidas', 'sem_material', 'conferencia', 'semaforo', 'avisos'}.
     ErroPronto se parou. `catalogo` (o pedido do exportar): código, modalidade e medidas da ficha vêm dele, e a
-    conferência vermelha para tudo (ConferenciaVermelha) se não houver aceitar_vermelho."""
+    conferência vermelha para tudo (ConferenciaVermelha) se não houver aceitar_vermelho. `plano` None ('Fazer tudo' sem
+    trocar a base): vale a página aberta, com `sem_troca` = {'altura', 'placa', 'adesivo', 'pagina_velha'}. `cancelar()`: só
+    entre as etapas e nunca depois de começar a gravar; levanta Cancelado com o desenho já desfeito."""
     antes = _foto(cliente)
     nome_svg = os.path.splitext(os.path.basename(destino["svg"]))[0]
     gravados: List[str] = []
@@ -115,29 +127,40 @@ def executar(cliente: Any, plano: Dict[str, Any], destino: Dict[str, str], origi
 
     def etapa(nome: str, fazer: Callable[[], Any]) -> Any:
         try:
+            if not gravados:
+                checar_cancelamento(cancelar)
             return fazer()
         except Exception as e:
             rt.nota("EXCEÇÃO: %s: %s" % (type(e).__name__, e))
             voltou = _voltar(cliente, antes)
-            if isinstance(e, ConferenciaVermelha) and voltou:
+            if isinstance(e, (ConferenciaVermelha, Cancelado)) and voltou:
                 raise
             raise ErroPronto("Parei na etapa '%s': %s. %s %s" % (
-                nome, str(e).rstrip("."), "O desenho voltou ao que era." if voltou else
+                nome, str(e).rstrip(".") or ("cancelado" if isinstance(e, Cancelado) else type(e).__name__),
+                "O desenho voltou ao que era." if voltou else
                 "Não consegui desfazer tudo sozinho: use Ctrl+Z no TraceDraw até voltar.",
                 "Já estava gravado, completo: %s." % ", ".join(gravados) if gravados else "Nenhum arquivo foi gravado."))
 
     with tempfile.TemporaryDirectory(prefix="pathdraw-pronto-") as temp:
         def tratar() -> Dict[str, Any]:
-            placa = [(x + plano["dx"], y + plano["dy"] + o["h"], x + plano["dx"] + o["w"], y + plano["dy"])
-                     for o in plano["movem"] for x, y in ((o["x"], o["y"]),)]
-            r = tda.preparar_svg(cliente, pagina_inteira=True, pasta_saida=temp, adesivo_no_svg=True, dpi=dpi,
-                                 modo_cor=modo_cor, pronto=True, altura=float(plano["altura"]), placa=placa)
+            if plano:
+                placa = [(x + plano["dx"], y + plano["dy"] + o["h"], x + plano["dx"] + o["w"], y + plano["dy"])
+                         for o in plano["movem"] for x, y in ((o["x"], o["y"]),)]
+            else:
+                placa = sem_troca["placa"]
+            r = tda.preparar_svg(cliente, pagina_inteira=True, pasta_saida=temp,
+                                 adesivo_no_svg=bool(plano or sem_troca["adesivo"]), dpi=dpi, modo_cor=modo_cor, pronto=True,
+                                 altura=float((plano or sem_troca)["altura"]), placa=placa, cancelar=cancelar)
             if r.get("falhas_adesivo"):
                 raise ErroPronto("%d adesivo(s) não viraram bitmap (%s)" % (r["falhas_adesivo"], "; ".join(
                     x for x in r["linhas"] if "ERRO" in x)[:300]))
             if not r["ok"] or not r["arquivo"] or not r["cores_exatas"]:
                 raise ErroPronto("; ".join(r["avisos"] + [x for x in r["linhas"] if x.startswith("ERRO")])
                                  or "o SVG não saiu com as cores de material")
+            if not plano and sem_troca["pagina_velha"]:
+                r["fundo"] = []                 # o fundo já estava decidido na página pronta: não foi medido de novo
+                with rt.com("MCP tirar a página antiga"):
+                    cliente.script_json(tda._js(JS_TIRAR_PAGINA, id=sem_troca["pagina_velha"]))
             return r
 
         def conferir(r: Dict[str, Any]) -> Dict[str, Any]:
@@ -146,7 +169,7 @@ def executar(cliente: Any, plano: Dict[str, Any], destino: Dict[str, str], origi
             os.remove(r["arquivo"])
             texto, imagens = pronto.separar_imagens(texto, nome_svg)
             ruins = ficha.problemas_do_formato(texto)
-            v = pronto.validar(texto, imagens, int(r.get("adesivos") or 0))
+            v = pronto.validar(texto, imagens, int(r.get("adesivos") or 0), exigir_base=bool(plano))
             if ruins + v["erros"]:
                 raise ErroPronto("; ".join(ruins + v["erros"]))
             arv = tda.ler(cliente)
@@ -160,7 +183,9 @@ def executar(cliente: Any, plano: Dict[str, Any], destino: Dict[str, str], origi
                 if semaforo != conf["semaforo"]:
                     avisos += ["No SVG: " + a["texto"] for a in do_svg["avisos"] if a["nivel"] == semaforo]
                 codigo, modalidade = catalogo["codigo"], caminhos.validar_nome(catalogo.get("modalidade"), "Modalidade")
-                altura, largura = catalogo.get("altura_mm"), catalogo.get("largura_mm")
+                # sem a chave ('Fazer tudo'): a da página pronta; antes dos materiais o corpo ainda não é reconhecido
+                altura, largura = (catalogo[k] if k in catalogo else round(getattr(corpo, k), 1) if corpo else 0
+                                   for k in ("altura_mm", "largura_mm"))
             else:
                 dados = caminhos.do_documento(original)
                 codigo, modalidade = dados["codigo"] or destino["nome"], dados["modalidade"]
@@ -168,7 +193,7 @@ def executar(cliente: Any, plano: Dict[str, Any], destino: Dict[str, str], origi
             f_ = ficha.montar(codigo, modalidade, altura, largura, do_svg["materiais"], do_svg["resina"], semaforo, avisos,
                               "PathDraw %s" % (versao or "?"))
             return dict(v, texto=ficha.inserir(texto, f_), imagens=imagens, arvore=arv, conferencia=conf,
-                        semaforo=semaforo, avisos=avisos)
+                        semaforo=semaforo, avisos=avisos, medidas={"altura_mm": altura, "largura_mm": largura})
 
         def gravar_svg(v: Dict[str, Any]) -> None:
             nome = nome_svg + ".svg"
@@ -180,8 +205,9 @@ def executar(cliente: Any, plano: Dict[str, Any], destino: Dict[str, str], origi
                         f.write(dados)
             sc._publicar(temp, nome, v["texto"], destino["svg"])
 
-        troca = etapa("tirar a base em perspectiva", lambda: ttb.aplicar(cliente, plano))
-        linhas += troca["linhas"]
+        if plano:
+            troca = etapa("tirar a base em perspectiva", lambda: ttb.aplicar(cliente, plano))
+            linhas += troca["linhas"]
         r = etapa("materiais e adesivo", tratar)
         with rt.etapa("pronto: conferir o SVG"):
             v = etapa("conferir o SVG", lambda: conferir(r))
@@ -210,4 +236,4 @@ def executar(cliente: Any, plano: Dict[str, Any], destino: Dict[str, str], origi
     return {"linhas": [x for x in linhas if x] + r["avisos"], "cdr": destino["cdr"], "svg": destino["svg"],
             "arvore": v["arvore"], "materiais": v["materiais"], "duvidas": r.get("duvidas") or [],
             "sem_material": v["sem_material"], "detalhes": r["linhas"], "conferencia": v["conferencia"],
-            "semaforo": v["semaforo"], "avisos": v["avisos"]}
+            "semaforo": v["semaforo"], "avisos": v["avisos"], "medidas": v["medidas"]}

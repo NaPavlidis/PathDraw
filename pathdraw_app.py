@@ -648,7 +648,8 @@ class Controlador:
                       "base_medir": "Medindo a base selecionada...", "base_agora": "Criando a base...",
                       "base_trocar": "Procurando a base em perspectiva...",
                       "base_trocar_aplicar": "Tirando a base em perspectiva...",
-                      "base_trocar_cancelar": "Voltando a seleção..."}
+                      "base_trocar_cancelar": "Voltando a seleção...",
+                      "fazer_tudo": "Fazendo tudo..."}
     ACOES_BASE = ("base_escolher", "base_salvar", "base_excluir", "base_duplicar", "base_renomear",
                   "base_padrao", "base_medir")
     ACOES_MATERIAIS = ("sugerir", "aplicar_materiais", "descartar_previa", "regras", "apagar_regra")
@@ -677,11 +678,17 @@ class Controlador:
         etapas = progresso_etapas.plano_catalogo(plano, self.motor_nome)
         andamento = None
         if etapas:
-            andamento = progresso_etapas.Andamento(
-                lambda fracao, texto: self._progresso(fracao, texto, cancelavel=False), etapas)
+            def avisar(fracao, texto):
+                cancelavel = False
+                if acao == "fazer_tudo":
+                    import tracedraw_fazer_tudo as tft
+                    cancelavel = not (self._cancelar.is_set() or texto.startswith(tft.TEXTOS_GRAVANDO))
+                self._progresso(fracao, texto, cancelavel=cancelavel)
+            andamento = progresso_etapas.Andamento(avisar, etapas)
 
         def tarefa():
             self._ultimo_progresso = (-1.0, "")
+            self._cancelar.clear()
             progresso_etapas.ligar(rt.REGISTRO, andamento)
             try:
                 with rt.etapa("catálogo: " + acao):
@@ -849,6 +856,17 @@ class Controlador:
         if acao == "cartao":
             r = t.cartao(self.pasta, m)
             self._documento_catalogo = r.get("documento", "")
+            self._titulo_catalogo = r.get("titulo", "")
+        elif acao == "fazer_tudo":
+            import servico_catalogo as s
+            import tracedraw_fazer_tudo as tft
+            self._troca_base = None                  # uma prévia antiga não vale mais
+            r = tft.fazer(dados, self.pasta, self._f["versao_atual"]().get("curto", ""), m, base,
+                          lambda: self._preferencias_td(m), self._cancelar.is_set, getattr(self, "_titulo_catalogo", ""))
+            if r["ok"]:
+                self._documento_catalogo, self._titulo_catalogo = r["documento"], r["titulo"]
+                r["falta"] = s.faltam(self.pasta, r["documento"])
+            r["pedido"] = dados
         elif acao == "conferir":
             r = t.conferir(m, base=base)
         elif acao == "selecionar":
@@ -892,6 +910,8 @@ class Controlador:
         import servico_catalogo as s
         if acao in ("base_trocar", "base_trocar_aplicar", "base_trocar_cancelar"):
             return self._trocar_base(acao, dados)
+        if acao == "fazer_tudo" and self.motor_nome != motores.TRACEDRAW:
+            return {"ok": False, "mensagem": motores.MSG_FAZER_TUDO}
         if self.motor_nome != motores.COREL and acao != "base_agora":
             r = self._catalogo_td(acao, dados)
             if r is not None:

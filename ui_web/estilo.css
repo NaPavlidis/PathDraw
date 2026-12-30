@@ -401,6 +401,8 @@
 #cartao-catalogo p:empty { display: none; }
 #cartao-catalogo .avancado .linha-medidas { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); }
 #cartao-catalogo .linha-esquerda { justify-content: flex-start; }
+.resumo-tudo { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; overflow-wrap: anywhere; }
+#bloco-cat-tudo .progresso { margin: 0; }
 /* numa linha só; na barra estreita os dois campos descem juntos */
 .linha-trofeu { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--sm); }
 .linha-trofeu > .botao { flex: 1 0 92px; min-height: 33px; padding: 2px var(--sm); font-size: 13px; white-space: normal; }

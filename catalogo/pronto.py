@@ -122,8 +122,8 @@ def separar_imagens(svg: str, nome: str) -> Tuple[str, Dict[str, bytes]]:
 
 
 # ---------------------------------------------------------------- validação
-def validar(svg: str, arquivos: Dict[str, bytes], adesivos: int) -> Dict[str, Any]:
-    """{'erros' (impedem gravar), 'materiais' {cor: quantas}, 'sem_material' [rótulo e cor], 'linhas'}."""
+def validar(svg: str, arquivos: Dict[str, bytes], adesivos: int, exigir_base: bool = True) -> Dict[str, Any]:
+    """`exigir_base`: as duas chapas têm de estar lá (só quando foi o PathDraw que pôs a base). {'erros' (impedem gravar), 'materiais' {cor: quantas}, 'sem_material' [rótulo e cor], 'linhas'}."""
     itens = cf.itens_do_svg(svg)
     com_material = {i.chave for i in itens if ptm.identificar_material(i.cor)} - {None}
     cores: Dict[str, int] = {}
@@ -136,7 +136,7 @@ def validar(svg: str, arquivos: Dict[str, bytes], adesivos: int) -> Dict[str, An
         elif cf.classificar(i, com_material) == "solto":
             sem.append("%s (sem contorno)" % i.rotulo)
     erros = ["falta a chapa %s (contorno %s)" % (ptm.MAPA_MATERIAIS[c]["nome_material"], c)
-             for c in BASES_EXIGIDAS if cores.get(c) != 1]
+             for c in BASES_EXIGIDAS if exigir_base and cores.get(c) != 1]
     if cores.get(HEX_ADESIVO, 0) < adesivos:
         erros.append("só %d de %d adesivo(s) com o contorno %s" % (cores.get(HEX_ADESIVO, 0), adesivos, HEX_ADESIVO))
     tags = _RE_IMAGEM.findall(svg)

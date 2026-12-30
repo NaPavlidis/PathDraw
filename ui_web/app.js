@@ -275,6 +275,11 @@
     $('lin-cat-base-ir').hidden = !semTroca;
     $('txt-cat-base-trocar').textContent = semTroca;
     $('txt-cat-base-trocar').hidden = !semTroca;
+    estado.semTudo = (m.indisponivel || {})['btn-cat-tudo'] || '';
+    $('btn-cat-tudo').disabled = !!estado.semTudo || estado.ocupadoCorel;
+    $('txt-cat-tudo-motor').textContent = estado.semTudo;
+    $('txt-cat-tudo-motor').hidden = !estado.semTudo;
+    if (estado.semTudo) dizerTudo('');
     resumirAutomatico();
     travarEmBreve();
   }
@@ -1080,6 +1085,7 @@
     estado.ocupadoCorel = !!ativo;
     ['btn-simular', 'btn-encaixar', 'btn-corel', 'btn-ler-pecas', 'btn-agrupar', 'btn-adesivo', 'btn-svg'].forEach(function (id) { $(id).disabled = !!ativo; });
     $('sel-motor').disabled = !!ativo;
+    $('btn-cat-tudo').disabled = !!ativo || !!estado.semTudo;
     travarEmBreve();      // ADESIVOS/SVG continuam desligados se o motor ainda não faz
     if (!ativo) {
       $('btn-cancelar').hidden = true;
@@ -1092,6 +1098,9 @@
       return;
     }
     var bloco = $('bloco-progresso');
+    // a barra é uma só: no 'Fazer tudo' ela fica junto do botão; nas outras tarefas, em Resultado
+    if (/^Fazendo tudo/.test(texto || '')) $('bloco-cat-tudo').insertBefore(bloco, $('st-cat-tudo'));
+    else if (bloco.parentNode.id === 'bloco-cat-tudo') $('txt-relatorio').parentNode.insertBefore(bloco, $('txt-relatorio'));
     bloco.classList.remove('pronto');
     bloco.hidden = false;
     $('barra-progresso').style.width = '0%';
@@ -1290,6 +1299,16 @@
     linha.hidden = true;                       // o aviso velho sai já; 'Verificando...' só aparece se demorar
     esperaBase = setTimeout(escrever, 300);
   }
+  var CAMPOS_TROFEU = { codigo: 'in-cat-codigo', modalidade: 'in-cat-modalidade', altura: 'in-cat-altura', largura: 'in-cat-largura' };
+  function preencherTrofeu(d) {
+    $('in-cat-codigo').value = d.codigo || '';
+    $('in-cat-modalidade').value = d.modalidade || '';
+    // vem número do documento, ou o texto que o usuário digitou
+    $('in-cat-altura').value = typeof d.altura_mm === 'string' ? d.altura_mm : d.altura_mm ? fmt(d.altura_mm) : '';
+    $('in-cat-largura').value = typeof d.largura_mm === 'string' ? d.largura_mm : d.largura_mm ? fmt(d.largura_mm) : '';
+    Object.keys(CAMPOS_TROFEU).forEach(function (k) { medidasLidas[k] = $(CAMPOS_TROFEU[k]).value; });
+    resumirAutomatico();
+  }
   var medidasLidas = { altura: '', largura: '' };     // as do 'Ler documento': diferente disso = o usuário mudou
   function gruposCatalogo() { return document.querySelectorAll('details[data-grupo-cat]'); }
   function abrirGrupo(nome) { $('gr-cat-' + nome).open = true; }
@@ -1336,7 +1355,7 @@
     if (d.ok === false) {
       PISTAS_GRUPO.forEach(function (p) { if (p[1].test(d.mensagem || '')) abrirGrupo(p[0]); });
     }
-    var alvo = $('st-cat');
+    var alvo = d.acao === 'fazer_tudo' ? $('st-cat-tudo') : $('st-cat');
     if (d.acao === 'faltam' || d.acao === 'pasta') alvo = $('st-cat-pasta');
     else if ($('st-cat-bases').textContent) { alvo = $('st-cat-bases'); abrirGrupo('predefinicoes'); }
     else if (d.acao === 'sugerir' && !$('lista-cat-materiais').hidden) { alvo = $('lista-cat-materiais'); abrirGrupo('corrigir'); }
@@ -1397,6 +1416,71 @@
       } else d.pedido.base_perspectiva = valor;
       exportarCatalogo(d.pedido);
     }, extra);
+  }
+  // 'Fazer tudo': um clique para o troféu aberto; o Python só devolve pergunta quando falta algo
+  function dizerTudo(texto, tipo, resumo) {
+    var p = $('st-cat-tudo'), lista = $('lista-cat-resumo');
+    p.className = 'body-sm dica' + (tipo ? ' ' + tipo : '');
+    p.textContent = texto;
+    lista.textContent = '';
+    (resumo || []).forEach(function (r) { lista.appendChild(el('li', '', r)); });
+    lista.hidden = !lista.childNodes.length;
+  }
+  function pedirTudo() {
+    var c = {};                       // só o que o usuário mudou no cartão depois de 'Ler documento'
+    Object.keys(CAMPOS_TROFEU).forEach(function (k) {
+      var v = $(CAMPOS_TROFEU[k]).value.trim();
+      if (v && v !== medidasLidas[k]) c[k + (k === 'altura' || k === 'largura' ? '_mm' : '')] = v;
+    });
+    if (c.codigo || c.modalidade) { c.codigo = $('in-cat-codigo').value; c.modalidade = $('in-cat-modalidade').value; }
+    coresTroca = { interna: '', externa: '' };
+    dizerTudo('');
+    pedirCatalogo('fazer_tudo', { troca: opcoesTroca(), dpi: $('in-dpi').value, modo_cor: $('sel-modo-cor').value, cartao: c });
+  }
+  function mostrarTudo(d) {
+    $('st-cat').textContent = '';
+    if (d.conferencia) mostrarConferencia(d.conferencia);
+    if (d.ok) {
+      preencherTrofeu(d.cartao);
+      documentoCatalogo = d.documento || '';
+      mostrarEstadoBase(d.tem_base ? 'real' : 'nenhuma');
+      limparMateriais();
+      if (d.falta && !$('lista-cat-faltam').hidden) mostrarFaltam(d.falta);
+    }
+    mostrarLogCatalogo(d.linhas);                  // o resumo acima diz o principal
+    dizerTudo(d.confirmar ? '' : d.mensagem || '', d.ok ? 'ok' : d.cancelado ? '' : 'erro', d.resumo);
+    if (!d.confirmar) return;
+    function seguir(mais) {
+      if (!mais) { dizerTudo('Cancelado: o desenho está como antes e nada foi gravado.'); return; }
+      pedirCatalogo('fazer_tudo', Object.assign(d.pedido, mais));
+    }
+    if (d.confirmar === 'codigo') { perguntarTrofeu(d, seguir); return; }
+    if (d.confirmar === 'existe') { perguntarExiste(d, function (v) { seguir(v && { existente: v }); }, 'Fazer tudo'); return; }
+    var caso = { sem_base: ['sem_base', 'Exportar sem trocar a base'], vermelho: ['aceitar_vermelho', 'Fazer mesmo assim'] }[d.confirmar] ||
+      ['sobrescrever', 'Sobrescrever'];
+    perguntarEscolha('Fazer tudo', d.mensagem, [
+      { rotulo: 'Cancelar', valor: false }, { rotulo: caso[1], valor: true, principal: true }
+    ], function (sim) { var r = {}; r[caso[0]] = true; seguir(sim && r); });
+  }
+  function perguntarTrofeu(d, seguir) {
+    var campos = [['Código', d.codigo], ['Modalidade', d.modalidade]].map(function (c) {
+      var rotulo = el('label', 'campo-rotulado'), campo = el('input', 'campo');
+      rotulo.appendChild(el('span', 'label-md suave', c[0]));
+      campo.value = c[1] || '';
+      campo.autocomplete = 'off';
+      campo.addEventListener('keydown', function (ev) { if (ev.key === 'Enter') { ev.preventDefault(); fecharEscolha(true); } });
+      rotulo.appendChild(campo);
+      return rotulo;
+    });
+    function valor(i) { return campos[i].lastChild.value.trim(); }
+    perguntarEscolha('Que troféu é este?', d.mensagem, [
+      { rotulo: 'Cancelar', valor: false }, { rotulo: 'Continuar', valor: true, principal: true }
+    ], function (sim) {
+      if (sim && !(valor(0) && valor(1))) {
+        perguntarTrofeu({ mensagem: 'Preencha o código e a modalidade.', codigo: valor(0), modalidade: valor(1) }, seguir);
+      } else seguir(sim && { codigo: valor(0), modalidade: valor(1) });
+    }, campos);
+    campos[d.codigo ? 1 : 0].lastChild.focus();
   }
   function opcoesBitmap() {
     return { adesivo_bitmap: $('ck-cat-bitmap').checked, dpi: $('in-dpi').value, modo_cor: $('sel-modo-cor').value };
@@ -1573,8 +1657,8 @@
       { rotulo: 'Tirar a base', valor: true, principal: true }
     ], responder, camposDeCor(d.cores));
   }
-  function perguntarExiste(d, responder) {
-    perguntarEscolha('Tirar base em perspectiva', d.mensagem, [
+  function perguntarExiste(d, responder, titulo) {
+    perguntarEscolha(titulo || 'Tirar base em perspectiva', d.mensagem, [
       { rotulo: 'Cancelar', valor: false },
       { rotulo: 'Substituir', valor: 'substituir' },
       { rotulo: 'Gravar com outro nome', valor: 'outro_nome', principal: true }
@@ -1591,6 +1675,7 @@
   function mostrarCatalogo(d) {
     $('st-cat-bases').textContent = '';
     if (d.acao === 'faltam' || d.acao === 'pasta') { mostrarFaltam(d); return; }
+    if (d.acao === 'fazer_tudo') { mostrarTudo(d); return; }
     if ((d.acao === 'regras' || d.acao === 'apagar_regra') && d.ok) { mostrarRegras(d); return; }
     if (d.acao === 'base_agora') {
       if (d.ok) { mostrarConferencia(d.conferencia); mostrarLogCatalogo(d.linhas); }
@@ -1615,12 +1700,8 @@
     if (d.acao === 'conferir' && d.ok) { mostrarConferencia(d); return; }
     if (d.acao === 'cartao' && d.ok) {
       documentoCatalogo = d.documento || '';
-      $('in-cat-codigo').value = d.codigo || '';
-      $('in-cat-modalidade').value = d.modalidade || '';
-      $('in-cat-altura').value = d.altura_mm ? fmt(d.altura_mm) : '';
-      $('in-cat-largura').value = d.largura_mm ? fmt(d.largura_mm) : '';
-      medidasLidas = { altura: $('in-cat-altura').value, largura: $('in-cat-largura').value };
-      resumirAutomatico();
+      preencherTrofeu(d);
+      dizerTudo('');
       $('luz-catalogo').className = 'luz';
       $('lista-cat-avisos').hidden = true;
       $('txt-cat-log').hidden = true;
@@ -1676,6 +1757,7 @@
       $('btn-cat-base-agora').focus();
       $('btn-cat-base-agora').scrollIntoView({ block: 'nearest' });
     });
+    ligar('btn-cat-tudo', pedirTudo);
     ligar('btn-cat-ler', function () { pedirCatalogo('cartao'); });
     ligar('btn-cat-conferir', function () { pedirCatalogo('conferir'); });
     ligar('btn-cat-limpar', function () { pedirCatalogo('limpar', opcoesBitmap()); });

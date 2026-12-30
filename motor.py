@@ -41,6 +41,7 @@ ROTULOS = {COREL: "CorelDRAW", TRACEDRAW: "TraceDraw"}
 EM_BREVE = "ainda não existe neste programa de desenho"   # hoje nada usa: o TraceDraw faz tudo
 MSG_TROCAR_BASE = ("Achar e tirar a base em perspectiva só existe no TraceDraw; no CorelDRAW, apague a base desenhada e "
                    "use Criar base agora.")
+MSG_FAZER_TUDO = "Fazer tudo só existe no TraceDraw. No CorelDRAW, vá por partes, com os botões abaixo."
 # as funções do PathDraw e quem já faz cada uma
 FUNCOES = ("encaixe", "adesivo", "svg", "base", "catalogo", "materiais")
 
@@ -102,7 +103,7 @@ class MotorCorel(Motor):
     nome = COREL
     rotulo = ROTULOS[COREL]
     Erro = corel.ErroCorel
-    INDISPONIVEL = {"btn-cat-base-trocar": MSG_TROCAR_BASE}
+    INDISPONIVEL = {"btn-cat-base-trocar": MSG_TROCAR_BASE, "btn-cat-tudo": MSG_FAZER_TUDO}
 
     def suporta(self, funcao: str) -> bool:
         return True

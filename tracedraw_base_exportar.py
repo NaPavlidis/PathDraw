@@ -30,6 +30,15 @@ def _frase(e: Exception) -> str:
     return texto[:1].upper() + texto[1:].rstrip(".") + "."
 
 
+def destinos_prontos(dados: Dict[str, Any], original: str, titulo: str, svg: str = "") -> Dict[str, str]:
+    """Onde gravar o CDR 25 e o SVG do 'Deixar pronto'; `svg` = o destino no catálogo, se for exportar."""
+    pasta = str(dados.get("pasta") or "").strip()
+    if svg and not pasta and not original:
+        pasta = os.path.dirname(os.path.dirname(svg))        # a pasta do troféu no catálogo
+    destino = arq.destinos(original, titulo, pasta)
+    return dict(destino, svg=svg) if svg else destino
+
+
 def montar_previa(cliente: Any, dados: Dict[str, Any], base: Any, preferencias: str = "", svg: str = "") -> Dict[str, Any]:
     """A prévia do botão (ttb.previa) + onde vai gravar; o plano sai completo em r['plano']. `base`: (nome, valores) da
     predefinição, só usada com proporcao = 'predefinicao'. `svg`: o destino no catálogo (só no exportar: a seleção
@@ -44,12 +53,7 @@ def montar_previa(cliente: Any, dados: Dict[str, Any], base: Any, preferencias: 
         if dados.get("pronto"):
             opcoes = sc.opcoes_bitmap(dict(dados, adesivo_bitmap=True))
             original, titulo = tp.documento(cliente, preferencias)
-            pasta = str(dados.get("pasta") or "").strip()
-            if svg and not pasta and not original:
-                pasta = os.path.dirname(os.path.dirname(svg))        # a pasta do troféu no catálogo
-            destino = arq.destinos(original, titulo, pasta)
-            if svg:
-                destino["svg"] = svg
+            destino = destinos_prontos(dados, original, titulo, svg)
             r["plano"]["pronto"] = dict(opcoes, destino=destino, original=original)
             r["texto"] += ("\n\nDepois, numa página nova 'PathDraw SVG': materiais e adesivo prontos para o PathToMesh. "
                            "Grava:\n- %s (CorelDRAW 25)\n- %s\nO arquivo original não é alterado."

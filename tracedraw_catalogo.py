@@ -183,7 +183,8 @@ def cartao(pasta_programa: str, motor: Any) -> Dict[str, Any]:
             avisos.append("O documento não está dentro de uma pasta CATALOGO.")
         if len(info.get("pages") or [1]) > 1:
             avisos.append("O documento tem várias páginas: só a página atual é conferida e exportada.")
-        return {"ok": True, "mensagem": " ".join(avisos), "documento": doc, "codigo": d["codigo"],
+        return {"ok": True, "mensagem": " ".join(avisos), "documento": doc, "titulo": str(info.get("title") or ""),
+                "codigo": d["codigo"],
                 "modalidade": d["modalidade"],
                 "largura_mm": round(corpo.largura_mm, 1) if corpo else 0,
                 "altura_mm": round(corpo.altura_mm, 1) if corpo else 0}

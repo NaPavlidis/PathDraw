@@ -270,10 +270,18 @@
               <span id="luz-catalogo" class="luz" aria-hidden="true"></span>
             </div>
             <div class="secao-corpo" id="corpo-catalogo">
+            <div id="bloco-cat-tudo" class="etapa-cat" role="group" aria-label="Fazer tudo">
+              <button id="btn-cat-tudo" type="button" class="botao botao-principal botao-largo" aria-describedby="txt-cat-tudo txt-cat-tudo-motor" title="Para o troféu aberto no TraceDraw, com os ajustes de Ajustes automáticos. Só para e pergunta se faltar algo; o arquivo original não é alterado">Fazer tudo</button>
+              <p id="txt-cat-tudo" class="body-sm dica">Lê o troféu, tira a base em perspectiva, põe a certa, aplica materiais e adesivo e envia ao catálogo</p>
+              <p id="txt-cat-tudo-motor" class="body-sm aviso dica" data-fixo-corel hidden></p>
+              <p id="st-cat-tudo" class="body-sm dica" role="status"></p>
+              <ul id="lista-cat-resumo" class="body-sm resumo-tudo" hidden></ul>
+              <p class="label-md suave dica">Ou vá por partes:</p>
+            </div>
             <div class="etapa-cat" role="group" aria-labelledby="tit-cat-trofeu">
               <h3 id="tit-cat-trofeu" class="label-lg destaque">Troféu</h3>
               <div class="linha-trofeu">
-                <button id="btn-cat-ler" type="button" class="botao botao-principal botao-mini" title="Salve o .cdr na pasta do troféu antes. Lê o código e a modalidade pelo caminho do documento ativo e as medidas da maior peça de MDF/acrílico. Vale só a página atual">Ler documento</button>
+                <button id="btn-cat-ler" type="button" class="botao botao-secundario botao-mini" title="Salve o .cdr na pasta do troféu antes. Lê o código e a modalidade pelo caminho do documento ativo e as medidas da maior peça de MDF/acrílico. Vale só a página atual">Ler documento</button>
                 <div class="campos-trofeu">
                   <label class="campo-rotulado"><span class="label-md suave">Código</span>
                     <input id="in-cat-codigo" class="campo" autocomplete="off" title="Nome da pasta do troféu"></label>
@@ -284,7 +292,7 @@
             </div>
             <div class="etapa-cat" role="group" aria-labelledby="tit-cat-preparar">
               <h3 id="tit-cat-preparar" class="label-lg destaque">Preparar</h3>
-              <button id="btn-cat-base-trocar" type="button" class="botao botao-principal botao-largo" aria-describedby="txt-cat-base-faz txt-cat-auto txt-cat-base-trocar" title="Na primeira página: mostra e seleciona a base desenhada em perspectiva que sairia e, só depois de você confirmar, põe no lugar a base de verdade, centrada no pé. Se houver algo selecionado, é a seleção que sai">Tirar base em perspectiva</button>
+              <button id="btn-cat-base-trocar" type="button" class="botao botao-secundario botao-largo" aria-describedby="txt-cat-base-faz txt-cat-auto txt-cat-base-trocar" title="Na primeira página: mostra e seleciona a base desenhada em perspectiva que sairia e, só depois de você confirmar, põe no lugar a base de verdade, centrada no pé. Se houver algo selecionado, é a seleção que sai">Tirar base em perspectiva</button>
               <p id="txt-cat-base-faz" class="body-sm dica">Tira a base desenhada, põe a de verdade e já gera SVG, adesivo e CDR 25</p>
               <p id="txt-cat-base-estado" class="body-sm dica estado-base" role="status" hidden><span class="luz" aria-hidden="true"></span><span></span></p>
               <p id="txt-cat-auto" class="body-sm suave dica" aria-live="polite"></p>
@@ -301,7 +309,7 @@
             </div>
             <div class="etapa-cat" role="group" aria-labelledby="tit-cat-enviar">
               <h3 id="tit-cat-enviar" class="label-lg destaque">Enviar</h3>
-              <button id="btn-cat-exportar" type="button" class="botao botao-principal botao-largo" title="Grava CATALOGO/modalidade/código/SVG/código.svg">Exportar para o catálogo</button>
+              <button id="btn-cat-exportar" type="button" class="botao botao-secundario botao-largo" title="Grava CATALOGO/modalidade/código/SVG/código.svg">Exportar para o catálogo</button>
               <div class="linha-botoes linha-esquerda">
                 <button id="btn-cat-faltam" type="button" class="botao botao-secundario botao-mini" title="Troféus com .cdr sem SVG ou com SVG mais antigo que o .cdr">Ver o que falta</button>
               </div>
@@ -476,7 +484,7 @@ A linha ♥ (batimento) sai a cada ~5 s e mostra a etapa e o objeto atuais: se e
               <div class="trilho"><div id="barra-progresso" class="barra"></div></div>
               <div class="linha-botoes linha-esquerda">
                 <p id="txt-progresso" class="mono-sm suave"></p>
-                <button id="btn-cancelar" type="button" class="botao botao-secundario botao-mini com-icone" title="Para o cálculo (nada é movido)" hidden><svg class="ic"><use href="#i-x"/></svg><span>Cancelar</span></button>
+                <button id="btn-cancelar" type="button" class="botao botao-secundario botao-mini com-icone" title="Para a tarefa em andamento (o desenho fica como estava)" hidden><svg class="ic"><use href="#i-x"/></svg><span>Cancelar</span></button>
               </div>
             </div>
             <pre id="txt-relatorio" class="mono-sm mensagens" hidden></pre>

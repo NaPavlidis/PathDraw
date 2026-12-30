@@ -1,0 +1,14 @@
+PathDraw - log de tempo (higienizado)
+13:53:02.314 +     2 ms  EXECUÇÃO catálogo (exportar) (nível detalhado; batimento a cada 5 s; LENTO > 2 s)
+13:53:02.314 +     3 ms  INÍCIO   catálogo: exportar
+13:53:02.425 +   114 ms  INÍCIO   catálogo: exportar > conectar ao <CONFIG>
+13:53:02.892 +   581 ms  FIM      catálogo: exportar > conectar ao <CONFIG>: 467 ms
+13:53:02.892 +   581 ms  INÍCIO   catálogo: exportar > catálogo: ler a página
+13:53:02.898 +   586 ms  COM      MCP document_info: 5 ms
+13:53:02.924 +   612 ms  COM      MCP ler a página: 26 ms
+13:53:02.925 +   614 ms  FIM      catálogo: exportar > catálogo: ler a página: 32 ms
+13:53:02.926 +   615 ms  FIM      catálogo: exportar: 612 ms
+13:53:02.926 +   615 ms  RESUMO   execução concluída em 615 ms; 2 chamada(s) COM cronometrada(s)
+13:53:02.926 +   615 ms  RESUMO   1. catálogo: exportar: 612 ms
+13:53:02.926 +   615 ms  RESUMO   2. catálogo: exportar > conectar ao <CONFIG>: 467 ms
+13:53:02.926 +   615 ms  RESUMO   3. catálogo: exportar > catálogo: ler a página: 32 ms

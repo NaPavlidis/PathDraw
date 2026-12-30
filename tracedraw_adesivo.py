@@ -334,7 +334,16 @@ D.pilhas.forEach(p => {
     }
     etapa = 'conferindo o bitmap';
     if (base.FrameContents.map(s => s.id).indexOf(bmp.id) < 0) throw new Error('o bitmap não entrou no PowerClip');
-    let b = bmp.Bounds;
+    let b = bmp.Bounds, local = null;
+    if (ehQuadro && !perto(b, p, T)) {
+      // PowerClip que já foi movido/escalado: as caixas de DENTRO vêm nas coordenadas dele, não nas da página. Fora
+      // dele a caixa tem de ser a da base; então a posição está certa e "corrigir" deslocaria o bitmap em dobro.
+      bmp.ExtractFromFrame();
+      const fora = perto(bmp.Bounds, p, T);
+      bmp.PlaceInsideFrame(base, false);
+      b = bmp.Bounds;
+      if (fora) { local = b; b = {left: p.x, bottom: p.y, width: p.w, height: p.h}; }
+    }
     if (!perto(b, p, T)) { bmp.Move(p.x - b.left, p.y - b.bottom); b = bmp.Bounds; }
     if (!perto(b, p, T)) throw new Error('o bitmap dentro do PowerClip não ficou com a caixa da base');
     if (!perto(base.Bounds, p, TP)) throw new Error('o resultado ficou fora da posição original');
@@ -349,6 +358,7 @@ D.pilhas.forEach(p => {
     const bb = base.Bounds;
     res.push({ok: true, base: base.id, bitmap: bmp.id, ehQuadro: ehQuadro, ficaram: ficaram,
               bmp: {x: b.left, y: b.bottom, w: b.width, h: b.height},
+              dentro: local ? {x: local.left, y: local.bottom, w: local.width, h: local.height} : null,
               caixa: {x: bb.left, y: bb.bottom, w: bb.width, h: bb.height}});
   } catch (e) {
     if (bmp) {
@@ -726,7 +736,7 @@ def _conferir_montagem(cliente: td.ClienteMcp, dados: List[Dict[str, Any]], resu
     for k in feitas:
         ids = dados[k]["ids"]
         base = int(resultados[k]["base"])
-        conf.append(dict(_caixa_xywh(dados[k]), base=base, bitmap=int(resultados[k]["bitmap"]),
+        conf.append(dict(resultados[k].get("dentro") or _caixa_xywh(dados[k]), base=base, bitmap=int(resultados[k]["bitmap"]),
                          membros=[int(i) for i in ids[1:]] + ([int(ids[0])] if base != int(ids[0]) else [])))
     with rt.com("MCP conferir %d PowerClip(s)" % len(conf)):
         problemas = cliente.script_json(_js(JS_CONFERIR, conf=conf, tol=TOLERANCIA_ALINHAMENTO_MM))

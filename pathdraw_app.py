@@ -665,7 +665,8 @@ class Controlador:
             return breve
 
         # TraceDraw: barra de progresso pelas etapas do log de tempo (no Corel fica como era: sem barra)
-        etapas = progresso_etapas.plano_catalogo(acao, self.motor_nome)
+        pronto = acao == "base_trocar_aplicar" and (getattr(self, "_troca_base", None) or {}).get("pronto")
+        etapas = progresso_etapas.plano_catalogo("base_trocar_pronto" if pronto else acao, self.motor_nome)
         andamento = None
         if etapas:
             andamento = progresso_etapas.Andamento(
@@ -739,37 +740,89 @@ class Controlador:
 
     def _trocar_base(self, acao, dados):
         """'Trocar base' (só TraceDraw): 'base_trocar' = a prévia (seleciona, não muda nada) e guarda o plano;
-        'base_trocar_aplicar' = faz exatamente o que a última prévia mostrou, uma vez só."""
+        'base_trocar_aplicar' = faz exatamente o que a última prévia mostrou, uma vez só.
+        dados da prévia: forma ('auto'|'reta'|'redonda'), proporcao ('auto'|'predefinicao'), usar_3d, pronto (aplica
+        materiais e adesivo e grava SVG e CDR 25), pasta, dpi, modo_cor. Da troca: existente ('substituir'|'outro_nome')."""
         plano, self._troca_base = getattr(self, "_troca_base", None), None
         m = self.motor()
         if self.motor_nome != motores.TRACEDRAW:
             return {"ok": False, "mensagem": motores.MSG_TROCAR_BASE}
+        import servico_catalogo as s
         import tracedraw_trocar_base as ttb
         from catalogo import conferencia as cf
-        base = predefinicoes.base_atual(self.predef)
+        import tracedraw_pronto as tp
+        from catalogo import caminhos, pronto as arq
+        automatica = dados.get("proporcao") != "predefinicao"
+        base = ("", None) if automatica else predefinicoes.base_atual(self.predef)
         if acao == "base_trocar" and not base:
-            return {"ok": False, "mensagem": "Escolha uma predefinição de base (está em 'Não criar base')."}
+            return {"ok": False, "mensagem": "Escolha uma predefinição de base (está em 'Não criar base') ou use a "
+                                             "proporção automática."}
         if acao == "base_trocar_aplicar" and not plano:
             return {"ok": False, "mensagem": "Clique em Trocar base para ver a prévia antes de trocar."}
+        pronto = (plano or {}).get("pronto")
+        if pronto and acao == "base_trocar_aplicar":
+            ja = arq.existentes(pronto["destino"])
+            if ja and dados.get("existente") == "outro_nome":
+                pronto["destino"] = arq.outro_nome(pronto["destino"])
+            elif ja and dados.get("existente") != "substituir":
+                self._troca_base = plano                # a prévia continua valendo: só falta esta resposta
+                return {"ok": False, "confirmar": "existe",
+                        "mensagem": "Já existe:\n%s\n\nO que fazer?" % "\n".join(ja)}
         try:
             with m.na_thread():
                 with rt.etapa("conectar ao TraceDraw"):
                     ponte = m.conectar()
                 if acao == "base_trocar":
-                    r = ttb.previa(ponte.cliente, base[0], base[1], usar_3d=bool(dados.get("usar_3d")))
+                    r = ttb.previa(ponte.cliente, base[0], base[1], usar_3d=bool(dados.get("usar_3d", automatica)),
+                                   forma=str(dados.get("forma") or "auto"))
+                    texto = r["texto"]
+                    if dados.get("pronto"):
+                        opcoes = s.opcoes_bitmap(dict(dados, adesivo_bitmap=True))
+                        original, titulo = tp.documento(ponte.cliente, self._preferencias_td(m))
+                        destino = arq.destinos(original, titulo, str(dados.get("pasta") or ""))
+                        r["plano"]["pronto"] = dict(opcoes, destino=destino, original=original)
+                        texto += ("\n\nDepois, numa página nova 'PathDraw SVG': materiais e adesivo prontos para o "
+                                  "PathToMesh. Grava:\n- %s (CorelDRAW 25)\n- %s\nO arquivo original não é alterado."
+                                  % (destino["cdr"], destino["svg"]))
+                    else:
+                        texto += "\n\nUm Ctrl+Z no TraceDraw desfaz tudo. O arquivo não é salvo."
                     self._troca_base = r["plano"]
-                    return {"ok": True, "confirmar": True, "texto": r["texto"], "linhas": r["linhas"],
+                    return {"ok": True, "confirmar": True, "texto": texto, "linhas": r["linhas"], "forma": r["forma"],
                             "mensagem": "Prévia: nada foi mudado. O que sairia está selecionado no desenho."}
-                r = ttb.aplicar(ponte.cliente, plano)
+                if pronto:
+                    r = tp.executar(ponte.cliente, plano, pronto["destino"], pronto["original"], pronto["dpi"],
+                                    pronto["modo_cor"], self._f["versao_atual"]().get("curto", ""))
+                else:
+                    r = ttb.aplicar(ponte.cliente, plano)
+        except arq.ErroPronto as e:
+            texto = str(e)
+            return {"ok": False, "mensagem": texto[:1].upper() + texto[1:].rstrip(".") + "."}
+        except caminhos.ErroCatalogo as e:
+            return {"ok": False, "mensagem": str(e)}
         except ttb.tb.ErroTroca as e:
             texto = str(e)
             return {"ok": False, "mensagem": texto if texto[:1].isupper() else "Não troquei a base: %s." % texto}
         except m.Erro as e:
             extra = " Se a base já mudou no desenho, use Ctrl+Z no TraceDraw." if acao == "base_trocar_aplicar" else ""
             return {"ok": False, "mensagem": str(e) + extra}
+        if pronto:
+            faltam = len(r["sem_material"])
+            return {"ok": True, "linhas": r["linhas"],
+                    "conferencia": cf.conferir(ttb.tda.itens_conferencia(r["arvore"])),
+                    "mensagem": "Pronto: base trocada, materiais e adesivo aplicados. SVG: %s. CDR 25 novo (é ele que "
+                                "está aberto agora): %s.%s" % (r["svg"], r["cdr"], (
+                                    " ATENÇÃO: %d peça(s) sem material reconhecido, veja a lista." % faltam) if faltam
+                                    else (" Confira o material de %d peça(s) na lista." % len(r["duvidas"])
+                                          if r["duvidas"] else ""))}
         return {"ok": True, "linhas": r["linhas"], "conferencia": cf.conferir(ttb.tda.itens_conferencia(r["arvore"])),
                 "mensagem": "Base trocada por '%s': veja no TraceDraw. Um Ctrl+Z desfaz. O arquivo não foi salvo."
                             % plano["nome"]}
+
+    @staticmethod
+    def _preferencias_td(motor):
+        """A pasta de preferências do TraceDraw em que a conexão foi achada ('' = não se sabe)."""
+        conexao = getattr(getattr(motor, "deteccao", None), "conexao", None) or {}
+        return getattr(motor, "pasta", None) or conexao.get("pasta") or ""
 
     def _medir_base_td(self):
         """'Salvar base selecionada como predefinição' no TraceDraw (só lê)."""

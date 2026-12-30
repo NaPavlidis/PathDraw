@@ -1,16 +1,17 @@
 """Botão 'Trocar base' no TraceDraw: tira do LAYOUT a base fictícia e põe a da predefinição escolhida.
 
 Dois passos, sempre nesta ordem:
-    previa(cliente, base)     só LÊ e SELECIONA no desenho o que sairia; devolve o plano e o texto da confirmação
+    previa(cliente, ...)      só LÊ e SELECIONA no desenho o que sairia; devolve o plano e o texto da confirmação
     aplicar(cliente, plano)   confere que o desenho é o MESMO da prévia e, num único run_script (= um Ctrl+Z),
                               apaga a base antiga e cria a nova atrás de tudo; falhou no meio = `undo`
-A regra que acha a base é pura (`catalogo/trocar_base.py`); as medidas da nova são de `catalogo.base.calcular`.
-Nada aqui salva o arquivo. O CorelDRAW não tem este botão (motor.MotorCorel.INDISPONIVEL).
+A regra que acha a base e as medidas da nova são puras (`catalogo/trocar_base.py`): proporção automática (padrão) ou
+a predefinição (`catalogo.base.calcular`), retangular ou redonda, centrada no pé. A plaquinha que estava sobre a base
+antiga anda junto. Nada aqui salva o arquivo (isso é do `tracedraw_pronto.py`). O CorelDRAW não tem este botão (motor.MotorCorel.INDISPONIVEL).
 """
 from __future__ import annotations
 
 import json
-from typing import Any, Dict, List, Sequence, Set
+from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 
 import motor_tracedraw as td
 import registro_tempo as rt
@@ -20,6 +21,7 @@ from nesting import acabamento as ac
 
 TOLERANCIA_MM = 0.05
 MAX_LISTA = 12
+MAX_CURVAS = 40                 # da base antiga, para reconhecer a forma
 MSG_SEM_BASE = ("Não achei uma base separada para trocar na primeira página (a base pode fazer parte do desenho). "
                 "Nada foi mudado. Se ela existir, selecione só a base no desenho e clique de novo.")
 MSG_JA_TEM = ("A primeira página já tem base de material (contorno de cor de base). Nada foi mudado. Para trocá-la, "
@@ -54,7 +56,7 @@ function trocar() {
   if (ActiveDocument.Name !== P.documento || pg.id !== P.pagina || JSON.stringify(topo(pg)) !== JSON.stringify(P.topo))
     return {recusa: 'mudou'};
   // 'grupos': com tudo num grupo único, mover o grupo não muda as caixas de dentro, só a dele
-  try { if (!P.saem.concat(P.ficam, P.grupos).every(igual)) return {recusa: 'mudou'}; } catch (e) { return {recusa: 'mudou'}; }
+  try { if (!P.saem.concat(P.ficam, P.movem, P.grupos).every(igual)) return {recusa: 'mudou'}; } catch (e) { return {recusa: 'mudou'}; }
   let camada = null, presa = false;
   pg.Layers.forEach(l => {
     if (camada || !l.Visible) return;
@@ -67,19 +69,22 @@ function trocar() {
     mudou = true;
     P.saem.forEach(o => new Shape(o.id).Delete());
     const novos = P.chapas.map(r => {
-      const s = camada.CreateRectangle(r.x, r.y, r.w, r.h);
+      const s = r.redonda ? camada.CreateEllipse(r.x, r.y, r.w, r.h) : camada.CreateRectangle(r.x, r.y, r.w, r.h);
       s.Fill.ApplyUniformFill(new Color(r.fundo));
       s.Outline.SetProperties(Math.max(s.Outline.Width || 0, P.largura), new Color(r.contorno));
       s.Name = r.nome;
       return s;
     });
     novos.slice().reverse().forEach(s => s.OrderToBack());
+    P.movem.forEach(o => new Shape(o.id).Move(P.dx, P.dy));
     const ids = novos.map(s => s.id), saiu = new Set(P.saem.map(o => o.id));
     const depois = topo(pg), antes = P.topo.filter(i => !saiu.has(i));
     if (JSON.stringify(depois.filter(i => !ids.includes(i))) !== JSON.stringify(antes)) throw new Error('outros objetos mudaram');
     const visiveis = []; pg.Layers.forEach(l => { if (l.Visible) l.Shapes.ids.forEach(i => visiveis.push(i)); });
     if (JSON.stringify(visiveis.slice(0, ids.length)) !== JSON.stringify(ids)) throw new Error('a base não ficou atrás de tudo');
     if (!P.ficam.every(igual)) throw new Error('uma peça saiu do lugar');
+    if (!P.movem.every(o => igual({id: o.id, x: o.x + P.dx, y: o.y + P.dy, w: o.w, h: o.h})))
+      throw new Error('a plaquinha não ficou no lugar');
     ActiveDocument.ClearSelection();
     return {ids: ids};
   } catch (e) { return {erro: String(e), mudou: mudou}; }
@@ -120,9 +125,44 @@ def _tamanho(c: Sequence[float]) -> str:
     return "%.0f x %.0f mm" % (c[2] - c[0], c[1] - c[3])
 
 
-def previa(cliente: td.ClienteMcp, nome: str, valores: Any, usar_3d: bool = False) -> Dict[str, Any]:
-    """{'plano', 'texto' (a pergunta), 'linhas'}. Não muda o desenho: só a seleção e a página ativa.
-    tb.ErroTroca com o motivo quando não há o que trocar."""
+def _caminhos(cliente: td.ClienteMcp, ids: Sequence[int]) -> Dict[int, List[List[Tuple[float, float]]]]:
+    if not ids:
+        return {}
+    import tracedraw_adesivo as tad
+    return {i: [p for p, _ in td.subcaminhos_svg(d, 0.05) if len(p) > 2]
+            for i, d in tad.ler_caminhos(cliente, ids).items()}
+
+
+def _medir_pe(cliente: td.ClienteMcp, arv: tda.Arvore, itens: Sequence[Dict[str, Any]],
+              fora: Sequence[int]) -> Optional[Tuple[float, float, float]]:
+    """tb.medir_pe das peças que encostam na base; None se alguma não puder ser lida (símbolo, grupo transformado)."""
+    folhas: List[int] = []
+    for o in tb.pecas_do_pe(itens, fora):
+        if o.get("tipo") == tda.TIPO_GRUPO:
+            dentro = arv.folhas([o["id"]])
+            c = tb.bases.caixa_envolvente([tb.caixa(f) for f in dentro])
+            if c is None or max(abs(a - b) for a, b in zip(c, tb.caixa(o))) > tb.TOLERANCIA_GRUPO_MM:
+                return None
+            folhas += [int(f["id"]) for f in dentro if tb.e_peca(f)]
+        else:
+            folhas.append(int(o["id"]))
+    lidos = _caminhos(cliente, folhas)
+    if not folhas or any(not lidos.get(i) for i in folhas):
+        return None
+    return tb.medir_pe([a for i in folhas for a in lidos[i]])
+
+
+def _forma(cliente: td.ClienteMcp, arv: tda.Arvore, ids: Sequence[int]) -> str:
+    folhas = arv.folhas(ids)
+    return tb.detectar_forma(folhas, _caminhos(cliente, [int(o["id"]) for o in folhas if o.get("tipo") == "Curve"
+                                                         or o.get("quadro")][:MAX_CURVAS]))
+
+
+def previa(cliente: td.ClienteMcp, nome: str = "", valores: Any = None, usar_3d: bool = True,
+           forma: str = tb.AUTO) -> Dict[str, Any]:
+    """{'plano', 'texto' (a pergunta), 'linhas', 'forma', 'documento'}. Não muda o desenho: só a seleção e a página
+    ativa. `nome` vazio = proporção automática; senão a predefinição (`nome`, `valores`). `forma`: 'auto' (a da base
+    antiga), 'reta' ou 'redonda'. tb.ErroTroca com o motivo quando não há o que trocar."""
     with rt.etapa("trocar base: ler a página"):
         with rt.com("MCP ler a página"):
             r = cliente.script_json(JS_LER)
@@ -149,7 +189,15 @@ def previa(cliente: td.ClienteMcp, nome: str, valores: Any, usar_3d: bool = Fals
         # tudo num grupo único: a camada é a do grupo
         if any(arv.camada_de[i].get("travada") for i in visiveis if i in saem_ids or len(visiveis) == 1):
             raise tb.ErroTroca("a base antiga está numa camada travada: destrave a camada e tente de novo")
-        pe = tb.trofeu(itens, saem_ids)
+        corpo = tb.trofeu(itens, saem_ids)
+        cobrem = set(tb.cobrem_tudo(itens))
+        desenhadas = [o for o in saem if o["id"] not in cobrem] or saem
+        antiga = tb.bases.caixa_envolvente([tb.caixa(o) for o in desenhadas])
+        achada = _forma(cliente, arv, [o["id"] for o in desenhadas])
+        usada = forma if forma in (tb.RETA, tb.REDONDA) else achada
+        pe = _medir_pe(cliente, arv, itens, saem_ids)
+        centro = (pe[0] + pe[1]) / 2.0 if pe else (antiga[0] + antiga[2]) / 2.0
+        pe_y = pe[2] if pe else corpo[3]
         medida = None
         if r.get("tres"):
             try:
@@ -157,7 +205,18 @@ def previa(cliente: td.ClienteMcp, nome: str, valores: Any, usar_3d: bool = Fals
             except tb.ErroTroca:
                 medida = None
         medido = bool(usar_3d and medida)
-        chapas = tb.chapas(pe, tb.com_medida(valores, medida) if medido else valores)
+        if nome:
+            meia = (corpo[2] - corpo[0]) / 2.0
+            chapas = tb.chapas((centro - meia, corpo[1], centro + meia, pe_y),
+                               tb.com_medida(valores, medida) if medido else valores)
+            if usada == tb.REDONDA:
+                chapas = tb.arredondar(chapas, pe_y)
+        else:
+            chapas = tb.chapas_automaticas(centro, pe_y, pe[1] - pe[0] if pe else 0.0, antiga[2] - antiga[0], usada,
+                                           medida["exata"] if medido else None, medida["pe"] if medido else 0.0)
+        placa = tb.sobre_a_base(itens, saem_ids, antiga, pe_y)
+        dx, dy = tb.acompanhar(placa, antiga, pe_y, chapas)
+        movem = {o["id"] for o in placa}
     with rt.etapa("trocar base: selecionar a prévia"):
         with rt.com("MCP selecionar"):
             cliente.script_json(tda._js(JS_SELECIONAR, ids=saem_ids))
@@ -166,34 +225,46 @@ def previa(cliente: td.ClienteMcp, nome: str, valores: Any, usar_3d: bool = Fals
              for o in saem]
     if len(lista) > MAX_LISTA:
         lista = lista[:MAX_LISTA] + ["- e mais %d" % (len(saem) - MAX_LISTA)]
+    padrao = "proporção da predefinição" if nome else "proporção automática"
+    nome = nome or tb.NOME_AUTOMATICA
     novas = ["- %s (%s), %s" % ("chapa interna, preta" if k else "chapa de trás, dourada", c["material"],
                                 _tamanho(c["caixa"])) for k, c in enumerate(chapas)]
     if medido:
         origem = "tamanho medido da página '%s'" % (r["tres"]["pagina"].get("nome") or "3d")
     elif usar_3d:
-        origem = "proporção da predefinição: não achei uma base medível numa página '3d'"
+        origem = padrao
     elif medida:
-        origem = "proporção da predefinição; há uma página '3d' com base: marque a opção para usar o tamanho dela"
+        origem = padrao + "; há uma página '3d' com base: marque a opção para usar o tamanho dela"
     else:
-        origem = "proporção da predefinição"
+        origem = padrao
     linhas = (["Sai (%s, já selecionado no desenho):" % ("a sua seleção" if selecao else "achado pela posição")] + lista
+              + ["Forma: %s (%s)" % (tb.NOMES_FORMA[usada], "a da base antiga" if usada == achada else
+                                     "escolhida por você; a antiga parece %s" % tb.NOMES_FORMA[achada])]
               + ["Entra: base '%s' (%s):" % (nome, origem)] + novas)
-    if mantidos:
-        linhas.append("Fica: " + "; ".join(tb.descrever(o) for o in ficam if o["id"] in mantidos))
+    if pe:
+        linhas.append("Centro: o pé do troféu, que tem %.0f mm de largura" % (pe[1] - pe[0]))
+    else:
+        linhas.append("ATENÇÃO: não consegui medir o pé do troféu; usei o centro da base antiga. Confira a posição")
+    if placa:
+        linhas.append("Vai junto para a frente da base nova: " + "; ".join(tb.descrever(o) for o in placa))
+    resto = [o for o in ficam if o["id"] in mantidos and o["id"] not in movem]
+    if resto:
+        linhas.append("Fica: " + "; ".join(tb.descrever(o) for o in resto))
     plano = {"nome": nome, "documento": arv.dados.get("documento"), "pagina": arv.pagina.get("id"), "topo": arv.topo,
-             "saem": [_so_caixa(o) for o in saem], "ficam": [_so_caixa(o) for o in ficam],
+             "saem": [_so_caixa(o) for o in saem], "ficam": [_so_caixa(o) for o in ficam if o["id"] not in movem],
+             "movem": [_so_caixa(o) for o in placa], "dx": dx, "dy": dy,
              "grupos": [_so_caixa(arv.obj(i)) for i in arv.topo], "chapas": chapas}
-    return {"plano": plano, "linhas": linhas,
-            "texto": "Confira no desenho o que está selecionado: é isso que será apagado.\n\n" + "\n".join(linhas)
-                     + "\n\nUm Ctrl+Z no TraceDraw desfaz tudo. O arquivo não é salvo."}
+    return {"plano": plano, "linhas": linhas, "forma": usada, "documento": arv.dados.get("documento"),
+            "texto": "Confira no desenho o que está selecionado: é isso que será apagado.\n\n" + "\n".join(linhas)}
 
 
 def _params(plano: Dict[str, Any]) -> Dict[str, Any]:
     chapas = []
     for c in plano["chapas"]:
         d = tda.dados_da_base([c], plano["nome"], c["fundo"])
-        chapas.append(dict(d["rets"][0], fundo=d["fundo"]))
-    return dict({k: plano[k] for k in ("documento", "pagina", "topo", "saem", "ficam", "grupos")}, chapas=chapas,
+        chapas.append(dict(d["rets"][0], fundo=d["fundo"], redonda=c.get("forma") == tb.REDONDA))
+    return dict({k: plano[k] for k in ("documento", "pagina", "topo", "saem", "ficam", "movem", "dx", "dy", "grupos")},
+                chapas=chapas,
                 largura=ac.LARGURA_CONTORNO_MM, tolerancia=TOLERANCIA_MM)
 
 

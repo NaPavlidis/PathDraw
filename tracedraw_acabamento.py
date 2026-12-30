@@ -139,14 +139,15 @@ def material(hex_cor: str) -> Dict[str, Any]:
     return ptm.identificar_material(hex_cor) or {} if hex_cor else {}
 
 
-def alvo_svg(cor: Optional[Dict[str, Any]]) -> Tuple[Optional[Dict[str, Any]], str]:
+def alvo_svg(cor: Optional[Dict[str, Any]], magenta_rgb: bool = False) -> Tuple[Optional[Dict[str, Any]], str]:
     """A cor final de um preenchimento/contorno no SVG do TraceDraw: (Color.v a gravar ou None = fica, nota).
-    Magenta do adesivo = CMYK 0,100,0,0; cor de MATERIAL = RGB exato; já CMYK = fica; o resto vira CMYK."""
+    Magenta do adesivo = CMYK 0,100,0,0 (`magenta_rgb`: RGB exato #ec268f, como as outras cores de material); cor de
+    MATERIAL = RGB exato; já CMYK = fica; o resto vira CMYK."""
     if not cor:
         return None, ""
     v, h = cor.get("v") or {}, str(cor.get("hex") or "").lower()
     normal = hex_normalizado(cor)
-    if normal == ac.HEX_ADESIVO:
+    if normal == ac.HEX_ADESIVO and not magenta_rgb:
         if cmyk_lido(v) == MAGENTA_CMYK:
             return None, ""
         return cor_cmyk(MAGENTA_CMYK), "magenta do adesivo em CMYK 0,100,0,0"
@@ -262,6 +263,20 @@ try {
   criados.slice().reverse().forEach(s => s.OrderToBack());
 } catch (e) { criados.forEach(s => { try { s.Delete(); } catch (e2) {} }); throw e; }
 print(JSON.stringify({ids: criados.map(s => s.id)}));
+"""
+
+# 'pronto' (Trocar base): na cópia, os grupos que têm PowerClip dentro são abertos (o adesivo só olha o nível de cima).
+JS_DESAGRUPAR = r"""
+const IDS = %(ids)s;
+function cx(ids) { let r = null; ids.forEach(i => { const b = new Shape(i).Bounds;
+  const q = [b.left, b.bottom, b.left + b.width, b.bottom + b.height];
+  r = r ? [Math.min(r[0], q[0]), Math.min(r[1], q[1]), Math.max(r[2], q[2]), Math.max(r[3], q[3])] : q; }); return r; }
+function topo() { let r = []; ActivePage.Layers.forEach(l => { r = r.concat(l.Shapes.ids); }); return r; }
+const a = cx(topo());
+IDS.forEach(i => new Shape(i).Ungroup());
+const b = cx(topo());
+if (a.some((v, k) => Math.abs(v - b[k]) > 0.1)) throw new Error('as peças saíram do lugar ao desagrupar');
+print(JSON.stringify({n: IDS.length}));
 """
 
 # As cores do SVG, todas de uma vez: [{id, fill: Color.v|null, stroke: {w, cor}|null}].
@@ -504,7 +519,9 @@ class Plano:
     """As operações de cor (uma por objeto) e o relatório, como o `preparar_svg` do Corel."""
 
     def __init__(self, arv: Arvore, paradas: Dict[int, Any], regras_antigas: bool = False,
-                 limite: float = ac.LIMITE_MDF_6_PADRAO):
+                 limite: float = ac.LIMITE_MDF_6_PADRAO, magenta_rgb: bool = False):
+        self.magenta_rgb = magenta_rgb
+        self.magenta = cor_rgb(ac.hex_para_rgb(ac.HEX_ADESIVO)) if magenta_rgb else cor_cmyk(MAGENTA_CMYK)
         self.arv, self.paradas = arv, paradas
         self.regras_antigas, self.limite = regras_antigas, limite
         self.ops: List[Dict[str, Any]] = []
@@ -532,14 +549,14 @@ class Plano:
         notas: List[str] = []
         f_final: Optional[Dict[str, Any]] = None
         if fill is not None:
-            novo, nota = alvo_svg(fill)
+            novo, nota = alvo_svg(fill, self.magenta_rgb)
             f_final = novo or (fill["v"] if fill.get("_novo") else None)
             if nota:
                 notas.append("preenchimento: " + nota)
             self._anotar_material(cor_de_v(f_final) if f_final else fill)
         s_final = None
         if com_contorno and contorno is not None:
-            novo, nota = alvo_svg(contorno)
+            novo, nota = alvo_svg(contorno, self.magenta_rgb)
             if novo is not None or mudou_contorno:
                 # contorno posto pelo PathDraw: pelo menos LARGURA_CONTORNO_MM; só a cor mudou: a mesma largura
                 w = largura if mudou_contorno else (float(o.get("ow") or 0.0) or largura)
@@ -564,12 +581,15 @@ class Plano:
         if o.get("quadro"):
             fill = o.get("fc") if o.get("ft") == "uniform" else None
             f_final, _, notas = self._cmyk_final(o, fill, None, largura, False, com_contorno=False)
-            self._op(i, o, f_final, (largura, cor_cmyk(MAGENTA_CMYK)))
+            self._op(i, o, f_final, (largura, self.magenta))
+            if self.magenta_rgb:
+                self._anotar_material(cor_de_v(self.magenta))
             dentro = self._conteudo(i, o.get("filhos") or [], 0)
             if dentro:
                 notas.append("%d cor(es) do conteúdo convertida(s) para CMYK" % dentro)
-            reg("peça %s: PowerClip, contorno MAGENTA CMYK %d,%d,%d,%d (%s) (aparência do conteúdo intacta%s)" % (
-                (rotulo,) + MAGENTA_CMYK + (ac.HEX_ADESIVO, "; " + "; ".join(notas) if notas else "")))
+            reg("peça %s: PowerClip, contorno MAGENTA %s (%s) (aparência do conteúdo intacta%s)" % (
+                rotulo, "RGB exato" if self.magenta_rgb else "CMYK %d,%d,%d,%d" % MAGENTA_CMYK, ac.HEX_ADESIVO,
+                "; " + "; ".join(notas) if notas else ""))
             return 1, 0
         if o.get("tipo") == TIPO_GRUPO:
             t = n = 0
@@ -743,12 +763,51 @@ def _exportar(cliente: td.ClienteMcp, caminho: str, indice_pagina: int) -> str:
         return f.read()
 
 
+def _abrir_para_pronto(cliente: td.ClienteMcp, arv: Arvore, linhas: List[str]) -> Arvore:
+    """A cópia do 'Trocar base' antes do adesivo: abre os grupos com PowerClip dentro e faz a limpeza do catálogo
+    (texto em curvas, objetos invisíveis e linhas soltas fora). Devolve a página relida."""
+    def tem_quadro(i: int) -> bool:
+        o = arv.objetos.get(int(i)) or {}
+        return bool(o.get("quadro")) or (o.get("tipo") == TIPO_GRUPO and any(tem_quadro(f) for f in o["filhos"]))
+
+    for _ in range(10):
+        grupos = [i for i in arv.topo if arv.visivel(i) and arv.obj(i).get("tipo") == TIPO_GRUPO and tem_quadro(i)]
+        if not grupos:
+            break
+        with rt.com("MCP desagrupar"):
+            cliente.script_json(_js(JS_DESAGRUPAR, ids=grupos))
+        linhas.append("Grupo com PowerClip dentro: %d desagrupado(s) na cópia" % len(grupos))
+        arv = ler(cliente)
+    import tracedraw_catalogo as tcat
+    tcat._limpeza(cliente, arv, linhas)
+    return ler(cliente)
+
+
+def sem_material_no_layout(arv: Arvore, formas: Sequence[int]) -> List[str]:
+    """As peças cujo contorno NÃO diz o material (sem contorno, branco comum, ou uma cor fora da tabela): o SVG segue
+    a regra de sempre (branco = MDF 3 mm) e o usuário confere. Gradiente (acrílico) e adesivo têm regra própria."""
+    saida = []
+    for n, o in enumerate(arv.folhas(formas), start=1):
+        if o.get("quadro") or o.get("tipo") == TIPO_BITMAP or o.get("ft") == "fountain":
+            continue
+        tela = str((o.get("oc") or {}).get("hex") or "").lower() if float(o.get("ow") or 0.0) > 0 else ""
+        if tela in ptm.MAPA_MATERIAIS or material(cor_contorno(o)).get("tipo") == "BASE":
+            continue
+        vai = material(cor_contorno(o) if tela else ac.HEX_CONTORNO_PADRAO).get("nome_material")
+        saida.append("%s, %.0f x %.0f mm (contorno %s: %s)" % (
+            o.get("nome") or "peça %d" % n, float(o.get("w") or 0.0), float(o.get("h") or 0.0), tela or "nenhum",
+            "foi como " + vai if vai else "ficou SEM material"))
+    return saida
+
+
 def preparar_svg(cliente: td.ClienteMcp, pagina_inteira: bool = False, criar_base_op: bool = False,
                  base: Any = None, regras_antigas: bool = False, limite: float = ac.LIMITE_MDF_6_PADRAO,
                  pasta_saida: str = "", nome_pagina: str = NOME_PAGINA_SVG, adesivo_no_svg: bool = False,
                  dpi: int = ac.DPI_PADRAO, modo_cor: str = "auto",
-                 cancelar: Optional[Callable[[], bool]] = None) -> Dict[str, Any]:
-    """O botão SVG no TraceDraw. `cancelar()` (opcional): só entre as etapas (cópia, adesivo, gradientes, base,
+                 cancelar: Optional[Callable[[], bool]] = None, pronto: bool = False) -> Dict[str, Any]:
+    """O botão SVG no TraceDraw. `pronto` (só o 'Trocar base'): abre os grupos com PowerClip, faz a limpeza do
+    catálogo, grava o contorno do adesivo em #ec268f exato e devolve também 'duvidas' (peças sem material no layout),
+    'falhas_adesivo' e 'pagina'. `cancelar()` (opcional): só entre as etapas (cópia, adesivo, gradientes, base,
     cores); levanta nesting.contorno.Cancelado com `.passos` = quantos run_script (um undo cada) já mudaram o
     desenho. Depois de pintar as cores já não cancela (exportar é a última etapa). Sem `cancelar` nada muda. Devolve {'ok', 'tratadas', 'nao_tratadas', 'linhas', 'avisos', 'arquivo',
     'copiadas', 'origem', 'base_criada', 'aviso_base', 'cores_exatas', 'resumo_adesivo'}. Cada etapa = um
@@ -772,6 +831,11 @@ def preparar_svg(cliente: td.ClienteMcp, pagina_inteira: bool = False, criar_bas
     indice = int(arv.pagina.get("indice") or 1) - 1
     pasta_saida = pasta_saida or os.path.join(os.path.dirname(os.path.abspath(__file__)), PASTA_SAIDA)
 
+    if pronto:
+        with rt.etapa("SVG: abrir grupos e limpar"):
+            arv = _abrir_para_pronto(cliente, arv, saida["linhas"])
+            formas = [i for i in arv.topo if arv.visivel(i)]
+        saida["pagina"] = indice
     passos = 1                         # a cópia já é 1 passo de desfazer (um run_script)
     checar_cancelamento(cancelar, passos)
     if adesivo_no_svg:
@@ -788,6 +852,8 @@ def preparar_svg(cliente: td.ClienteMcp, pagina_inteira: bool = False, criar_bas
                 with rt.etapa("adesivo-svg: reler a página"):
                     arv = ler(cliente)
         saida["linhas"] += ra["linhas"]
+        if pronto:
+            saida["falhas_adesivo"], saida["adesivos"] = ra["falhas"], ra["powerclips"]
         saida["resumo_adesivo"] = ra["resumo"]
         checar_cancelamento(cancelar, passos)
 
@@ -842,7 +908,9 @@ def preparar_svg(cliente: td.ClienteMcp, pagina_inteira: bool = False, criar_bas
 
     checar_cancelamento(cancelar, passos + (1 if saida["base_criada"] else 0))
     with rt.etapa("cores do SVG + conversão CMYK", total=len(formas)):
-        plano = Plano(arv, paradas, regras_antigas, limite)
+        if pronto:
+            saida["duvidas"] = sem_material_no_layout(arv, formas)
+        plano = Plano(arv, paradas, regras_antigas, limite, magenta_rgb=pronto)
         for k, fid in enumerate(formas):
             rt.item(k + 1, len(formas), "convertendo cor")
             o = arv.obj(fid)

@@ -361,6 +361,7 @@ _PREFIXOS_COM = sorted((
     "MCP ler a página", "MCP copiar para página nova", "MCP criar a base", "MCP pintar", "MCP export SVG",
     "MCP export (paradas)",                                # base e SVG no TraceDraw
     "MCP document_info", "MCP selecionar", "MCP trocar a base", "MCP undo",    # Trocar base
+    "MCP desagrupar", "MCP salvar o CDR",
 ), key=len, reverse=True)
 _RE_SOBRA_SEGURA = re.compile(r"^\s*(\d+)?(?:\s*\((\d+ (?:dpi|página\(s\)))\))?\s*$")
 _RE_LINHA_TEMPO = re.compile(r"^(?P<cab>\S+\s+\+\s*[\d.]+(?: min [\d.]+)? ?(?:ms|s)?\s+)(?P<tipo>\S+)(?P<sp>\s+)(?P<txt>.*)$")

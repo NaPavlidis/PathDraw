@@ -7,7 +7,9 @@ A regra é SÓ de posição, na primeira página, com as peças de baixo para ci
 - PowerClip, bitmap e texto nunca são base: por cima dela são a plaquinha/miniatura e ficam;
 - retângulo COM efeito que cobre tudo, também atrás, é a sombra da base antiga: sai junto, mas só se houver base;
 - tudo num grupo único: vale o que está dentro dele;
-- o pé do troféu é medido sem PowerClip, bitmap e texto (a plaquinha desce abaixo do pé).
+- o pé do troféu é medido sem PowerClip, bitmap e texto (a plaquinha desce abaixo do pé);
+- o CENTRO da base nova é o do pé (largura do contorno do corpo nos 10 mm de baixo), não o da caixa do troféu;
+- a base antiga com elipse larga é redonda: as chapas novas são círculos.
 'Ter efeito' sozinho NÃO marca a base (textos com sombra também têm). Na dúvida não acha nada, e o usuário
 seleciona a base à mão. A regra foi ajustada em 6 arquivos: por isso há sempre uma prévia antes de mudar.
 
@@ -29,7 +31,20 @@ NAO_E_PECA = ("Text", "Bitmap", "ClipFrame")
 NOMES = {"Group": "Grupo", "Rectangle": "Retângulo", "Curve": "Curva", "Ellipse": "Elipse", "Polygon": "Polígono",
          "Text": "Texto", "Bitmap": "Bitmap", "ClipFrame": "PowerClip", "Symbol": "Símbolo"}
 
+RETA, REDONDA, AUTO = "reta", "redonda", "auto"
+NOMES_FORMA = {RETA: "retangular", REDONDA: "redonda"}
+NOME_AUTOMATICA = "Automática 3+6 mm"
+# Proporção automática, medida nos 8 SVG prontos do usuário (KAR25001: base desenhada 207 -> 197 mm; KAR25003: 140 -> 118)
+FATOR_RETA, FATOR_REDONDA = 0.953, 0.843     # largura nova / largura da base antiga desenhada
+PROFUNDIDADE_RETA = 0.48                     # da largura
+PE_RETA, PE_REDONDA = 0.33, 0.40             # onde o pé apoia, a partir do lado de trás
+RECUO_MM, RECUO_REDONDA_MM = 6.0, 5.0        # da chapa de cima, por lado
+FOLGA_PE_MM = 8.0                            # por lado: a base nunca é mais estreita que o pé + isto
+FAIXA_PE_MM = 10.0                           # nos 8 SVG a base está a até 2,3 mm do centro desta faixa
+CORPO_MINIMO = 0.30                          # da altura do troféu: abaixo disso não mede o pé
+
 Objeto = Dict[str, Any]
+Ponto = Tuple[float, float]
 
 
 class ErroTroca(ValueError):
@@ -147,7 +162,11 @@ def medir_pagina_3d(itens: Sequence[Objeto]) -> Optional[Dict[str, Any]]:
         medida = bases.medir(trofeu(itens, {int(o["id"]) for o in itens[:len(chapas)]}), chapas)
     except ValueError:
         return None
-    return dict(medida, dupla=len(chapas) == 2)
+    exata: Dict[str, Any] = {"largura": fora[2] - fora[0], "altura": fora[1] - fora[3]}
+    if len(chapas) == 2:
+        exata["recuo_x"] = ((d[0] - fora[0]) + (fora[2] - d[2])) / 2.0
+        exata["recuo_y"] = ((fora[1] - d[1]) + (d[3] - fora[3])) / 2.0
+    return dict(medida, dupla=len(chapas) == 2, exata=exata)
 
 
 def com_medida(valores: Any, medida: Dict[str, Any]) -> Dict[str, Any]:
@@ -161,6 +180,134 @@ def com_medida(valores: Any, medida: Dict[str, Any]) -> Dict[str, Any]:
 def chapas(caixa_trofeu: Caixa, valores: Any) -> List[Dict[str, Any]]:
     """`bases.calcular` + o preenchimento de cada chapa: a de trás dourada, a interna preta."""
     return [dict(r, fundo=DOURADO if k == 0 else PRETO) for k, r in enumerate(bases.calcular(caixa_trofeu, valores))]
+
+
+# ---------------------------------------------------------------- proporção automática (medida nos SVG do usuário)
+def _elipse(aneis: Sequence[Sequence[Ponto]]) -> bool:
+    """O contorno é uma elipse (elipse convertida em curva)? Um anel só, todos os pontos sobre a elipse da caixa."""
+    if len(aneis) != 1 or len(aneis[0]) < 12:
+        return False
+    xs, ys = [p[0] for p in aneis[0]], [p[1] for p in aneis[0]]
+    rx, ry = (max(xs) - min(xs)) / 2.0, (max(ys) - min(ys)) / 2.0
+    if rx <= 0 or ry <= 0:
+        return False
+    cx, cy = (max(xs) + min(xs)) / 2.0, (max(ys) + min(ys)) / 2.0
+    return all(abs(((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2 - 1.0) <= 0.08 for x, y in aneis[0])
+
+
+def detectar_forma(folhas: Sequence[Objeto], aneis: Dict[int, Sequence[Sequence[Ponto]]]) -> str:
+    """'redonda' se uma das peças LARGAS da base antiga (>= 70% da mais larga) é elipse ou curva em forma de elipse;
+    senão 'reta'. `aneis`: {id: contorno achatado} das curvas."""
+    maior = max([float(o.get("w") or 0.0) for o in folhas] or [0.0])
+    for o in folhas:
+        if float(o.get("w") or 0.0) >= 0.7 * maior > 0 and (
+                o.get("tipo") == "Ellipse" or _elipse(aneis.get(int(o["id"])) or [])):
+            return REDONDA
+    return RETA
+
+
+def pecas_do_pe(itens: Sequence[Objeto], fora: Collection[int]) -> List[Objeto]:
+    """As peças do CORPO (>= 30% da altura do troféu) que chegam ao pé (os FAIXA_PE_MM de baixo)."""
+    c = trofeu(itens, fora)
+    corpo = [o for o in itens if int(o["id"]) not in fora and e_peca(o)
+             and float(o["h"]) >= CORPO_MINIMO * (c[1] - c[3])]
+    if not corpo:
+        return []
+    baixo = min(caixa(o)[3] for o in corpo)
+    return [o for o in corpo if caixa(o)[3] <= baixo + FAIXA_PE_MM]
+
+
+def medir_pe(aneis: Sequence[Sequence[Ponto]]) -> Optional[Tuple[float, float, float]]:
+    """(esquerda, direita, y do pé): a largura do contorno nos FAIXA_PE_MM de baixo, a parte que encosta na base."""
+    ys = [p[1] for a in aneis for p in a]
+    if not ys:
+        return None
+    y0, xs = min(ys), []
+    y1 = y0 + FAIXA_PE_MM
+    for a in aneis:
+        for (xa, ya), (xb, yb) in zip(a, list(a[1:]) + [a[0]]):
+            if min(ya, yb) > y1:
+                continue
+            if abs(yb - ya) < 1e-9:
+                xs += [xa, xb]
+                continue
+            for y in (min(ya, y1), min(yb, y1)):
+                xs.append(xa + (xb - xa) * (y - ya) / (yb - ya))
+    return (min(xs), max(xs), y0) if xs and max(xs) > min(xs) else None
+
+
+def chapas_automaticas(centro: float, pe_y: float, largura_pe: float, largura_antiga: float, forma: str,
+                       exata: Optional[Dict[str, Any]] = None, pe_3d: float = 0.0) -> List[Dict[str, Any]]:
+    """As 2 chapas (3 mm atrás, 6 mm dentro) na proporção dos troféus prontos do usuário. `exata`/`pe_3d`: o que a
+    página '3d' mediu (mm e %), que vale como está. Sem ela a base nunca é menor que o pé com folga."""
+    redonda = forma == REDONDA
+    if exata:
+        largura, altura, pe = exata["largura"], exata["altura"], pe_3d / 100.0
+    else:
+        largura = max(largura_antiga * (FATOR_REDONDA if redonda else FATOR_RETA), largura_pe + 2 * FOLGA_PE_MM)
+        altura, pe = max(largura * PROFUNDIDADE_RETA, bases.PADRAO["minimo"]), PE_REDONDA if redonda else PE_RETA
+    if largura <= 0:
+        raise ErroTroca("a base antiga não tem largura")
+    recuo = RECUO_REDONDA_MM if redonda else RECUO_MM
+    rx, ry = (exata or {}).get("recuo_x", recuo), (exata or {}).get("recuo_y", recuo)
+    if redonda:
+        altura, ry = largura, rx
+        pe = PE_REDONDA
+    topo = pe_y + altura * pe
+    fora = (centro - largura / 2, topo, centro + largura / 2, topo - altura)
+    dentro = (fora[0] + rx, fora[1] - ry, fora[2] - rx, fora[3] + ry)
+    return [_chapa(cor, c, fundo, forma) for cor, c, fundo in (("#f58634", fora, DOURADO), ("#3e4095", dentro, PRETO))]
+
+
+def _chapa(cor: str, c: Caixa, fundo: Tuple[int, ...], forma: str) -> Dict[str, Any]:
+    return {"cor": cor, "caixa": c, "fundo": fundo, "forma": forma,
+            "material": bases.ptm.MAPA_MATERIAIS[cor]["nome_material"]}
+
+
+def arredondar(retas: Sequence[Dict[str, Any]], pe_y: float) -> List[Dict[str, Any]]:
+    """As chapas de uma predefinição em círculos concêntricos: diâmetro = largura, pé a PE_REDONDA."""
+    e, _, d, _ = retas[0]["caixa"]
+    cx, r0 = (e + d) / 2.0, (d - e) / 2.0
+    cy = pe_y + 2 * r0 * PE_REDONDA - r0
+    saida = []
+    for c in retas:
+        r = (c["caixa"][2] - c["caixa"][0]) / 2.0
+        saida.append(dict(c, caixa=(cx - r, cy + r, cx + r, cy - r), forma=REDONDA))
+    return saida
+
+
+def sobre_a_base(itens: Sequence[Objeto], fora: Collection[int], antiga: Caixa, pe_y: float) -> List[Objeto]:
+    """Plaquinha, miniatura e textos que estavam na FRENTE da base antiga: centro dentro dela e abaixo do pé."""
+    corpo = {int(o["id"]) for o in pecas_do_pe(itens, fora)}
+    saida = []
+    for o in itens:
+        c = caixa(o)
+        x, y = (c[0] + c[2]) / 2.0, (c[1] + c[3]) / 2.0
+        if int(o["id"]) not in fora and int(o["id"]) not in corpo and antiga[0] <= x <= antiga[2] \
+                and antiga[3] <= y < pe_y:
+            saida.append(o)
+    return saida
+
+
+def acompanhar(placa: Sequence[Objeto], antiga: Caixa, pe_y: float, novas: Sequence[Dict[str, Any]]) -> Ponto:
+    """(dx, dy) do conjunto da plaquinha: a mesma posição relativa na frente (do pé para baixo) da base nova, sem sair
+    da chapa de cima nem subir além do pé, quando cabe."""
+    c = bases.caixa_envolvente([caixa(o) for o in placa])
+    if c is None or pe_y <= antiga[3]:
+        return 0.0, 0.0
+    e, t, d, b = novas[-1]["caixa"]
+    largura, altura = c[2] - c[0], c[1] - c[3]
+    centro = (e + d) / 2.0
+    x = centro + (c[0] + c[2] - antiga[0] - antiga[2]) / 2.0
+    folga = (d - e - largura) / 2.0
+    x = min(max(x, centro - folga), centro + folga) if folga > 0 else centro
+    if novas[-1].get("forma") == REDONDA:            # no círculo, a parte de baixo é mais estreita que a plaquinha
+        r, meia = (d - e) / 2.0, abs(x - centro) + largura / 2.0
+        b = (t + b) / 2.0 - (max(0.0, r * r - meia * meia) ** 0.5 if meia < r else 0.0)
+    y = pe_y - (pe_y - (c[1] + c[3]) / 2.0) / (pe_y - antiga[3]) * (pe_y - novas[0]["caixa"][3])
+    menor, maior = b + altura / 2.0, pe_y - altura / 2.0
+    y = min(max(y, menor), maior) if menor <= maior else (menor + maior) / 2.0
+    return x - (c[0] + c[2]) / 2.0, y - (c[1] + c[3]) / 2.0
 
 
 def separar(itens: Sequence[Objeto], ids: Collection[int]) -> Tuple[List[Objeto], List[Objeto]]:

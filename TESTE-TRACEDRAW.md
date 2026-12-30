@@ -44,21 +44,29 @@ arquivo mais novo de `logs/` do PathDraw (`erro-*.log`/`tempo-*.log`).
 3. Selecione só a base e clique **Salvar base selecionada como predefinição**: grava a predefinição medida.
 
 ### Trocar base (só no TraceDraw)
-Tira da primeira página (LAYOUT) a base desenhada em 3D e põe a da predefinição escolhida. Teste numa CÓPIA do arquivo.
-1. Abra a cópia de um troféu com base desenhada (KAR25001, AUT26002, HIP26001 ou KAR25003), sem nada selecionado,
-   escolha a predefinição de base e clique **Trocar base**.
-2. Aparece a lista do que sai e do que entra, e o que sai fica **selecionado no TraceDraw**. Nada mudou ainda.
-   Confira se é só a base; **Cancelar** deixa tudo como está.
-3. Clique de novo e confirme: a base antiga some e entram as chapas atrás de tudo, a de trás dourada (contorno
-   #f58634) e a interna preta (contorno #3e4095). Plaquinha, miniatura e textos ficam.
-4. Um **Ctrl+Z** no TraceDraw desfaz a troca inteira. O PathDraw não salva o arquivo.
-5. Pegou a coisa errada ou não achou? Cancele, selecione no TraceDraw só a base antiga e clique de novo: a sua
-   seleção é o que sai.
-6. **Usar o tamanho da página 3d, se houver**: com uma página chamada '3d' que tenha a base (KAR25001), usa as
-   proporções dela. Sem essa página vale a predefinição: se ficar grande, ajuste Folga na largura e Profundidade.
-7. CAM25004 e FES25005 (base integrada ao desenho): tem de avisar que não achou e não mudar nada.
-8. Com a base de material já na página: tem de avisar que já tem base.
-9. Com o CorelDRAW escolhido: o botão fica desligado, com o aviso embaixo.
+Tira da primeira página (LAYOUT) a base desenhada em 3D, põe a base de verdade e já deixa o troféu pronto para o
+PathToMesh. O arquivo original nunca é alterado: sai um CDR novo.
+1. Abra um troféu com base desenhada (KAR25001, AUT26002, HIP26001 ou KAR25003), sem nada selecionado, e clique
+   **Trocar base**.
+2. Aparece a prévia: o que sai (fica **selecionado no TraceDraw**), a **forma** achada, o tamanho das duas chapas, o que
+   vai junto (plaquinha) e **onde vai gravar**. Nada mudou ainda. Se a forma estiver errada, clique **Usar redonda** ou
+   **Usar retangular**. **Cancelar** deixa tudo como está.
+3. **Trocar base**: a barra anda pelas etapas e no fim há:
+   - na página do layout, só a base trocada (dourada atrás, preta por cima, centrada no pé do troféu);
+   - uma página nova **PathDraw SVG** com os materiais e o adesivo prontos;
+   - `<nome>-pronto.cdr` (CorelDRAW 25) ao lado do original e `SVG/<nome>.svg` com a pasta `<nome>_Images`.
+4. KAR25003: a base tem de sair **redonda** (118 e 108 mm). KAR25001: 197 x 97 mm (medida da página 3d).
+5. Leia a lista no fim: ela diz as peças cujo **material o layout não informa**. Contorno branco ou nenhum vai como MDF
+   3 mm; outra cor fica sem material e não aparece no 3D. Para acertar: na página PathDraw SVG, **Sugerir materiais**,
+   **Aplicar** e **Exportar**.
+6. Clique de novo com os arquivos já gravados: tem de perguntar **Gravar com outro nome** ou **Substituir**.
+7. **Salvar em**: escolha outra pasta. Se o PathDraw não descobrir onde está o original, ele pede a pasta aqui.
+8. Desmarque **deixar pronto para o PathToMesh**: só troca a base, não salva nada, e um **Ctrl+Z** desfaz.
+9. **Tamanho = Predefinição de base**: usa a predefinição escolhida em vez do tamanho automático.
+10. Pegou a coisa errada ou não achou? Cancele, selecione no TraceDraw só a base antiga e clique de novo.
+11. CAM25004 e FES25005 (base integrada ao desenho): tem de avisar que não achou e não mudar nada. Com a base de
+    material já na página: tem de avisar que já tem base. Com o CorelDRAW escolhido: o botão fica desligado.
+12. Abra o `-pronto.cdr` no CorelDRAW e o SVG no PathToMesh: confira a base, os adesivos e as peças.
 
 ## 6. Testar o SVG (aba SVG, botão SVG)
 1. Selecione o troféu (com um PowerClip, um gradiente, uma peça sem contorno e uma sem preenchimento) e

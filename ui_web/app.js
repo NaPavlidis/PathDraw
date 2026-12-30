@@ -1396,13 +1396,34 @@
     if (d.ok && d.conferencia) mostrarConferencia(d.conferencia);
     mostrarLogCatalogo(d.linhas);
     $('st-cat').textContent = d.mensagem || '';
-    if (!d.ok || !d.confirmar) return;
+    if (!d.confirmar) return;
+    function responder(valor) {
+      if (valor === 'reta' || valor === 'redonda') {      // outra forma: refaz a prévia
+        $('sel-cat-troca-forma').value = valor;
+        previaTrocaDeBase();
+      } else if (valor) pedirCatalogo('base_trocar_aplicar', valor === true ? {} : { existente: valor });
+      else $('st-cat').textContent = 'Troca cancelada: nada foi mudado no desenho.';
+    }
+    if (d.confirmar === 'existe') {
+      perguntarEscolha('Trocar base', d.mensagem, [
+        { rotulo: 'Cancelar', valor: false },
+        { rotulo: 'Substituir', valor: 'substituir' },
+        { rotulo: 'Gravar com outro nome', valor: 'outro_nome', principal: true }
+      ], responder);
+      return;
+    }
+    if (!d.ok) return;
     perguntarEscolha('Trocar base', d.texto, [
       { rotulo: 'Cancelar', valor: false },
+      d.forma === 'redonda' ? { rotulo: 'Usar retangular', valor: 'reta' } : { rotulo: 'Usar redonda', valor: 'redonda' },
       { rotulo: 'Trocar base', valor: true, principal: true }
-    ], function (sim) {
-      if (sim) pedirCatalogo('base_trocar_aplicar');
-      else $('st-cat').textContent = 'Troca cancelada: nada foi mudado no desenho.';
+    ], responder);
+  }
+  function previaTrocaDeBase() {
+    pedirCatalogo('base_trocar', {
+      usar_3d: $('ck-cat-base-3d').checked, forma: $('sel-cat-troca-forma').value,
+      proporcao: $('sel-cat-troca-proporcao').value, pronto: $('ck-cat-troca-pronto').checked,
+      pasta: $('in-cat-troca-pasta').value, dpi: $('in-dpi').value, modo_cor: $('sel-modo-cor').value
     });
   }
   function mostrarCatalogo(d) {
@@ -1479,7 +1500,10 @@
       pedirCatalogo('base_renomear', { nome: baseNoEditor, novo: $('in-cat-base-nome').value });
     });
     ligar('btn-cat-base-agora', function () { pedirCatalogo('base_agora'); });
-    ligar('btn-cat-base-trocar', function () { pedirCatalogo('base_trocar', { usar_3d: $('ck-cat-base-3d').checked }); });
+    ligar('btn-cat-base-trocar', previaTrocaDeBase);
+    ligar('btn-cat-troca-pasta', function () {
+      chamar('base_trocar_escolher_pasta').then(function (r) { if (r && r.pasta) $('in-cat-troca-pasta').value = r.pasta; });
+    });
     ligar('btn-cat-base-medir', function () { pedirCatalogo('base_medir', { nome: $('in-cat-base-medida').value }); });
     $('ck-cat-base-padrao').addEventListener('change', function () {
       pedirCatalogo('base_padrao', { nome: baseNoEditor, marcar: $('ck-cat-base-padrao').checked });

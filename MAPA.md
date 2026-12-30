@@ -172,15 +172,35 @@
   `base_atual`, sem entrar no exportar/importar; nome `base.MARCA` = aviso na conferência; confirmação
   `confirmar: 'base'` antes de gravar). 'Ignorar seleção' = camada oculta `NOME_CAMADA_FORA`.
   Teste: `teste_catalogo_base.py`.
-- 'Trocar base' (aba SVG, Base; só TraceDraw): regra pura em `catalogo/trocar_base.py` (só posição, 1ª página: larga
-  >= 65%, topo nos 25% de baixo e atrás das demais; PowerClip/bitmap/texto ficam e não medem o pé; sombra = retângulo
-  com efeito que cobre tudo; grupo único = olha dentro; seleção do usuário = a base; `medir_pagina_3d`), ligação em
-  `tracedraw_trocar_base.py`: `previa` (lê, seleciona, devolve o plano) e `aplicar` (`JS_TROCAR`, 1 run_script = 1
-  Ctrl+Z; recusa se documento, ordem ou caixas mudaram desde a prévia; erro no meio = `undo`). Chapas: `bases.calcular` +
-  `dados_da_base`, de trás CMYK 0,20,60,20, interna preta. Ações `base_trocar`/`base_trocar_aplicar`
-  (`Controlador._trocar_base`, plano em `_troca_base`, vale uma vez). No Corel: `MotorCorel.INDISPONIVEL` (id do botão ->
-  aviso; `info_motor()["indisponivel"]`) desliga o botão. Testes: `teste_trocar_base_puro.py` e
-  `teste_trocar_base_arquivos.py <CÓDIGO>` (um arquivo real por vez, em cópia; memória vigiada em `trocar_base_comum.py`).
+- 'Trocar base' (aba SVG, Base; só TraceDraw): regra pura em `catalogo/trocar_base.py`. ACHAR a base antiga: só posição,
+  1ª página (larga >= 65%, topo nos 25% de baixo e atrás das demais; PowerClip/bitmap/texto ficam e não medem o pé;
+  sombra = retângulo com efeito que cobre tudo; grupo único = olha dentro; seleção do usuário = a base).
+  FORMA (`detectar_forma`): elipse larga (ou curva em forma de elipse) na antiga = círculos; o usuário pode forçar.
+  CENTRO = o do PÉ (`pecas_do_pe` + `medir_pe`: largura do contorno do corpo nos `FAIXA_PE_MM` = 10 mm de baixo; nos 8 SVG
+  prontos do usuário a base está a até 2,3 mm dele, contra até 19 mm do centro do corpo); sem medida = centro da base
+  antiga + aviso. PROPORÇÃO automática (padrão, `chapas_automaticas`): largura antiga x 0,953 (reta) ou 0,843 (redonda),
+  profundidade 0,48, pé a 33%/40%, recuo 6/5 mm, nunca menor que o pé + 8 mm por lado; página '3d' = tamanho exato;
+  a predefinição é opção (`chapas`, `arredondar`). PLAQUINHA (`sobre_a_base`/`acompanhar`): o que estava na frente da
+  antiga anda em bloco para a frente da nova. Ligação em `tracedraw_trocar_base.py`: `previa` (lê, seleciona, devolve o
+  plano) e `aplicar` (`JS_TROCAR`, 1 run_script = 1 Ctrl+Z; recusa se o desenho mudou desde a prévia; erro = `undo`).
+  Chapa de trás CMYK 0,20,60,20, interna preta.
+  PRONTO PARA O PATHTOMESH (`ck-cat-troca-pronto`, ligado): `tracedraw_pronto.executar`, em sequência: troca;
+  `tda.preparar_svg(pronto=True)` = a página nova 'PathDraw SVG' com as regras dos botões SVG e ADESIVOS (mais: abre grupos
+  com PowerClip, limpeza do catálogo e contorno do adesivo em RGB exato #ec268f; o botão SVG sozinho segue em CMYK, que
+  sai #ec008c); SVG leve e validação puros em `catalogo/pronto.py` (imagens em `<nome>_Images\`, x/y/width/height sem
+  transform, `validar` com a tabela do PathToMesh) + ficha; `save` versão 25 em `<nome>-pronto.cdr`. NUNCA por cima do
+  original; já existe = pergunta (`confirmar: 'existe'`; `existente`: 'substituir'|'outro_nome'). Etapa falhou = diz qual,
+  `undo` até a foto das páginas bater e nenhum arquivo pela metade. O material que o layout não diz é LISTADO
+  (`duvidas`), nunca inventado. O TraceDraw não diz o caminho de um .cdr aberto (`file` = null): `tp.documento` usa o
+  `recent_files` do settings.json das preferências com o mesmo nome; sem ele, pede a pasta ('Salvar em').
+  Ações `base_trocar`/`base_trocar_aplicar` (`Controlador._trocar_base`, plano em `_troca_base`, vale uma vez). No Corel:
+  `MotorCorel.INDISPONIVEL` (id do botão -> aviso) desliga o botão. Testes: `teste_trocar_base_puro.py`,
+  `teste_trocar_base_arquivos.py <CÓDIGO>` e `teste_trocar_base_pronto.py <CÓDIGO>` (um arquivo real por vez, em cópia;
+  memória vigiada em `trocar_base_comum.py`); medir os SVG do usuário: `referencia-bases/medir_pe.py`; amostras:
+  `entregar_trocar_base.py <CÓDIGO>` → `entrega-trocar-base/`.
+- PowerClip já MOVIDO no TraceDraw: as caixas de `FrameContents` vêm nas coordenadas do quadro, não da página. `JS_MONTAR`
+  (tracedraw_adesivo) confere tirando e recolocando o bitmap, e devolve `dentro` (caixa local) para o `JS_CONFERIR`; antes
+  "corrigia" e o bitmap saía deslocado em dobro. Teste: `teste_tracedraw_adesivo_movido.py`.
 - Abas do topo (só web): ENCAIXE | SVG (`.abas` no topo, `body[data-aba-ativa]`, `trocarAba()` em app.js; o CSS esconde
   `[data-aba="svg"]` na aba ENCAIXE e vice-versa; ids e funções não mudaram). ENCAIXE: predef, peças, tamanho, opções,
   páginas, Simular/ENCAIXAR, prévia. SVG: Adesivo e SVG, Enviar ao catálogo (base, ignorar seleção, exportar), ADESIVOS/SVG.

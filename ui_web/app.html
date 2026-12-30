@@ -300,12 +300,24 @@
               <select id="sel-cat-base" class="campo"></select></label>
             <div class="linha-botoes linha-esquerda">
               <button id="btn-cat-base-agora" type="button" class="botao botao-secundario botao-mini" title="Cria já no Corel a base da predefinição escolhida, para você ver. Um Ctrl+Z desfaz">Criar base agora</button>
-              <button id="btn-cat-base-trocar" type="button" class="botao botao-secundario botao-mini" title="Na primeira página: mostra e seleciona a base desenhada em 3D que sairia e, só depois de você confirmar, põe no lugar a base da predefinição escolhida. Se houver algo selecionado, é a seleção que sai. Um Ctrl+Z desfaz">Trocar base</button>
+              <button id="btn-cat-base-trocar" type="button" class="botao botao-secundario botao-mini" title="Na primeira página: mostra e seleciona a base desenhada em 3D que sairia e, só depois de você confirmar, põe no lugar a base de verdade, centrada no pé. Se houver algo selecionado, é a seleção que sai">Trocar base</button>
               <button id="btn-cat-base-medir" type="button" class="botao botao-secundario botao-mini" title="Desenhe a base (1 ou 2 retângulos com contorno de base) no lugar, junto do troféu, selecione só ela e clique: o PathDraw mede as proporções">Salvar base selecionada como predefinição</button>
               <button id="btn-cat-ignorar" type="button" class="botao botao-secundario botao-mini" title="Selecione no Corel a base desenhada em perspectiva: ela vai para uma camada oculta e não entra no SVG. Um Ctrl+Z desfaz">Ignorar seleção (fora do SVG)</button>
             </div>
             <p id="txt-cat-base-trocar" class="body-sm aviso" data-fixo-corel hidden></p>
-            <label class="marcador" title="Vale para o botão Trocar base: se o arquivo tem uma página '3d' com a base desenhada, usa as proporções dela; os materiais continuam sendo os da predefinição"><input id="ck-cat-base-3d" type="checkbox"><span>Trocar base: usar o tamanho da página 3d, se houver</span></label>
+            <div class="linha-medidas">
+              <label class="campo-rotulado"><span class="label-md suave">Trocar base: forma</span>
+                <select id="sel-cat-troca-forma" class="campo" title="Automática: redonda quando a base antiga tem elipse; senão retangular. A prévia mostra a forma achada"><option value="auto">Automática</option><option value="reta">Retangular</option><option value="redonda">Redonda</option></select></label>
+              <label class="campo-rotulado"><span class="label-md suave">Trocar base: tamanho</span>
+                <select id="sel-cat-troca-proporcao" class="campo" title="Automático: pela largura da base antiga, na proporção dos troféus já prontos, chapas de 3 e 6 mm. Predefinição: a escolhida acima"><option value="auto">Automático</option><option value="predefinicao">Predefinição de base</option></select></label>
+            </div>
+            <label class="marcador" title="Vale para o botão Trocar base: se o arquivo tem uma página '3d' com a base desenhada, usa o tamanho dela"><input id="ck-cat-base-3d" type="checkbox" checked><span>Trocar base: usar o tamanho da página 3d, se houver</span></label>
+            <label class="marcador" title="Depois da troca, numa página nova: materiais e adesivo como nos botões SVG e ADESIVOS; grava o SVG e um CDR 25 novo. Desmarcado: só troca a base, sem salvar nada"><input id="ck-cat-troca-pronto" type="checkbox" checked><span>Trocar base: deixar pronto para o PathToMesh (SVG e CDR 25)</span></label>
+            <label class="campo-rotulado"><span class="label-md suave">Salvar em</span>
+              <input id="in-cat-troca-pasta" class="campo" autocomplete="off" placeholder="Ao lado do original" title="Pasta do CDR novo; o SVG vai na subpasta SVG dela. Vazio = ao lado do arquivo original"></label>
+            <div class="linha-botoes linha-esquerda">
+              <button id="btn-cat-troca-pasta" type="button" class="botao botao-secundario botao-mini" title="Escolher a pasta onde o Trocar base grava">Escolher pasta…</button>
+            </div>
             <label class="campo-rotulado"><span class="label-md suave">Nome da base medida</span>
               <input id="in-cat-base-medida" class="campo" autocomplete="off" title="Nome da predefinição criada pelo botão 'Salvar base selecionada como predefinição'"></label>
             <label class="marcador" title="Esta predefinição vem escolhida toda vez que o programa abre"><input id="ck-cat-base-padrao" type="checkbox"><span>Padrão</span></label>

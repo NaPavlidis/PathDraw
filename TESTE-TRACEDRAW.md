@@ -36,12 +36,13 @@ arquivo mais novo de `logs/` do PathDraw (`erro-*.log`/`tempo-*.log`).
 4. **Simular** (só mostra a prévia) e depois **ENCAIXAR**. Um **Ctrl+Z** no TraceDraw desfaz o encaixe inteiro.
 5. A aba LOG mostra o tempo (`MCP ler a seleção`, `MCP aplicar o encaixe`) como no Corel.
 
-## 5. Testar a BASE (aba SVG, seção "Enviar ao catálogo" > Base)
+## 5. Testar a BASE (aba SVG, seção "Enviar ao catálogo")
+Os botões daqui ficam nos grupos recolhidos **Corrigir à mão** e **Predefinições de base**.
 1. No TraceDraw: um troféu com peças de material (contorno #fefefe, #e6e7e8, #ed3237...). Selecione as peças
    (sem seleção vale a página toda) e escolha a predefinição de base.
 2. **Criar base agora**: aparecem 1 ou 2 retângulos atrás de tudo, na largura da seleção, preenchimento preto
    e contorno da cor da base. Um **Ctrl+Z** apaga a base. Clicar de novo com a base lá = recusa ("já tem base").
-3. Selecione só a base e clique **Salvar base selecionada como predefinição**: grava a predefinição medida.
+3. Selecione só a base e clique **Salvar base selecionada**: grava a predefinição medida.
 
 ### Trocar base (só no TraceDraw)
 Tira da primeira página (LAYOUT) a base desenhada em 3D, põe a base de verdade e já deixa o troféu pronto para o
@@ -82,11 +83,12 @@ PathToMesh. O arquivo original nunca é alterado: sai um CDR novo.
    Confira: AUT26002, AUT26004 e HIP26001 com o fundo em 6 mm; AUT26001, KAR25010, KAR25003 e KAR25001 (299,99 mm) sem.
 6. Clique de novo com os arquivos já gravados: tem de perguntar **Gravar com outro nome** ou **Substituir**.
 7. **Salvar em**: escolha outra pasta. Se o PathDraw não descobrir onde está o original, ele pede a pasta aqui.
-8. Desmarque **deixar pronto para o PathToMesh**: só troca a base, não salva nada, e um **Ctrl+Z** desfaz.
-9. **Tamanho = Predefinição de base**: usa a predefinição escolhida em vez do tamanho automático.
+8. Em **Ajustes automáticos**, desmarque **Deixar pronto para o PathToMesh**: só troca a base, não salva nada, e um **Ctrl+Z** desfaz.
+9. Em **Ajustes automáticos**, **Tamanho = Predefinição de base**: usa a predefinição escolhida em vez do tamanho automático.
 10. Pegou a coisa errada ou não achou? Cancele, selecione no TraceDraw só a base antiga e clique de novo.
 11. CAM25004 e FES25005 (base integrada ao desenho): tem de avisar que não achou e não mudar nada. Com a base de
-    material já na página: tem de avisar que já tem base. Com o CorelDRAW escolhido: o botão fica desligado.
+    material já na página: tem de avisar que já tem base. Com o CorelDRAW escolhido: o botão fica desligado,
+    aparece o motivo e o atalho **Ir para Criar base agora**.
 12. Abra o `-pronto.cdr` no CorelDRAW e o SVG no PathToMesh: confira a base, os adesivos e as peças.
 
 ## 6. Testar o SVG (aba SVG, botão SVG)
@@ -149,6 +151,13 @@ PathToMesh. O arquivo original nunca é alterado: sai um CDR novo.
    forma(s) em X s: ...`; se passar de 5 s o relatório ganha "Aviso: leitura longa de curvas/nós". Mande o log nesse caso.
 
 ## 9. Testar "Enviar ao catálogo" (aba SVG)
+0. A tela tem três etapas (**Troféu**, **Preparar**, **Enviar**) e três grupos recolhidos. Confira:
+   - em **Preparar**, a frase "Automático: forma, tamanho, cores, materiais, adesivo, SVG e CDR 25"; mude a **Forma** em
+     **Ajustes automáticos**: aparece "Mudado por você: forma redonda"; volte para **Automática** e o aviso some;
+   - abra um grupo, feche o PathDraw e abra de novo: o grupo continua aberto;
+   - com os grupos fechados, provoque um erro (ex.: Exportar com uma prévia de materiais na página): o grupo com o
+     botão que resolve abre sozinho.
+   **Conferir**, **Limpar**, **Ignorar seleção** e os materiais (passo 10) ficam em **Corrigir à mão**.
 1. Abra no TraceDraw um .cdr salvo em `CATALOGO\<modalidade>\<troféu>\` e clique **Ler documento**: código,
    modalidade e medidas aparecem. **Conferir**: o semáforo; clique numa peça da lista = ela fica selecionada.
 2. **Limpar**: texto vira curva, objeto invisível e linha solta saem, gradiente vira cor chapada, adesivo vira bitmap.

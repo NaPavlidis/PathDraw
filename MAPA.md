@@ -157,6 +157,15 @@
   seção `data-secao="catalogo"`. Tabela de cores vendorizada em `vendor/pathtomesh/` (hash em `VERSAO`).
   Roteiro do usuário: `TESTE-ENVIAR-CATALOGO.md`. Testes: `teste_catalogo_{puro,corel,janela}.py` (o puro lê
   `/root/Catalogo`).
+- TELA de Enviar ao catálogo (`#cartao-catalogo` em app.html; só disposição, os ids e as ações são os de sempre): etapas
+  `.etapa-cat` Troféu, Preparar e Enviar (um `botao-principal` em cada) e três `<details class="avancado"
+  data-grupo-cat>`: `gr-cat-ajustes`, `gr-cat-corrigir`, `gr-cat-predefinicoes` (Editar as bases fica dentro deste).
+  O que o usuário abre fica em `grupos_catalogo` do config.local.json (`configuracao.GRUPOS_CATALOGO`); abrir sozinho
+  não grava. Em app.js: `resumirAutomatico` (frase `txt-cat-auto` e "Mudado por você" em `txt-cat-mudado`),
+  `revelarCatalogo` (depois de cada resposta: abre o grupo da lista ou do botão citado no erro, por `PISTAS_GRUPO`, e
+  rola até a mensagem; botão novo citado em erro = pista nova), `SO_DA_TROCA` (desligados no Corel) e `btn-cat-base-ir`
+  (Corel: leva a Criar base agora). Mensagens das predefinições de base saem em `st-cat-bases`, no próprio grupo.
+  Testes no Chromium: `teste_tela_catalogo.py`; imagens: `capturar_tela_catalogo.py antes|depois` → `tela-catalogo/`.
 - Preparação (mesma seção, `corel_catalogo.preparar`, UM passo de desfazer, em Limpar e Exportar):
   adesivo sempre em bitmap (`corel_acabamento.powerclips_em_bitmap`: reusa `_uma_pilha(no_lugar=True)`, um
   PowerClip por vez; mantém ordem/nome; pula o que já é um bitmap só COM a caixa do recipiente). `_uma_pilha`
@@ -172,7 +181,7 @@
   `base_atual`, sem entrar no exportar/importar; nome `base.MARCA` = aviso na conferência; confirmação
   `confirmar: 'base'` antes de gravar). 'Ignorar seleção' = camada oculta `NOME_CAMADA_FORA`.
   Teste: `teste_catalogo_base.py`.
-- 'Trocar base' (aba SVG, Base; só TraceDraw): regra pura em `catalogo/trocar_base.py`. ACHAR a base antiga: só posição,
+- 'Trocar base' (aba SVG, etapa Preparar; só TraceDraw): regra pura em `catalogo/trocar_base.py`. ACHAR a base antiga: só posição,
   1ª página (larga >= 65%, topo nos 25% de baixo e atrás das demais; PowerClip/bitmap/texto ficam e não medem o pé;
   sombra = retângulo com efeito que cobre tudo; grupo único = olha dentro; seleção do usuário = a base). As chapas seguintes
   da mesma pilha (mesmos lados, encostadas, subindo: `_continua_a_pilha`) também saem, mesmo acima dos 25%.

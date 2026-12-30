@@ -1,5 +1,9 @@
 # Teste: Enviar ao catálogo
 
+Onde fica cada coisa: **Conferir**, **Limpar**, os materiais, **Criar base agora** e **Ignorar seleção** no grupo
+**Corrigir à mão**; **Adesivo sempre em bitmap**, altura, largura, opções de SVG do Corel e **Pasta CATALOGO…** em
+**Ajustes automáticos**; o resto da base em **Predefinições de base**. Clique no nome do grupo para abrir.
+
 Use uma **cópia** de um troféu (ex.: uma pasta `CATALOGO/TESTE/TES00001/TES00001.cdr`).
 
 1. Atualize o PathDraw pelo launcher e abra o app. Abra o `.cdr` de teste no CorelDRAW.
@@ -102,7 +106,7 @@ um deles dentro de um grupo e dê um nome a um deles.
 
 ## B. Criar base
 
-1. Num layout sem base, em **Enviar ao catálogo**, ache o bloco **Base** e clique em **Conferir**:
+1. Num layout sem base, em **Enviar ao catálogo**, abra **Corrigir à mão** e clique em **Conferir**:
    aparece "sem base: será criada Dupla 3+6 mm".
 2. Clique em **Criar base agora**: os retângulos aparecem no Corel. **Ctrl+Z** os remove.
 3. Clique de novo duas vezes: na segunda ele avisa que a página já tem base.
@@ -112,7 +116,7 @@ um deles dentro de um grupo e dê um nome a um deles.
 1. Junto do troféu, desenhe a sua base: 1 ou 2 retângulos com contorno de cor de base, **no lugar** (o pé
    do troféu tem que passar por dentro dela; a de cima dentro da de baixo).
 2. Selecione **só** a base, digite um nome em **Nome da base medida** e clique em
-   **Salvar base selecionada como predefinição**.
+   **Salvar base selecionada**.
 3. Apague a base, clique em **Criar base agora**: ela sai igual à desenhada (centrada no troféu).
 4. Marque **Padrão**, feche e abra o app: ela vem escolhida.
 5. Em **Editar as bases**, teste **Duplicar**, **Renomear**, **Salvar** e **Excluir**.
@@ -121,9 +125,9 @@ um deles dentro de um grupo e dê um nome a um deles.
 
 Use um layout seu **sem** peça de base nas cores da tabela e com a base desenhada em perspectiva.
 
-1. Selecione o desenho em perspectiva e clique em **Ignorar seleção (fora do SVG)**.
+1. Selecione o desenho em perspectiva e clique em **Ignorar seleção**.
    - Esperado: ele some da tela (camada oculta "PathDraw (fora do SVG)"); um Ctrl+Z traz de volta.
-2. Em **Base automática**, deixe **Dupla 3+6 mm** e clique em **Exportar para o catálogo**.
+2. Em **Predefinições de base**, deixe **Dupla 3+6 mm** e clique em **Exportar para o catálogo**.
    - Esperado: antes de gravar, aparecem dois retângulos pretos atrás de tudo (contorno laranja `#F58634` fora,
      azul `#3E4095` dentro) e uma pergunta. Com o troféu de 200 mm de largura: base de 216 x 108 mm, com o
      pé do troféu a 43 mm do topo da base.

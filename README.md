@@ -429,7 +429,7 @@ entende (o PathToMesh lê o **contorno** e exige a cor exata da tabela dele):
 6. **Criar a base ao converter para SVG**: na aba **SVG**, logo abaixo dos botões
    ADESIVOS e SVG (em *Resultado*), está a opção "Criar a base ao converter para
    SVG (vale só para o botão SVG)". Ligue-a, ponha a predefinição de base escolhida
-   (seção *Enviar ao catálogo > Base*) e clique **SVG**: a base é criada antes das
+   (em *Enviar ao catálogo > Predefinições de base*) e clique **SVG**: a base é criada antes das
    cores, na página nova (veja abaixo). Se algum objeto copiado já tiver contorno de
    cor de base, não cria e avisa. (A janela Tk reserva também tem a opção.)
 6b. **Transformar em adesivo** (na aba **SVG**, ao lado de "Criar a base ao converter para
@@ -479,9 +479,24 @@ entende (o PathToMesh lê o **contorno** e exige a cor exata da tabela dele):
 ## Enviar ao catálogo
 
 Seção da barra lateral (janela nova). Para troféus guardados em
-`CATALOGO/<MODALIDADE>/<CÓDIGO>/<CÓDIGO>.cdr`, um documento por vez:
+`CATALOGO/<MODALIDADE>/<CÓDIGO>/<CÓDIGO>.cdr`, um documento por vez. De cima para baixo:
 
-- **Ler documento**: código e modalidade pelo caminho do `.cdr` (dá para corrigir).
+1. **Troféu**: **Ler documento** traz o código e a modalidade pelo caminho do `.cdr` (dá para corrigir).
+2. **Preparar**: **Trocar base** (só com o TraceDraw) e **Salvar em**. A frase embaixo do botão diz o que está no
+   automático; se você mudar algum ajuste, aparece também "Mudado por você: ...". No CorelDRAW, a etapa explica
+   o motivo e leva ao botão **Criar base agora**.
+3. **Enviar**: **Exportar para o catálogo** e **Ver o que falta**, com os avisos e o resultado logo abaixo.
+
+Embaixo ficam três grupos recolhidos. Cada um volta como você deixou e abre sozinho quando um resultado ou um
+erro depende dele:
+
+- **Ajustes automáticos**: forma e tamanho da base, página 3d, deixar pronto para o PathToMesh, adesivo em bitmap,
+  altura e largura do troféu, opções de SVG do Corel e **Pasta CATALOGO**.
+- **Corrigir à mão**: Conferir, Limpar, os materiais, Criar base agora e Ignorar seleção.
+- **Predefinições de base**: escolher, marcar como padrão, salvar a base selecionada e editar as bases.
+
+O que cada um faz:
+
 - **Conferir**: semáforo e avisos com as cores do PathToMesh; clicar no aviso seleciona a peça.
 - **Limpar** (opcional): junta preenchimento e contorno, apaga linhas soltas e invisíveis, texto em
   curvas. Tudo no relatório; um Ctrl+Z desfaz.
@@ -495,9 +510,9 @@ Seção da barra lateral (janela nova). Para troféus guardados em
   bitmap só, no mesmo formato e lugar (DPI e cor do passo Adesivo e SVG).
 - **Base**: se a página não tiver peça de base, ela é criada ao exportar (Dupla 3+6 mm, Simples 6 mm,
   Simples 3 mm ou a sua) e mostrada antes de gravar; **Criar base agora** cria já (Ctrl+Z desfaz);
-  **Salvar base selecionada como predefinição** mede uma base desenhada por você. Em **Editar as bases**:
+  **Salvar base selecionada** mede uma base desenhada por você. Em **Editar as bases**:
   duplicar, renomear, excluir; **Padrão** é a que vem escolhida ao abrir.
-- **Ignorar seleção (fora do SVG)**: tira do SVG a base desenhada em perspectiva (camada oculta).
+- **Ignorar seleção**: tira do SVG a base desenhada em perspectiva (camada oculta).
 - **Exportar para o catálogo**: grava `<CÓDIGO>/SVG/<CÓDIGO>.svg` (página atual) com a ficha dentro.
 - **Ver o que falta**: troféus sem SVG ou com SVG mais antigo que o `.cdr`.
 

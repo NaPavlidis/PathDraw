@@ -1375,6 +1375,10 @@
       janela_corel: $('ck-cat-janela').checked
     };
     if (!extra) {
+      // TraceDraw: medida que o usuário não mudou vai em branco e o Python lê de novo, depois dos materiais
+      if (!$('btn-cat-base-trocar').disabled) ['altura', 'largura'].forEach(function (k) {
+        if ($(CAMPOS_TROFEU[k]).value.trim() === medidasLidas[k]) d[k + '_mm'] = '';
+      });
       Object.assign(d, opcoesBitmap());
       // TraceDraw: o Python procura a base em perspectiva e, se achar, devolve a prévia antes de exportar
       if (!$('btn-cat-base-trocar').disabled && $('ck-cat-base-exportar').checked) d.troca = opcoesTroca();

@@ -118,7 +118,8 @@ def _tirar(cliente: Any, dados: Dict[str, Any], pasta: str, versao: str, plano: 
     extra = (" ATENÇÃO: %d peça(s) sem material reconhecido, veja a lista." % len(r["sem_material"])
              if r["sem_material"] else "")
     return {"ok": True, "destino": ped["destino"], "semaforo": r["semaforo"], "avisos": r["avisos"],
-            "conferencia": r["conferencia"], "linhas": r["linhas"], "documento": tcat.documento_aberto(cliente),
+            "conferencia": r["conferencia"], "linhas": r["linhas"] + [tcat.linha_medidas(**{
+                k[:-3]: v for k, v in r["medidas"].items()})], "documento": tcat.documento_aberto(cliente),
             "base_tirada": True, "mensagem": "Base em perspectiva tirada e SVG enviado ao catálogo (%s): %s. CDR 25 novo "
             "(é ele que está aberto agora): %s.%s" % (r["semaforo"], ped["destino"], r["cdr"], extra)}
 

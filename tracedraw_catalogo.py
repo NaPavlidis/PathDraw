@@ -525,6 +525,20 @@ def exportar(dados: Dict[str, Any], pasta_programa: str, versao: str, motor: Any
     return _com_td(acao, motor)
 
 
+def medidas_da_ficha(pedido: Dict[str, Any], itens: Sequence[Any]) -> Tuple[Any, Any]:
+    """(altura, largura) em mm: o que o usuário digitou no cartão; em branco = as do corpo, lidas AGORA (depois dos
+    materiais: antes deles o corpo pode não ser reconhecido, ou só uma parte dele); 0 = não achei o corpo."""
+    corpo = cf.corpo(itens)
+    return tuple(pedido.get(k) or (round(getattr(corpo, k), 1) if corpo else 0)      # type: ignore[return-value]
+                 for k in ("altura_mm", "largura_mm"))
+
+
+def linha_medidas(altura: Any, largura: Any) -> str:
+    if not (altura and largura):
+        return "Aviso: não achei a peça do corpo para medir o troféu: a ficha foi sem altura e largura completas"
+    return "Medidas na ficha: altura %s, largura %s mm" % tuple(str(x).replace(".", ",") for x in (altura, largura))
+
+
 def _exportar_pedido(cliente: Any, dados: Dict[str, Any], pedido: Dict[str, str], versao: str, base: Any,
                      conta: Dict[str, int]) -> Dict[str, Any]:
     """A exportação em si; `conta['passos']` = quantos Ctrl+Z ela deu até aqui."""
@@ -542,7 +556,9 @@ def _exportar_pedido(cliente: Any, dados: Dict[str, Any], pedido: Dict[str, str]
                 "Para exportar sem ela, escolha 'Não criar base'." % prep["erro"]}
     with rt.etapa("catálogo: conferir"):
         arv = _ler(cliente)
-        conf = cf.conferir(_itens(arv))
+        itens = _itens(arv)
+        conf = cf.conferir(itens)
+        altura, largura = medidas_da_ficha(dados, itens)
     if prep["gradientes"]:
         conf["avisos"].append({"nivel": cf.AMARELO, "tipo": "gradiente", "ids": [],
                                "texto": "%d gradiente(s) não viraram cor chapada (veja o log)." % prep["gradientes"]})
@@ -574,14 +590,14 @@ def _exportar_pedido(cliente: Any, dados: Dict[str, Any], pedido: Dict[str, str]
         if semaforo != conf["semaforo"]:
             avisos += ["No SVG: " + a["texto"] for a in do_svg["avisos"] if a["nivel"] == semaforo]
         d = ficha.montar(codigo, caminhos.validar_nome(dados.get("modalidade"), "Modalidade"),
-                         dados.get("altura_mm"), dados.get("largura_mm"), do_svg["materiais"],
+                         altura, largura, do_svg["materiais"],
                          do_svg["resina"], semaforo, avisos, "PathDraw %s" % (versao or "?"))
         try:
             sc._publicar(temp, nome, ficha.inserir(texto, d), destino)
         except (OSError, ValueError) as e:
             return {"ok": False, "mensagem": "Não consegui gravar %s: %s" % (destino, e)}
     return {"ok": True, "destino": destino, "semaforo": semaforo, "avisos": avisos, "conferencia": conf,
-            "linhas": linhas, "diagnostico": prep["diagnostico"],
+            "linhas": linhas + [linha_medidas(altura, largura)], "diagnostico": prep["diagnostico"],
             "mensagem": "SVG enviado ao catálogo (%s): %s" % (semaforo, destino)}
 
 

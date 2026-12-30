@@ -188,9 +188,7 @@ def executar(cliente: Any, plano: Optional[Dict[str, Any]], destino: Dict[str, s
                 if semaforo != conf["semaforo"]:
                     avisos += ["No SVG: " + a["texto"] for a in do_svg["avisos"] if a["nivel"] == semaforo]
                 codigo, modalidade = catalogo["codigo"], caminhos.validar_nome(catalogo.get("modalidade"), "Modalidade")
-                # sem a chave ('Fazer tudo'): a da página pronta; antes dos materiais o corpo ainda não é reconhecido
-                altura, largura = (catalogo[k] if k in catalogo else round(getattr(corpo, k), 1) if corpo else 0
-                                   for k in ("altura_mm", "largura_mm"))
+                altura, largura = tcat.medidas_da_ficha(catalogo, tda.itens_conferencia(arv))
             else:
                 dados = caminhos.do_documento(original)
                 codigo, modalidade = dados["codigo"] or destino["nome"], dados["modalidade"]

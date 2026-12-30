@@ -1,0 +1,6 @@
+PathDraw - log de tempo (higienizado)
+13:53:26.498 +     2 ms  EXECUÇÃO catálogo (faltam) (nível detalhado; batimento a cada 5 s; LENTO > 2 s)
+13:53:26.498 +     3 ms  INÍCIO   catálogo: faltam
+13:53:26.523 +    28 ms  FIM      catálogo: faltam: 25 ms
+13:53:26.523 +    28 ms  RESUMO   execução concluída em 28 ms; 0 chamada(s) COM cronometrada(s)
+13:53:26.523 +    28 ms  RESUMO   1. catálogo: faltam: 25 ms

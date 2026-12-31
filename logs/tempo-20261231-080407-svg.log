@@ -1,0 +1,36 @@
+PathDraw - log de tempo (higienizado)
+08:04:07.887 +     2 ms  EXECUÇÃO svg (nível detalhado; batimento a cada 5 s; LENTO > 2 s)
+08:04:07.888 +     3 ms  INÍCIO   conectar ao <CONFIG>
+08:04:08.409 +   524 ms  FIM      conectar ao <CONFIG>: 521 ms
+08:04:08.409 +   524 ms  INÍCIO   SVG: copiar para página nova
+08:04:08.453 +   568 ms  COM      MCP copiar para página nova: 43 ms
+08:04:08.453 +   568 ms  FIM      SVG: copiar para página nova: 44 ms
+08:04:08.453 +   568 ms  INFO     10 objeto(s) copiado(s)
+08:04:08.453 +   568 ms  INÍCIO   SVG: ler paradas dos gradientes
+08:04:08.502 +   617 ms  COM      MCP export (paradas): 49 ms
+08:04:08.503 +   618 ms  FIM      SVG: ler paradas dos gradientes: 50 ms
+08:04:08.503 +   618 ms  INÍCIO   cores do SVG + conversão CMYK (10 objetos)
+08:04:08.503 +   619 ms  OBJETO   convertendo cor 1/10: 0 ms
+08:04:08.504 +   619 ms  OBJETO   convertendo cor 2/10: 0 ms
+08:04:08.504 +   619 ms  OBJETO   convertendo cor 3/10: 0 ms
+08:04:08.504 +   619 ms  OBJETO   convertendo cor 4/10: 0 ms
+08:04:08.504 +   620 ms  OBJETO   convertendo cor 5/10: 0 ms
+08:04:08.505 +   620 ms  OBJETO   convertendo cor 6/10: 1 ms
+08:04:08.505 +   620 ms  OBJETO   convertendo cor 7/10: 0 ms
+08:04:08.505 +   620 ms  OBJETO   convertendo cor 8/10: 0 ms
+08:04:08.505 +   621 ms  OBJETO   convertendo cor 9/10: 0 ms
+08:04:08.522 +   637 ms  COM      MCP pintar 23: 15 ms
+08:04:08.522 +   637 ms  OBJETO   convertendo cor 10/10: 16 ms
+08:04:08.522 +   637 ms  FIM      cores do SVG + conversão CMYK: 19 ms
+08:04:08.522 +   637 ms  INÍCIO   SVG: exportar
+08:04:08.554 +   669 ms  COM      MCP export SVG: 32 ms
+08:04:08.556 +   671 ms  FIM      SVG: exportar: 34 ms
+08:04:08.691 +   806 ms  INÍCIO   reconferir o estado do <CONFIG>
+08:04:09.313 +   1.43 s  COM      MCP ler a seleção: 26 ms
+08:04:09.313 +   1.43 s  FIM      reconferir o estado do <CONFIG>: 622 ms
+08:04:09.313 +   1.43 s  RESUMO   execução concluída em 1.43 s; 5 chamada(s) COM cronometrada(s)
+08:04:09.313 +   1.43 s  RESUMO   1. reconferir o estado do <CONFIG>: 622 ms
+08:04:09.313 +   1.43 s  RESUMO   2. conectar ao <CONFIG>: 521 ms
+08:04:09.313 +   1.43 s  RESUMO   3. SVG: ler paradas dos gradientes: 50 ms
+08:04:09.313 +   1.43 s  RESUMO   4. SVG: copiar para página nova: 44 ms
+08:04:09.313 +   1.43 s  RESUMO   5. SVG: exportar: 34 ms

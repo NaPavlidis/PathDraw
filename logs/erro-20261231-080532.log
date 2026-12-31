@@ -1,0 +1,13 @@
+PathDraw - registro de erro
+Data: 2026-12-31 08:05:32
+Origem: janela (catálogo (fazer_tudo))
+Versão: 806cd38 (2026-12-30)
+Sistema: Windows 11 (10.0.26300), Python 3.14.7
+Resumo: catálogo (fazer_tudo): ERRO/aviso/exceção
+
+Ação: catálogo (fazer_tudo)
+<CONFIG>: <CONFIG> 0.64.1
+
+Relatório:
+ERRO: PowerClip 11 (ClipFrame 0.0x0.1 mm em (111.8; 39.0)): ERRO, ficou como era (etapa 'molde': Error: a clip frame needs a width and a height above 0)
+

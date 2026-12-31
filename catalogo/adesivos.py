@@ -12,7 +12,8 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 PAGINA_SVG = "PathDraw SVG"       # a cópia feita pelo botão SVG e pelo 'pronto'
 TOLERANCIA_MM = 1.5
 LADO_MIN_MM = 5.0
-ENCOBERTO = 0.5                   # fração do adesivo coberta pela base para ele contar como escondido
+FOLGA_DA_AREA = 0.2
+ENCOBERTO = 0.5                  # fração do adesivo coberta pela base para ele contar como escondido
 TIPO_AVISO = "adesivo_faltando"
 
 Pagina = Dict[str, Any]
@@ -33,6 +34,9 @@ def adesivos(pagina: Pagina) -> List[Objeto]:
     pecas = [_caixa(o) for o in pagina["objetos"] if o.get("contorno") and not o.get("adesivo")]
     area = (min(c[0] for c in pecas), min(c[1] for c in pecas), max(c[2] for c in pecas),
             max(c[3] for c in pecas)) if pecas else None
+    if area:          # folga: a plaquinha pode ficar pendurada abaixo do corpo, numa base sem contorno
+        fx, fy = (area[2] - area[0]) * FOLGA_DA_AREA, (area[3] - area[1]) * FOLGA_DA_AREA
+        area = (area[0] - fx, area[1] - fy, area[2] + fx, area[3] + fy)
     return [o for o in pagina["objetos"] if o.get("adesivo") and o.get("imagem") and min(float(o["w"]), float(o["h"])) >= LADO_MIN_MM
             and (area is None or _cruza(_caixa(o), area) > 0)]
 

@@ -800,6 +800,11 @@ def _acabamento(funcao, dados, conectar, avisar, andamento, cancelar=None) -> Di
                              + ([aviso_base] if aviso_base else []) + list(r["linhas"]))
                     if aviso_base:
                         resumo += " " + aviso_base
+                    if not op["pagina_inteira"]:     # só a seleção pode deixar adesivo para trás (KAR25004)
+                        import corel_catalogo
+                        for falta in corel._tentar(lambda: corel_catalogo.avisos_de_adesivos(ponte), []) or []:
+                            r["linhas"].append("ATENÇÃO: " + falta)
+                            resumo += " ATENÇÃO: " + falta + "."
                 saida["linhas"] = r["linhas"]
                 saida["mensagem"] = resumo + " " + (MSG_DESFAZER if funcao == "adesivo" else MSG_DESFAZER_SVG)
                 if saida["ok"]:      # 100% só quando deu certo; erro volta ao estado normal pela tela

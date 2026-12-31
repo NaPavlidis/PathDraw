@@ -519,8 +519,12 @@ O que cada um faz:
 - **Sugerir materiais**: lista peça e material com o motivo e mostra a prévia no Corel (cópias por cima,
   as peças não mudam). Corrija na lista e clique em **Aplicar** (ou **Descartar prévia**). Ordem: regras
   aprendidas; gradiente = acrílico (e vira cor chapada ao Aplicar); contorno já da tabela fica; PowerClip =
-  adesivo; transparência ou dourado = acrílico; a maior peça por trás = MDF 3 mm (6 mm se o maior lado passar
-  de 320 mm).
+  adesivo; transparência = acrílico transparente; dourado = acrílico dourado; a maior peça por trás = MDF 3 mm
+  (6 mm se o maior lado passar de 320 mm).
+- **Peça transparente** (Sugerir materiais, botão SVG, Exportar, Limpar e Trocar base): sem contorno, com contorno
+  que não é material, com o preto padrão ou com o branco de MDF 3 mm, ganha o contorno de **acrílico transparente
+  `#fff212`** (também dentro de grupo transparente). A transparência do objeto continua no desenho e no SVG.
+  Outro material que você escolheu fica; se for MDF ou base, o relatório avisa. PowerClip continua adesivo.
 - **Regras aprendidas**: as correções viram regras no seu PC (`materiais.local.json`); clique para apagar.
 - **Adesivo sempre em bitmap** (ligado): ao Limpar e ao Exportar, o conteúdo de cada PowerClip vira um
   bitmap só, no mesmo formato e lugar (DPI e cor do passo Adesivo e SVG).

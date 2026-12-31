@@ -250,7 +250,11 @@
   refeito, `limpo`, porque o que fica atrás do preenchimento sai no SVG como área pintada, sem cor de contorno); corpo com
   mais de `tb.ALTURA_FUNDO_6_MM` (300, estrito; `altura_sem_base` = sem base e sem plaquinha, no plano da prévia) = a
   peça de trás (`tb.peca_de_fundo`) em MDF 6 mm (`tda.decidir_fundo`; fundo de outro material ou gradiente fica, com
-  aviso). As que foram para 3 mm vão em `duvidas`; bitmap solto em `imagens_soltas`. O TraceDraw não diz o caminho de um .cdr aberto (`file` = null): `tp.documento` usa o
+  aviso). TRANSPARÊNCIA (todos os caminhos que põem contorno): regra única em `nesting/acabamento.py`
+  (`contorno_do_transparente` = `#fff212` se sem contorno, cor sem material, `#fefefe` ou `#373435`; `aviso_transparente`
+  para MDF/base; `contorno_do_gradiente(..., transparente)`). TraceDraw lê `Shape.Transparency` (0-100) dentro da árvore
+  (`o.tr`; `Arvore.transparentes` herda do grupo); Corel usa `Transparency.Type` (`ca.ids_transparentes`); o Exportar tem
+  `tcat._ops_transparentes` / `cc._contornar_transparentes`. Peça transparente não vira fundo MDF 6. As que foram para 3 mm vão em `duvidas`; bitmap solto em `imagens_soltas`. O TraceDraw não diz o caminho de um .cdr aberto (`file` = null): `tp.documento` usa o
   `recent_files` do settings.json das preferências com o mesmo nome; sem ele, pede a pasta ('Salvar em').
   PLAQUINHA NO 3D (só com `pronto`, só na página 'PathDraw SVG', depois das cores e antes de exportar): o motor põe as
   costas do corpo na linha do pé e as camadas crescem para a frente, por cima da base. `catalogo/pilha_3d.py` (puro)

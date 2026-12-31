@@ -325,6 +325,8 @@ def _pendentes(arv: tda.Arvore) -> List[Dict[str, Any]]:
     for n, o in enumerate(arv.folhas_da_pagina(), start=1):
         if not o.get("quadro") or arv.camada(o["id"]).get("travada"):
             continue
+        if min(float(o.get("w") or 0), float(o.get("h") or 0)) < 0.5:     # sem tamanho: não dá para montar
+            continue
         filhos = [arv.objetos.get(int(i)) for i in o.get("filhos") or []]
         if (len(filhos) == 1 and filhos[0] and filhos[0].get("tipo") == tda.TIPO_BITMAP
                 and all(abs(a - b) <= TOLERANCIA_BITMAP_MM for a, b in zip(tda.caixa(filhos[0]), tda.caixa(o)))):

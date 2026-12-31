@@ -994,11 +994,13 @@ def preparar_svg(cliente: td.ClienteMcp, pagina_inteira: bool = False, criar_bas
                 c.passos += passos         # a própria etapa não mudou nada; sobra só o que veio antes (a cópia)
                 raise
             formas = list(ra["formas"])
-            if ra["feitos"]:
-                passos += 1
+            mudancas = bool(ra["feitos"]) + bool(ra.get("apagados"))      # cada uma é um run_script
+            if mudancas:
+                passos += mudancas
                 with rt.etapa("adesivo-svg: reler a página"):
                     arv = ler(cliente)
         saida["linhas"] += ra["linhas"]
+        saida["avisos"] += [x for x in ra["linhas"] if x.startswith("ATENÇÃO: PowerClip sem tamanho")]
         if pronto:
             saida["falhas_adesivo"], saida["adesivos"] = ra["falhas"], ra["powerclips"]
             saida["adesivos_ruins"] = ra["ruins"]

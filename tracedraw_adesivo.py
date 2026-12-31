@@ -312,6 +312,20 @@ ActivePage.Layers.forEach(l => l.Shapes.ids.forEach(i => {
 print(JSON.stringify({n: n, simbolos: simbolos}));
 """
 
+DEGENERADO_MM = 0.5                  # PowerClip com uma medida abaixo disso não é peça: não dá para montar bitmap
+
+
+def powerclips_sem_tamanho(arv: tda.Arvore, ids: Sequence[int]) -> List[int]:
+    return [i for i in ids if arv.obj(i).get("quadro")
+            and min(float(arv.obj(i).get("w") or 0), float(arv.obj(i).get("h") or 0)) < DEGENERADO_MM]
+
+
+def aviso_sem_tamanho(arv: tda.Arvore, i: int, feito: str) -> str:
+    o = arv.obj(i)
+    medidas = tuple(("%.1f" % float(o.get(k) or 0)).replace(".", ",") for k in ("w", "h"))
+    return "ATENÇÃO: PowerClip sem tamanho (%s x %s mm) %s: confira se não faz falta" % (medidas + (feito,))
+
+
 JS_APAGAR = r"""
 const A = %(ids)s;
 let n = 0;
@@ -956,6 +970,10 @@ def organizar_adesivo(cliente: td.ClienteMcp, pagina_inteira: bool = False, dpi:
     if travados:
         avisos.append("%d forma(s) em camada travada foram ignoradas." % travados)
     saida["lidas"] = len(ids)
+    for i in powerclips_sem_tamanho(arv, ids):       # no desenho do usuário: fica como está
+        avisos.append(aviso_sem_tamanho(arv, i, "ignorado"))
+        reg(avisos[-1])
+        ids.remove(i)
     if not ids:
         return saida
     if ac.ler_modo_cor(modo_cor) == "cmyk":
@@ -1132,6 +1150,15 @@ def adesivo_para_svg(cliente: td.ClienteMcp, arv: tda.Arvore, formas: Sequence[i
     formas = [int(i) for i in formas]
     saida: Dict[str, Any] = {"formas": formas, "powerclips": 0, "feitos": 0, "falhas": 0, "entraram": 0,
                              "a_parte": {}, "linhas": linhas, "resumo": "", "ruins": []}
+    sem_tamanho = powerclips_sem_tamanho(arv, formas)
+    if sem_tamanho:           # estas `formas` são a CÓPIA: sai dela para não virar peça; o original fica inteiro
+        for i in sem_tamanho:
+            reg(aviso_sem_tamanho(arv, i, "ignorado (não vai para o SVG)"))
+        with rt.com("MCP tirar PowerClip sem tamanho da cópia"):
+            cliente.script_json(_js(JS_APAGAR, ids=sem_tamanho))
+        formas = [i for i in formas if i not in sem_tamanho]
+        saida["formas"], saida["apagados"] = formas, len(sem_tamanho)
+        arv = tda.ler(cliente)     # a conferência da montagem compara com a página JÁ sem eles
     with rt.etapa("adesivo-svg: detectar PowerClips", total=len(formas)):
         pcs = [i for i in formas if arv.obj(i).get("quadro")]
     saida["powerclips"] = len(pcs)

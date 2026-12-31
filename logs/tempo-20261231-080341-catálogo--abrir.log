@@ -1,0 +1,18 @@
+PathDraw - log de tempo (higienizado)
+08:03:41.168 +     3 ms  EXECUÇÃO catálogo (abrir) (nível detalhado; batimento a cada 5 s; LENTO > 2 s)
+08:03:41.168 +     4 ms  INÍCIO   catálogo: abrir
+08:03:41.170 +     5 ms  INÍCIO   catálogo: abrir > conectar ao <CONFIG>
+08:03:41.723 +   559 ms  FIM      catálogo: abrir > conectar ao <CONFIG>: 553 ms
+08:03:41.723 +   559 ms  INÍCIO   catálogo: abrir > catálogo: abrir o arquivo
+08:03:42.365 +   1.20 s  FIM      catálogo: abrir > catálogo: abrir o arquivo: 642 ms
+08:03:42.365 +   1.20 s  FIM      catálogo: abrir: 1.20 s
+08:03:42.366 +   1.20 s  INÍCIO   base em perspectiva: verificar
+08:03:42.504 +   1.34 s  COM      MCP ler a página: 138 ms
+08:03:42.508 +   1.34 s  COM      MCP document_info: 4 ms
+08:03:42.508 +   1.34 s  INFO     base em perspectiva: nenhuma
+08:03:42.508 +   1.34 s  FIM      base em perspectiva: verificar: 142 ms
+08:03:42.508 +   1.34 s  RESUMO   execução concluída em 1.34 s; 2 chamada(s) COM cronometrada(s)
+08:03:42.509 +   1.34 s  RESUMO   1. catálogo: abrir: 1.20 s
+08:03:42.509 +   1.34 s  RESUMO   2. catálogo: abrir > catálogo: abrir o arquivo: 642 ms
+08:03:42.509 +   1.34 s  RESUMO   3. catálogo: abrir > conectar ao <CONFIG>: 553 ms
+08:03:42.509 +   1.34 s  RESUMO   4. base em perspectiva: verificar: 142 ms

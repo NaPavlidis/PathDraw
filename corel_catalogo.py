@@ -395,7 +395,46 @@ def _a_achatar(forma: Any, item: Any, info: Any) -> bool:
             and _tentar(lambda: forma.PowerClip) is None and _livre(forma))
 
 
-def achatar_gradientes(ponte: Any, lidas: List[Tuple[Any, Any, str, Any]], log: List[str]) -> int:
+def transparentes(ponte: Any) -> Tuple[set, int]:
+    """(ids das folhas transparentes da página, quantas não deu para ler)."""
+    return ac_corel.ids_transparentes(_itens(ponte.pagina.Shapes))
+
+
+def _a_contornar(lidas: List[Tuple[Any, Any, str, Any]], transp: set) -> List[Tuple[Any, Any]]:
+    """[(forma, item)] das peças transparentes que recebem o contorno de acrílico transparente (ou um aviso).
+    Gradiente com cores legíveis é tratado em achatar_gradientes. Metades separadas: vale a do contorno."""
+    saida, vistos = [], set()
+    for forma, item, _, info in lidas:
+        if (item.ident not in transp or item.texto or item.linha or (info.gradiente and info.paradas)
+                or (not item.cor and not item.preenchido) or _tentar(lambda: forma.PowerClip) is not None
+                or not _livre(forma)):
+            continue
+        if not item.cor and item.chave is not None:
+            forma, item = next(((s, i) for s, i, _, _ in lidas if i is not item and i.chave == item.chave and i.cor),
+                               (forma, item))
+        if item.cor != "?" and item.ident not in vistos and (
+                ac.contorno_do_transparente(item.cor) and item.cor != ac.HEX_ADESIVO
+                or ac.aviso_transparente(item.cor)):
+            vistos.add(item.ident)
+            saida.append((forma, item))
+    return saida
+
+
+def _contornar_transparentes(a_contornar: List[Tuple[Any, Any]], log: List[str]) -> None:
+    for forma, item in a_contornar:
+        alvo = ac.contorno_do_transparente(item.cor)
+        if not alvo:
+            log.append("%s: %s" % (item.rotulo, ac.aviso_transparente(item.cor)))
+            continue
+        try:
+            ac_corel._contorno(forma, ac.hex_para_rgb(alvo))
+            log.append("%s: %s" % (item.rotulo, ac.TEXTO_TRANSPARENTE))
+        except Exception as e:
+            log.append("ERRO: sem contorno de acrílico transparente em %s (%s)" % (item.rotulo, e))
+
+
+def achatar_gradientes(ponte: Any, lidas: List[Tuple[Any, Any, str, Any]], log: List[str],
+                       transp: Any = ()) -> int:
     """Cada gradiente vira cor chapada (média) com contorno de acrílico. Quem chama abre o passo de desfazer.
     Devolve quantas falharam."""
     falhas = 0
@@ -408,7 +447,7 @@ def achatar_gradientes(ponte: Any, lidas: List[Tuple[Any, Any, str, Any]], log: 
         if not item.cor and item.chave is not None:
             metade = next((s for s, i, _, _ in lidas if i is not item and i.chave == item.chave and i.cor), None)
         try:
-            feito = ac_corel.gradiente_em_acrilico(ponte.app, forma, info, metade)
+            feito = ac_corel.gradiente_em_acrilico(ponte.app, forma, info, metade, item.ident in transp)
             if feito:            # '' = a metade de contorno é magenta (adesivo)
                 log.append("%s: %s" % (item.rotulo, feito))
         except Exception as e:
@@ -428,9 +467,13 @@ def preparar(ponte: Any, bitmap: Any = None, base: Any = None, limpeza: bool = F
         falta_base = base is not None and not tem_base(ponte)
         lidas = _gradientes(ponte)
         rt.nota("%d objeto(s) lido(s)" % len(lidas))
+        transp, sem_leitura = transparentes(ponte)
     saida["diagnostico"] = [x[2] for x in lidas]
+    if sem_leitura:
+        log.append("Aviso: em %d peça(s) %s" % (sem_leitura, ac.TEXTO_SEM_TRANSPARENCIA))
     tem_gradiente = any(_a_achatar(f, i, info) for f, i, _, info in lidas)
-    if not (limpeza or falta_base or tem_gradiente or (bitmap and powerclips_pendentes(ponte))):
+    if not (limpeza or falta_base or tem_gradiente or _a_contornar(lidas, transp)
+            or (bitmap and powerclips_pendentes(ponte))):
         return saida
     doc = ponte.doc
     doc.BeginCommandGroup(NOME_DESFAZER)
@@ -439,8 +482,10 @@ def preparar(ponte: Any, bitmap: Any = None, base: Any = None, limpeza: bool = F
             with rt.etapa("preparação: limpeza"):
                 _limpar(ponte, log)
                 lidas = _gradientes(ponte)       # a limpeza junta metades e converte texto: lê de novo
+                transp = transparentes(ponte)[0]
         with rt.etapa("preparação: achatar gradientes", total=len(lidas)):
-            saida["gradientes"] = achatar_gradientes(ponte, lidas, log)
+            saida["gradientes"] = achatar_gradientes(ponte, lidas, log, transp)
+            _contornar_transparentes(_a_contornar(lidas, transp), log)
         if bitmap:
             pendentes = powerclips_pendentes(ponte)
             with rt.etapa("preparação: adesivo/PowerClip em bitmap", total=len(pendentes)):

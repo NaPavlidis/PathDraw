@@ -17,6 +17,7 @@ from dataclasses import dataclass
 from typing import Any, List, Optional, Sequence, Tuple
 
 from nesting.geometria import ponto_dentro, _ponto_interno
+from vendor.pathtomesh import infos_svg as ptm
 
 Cor = Tuple[int, int, int]
 
@@ -26,6 +27,10 @@ HEX_ACRILICO = "#ed3237"      # vermelho: ACRILICO / acrilico_padrão
 HEX_MDF_3 = "#fefefe"         # branco: MDF_3mm
 HEX_MDF_6 = "#e6e7e8"         # 10% preto: MDF_6mm
 HEX_ACRILICO_DOURADO = "#d2ae6d"   # ACRILICO / Acrilico_Dourado
+HEX_ACRILICO_TRANSPARENTE = "#fff212"   # ACRILICO / Acrilico_transparente: peça com transparência
+HEX_PRETO_COREL = "#373435"     # o contorno preto padrão do Corel
+TEXTO_TRANSPARENTE ="transparente: contorno de acrílico transparente %s" % HEX_ACRILICO_TRANSPARENTE
+TEXTO_SEM_TRANSPARENCIA = "não consegui ler a transparência: tratada como opaca"
 
 LIMITE_MDF_6_PADRAO = 320.0   # mm: maior lado acima disso = MDF 6 mm
 DPI_PADRAO = 300
@@ -123,14 +128,37 @@ def media_dourada(rgb: Sequence[int]) -> bool:
             and brilho >= BRILHO_MIN_DOURADO)
 
 
-def contorno_do_gradiente(media: Sequence[int], atual: str = "") -> Optional[str]:
+def contorno_do_transparente(atual: str = "") -> Optional[str]:
+    """Peça com transparência (os dois motores e a sugestão de materiais): devolve '#fff212' se ela não tem
+    contorno, se o contorno não é de material conhecido, é o branco de MDF 3 mm (o que o PathDraw punha) ou o
+    preto padrão do Corel (#373435, "PLOTTER" na tabela, que ninguém escolheu);
+    None = fica como está (adesivo ou outro material escolhido)."""
+    atual = (atual or "").lower()
+    if atual != HEX_ADESIVO and (atual in (HEX_MDF_3, HEX_PRETO_COREL) or atual not in ptm.MAPA_MATERIAIS):
+        return HEX_ACRILICO_TRANSPARENTE
+    return None
+
+
+def aviso_transparente(atual: str) -> str:
+    """Aviso da peça transparente que fica com contorno de MDF (6, 9 mm...) ou de base ('' = nada a avisar)."""
+    atual = (atual or "").lower()
+    mat = ptm.MAPA_MATERIAIS.get(atual)
+    if atual == HEX_MDF_3 or not mat or mat["tipo"] not in ("MDF", "BASE"):
+        return ""
+    return "ATENÇÃO: peça transparente com contorno de %s (%s): mantido, confira" % (mat["nome_material"], atual)
+
+
+def contorno_do_gradiente(media: Sequence[int], atual: str = "", transparente: bool = False) -> Optional[str]:
     """O contorno de uma peça com gradiente. `atual`: o contorno '#rrggbb' que ela tem ('' = nenhum).
     None = é adesivo (contorno magenta): o gradiente é arte, não se mexe em nada. Qualquer outro contorno
     que não esteja em CONTORNOS_MANTIDOS_NO_GRADIENTE (MDF, plotter, o preto padrão do Corel #373435, o
-    branco que o botão SVG põe) é trocado por acrílico dourado ou padrão, conforme a cor média."""
+    branco que o botão SVG põe) é trocado por acrílico dourado ou padrão, conforme a cor média.
+    Peça `transparente`: vale `contorno_do_transparente` (acrílico transparente, ou o material que ela já tem)."""
     atual = (atual or "").lower()
     if atual == HEX_ADESIVO:
         return None
+    if transparente:
+        return contorno_do_transparente(atual) or atual
     if atual in CONTORNOS_MANTIDOS_NO_GRADIENTE:
         return atual
     return HEX_ACRILICO_DOURADO if media_dourada(media) else HEX_ACRILICO

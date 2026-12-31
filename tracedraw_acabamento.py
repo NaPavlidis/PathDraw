@@ -184,6 +184,7 @@ function __ler(id, out, prof) {
   try { o.ow = s.Outline.Width || 0; } catch (e) { o.ow = 0; }
   if (o.ow > 0) { try { o.oc = __cor(s.Outline.Color); } catch (e) {} }
   try { o.quadro = !!s.IsClipFrame; } catch (e) { o.quadro = false; }
+  try { const t = s.Transparency; o.tr = typeof t === 'number' ? t : null; } catch (e) { o.tr = null; }
   if (prof < 20) {
     if (o.tipo === 'Group') { try { o.filhos = s.Children.map(c => c.id); } catch (e) {} }
     else if (o.quadro) { try { o.filhos = s.FrameContents.map(c => c.id); } catch (e) {} }
@@ -338,6 +339,25 @@ class Arvore:
             if o.get("tipo") == TIPO_GRUPO:
                 fila += [(int(f), int(i)) for f in o.get("filhos") or []]
         return saida
+
+    def transparentes(self) -> Tuple[set, set]:
+        """(ids transparentes, ids cuja transparência o TraceDraw não respondeu). Vale a do próprio objeto
+        (Shape.Transparency: 0 = opaco) ou a de um grupo em que ele está."""
+        pais = self.pais()
+        transparentes, ilegiveis = set(), set()
+        for i in pais:
+            j, ruim = i, False
+            while j:
+                o = self.objetos.get(j) or {}
+                if float(o.get("tr") or 0.0) > 0:
+                    transparentes.add(i)
+                    break
+                ruim = ruim or ("tr" in o and o["tr"] is None)
+                j = pais.get(j, 0)
+            else:
+                if ruim:
+                    ilegiveis.add(i)
+        return transparentes, ilegiveis
 
     def camada(self, i: int) -> Dict[str, Any]:
         """A camada do objeto, também do que está dentro de grupo (`camada_de` só tem o nível mais alto)."""
@@ -557,6 +577,7 @@ class Plano:
         self.magenta_rgb = magenta_rgb
         self.magenta = cor_rgb(ac.hex_para_rgb(ac.HEX_ADESIVO)) if magenta_rgb else cor_cmyk(MAGENTA_CMYK)
         self.arv, self.paradas = arv, paradas
+        self.transparentes, self.ilegiveis = arv.transparentes()
         self.regras_antigas, self.limite = regras_antigas, limite
         self.ops: List[Dict[str, Any]] = []
         self.linhas: List[str] = []
@@ -646,6 +667,9 @@ class Plano:
         fill = o.get("fc") if ft == "uniform" else None
         contorno = o.get("oc") if float(o.get("ow") or 0.0) > 0 else None
         mudou_contorno = False
+        transp = int(o["id"]) in self.transparentes
+        if int(o["id"]) in self.ilegiveis:
+            reg("peça %s: %s" % (rotulo, ac.TEXTO_SEM_TRANSPARENCIA))
         if ft == "fountain":
             p = self.paradas.get(int(o["id"]))
             texto = "preenchimento lido: Fill.Type=fountain, gradiente (por SVG exportado), %d parada(s)" % len(p or [])
@@ -654,12 +678,23 @@ class Plano:
                 texto += " [%s], média %s" % (" ".join(ac.rgb_para_hex(c) for _, c in p), ac.rgb_para_hex(media))
             reg("peça %s: %s" % (rotulo, texto))
             if not p:
-                if self.mdf and not material(hex_normalizado(contorno)):
-                    self._op(i, o, None, (largura, cor_rgb(ac.hex_para_rgb(ac.HEX_MDF_3))), limpo=True)
-                    self._anotar_material(cor_de_v(cor_rgb(ac.hex_para_rgb(ac.HEX_MDF_3))))
+                atual = hex_normalizado(contorno)
+                posto = ac.contorno_do_transparente(atual) if transp else None
+                if self.mdf and not transp and not material(atual):
+                    posto = ac.HEX_MDF_3
+                if self.mdf and posto:
+                    cor = cor_rgb(ac.hex_para_rgb(posto))
+                    self._op(i, o, None, (largura, cor), limpo=True)
+                    self._anotar_material(cor_de_v(cor))
+                    if transp:
+                        reg("peça %s: %s" % (rotulo, ac.TEXTO_TRANSPARENTE))
                 raise ErroPeca("gradiente sem cores legíveis: ajuste à mão")
             atual = hex_normalizado(contorno) if contorno else ""
-            alvo = ac.contorno_do_gradiente(media, atual)
+            alvo = ac.contorno_do_gradiente(media, atual, transp)
+            if transp and ac.contorno_do_transparente(atual):
+                reg("peça %s: %s" % (rotulo, ac.TEXTO_TRANSPARENTE))
+            elif transp and ac.aviso_transparente(atual):
+                reg("peça %s: %s" % (rotulo, ac.aviso_transparente(atual)))
             if alvo is not None:
                 fill = dict(cor_de_v(cor_rgb(media)), _novo=True)
                 if alvo != atual:
@@ -673,7 +708,7 @@ class Plano:
             notas.append("adesivo (contorno magenta): gradiente mantido")
         else:
             reg("peça %s: preenchimento lido: Fill.Type=%s, sem gradiente" % (rotulo, ft))
-            if self.regras_antigas and ft == "uniform":
+            if self.regras_antigas and ft == "uniform" and not transp:
                 ab = ac.regra_fundo(float(o.get("w") or 0.0), float(o.get("h") or 0.0), "uniforme", self.limite)
                 fill = dict(cor_de_v(cor_rgb(ab.preenchimento)), _novo=True)
                 contorno, mudou_contorno = cor_de_v(cor_rgb(ab.contorno)), True
@@ -683,13 +718,21 @@ class Plano:
                 reg("peça %s: %s" % (rotulo, "; ".join(n2) if n2 else SEM_MUDANCA_COR))
                 return 1, 0
         decisao = ac.decidir_svg(False, contorno is not None, ft != "none")
-        if decisao["contorno"] is not None:
+        if decisao["contorno"] is not None and not transp:
             contorno, mudou_contorno = cor_de_v(cor_rgb(decisao["contorno"])), True
             notas.append("sem contorno: contorno BRANCO %s" % ac.HEX_CONTORNO_PADRAO)
         if decisao["preenchimento"] is not None:
             fill = dict(cor_de_v(cor_rgb(decisao["preenchimento"])), _novo=True)
             notas.append("sem preenchimento: preenchimento PRETO %s" % ac.HEX_PREENCHIMENTO_PADRAO)
-        if self.mdf:
+        if transp:
+            atual = hex_normalizado(contorno) if contorno else ""
+            alvo = ac.contorno_do_transparente(atual)
+            if alvo:
+                contorno, mudou_contorno = cor_de_v(cor_rgb(ac.hex_para_rgb(alvo))), True
+                notas.append(ac.TEXTO_TRANSPARENTE)
+            elif ac.aviso_transparente(atual):
+                notas.append(ac.aviso_transparente(atual))
+        elif self.mdf:
             atual = hex_normalizado(contorno)
             alvo = (ac.HEX_MDF_6 if int(o["id"]) == self.fundo_6 else
                     ac.HEX_MDF_3 if not material(atual) else atual)
@@ -861,10 +904,12 @@ def sem_material_no_layout(arv: Arvore, formas: Sequence[int], fundo_6: Optional
     """(peças cujo contorno não diz o material e que por isso vão como MDF 3 mm, imagens soltas a conferir). Gradiente
     (acrílico) e adesivo têm regra própria; o fundo que vai em 6 mm (`fundo_6`) tem linha própria."""
     para_mdf, imagens = [], []
+    transparentes = arv.transparentes()[0]            # essas vão como acrílico transparente, não como MDF
     for n, o in enumerate(arv.folhas(formas), start=1):
         if o.get("tipo") == TIPO_BITMAP and not o.get("quadro"):
             imagens.append(_descrever(o, n))
         elif not (o.get("quadro") or o.get("ft") == "fountain" or int(o["id"]) == fundo_6
+                  or int(o["id"]) in transparentes
                   or _tela(o) in ptm.MAPA_MATERIAIS):
             # outra cor que a tolerância do CMYK reconhece (acrílico, base...) segue com o material dela
             if (material(cor_contorno(o)) or {"nome_material": "MDF_3mm"})["nome_material"] == "MDF_3mm":
@@ -886,6 +931,10 @@ def decidir_fundo(arv: Arvore, formas: Sequence[int], altura: float) -> Tuple[Op
     o = arv.obj(fundo)
     nome = _descrever(o, next((n for n, f in enumerate(folhas, start=1) if int(f["id"]) == fundo), 0))
     mat = material(cor_contorno(o))
+    if fundo in arv.transparentes()[0]:
+        return None, linhas + ["ATENÇÃO: o fundo, %s, é transparente e não foi para MDF 6 mm (%s): confira" % (
+            nome, "acrílico transparente " + ac.HEX_ACRILICO_TRANSPARENTE
+            if ac.contorno_do_transparente(cor_contorno(o)) else "fica com o material dele")]
     if mat and mat.get("tipo") != "MDF":
         return None, linhas + ["ATENÇÃO: o fundo, %s, já é %s e não foi trocado para MDF 6 mm: confira" % (
             nome, mat["nome_material"])]

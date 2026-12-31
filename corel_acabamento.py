@@ -1349,20 +1349,49 @@ def achatar_gradiente(app: Any, forma: Any, paradas: List[Tuple[float, ac.Cor]])
     return ac.rgb_para_hex(media)
 
 
-def gradiente_em_acrilico(app: Any, forma: Any, info: Preenchimento, contorno_em: Any = None) -> str:
+def transparencia(forma: Any) -> Optional[bool]:
+    """Transparency.Type (0 = cdrNoTransparency); None = o Corel não respondeu."""
+    tipo = _tentar(lambda: int(forma.Transparency.Type))
+    return None if tipo is None else tipo != 0
+
+
+def ids_transparentes(formas: List[Any], herdada: bool = False) -> Tuple[set, int]:
+    """(StaticIDs das folhas transparentes, por elas ou por um grupo; quantas não deu para ler)."""
+    ids: set = set()
+    ilegiveis = 0
+    for forma in formas:
+        t = herdada or transparencia(forma)
+        if _tentar(lambda: int(forma.Type)) == CDR_GRUPO:
+            dentro, n = ids_transparentes(_filhos_do_grupo(forma), bool(t))
+            ids |= dentro
+            ilegiveis += n
+        elif t:
+            ids.add(_tentar(lambda: int(forma.StaticID)))
+        elif t is None:
+            ilegiveis += 1
+    return ids - {None}, ilegiveis
+
+
+def gradiente_em_acrilico(app: Any, forma: Any, info: Preenchimento, contorno_em: Any = None,
+                          transparente: bool = False) -> str:
     """Achata o gradiente de `forma` e põe o contorno de acrílico (em `contorno_em`, a metade de contorno
     da mesma peça, se for outro objeto). Devolve a descrição; '' = é adesivo, nada mudou."""
     if not info.paradas:
         raise ErroPeca("gradiente sem cores legíveis: ajuste à mão")
     alvo_forma = forma if contorno_em is None else contorno_em
     atual = cor_contorno_hex(app, alvo_forma)
-    alvo = ac.contorno_do_gradiente(ac.cor_media_gradiente(info.paradas), atual)
+    alvo = ac.contorno_do_gradiente(ac.cor_media_gradiente(info.paradas), atual, transparente)
     if alvo is None:
         return ""
     cor = achatar_gradiente(app, forma, info.paradas)
     if alvo != atual:
         _contorno(alvo_forma, ac.hex_para_rgb(alvo))
-    return "gradiente virou cor chapada %s (média), contorno %s (acrílico/material)" % (cor, alvo)
+    texto = "gradiente virou cor chapada %s (média), contorno %s (acrílico/material)" % (cor, alvo)
+    if transparente and ac.contorno_do_transparente(atual):
+        texto += "; " + ac.TEXTO_TRANSPARENTE
+    elif transparente and ac.aviso_transparente(atual):
+        texto += "; " + ac.aviso_transparente(atual)
+    return texto
 
 
 def _pintar(forma: Any, ab: ac.Acabamento) -> None:
@@ -1390,7 +1419,8 @@ def _tem_preenchimento(forma: Any) -> bool:
     return tipo is not None and tipo != _enum("cdrNoFill")
 
 
-def _tratar_svg(app: Any, forma: Any, rotulo: str, regras_antigas: bool, limite: float, reg: Log) -> Tuple[int, int]:
+def _tratar_svg(app: Any, forma: Any, rotulo: str, regras_antigas: bool, limite: float, reg: Log,
+                herdada: bool = False) -> Tuple[int, int]:
     """Devolve (tratadas, não tratadas) contando as formas de verdade (grupo = as partes dele)."""
     if _e_powerclip(forma):
         _contorno_cmyk(forma, MAGENTA_CMYK)
@@ -1403,15 +1433,20 @@ def _tratar_svg(app: Any, forma: Any, rotulo: str, regras_antigas: bool, limite:
         return 1, 0
     if _tentar(lambda: int(forma.Type)) == CDR_GRUPO:
         t = n = 0
+        do_grupo = herdada or bool(transparencia(forma))
         for k, f in enumerate(_filhos_do_grupo(forma)):
-            a, b = _tratar_svg(app, f, "%s > %d" % (rotulo, k + 1), regras_antigas, limite, reg)
+            a, b = _tratar_svg(app, f, "%s > %d" % (rotulo, k + 1), regras_antigas, limite, reg, do_grupo)
             t, n = t + a, n + b
         return t, n
     notas: List[str] = []
     info = ler_preenchimento(app, forma)
     reg("peça %s: %s" % (rotulo, info.texto()))
+    lida = herdada or transparencia(forma)
+    if lida is None:
+        reg("peça %s: %s" % (rotulo, ac.TEXTO_SEM_TRANSPARENCIA))
+    transp = bool(lida)
     if info.gradiente:
-        feito = gradiente_em_acrilico(app, forma, info)
+        feito = gradiente_em_acrilico(app, forma, info, transparente=transp)
         if feito:
             reg("peça %s: %s" % (rotulo, feito))
             if not _tem_contorno(forma):
@@ -1419,14 +1454,22 @@ def _tratar_svg(app: Any, forma: Any, rotulo: str, regras_antigas: bool, limite:
             _cmyk_na_folha(app, forma, rotulo, reg)
             return 1, 0
         notas.append("adesivo (contorno magenta): gradiente mantido")
-    elif regras_antigas and info.tipo == _enum("cdrUniformFill"):
+    elif regras_antigas and info.tipo == _enum("cdrUniformFill") and not transp:
         ab = ac.regra_fundo(float(forma.SizeWidth), float(forma.SizeHeight), "uniforme", limite)
         _pintar(forma, ab)
         reg("peça %s: [regra antiga] %s" % (rotulo, ab.texto))
         _cmyk_na_folha(app, forma, rotulo, reg)
         return 1, 0
     decisao = ac.decidir_svg(False, _tem_contorno(forma), _tem_preenchimento(forma))
-    if decisao["contorno"] is not None:
+    if transp:
+        atual = cor_contorno_hex(app, forma)
+        alvo = ac.contorno_do_transparente(atual)
+        if alvo:
+            _contorno(forma, ac.hex_para_rgb(alvo))
+            notas.append(ac.TEXTO_TRANSPARENTE)
+        elif ac.aviso_transparente(atual):
+            notas.append(ac.aviso_transparente(atual))
+    elif decisao["contorno"] is not None:
         _contorno(forma, decisao["contorno"])
         notas.append("sem contorno: contorno BRANCO %s" % ac.HEX_CONTORNO_PADRAO)
     if decisao["preenchimento"] is not None:

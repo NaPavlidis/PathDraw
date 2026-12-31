@@ -32,13 +32,6 @@ MSG_SEM_JANELA = "O TraceDraw exporta sem a janela de opções de SVG (a opção
 MSG_IGNORAR_TIPO = ("o TraceDraw não move objetos entre camadas pelo script: só curvas e formas simples podem "
                     "ir para a camada oculta (desagrupe ou converta em curvas: %s)")
 
-# Lê a transparência e se a camada está travada, além da árvore comum.
-JS_TRANSP = r"""
-const IDS = %(ids)s; const out = {};
-IDS.forEach(i => { try { out[i] = new Shape(i).Transparency || 0; } catch (e) { out[i] = 0; } });
-print(JSON.stringify(out));
-"""
-
 JS_SELECIONAR = r"""
 const IDS = %(ids)s; const ok = [];
 IDS.forEach(i => { try { const s = new Shape(i); if (s.Type) ok.push(i); } catch (e) {} });
@@ -273,6 +266,7 @@ def _ops_gradientes(arv: tda.Arvore, paradas: Dict[int, Any], log: List[str]) ->
     """A regra do Corel (`_a_achatar` + `gradiente_em_acrilico`): gradiente (fora texto, adesivo e PowerClip) vira
     a cor média chapada com contorno de acrílico (dourado ou padrão; contornos mantidos ficam)."""
     ops, falhas = [], 0
+    transparentes = arv.transparentes()[0]
     for n, o in enumerate(arv.folhas_da_pagina(), start=1):
         if o.get("ft") != "fountain" or o.get("tipo") == tda.TIPO_TEXTO or o.get("quadro"):
             continue
@@ -286,7 +280,12 @@ def _ops_gradientes(arv: tda.Arvore, paradas: Dict[int, Any], log: List[str]) ->
             log.append("ERRO: o gradiente de %s não foi convertido (paradas ilegíveis)" % rotulo)
             continue
         media = ac.cor_media_gradiente(p)
-        contorno = ac.contorno_do_gradiente(media, atual)
+        transp = int(o["id"]) in transparentes
+        contorno = ac.contorno_do_gradiente(media, atual, transp)
+        if transp and ac.contorno_do_transparente(atual):
+            log.append("%s: %s" % (rotulo, ac.TEXTO_TRANSPARENTE))
+        elif transp and ac.aviso_transparente(atual):
+            log.append("%s: %s" % (rotulo, ac.aviso_transparente(atual)))
         op = {"id": o["id"], "fill": tda.cor_rgb(media), "stroke": None}
         if contorno and contorno != atual:
             op["stroke"] = {"w": ac.LARGURA_CONTORNO_MM, "cor": tda.cor_rgb(ac.hex_para_rgb(contorno))}
@@ -294,6 +293,32 @@ def _ops_gradientes(arv: tda.Arvore, paradas: Dict[int, Any], log: List[str]) ->
         log.append("%s: gradiente virou cor chapada %s (média), contorno %s" % (rotulo, ac.rgb_para_hex(media),
                                                                              contorno or atual))
     return ops, falhas
+
+
+def _ops_transparentes(arv: tda.Arvore, feitos: Sequence[int], log: List[str]) -> List[Dict[str, Any]]:
+    """Peças transparentes sem material (ou com o branco de MDF 3 mm) ganham o contorno de acrílico transparente.
+    Ficam de fora texto, imagem, PowerClip, linha solta, objeto invisível, camada travada e `feitos`."""
+    transparentes, ilegiveis = arv.transparentes()
+    itens = {it.ident: it for it in _itens(arv)}
+    ops, ja, sem_leitura = [], set(feitos), 0
+    for n, o in enumerate(arv.folhas_da_pagina(), start=1):
+        sem_leitura += int(o["id"]) in ilegiveis
+        it = itens.get(o["id"])
+        if (it is None or int(o["id"]) not in transparentes or o["id"] in ja or o.get("quadro") or it.texto
+                or it.linha or (not it.cor and not it.preenchido) or arv.camada(o["id"]).get("travada")):
+            continue
+        atual, rotulo = tda.cor_contorno(o), o.get("nome") or "objeto %d" % n
+        alvo = ac.contorno_do_transparente(atual)
+        if alvo:
+            largura = max(float(o.get("ow") or 0.0), ac.LARGURA_CONTORNO_MM)
+            ops.append({"id": o["id"], "fill": None,
+                        "stroke": {"w": largura, "cor": tda.cor_rgb(ac.hex_para_rgb(alvo))}})
+            log.append("%s: %s" % (rotulo, ac.TEXTO_TRANSPARENTE))
+        elif ac.aviso_transparente(atual):
+            log.append("%s: %s" % (rotulo, ac.aviso_transparente(atual)))
+    if sem_leitura:
+        log.append("Aviso: em %d peça(s) %s" % (sem_leitura, ac.TEXTO_SEM_TRANSPARENCIA))
+    return ops
 
 
 # ---------------------------------------------------------------- preparação
@@ -371,13 +396,14 @@ def _preparar(cliente: Any, saida: Dict[str, Any], bitmap: Any, base: Any, limpe
         avisos: List[str] = []
         ops, saida["gradientes"] = _ops_gradientes(arv, _paradas(cliente, arv, avisos), log)
         log.extend(avisos)
+        ops += _ops_transparentes(arv, [op["id"] for op in ops], log)     # no mesmo run_script (um Ctrl+Z)
         if ops:
-            with rt.com("MCP achatar %d gradiente(s)" % len(ops)):
+            with rt.com("MCP achatar gradientes e contornos (%d)" % len(ops)):
                 r = cliente.script_json(_js(tda.JS_PINTAR, ops=ops)) or {}
             saida["passos"] += 1
             for k, v in (r.get("erros") or {}).items():
                 saida["gradientes"] += 1
-                log.append("ERRO: o gradiente do objeto %s não foi convertido (%s)" % (k, v))
+                log.append("ERRO: o gradiente ou o contorno do objeto %s não foi aplicado (%s)" % (k, v))
             arv = _ler(cliente)
     if bitmap:
         pend = _pendentes(arv)
@@ -620,11 +646,7 @@ def ler_pecas(cliente: Any, arv: tda.Arvore, diagnostico: Optional[List[str]] = 
     """A regra de corel_materiais.ler_pecas: (peças, quantos ficaram de fora)."""
     folhas = [o for o in arv.folhas_da_pagina() if o.get("tipo") != tda.TIPO_BITMAP]
     itens = {it.ident: it for it in _itens(arv)}
-    transp = {}
-    if folhas:
-        with rt.com("MCP ler transparência de %d objeto(s)" % len(folhas)):
-            transp = {int(k): v for k, v in (cliente.script_json(_js(JS_TRANSP, ids=[o["id"] for o in folhas]))
-                                             or {}).items()}
+    transparentes, ilegiveis = arv.transparentes()        # lida junto com a árvore (uma chamada só)
     paradas = _paradas(cliente, arv, diagnostico if diagnostico is not None else [])
     pecas, fora = [], 0
     for n, o in enumerate(folhas, start=1):
@@ -643,7 +665,9 @@ def ler_pecas(cliente: Any, arv: tda.Arvore, diagnostico: Optional[List[str]] = 
         esq, topo, dir_, baixo = tda.caixa(o)
         peca = mt.Peca(o["id"], item.rotulo, nome=o.get("nome") or "", cor=item.cor, caixa=(esq, topo, dir_, baixo),
                        profundidade=len(folhas) - n, powerclip=bool(o.get("quadro")),
-                       transparente=float(transp.get(o["id"]) or 0) > 0, chave=item.chave)
+                       transparente=int(o["id"]) in transparentes, chave=item.chave)
+        if int(o["id"]) in ilegiveis and diagnostico is not None:
+            diagnostico.append("peça %s: %s" % (item.rotulo, ac.TEXTO_SEM_TRANSPARENCIA))
         if o.get("ft") == "fountain":
             peca.preenchimento = "gradiente"
             p = paradas.get(int(o["id"])) or []

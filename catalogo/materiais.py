@@ -2,8 +2,9 @@
 
 Ordem: 1) regras aprendidas (correções do usuário, materiais.local.json); 2) gradiente = acrílico (dourado se
 a cor média for amarelada; ver ac.contorno_do_gradiente, que também diz quais contornos ficam);
-3) contorno já da tabela = mantém; 4) PowerClip = adesivo; 5) transparência ou preenchimento dourado =
-acrílico; 6) a maior peça que está por trás = base MDF (3 ou 6 mm por LIMITE_MDF_6_PADRAO); 7) sem sugestão.
+3) contorno já da tabela = mantém (menos o branco de MDF 3 mm em peça transparente); 4) PowerClip = adesivo;
+5) transparência sem outro material = acrílico transparente (ac.contorno_do_transparente); preenchimento
+dourado = acrílico dourado; 6) a maior peça que está por trás = base MDF (3 ou 6 mm por LIMITE_MDF_6_PADRAO); 7) sem sugestão.
 No Aplicar, o gradiente também vira cor chapada (a média)."""
 from __future__ import annotations
 
@@ -20,7 +21,7 @@ from vendor.pathtomesh import infos_svg as ptm
 ARQUIVO_REGRAS = "materiais.local.json"
 TIPO_NOME, TIPO_FILL = "nome", "preenchimento"
 MIN_NOME = 3                 # nome mais curto que isso casaria com quase tudo
-HEX_ACRILICO_TRANSPARENTE = "#fff212"
+HEX_ACRILICO_TRANSPARENTE = ac.HEX_ACRILICO_TRANSPARENTE
 HEX_ACRILICO_DOURADO = ac.HEX_ACRILICO_DOURADO
 
 
@@ -124,19 +125,22 @@ def _vira_chapada(p: Peca) -> bool:
 
 
 def _fixa(p: Peca, fundo: Any) -> Tuple[str, str]:
+    transparente = p.transparente and not p.powerclip
+    novo = ac.contorno_do_transparente(p.cor) if transparente else None
     if _vira_chapada(p):
-        cor = ac.contorno_do_gradiente(ac.hex_para_rgb(p.media), p.cor)
+        cor = ac.contorno_do_gradiente(ac.hex_para_rgb(p.media), p.cor, transparente)
         return cor, "gradiente (%d paradas): vira cor chapada %s ao Aplicar; %s" % (
-            len(p.paradas), p.media, "contorno mantido" if cor == p.cor else
+            len(p.paradas), p.media, ac.TEXTO_TRANSPARENTE if novo else "contorno mantido" if cor == p.cor else
             "média amarelada: acrílico dourado" if cor == HEX_ACRILICO_DOURADO else "acrílico")
+    if novo:
+        return novo, ac.TEXTO_TRANSPARENTE
     if p.cor in ptm.MAPA_MATERIAIS:
-        return p.cor, "já tem contorno de cor da tabela: mantém"
+        aviso = ac.aviso_transparente(p.cor) if transparente else ""
+        return p.cor, aviso or "já tem contorno de cor da tabela: mantém"
     if p.powerclip:
         return ac.HEX_ADESIVO, "é um PowerClip: adesivo"
     if p.preenchimento == "uniforme" and eh_dourado(p.cor_fill):
         return HEX_ACRILICO_DOURADO, "preenchimento dourado (%s): acrílico" % p.cor_fill
-    if p.transparente:
-        return HEX_ACRILICO_TRANSPARENTE, "tem transparência: acrílico"
     if p.ident == fundo:
         lado = ac.maior_lado(p.largura, p.altura)
         seis = lado > ac.LIMITE_MDF_6_PADRAO

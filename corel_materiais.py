@@ -30,13 +30,13 @@ LARGURA_PREVIA_MM = 0.7
 CDR_SEM_PREENCHIMENTO, CDR_UNIFORME = 0, 1
 
 
-def _ler_peca(ponte: Any, forma: Any, item: Any, profundidade: int, info: Any) -> Any:
+def _ler_peca(ponte: Any, forma: Any, item: Any, profundidade: int, info: Any, transp: set) -> Any:
     esq = float(forma.LeftX)
     topo = float(forma.TopY)
     peca = mt.Peca(item.ident, item.rotulo, nome=nome_forma(forma) or "", cor=item.cor,
                    caixa=(esq, topo, esq + item.largura_mm, topo - item.altura_mm), profundidade=profundidade,
                    powerclip=_tentar(lambda: forma.PowerClip) is not None,
-                   transparente=bool(_tentar(lambda: int(forma.Transparency.Type), 0)), chave=item.chave)
+                   transparente=item.ident in transp, chave=item.chave)
     tipo = info.tipo
     if info.gradiente:
         peca.preenchimento = "gradiente"
@@ -57,6 +57,9 @@ def ler_pecas(ponte: Any, diagnostico: Any = None) -> Tuple[List[Any], int]:
     `diagnostico`: lista que recebe, por objeto, o tipo de preenchimento lido e o número de paradas."""
     formas = corel_catalogo.formas_da_pagina(ponte)
     pecas, fora = [], 0
+    transp, sem_leitura = corel_catalogo.transparentes(ponte)      # inclui a transparência do grupo
+    if sem_leitura and diagnostico is not None:
+        diagnostico.append("Aviso: em %d peça(s) %s" % (sem_leitura, ac.TEXTO_SEM_TRANSPARENCIA))
     for n, (forma, _) in enumerate(formas, start=1):
         item = corel_catalogo.ler_item(forma, n)
         if item is None:                         # bitmap não é peça
@@ -71,7 +74,7 @@ def ler_pecas(ponte: Any, diagnostico: Any = None) -> Tuple[List[Any], int]:
             diagnostico.append("peça %s (Type %s)%s: %s" % (
                 item.rotulo, _tentar(lambda: int(forma.Type), "?"), " [de fora]" if de_fora else "", info.texto()))
         if not de_fora:
-            peca = _tentar(lambda: _ler_peca(ponte, forma, item, profundidade, info))
+            peca = _tentar(lambda: _ler_peca(ponte, forma, item, profundidade, info, transp))
         if peca is None:
             fora += 1
         else:

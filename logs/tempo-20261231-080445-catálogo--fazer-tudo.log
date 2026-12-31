@@ -1,0 +1,126 @@
+PathDraw - log de tempo (higienizado)
+08:04:45.463 +     3 ms  EXECUÇÃO catálogo (fazer_tudo) (nível detalhado; batimento a cada 5 s; LENTO > 2 s)
+08:04:45.464 +     3 ms  INÍCIO   catálogo: fazer_tudo
+08:04:45.585 +   125 ms  INÍCIO   catálogo: fazer_tudo > conectar ao <CONFIG>
+08:04:46.153 +   692 ms  FIM      catálogo: fazer_tudo > conectar ao <CONFIG>: 568 ms
+08:04:46.153 +   693 ms  INÍCIO   catálogo: fazer_tudo > catálogo: ler o documento
+08:04:46.158 +   697 ms  COM      MCP document_info: 4 ms
+08:04:46.201 +   740 ms  COM      MCP ler a página: 43 ms
+08:04:46.202 +   741 ms  FIM      catálogo: fazer_tudo > catálogo: ler o documento: 48 ms
+08:04:46.202 +   741 ms  INÍCIO   catálogo: fazer_tudo > base em perspectiva: verificar
+08:04:46.225 +   765 ms  COM      MCP ler a página: 24 ms
+08:04:46.245 +   784 ms  COM      MCP document_info: 19 ms
+08:04:46.245 +   784 ms  INFO     base em perspectiva: encontrada
+08:04:46.245 +   784 ms  FIM      catálogo: fazer_tudo > base em perspectiva: verificar: 43 ms
+08:04:46.268 +   807 ms  INÍCIO   catálogo: fazer_tudo > trocar base: ler a página
+08:04:46.292 +   831 ms  COM      MCP ler a página: 24 ms
+08:04:46.292 +   831 ms  FIM      catálogo: fazer_tudo > trocar base: ler a página: 24 ms
+08:04:46.292 +   831 ms  INÍCIO   catálogo: fazer_tudo > trocar base: achar a base antiga
+08:04:46.299 +   839 ms  COM      MCP document_info: 7 ms
+08:04:46.308 +   848 ms  COM      MCP <OBJ>: 9 ms
+08:04:46.309 +   848 ms  FIM      catálogo: fazer_tudo > trocar base: achar a base antiga: 17 ms
+08:04:46.309 +   848 ms  INÍCIO   catálogo: fazer_tudo > trocar base: cores da base
+08:04:46.328 +   867 ms  COM      MCP <OBJ>: 19 ms
+08:04:46.339 +   879 ms  FIM      catálogo: fazer_tudo > trocar base: cores da base: 30 ms
+08:04:46.339 +   879 ms  INÍCIO   catálogo: fazer_tudo > trocar base: selecionar a prévia
+08:04:46.347 +   886 ms  COM      MCP selecionar: 7 ms
+08:04:46.347 +   886 ms  FIM      catálogo: fazer_tudo > trocar base: selecionar a prévia: 7 ms
+08:04:46.365 +   905 ms  COM      MCP document_info: 18 ms
+08:04:46.374 +   914 ms  COM      MCP ler a página: 8 ms
+08:04:46.375 +   914 ms  INÍCIO   catálogo: fazer_tudo > trocar base: trocar
+08:04:46.388 +   928 ms  COM      MCP trocar a base: 13 ms
+08:04:46.388 +   928 ms  FIM      catálogo: fazer_tudo > trocar base: trocar: 14 ms
+08:04:46.389 +   928 ms  INÍCIO   catálogo: fazer_tudo > trocar base: reler para a conferência
+08:04:46.414 +   953 ms  COM      MCP ler a página: 25 ms
+08:04:46.414 +   953 ms  FIM      catálogo: fazer_tudo > trocar base: reler para a conferência: 25 ms
+08:04:46.414 +   953 ms  INÍCIO   catálogo: fazer_tudo > SVG: copiar para página nova
+08:04:46.440 +   980 ms  COM      MCP copiar para página nova: 26 ms
+08:04:46.440 +   980 ms  FIM      catálogo: fazer_tudo > SVG: copiar para página nova: 26 ms
+08:04:46.440 +   980 ms  INFO     9 objeto(s) copiado(s)
+08:04:46.440 +   980 ms  INÍCIO   catálogo: fazer_tudo > SVG: abrir grupos e limpar
+08:04:46.463 +   1.00 s  COM      MCP desagrupar: 22 ms
+08:04:46.487 +   1.03 s  COM      MCP ler a página: 24 ms
+08:04:46.519 +   1.06 s  COM      MCP ler a página: 32 ms
+08:04:46.519 +   1.06 s  FIM      catálogo: fazer_tudo > SVG: abrir grupos e limpar: 79 ms
+08:04:46.520 +   1.06 s  INÍCIO   catálogo: fazer_tudo > SVG: transformar em adesivo (18 objetos)
+08:04:46.520 +   1.06 s  INÍCIO   catálogo: fazer_tudo > SVG: transformar em adesivo > adesivo-svg: detectar PowerClips (18 objetos)
+08:04:46.520 +   1.06 s  FIM      catálogo: fazer_tudo > SVG: transformar em adesivo > adesivo-svg: detectar PowerClips: 0 ms
+08:04:46.520 +   1.06 s  INÍCIO   catálogo: fazer_tudo > SVG: transformar em adesivo > adesivo-svg: sobreposição e dentro/fora (por caixa) (11 objetos)
+08:04:46.536 +   1.08 s  COM      MCP <OBJ>: 16 ms
+08:04:46.536 +   1.08 s  FIM      catálogo: fazer_tudo > SVG: transformar em adesivo > adesivo-svg: sobreposição e dentro/fora (por caixa): 16 ms
+08:04:46.536 +   1.08 s  INFO     adesivo-svg: 77 pares por caixa, 50 se cruzam, 0 fora só pela caixa, 2 dentro pelo atalho do retângulo, 1 forma(s) lida(s) (0.02 s)
+08:04:46.537 +   1.08 s  INFO     adesivo-svg: leitura de curvas/nós de 3 forma(s) em 0.02 s: 141 ClipFrame 116.7x25.0 mm em (45.6; 33.7); 144 Curve 33.6x22.2 mm em (87.1; 35.1); 145 Curve 32.7x21.3 mm em (87.6; 35.6)
+08:04:46.538 +   1.08 s  INÍCIO   catálogo: fazer_tudo > SVG: transformar em adesivo > adesivo: moldes e PNG das pilhas (11 objetos)
+08:04:46.608 +   1.15 s  COM      MCP <OBJ>: 70 ms
+08:04:46.608 +   1.15 s  FIM      catálogo: fazer_tudo > SVG: transformar em adesivo > adesivo: moldes e PNG das pilhas: 70 ms
+08:04:46.608 +   1.15 s  INÍCIO   catálogo: fazer_tudo > SVG: transformar em adesivo > adesivo: conferir os PNG (11 objetos)
+08:04:46.617 +   1.16 s  OBJETO   pilha 1/11: 9 ms
+08:04:46.619 +   1.16 s  OBJETO   pilha 2/11: 2 ms
+08:04:46.623 +   1.16 s  OBJETO   pilha 3/11: 4 ms
+08:04:46.624 +   1.16 s  OBJETO   pilha 4/11: 1 ms
+08:04:46.627 +   1.17 s  OBJETO   pilha 5/11: 2 ms
+08:04:46.628 +   1.17 s  OBJETO   pilha 6/11: 1 ms
+08:04:46.630 +   1.17 s  OBJETO   pilha 7/11: 2 ms
+08:04:46.631 +   1.17 s  OBJETO   pilha 8/11: 1 ms
+08:04:46.632 +   1.17 s  OBJETO   pilha 9/11: 1 ms
+08:04:46.632 +   1.17 s  OBJETO   pilha 10/11: 0 ms
+08:04:46.633 +   1.17 s  OBJETO   pilha 11/11: 0 ms
+08:04:46.633 +   1.17 s  FIM      catálogo: fazer_tudo > SVG: transformar em adesivo > adesivo: conferir os PNG: 25 ms
+08:04:46.633 +   1.17 s  INÍCIO   catálogo: fazer_tudo > SVG: transformar em adesivo > adesivo: desfazer os moldes
+08:04:46.658 +   1.20 s  COM      MCP undo <OBJ>: 25 ms
+08:04:46.677 +   1.22 s  COM      MCP <OBJ>: 19 ms
+08:04:46.677 +   1.22 s  FIM      catálogo: fazer_tudo > SVG: transformar em adesivo > adesivo: desfazer os moldes: 44 ms
+08:04:46.677 +   1.22 s  INÍCIO   catálogo: fazer_tudo > SVG: transformar em adesivo > adesivo: montar PowerClips (bitmap) (10 objetos)
+08:04:46.706 +   1.25 s  COM      MCP <OBJ>: 29 ms
+08:04:46.706 +   1.25 s  FIM      catálogo: fazer_tudo > SVG: transformar em adesivo > adesivo: montar PowerClips (bitmap): 29 ms
+08:04:46.706 +   1.25 s  INÍCIO   catálogo: fazer_tudo > SVG: transformar em adesivo > adesivo: conferir a montagem
+08:04:46.721 +   1.26 s  COM      MCP <OBJ>: 15 ms
+08:04:46.758 +   1.30 s  FIM      catálogo: fazer_tudo > SVG: transformar em adesivo > adesivo: conferir a montagem: 52 ms
+08:04:46.762 +   1.30 s  INÍCIO   catálogo: fazer_tudo > SVG: transformar em adesivo > adesivo-svg: reler a página
+08:04:46.798 +   1.34 s  COM      MCP ler a página: 35 ms
+08:04:46.798 +   1.34 s  FIM      catálogo: fazer_tudo > SVG: transformar em adesivo > adesivo-svg: reler a página: 36 ms
+08:04:46.798 +   1.34 s  FIM      catálogo: fazer_tudo > SVG: transformar em adesivo: 278 ms
+08:04:46.798 +   1.34 s  INÍCIO   catálogo: fazer_tudo > cores do SVG + conversão CMYK (16 objetos)
+08:04:46.798 +   1.34 s  OBJETO   convertendo cor 1/16: 0 ms
+08:04:46.799 +   1.34 s  OBJETO   convertendo cor 2/16: 0 ms
+08:04:46.799 +   1.34 s  OBJETO   convertendo cor 3/16: 0 ms
+08:04:46.799 +   1.34 s  OBJETO   convertendo cor 4/16: 0 ms
+08:04:46.799 +   1.34 s  OBJETO   convertendo cor 5/16: 0 ms
+08:04:46.800 +   1.34 s  OBJETO   convertendo cor 6/16: 0 ms
+08:04:46.800 +   1.34 s  OBJETO   convertendo cor 7/16: 0 ms
+08:04:46.800 +   1.34 s  OBJETO   convertendo cor 8/16: 0 ms
+08:04:46.800 +   1.34 s  OBJETO   convertendo cor 9/16: 0 ms
+08:04:46.800 +   1.34 s  OBJETO   convertendo cor 10/16: 0 ms
+08:04:46.800 +   1.34 s  OBJETO   convertendo cor 11/16: 0 ms
+08:04:46.800 +   1.34 s  OBJETO   convertendo cor 12/16: 0 ms
+08:04:46.801 +   1.34 s  OBJETO   convertendo cor 13/16: 0 ms
+08:04:46.801 +   1.34 s  OBJETO   convertendo cor 14/16: 0 ms
+08:04:46.802 +   1.34 s  OBJETO   convertendo cor 15/16: 0 ms
+08:04:46.814 +   1.35 s  COM      MCP pintar 15: 12 ms
+08:04:46.814 +   1.35 s  OBJETO   convertendo cor 16/16: 13 ms
+08:04:46.814 +   1.35 s  FIM      catálogo: fazer_tudo > cores do SVG + conversão CMYK: 16 ms
+08:04:46.814 +   1.35 s  INÍCIO   catálogo: fazer_tudo > SVG: exportar
+08:04:46.869 +   1.41 s  COM      MCP export SVG: 55 ms
+08:04:46.874 +   1.41 s  FIM      catálogo: fazer_tudo > SVG: exportar: 59 ms
+08:04:46.874 +   1.41 s  INFO     EXCEÇÃO: ErroPronto: adesivo (0 x 0 mm) não virou bitmap; refaça no desenho e tente de novo
+08:04:46.885 +   1.42 s  COM      MCP ler a página: 12 ms
+08:04:46.901 +   1.44 s  COM      MCP undo: 15 ms
+08:04:46.923 +   1.46 s  COM      MCP ler a página: 22 ms
+08:04:46.927 +   1.47 s  COM      MCP undo: 5 ms
+08:04:46.938 +   1.48 s  COM      MCP ler a página: 11 ms
+08:04:46.943 +   1.48 s  COM      MCP undo: 5 ms
+08:04:46.955 +   1.49 s  COM      MCP ler a página: 11 ms
+08:04:46.978 +   1.52 s  COM      MCP undo: 23 ms
+08:04:46.995 +   1.53 s  COM      MCP ler a página: 17 ms
+08:04:47.008 +   1.55 s  COM      MCP undo: 13 ms
+08:04:47.031 +   1.57 s  COM      MCP ler a página: 22 ms
+08:04:47.058 +   1.60 s  COM      MCP selecionar: 28 ms
+08:04:47.059 +   1.60 s  INFO     EXCEÇÃO: ErroPronto: Parei na etapa <TXT>: adesivo (0 x 0 mm) não virou bitmap; refaça no desenho e tente de novo. O desenho voltou ao que era. Nenhum arquivo foi gravado.
+08:04:47.082 +   1.62 s  COM      MCP selecionar: 22 ms
+08:04:47.082 +   1.62 s  FIM      catálogo: fazer_tudo: 1.62 s
+08:04:47.207 +   1.75 s  RESUMO   execução concluída em 1.75 s; 39 chamada(s) COM cronometrada(s)
+08:04:47.207 +   1.75 s  RESUMO   1. catálogo: fazer_tudo: 1.62 s
+08:04:47.207 +   1.75 s  RESUMO   2. catálogo: fazer_tudo > conectar ao <CONFIG>: 568 ms
+08:04:47.207 +   1.75 s  RESUMO   3. catálogo: fazer_tudo > SVG: transformar em adesivo: 278 ms
+08:04:47.207 +   1.75 s  RESUMO   4. catálogo: fazer_tudo > SVG: abrir grupos e limpar: 79 ms
+08:04:47.207 +   1.75 s  RESUMO   5. catálogo: fazer_tudo > SVG: transformar em adesivo > adesivo: moldes e PNG das pilhas: 70 ms

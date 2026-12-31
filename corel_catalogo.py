@@ -19,7 +19,7 @@ from typing import Any, List, Tuple
 
 import corel_acabamento as ac_corel
 import registro_tempo as rt
-from catalogo import base as bases, conferencia as cf
+from catalogo import adesivos as cad, base as bases, conferencia as cf
 from catalogo.base import MARCA as MARCA_BASE
 from corel import CDR_GRUPO, _filhos_do_grupo, _itens, _tentar, nome_forma
 from nesting import acabamento as ac
@@ -70,8 +70,12 @@ def percorrer(formas: List[Any], pai: Any = None) -> List[Tuple[Any, Any]]:
 def formas_da_pagina(ponte: Any, previas: bool = False) -> List[Tuple[Any, Any]]:
     """Folhas da página ativa, fora de camadas especiais, mestras, ocultas ou não imprimíveis (guias).
     As cópias de prévia de material só entram com previas=True."""
+    return _folhas_visiveis(ponte.pagina, previas)
+
+
+def _folhas_visiveis(pagina: Any, previas: bool = False) -> List[Tuple[Any, Any]]:
     topo = []
-    for s in _itens(ponte.pagina.Shapes):
+    for s in _itens(pagina.Shapes):
         camada = _tentar(lambda: s.Layer)
         if camada is not None and (_tentar(lambda: bool(camada.IsSpecialLayer), False)
                                    or _tentar(lambda: bool(camada.Master), False)
@@ -120,6 +124,44 @@ def ler_item(forma: Any, posicao: int, geometria_completa: bool = True) -> Any:
 def ler_itens(ponte: Any, geometria_completa: bool = True) -> List[Any]:
     itens = [ler_item(s, n, geometria_completa) for n, (s, _) in enumerate(formas_da_pagina(ponte), start=1)]
     return [i for i in itens if i is not None]
+
+
+def _tem_bitmap(s: Any, prof: int = 0) -> bool:
+    if _tentar(lambda: int(s.Type)) == CDR_BITMAP:
+        return True
+    pc = _tentar(lambda: s.PowerClip)
+    dentro = _tentar(lambda: _itens(pc.Shapes), []) if pc is not None else (
+        _filhos_do_grupo(s) if _tentar(lambda: int(s.Type)) == CDR_GRUPO else [])
+    return prof < 20 and any(_tem_bitmap(f, prof + 1) for f in dentro or [])
+
+
+def _pagina_para_adesivos(pagina: Any, indice: int) -> dict:
+    """A página no formato de catalogo.adesivos. Layers e Shapes do Corel começam por CIMA."""
+    objetos = []
+    for s, _ in reversed(_folhas_visiveis(pagina)):
+        bitmap = _tentar(lambda: int(s.Type)) == CDR_BITMAP
+        item = None if bitmap else ler_item(s, 0, geometria_completa=False)
+        cor = item.cor if item is not None else ""
+        caixa = _tentar(lambda s=s: _caixa_forma(s))
+        if caixa is None:
+            continue
+        esq, topo_y, dir_, baixo = caixa
+        objetos.append({"nome": nome_forma(s) or "", "x": esq, "y": baixo, "w": dir_ - esq, "h": topo_y - baixo,
+                        "adesivo": bitmap or _tentar(lambda: s.PowerClip) is not None, "imagem": _tem_bitmap(s),
+                        "contorno": bool(cor), "base": bool(item is not None and item.preenchido and
+                            (cf.ptm.identificar_material(cor) or {}).get("tipo") == "BASE")})
+    return {"indice": indice, "nome": _tentar(lambda: str(pagina.Name)) or "", "objetos": objetos}
+
+
+def avisos_de_adesivos(ponte: Any, svg: Any = None) -> List[str]:
+    """Os adesivos do desenho que não vão aparecer no 3D. Só lê; as outras páginas só quando a ativa é a cópia
+    'PathDraw SVG'."""
+    indice = int(_tentar(lambda: ponte.pagina.Index, 1) or 1)
+    paginas = [_pagina_para_adesivos(ponte.pagina, indice)]
+    if paginas[0]["nome"] == cad.PAGINA_SVG:
+        total = int(_tentar(lambda: ponte.doc.Pages.Count, 1) or 1)
+        paginas += [_pagina_para_adesivos(ponte.doc.Pages.Item(n), n) for n in range(1, total + 1) if n != indice]
+    return cad.avisos(paginas, indice, svg)
 
 
 def selecionar(ponte: Any, ids: List[Any]) -> int:
@@ -273,6 +315,13 @@ def criar_base(ponte: Any, retangulos: List[dict], nome: str, cor_fundo: Any = (
     if not camadas:
         raise RuntimeError("não há camada visível e destravada para receber a base")
     camada = camadas[-1]                                   # Layers: a primeira é a de cima
+    comuns = _tentar(lambda: _camadas_comuns(ponte.pagina), []) or []
+    nomes = [_tentar(lambda c=c: str(c.Name)) for c in comuns]
+    escolhida = _tentar(lambda: str(camada.Name))
+    abaixo = set(nomes[nomes.index(escolhida) + 1:]) if escolhida in nomes else set()
+    if abaixo and any(_tem_bitmap(s) and _tentar(lambda s=s: str(s.Layer.Name)) in abaixo
+                      for s, _ in formas_da_pagina(ponte)):
+        raise RuntimeError("há um adesivo numa camada travada por baixo, e a base o esconderia: destrave a camada")
     criados: List[Any] = []
     try:
         for r in retangulos:

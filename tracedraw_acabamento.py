@@ -36,6 +36,7 @@ from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 
 import motor_tracedraw as td
 import registro_tempo as rt
+from catalogo import adesivos as cad
 from catalogo import base as bases
 from catalogo import conferencia as cf
 from catalogo import trocar_base as tb
@@ -206,6 +207,12 @@ JS_LER = JS_ARVORE + r"""
 print(JSON.stringify(__arvore(ActivePage)));
 """
 
+# A árvore de TODAS as páginas (conferência dos adesivos: a cópia 'PathDraw SVG' contra a de onde saiu).
+JS_PAGINAS_ARVORE = JS_ARVORE + r"""
+const R = []; ActiveDocument.Pages.forEach(p => R.push(__arvore(p)));
+print(JSON.stringify({paginas: R, ativa: ActivePage.Index}));
+"""
+
 # SVG: cópia da página ativa (Page.Duplicate guarda a ordem), só com os objetos escolhidos, página nova ativa.
 JS_COPIAR = JS_ARVORE + r"""
 const P = %(params)s;
@@ -251,8 +258,14 @@ JS_BASE = r"""
 const B = %(dados)s;
 const pg = ActivePage;
 let camada = null;
-pg.Layers.forEach(l => { if (!camada && l.Visible && !l.Locked) camada = l; });
+const temAdesivo = id => { const s = new Shape(id);
+  try { if (s.IsClipFrame) return true; } catch (e) {}
+  return s.Type === 'Bitmap' || (s.Type === 'Group' && s.Children.some(c => temAdesivo(c.id))); };
+let coberto = false;       // adesivo em camada travada abaixo ficaria atrás da base nova
+pg.Layers.forEach(l => { if (camada || !l.Visible) return;
+  if (!l.Locked) camada = l; else if (l.Shapes.ids.some(temAdesivo)) coberto = true; });
 if (!camada) throw new Error('não há camada visível e destravada para receber a base');
+if (coberto) throw new Error('há um adesivo numa camada travada por baixo, e a base o esconderia: destrave a camada');
 const criados = [];
 try {
   B.rets.forEach(r => {
@@ -418,6 +431,37 @@ def cor_contorno(o: Dict[str, Any]) -> str:
 def tem_base(arv: Arvore) -> bool:
     return any(material(cor_contorno(o)).get("tipo") == "BASE" for o in arv.folhas_da_pagina()
                if o.get("tipo") != TIPO_BITMAP)
+
+
+def tem_bitmap(arv: Arvore, o: Dict[str, Any], prof: int = 0) -> bool:
+    return o.get("tipo") == TIPO_BITMAP or (prof < 20 and any(
+        tem_bitmap(arv, arv.obj(i), prof + 1) for i in o.get("filhos") or [] if int(i) in arv.objetos))
+
+
+def pagina_para_adesivos(arv: Arvore, fora: str = "") -> Dict[str, Any]:
+    """A página no formato de catalogo.adesivos (camadas visíveis, menos a `fora`; de baixo para cima)."""
+    objetos = []
+    for o in arv.folhas([i for i in arv.topo if arv.visivel(i) and arv.camada_de[i].get("nome") != fora]):
+        cor = cor_contorno(o)
+        objetos.append({"nome": o.get("nome") or "", "x": o.get("x") or 0.0, "y": o.get("y") or 0.0,
+                        "w": o.get("w") or 0.0, "h": o.get("h") or 0.0,
+                        "adesivo": bool(o.get("quadro")) or o.get("tipo") == TIPO_BITMAP, "imagem": tem_bitmap(arv, o),
+                        "contorno": bool(cor), "base": material(cor).get("tipo") == "BASE" and o.get("ft") != "none"})
+    return {"indice": int(arv.pagina.get("indice") or 1), "nome": arv.pagina.get("nome") or "", "objetos": objetos}
+
+
+def avisos_de_adesivos(cliente: Any, arv: Optional[Arvore] = None, svg: Optional[str] = None,
+                       fora: str = "") -> List[str]:
+    """Os adesivos do desenho que não vão aparecer no 3D (`arv` = a página ativa; None = ler). Só lê, num pedido;
+    as outras páginas só quando a ativa é a cópia 'PathDraw SVG'."""
+    if arv is not None and (arv.pagina.get("nome") or "") != cad.PAGINA_SVG:
+        paginas, ativa = [pagina_para_adesivos(arv, fora)], int(arv.pagina.get("indice") or 1)
+    else:
+        with rt.com("MCP ler as páginas (adesivos)"):
+            todas = cliente.script_json(JS_PAGINAS_ARVORE)
+        paginas = [pagina_para_adesivos(Arvore(p), fora) for p in todas["paginas"]]
+        ativa = int(todas["ativa"])
+    return cad.avisos(paginas, ativa, svg)
 
 
 def caixa_do_trofeu(arv: Arvore, sem_base: bool = False, usar_selecao: bool = True) -> Any:
@@ -1087,6 +1131,11 @@ def preparar_svg(cliente: td.ClienteMcp, pagina_inteira: bool = False, criar_bas
             ok, linhas = conferir_materiais(texto, esperados)
             saida["cores_exatas"] = ok
             saida["linhas"] += ["SVG exportado em %s" % caminho] + linhas
+            # só a seleção pode deixar adesivo para trás (o 'pronto' copia tudo e confere na sua etapa)
+            if not (pronto or pagina_inteira):
+                faltam = avisos_de_adesivos(cliente, None, texto)
+                saida["avisos"] += faltam
+                saida["linhas"] += ["ATENÇÃO: " + x for x in faltam]
         except (td.ErroTraceDraw, OSError) as e:
             saida["avisos"].append("O SVG não foi exportado (%s)." % e)
     saida["ok"] = plano.tratadas > 0

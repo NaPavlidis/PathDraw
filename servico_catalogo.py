@@ -3,14 +3,16 @@ Um documento por vez; sem rede: o servidor acha os arquivos na pasta sincronizad
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import tempfile
 from typing import Any, Callable, Dict, Optional
+from urllib.parse import unquote
 
 import corel
 import corel_catalogo
 import corel_materiais
-from catalogo import caminhos, conferencia as cf, ficha, materiais as mt
+from catalogo import adesivos as cad, caminhos, conferencia as cf, ficha, materiais as mt, pronto as arq
 from nesting import acabamento as ac
 
 Conectar = Optional[Callable[[], Any]]
@@ -64,6 +66,7 @@ def conferir(conectar: Conectar = None, base: Any = None) -> Dict[str, Any]:
     """base: (nome, valores) da predefinição escolhida, para avisar que ela será criada ao exportar."""
     def acao(ponte: Any) -> Dict[str, Any]:
         conf = cf.conferir(corel_catalogo.ler_itens(ponte), base_nome=base[0] if base else "")
+        cad.acrescentar(conf, corel_catalogo.avisos_de_adesivos(ponte))
         return dict(conf, ok=True, mensagem="")
     return _com_corel(acao, conectar)
 
@@ -211,9 +214,19 @@ def regras_materiais(pasta_programa: str, apagar: Optional[Dict[str, Any]] = Non
 
 
 def _publicar(pasta_temp: str, nome: str, texto: str, destino: str) -> None:
-    """Copia as imagens exportadas e grava o SVG por último, de uma vez (a pasta é sincronizada)."""
+    """Copia as imagens exportadas e grava o SVG por último, de uma vez (a pasta é sincronizada). No catálogo nunca
+    vai imagem embutida (viram arquivos em `<código>_Images/`) nem sobra imagem de um SVG anterior."""
     pasta = os.path.dirname(destino)
     os.makedirs(pasta, exist_ok=True)
+    codigo = os.path.splitext(nome)[0]
+    texto, embutidas = arq.separar_imagens(texto, codigo)
+    sub = codigo + "_Images"
+    if embutidas:
+        os.makedirs(os.path.join(pasta_temp, sub), exist_ok=True)
+        for arquivo, dados in embutidas.items():
+            with open(os.path.join(pasta_temp, sub, arquivo), "wb") as f:
+                f.write(dados)
+    novas = set(os.listdir(os.path.join(pasta_temp, sub))) if os.path.isdir(os.path.join(pasta_temp, sub)) else set()
     for item in os.listdir(pasta_temp):
         origem = os.path.join(pasta_temp, item)
         if item == nome:
@@ -230,6 +243,13 @@ def _publicar(pasta_temp: str, nome: str, texto: str, destino: str) -> None:
     finally:
         if os.path.exists(parcial):
             os.remove(parcial)
+    antigas = os.path.join(pasta, sub)
+    if os.path.isdir(antigas):          # só as geradas pela exportação (<código>_ImgIDn) que o SVG novo não usa
+        usadas = unquote(texto)
+        for item in os.listdir(antigas):
+            if (re.fullmatch(re.escape(codigo) + r"_ImgID\d+\.(png|jpe?g)", item, re.I) and item not in novas
+                    and item not in usadas):
+                os.remove(os.path.join(antigas, item))
 
 
 def exportar(dados: Dict[str, Any], pasta_programa: str, versao: str = "",
@@ -256,7 +276,7 @@ def exportar(dados: Dict[str, Any], pasta_programa: str, versao: str = "",
         if prep["erro"]:
             return {"ok": False, "linhas": linhas, "mensagem": "Nada foi gravado: não consegui criar a base (%s). "
                     "Para exportar sem ela, escolha 'Não criar base'." % prep["erro"]}
-        conf = cf.conferir(corel_catalogo.ler_itens(ponte))
+        conf = cad.acrescentar(cf.conferir(corel_catalogo.ler_itens(ponte)), corel_catalogo.avisos_de_adesivos(ponte))
         if prep["gradientes"]:
             conf["avisos"].append({"nivel": cf.AMARELO, "tipo": "gradiente", "ids": [],
                                    "texto": "%d gradiente(s) não viraram cor chapada (veja o log)."
@@ -290,6 +310,12 @@ def exportar(dados: Dict[str, Any], pasta_programa: str, versao: str = "",
             if ruins:
                 return {"ok": False, "mensagem": "Nada foi gravado: %s. Marque 'Mostrar as opções de SVG do "
                         "Corel' e exporte de novo." % "; ".join(ruins)}
+            antes_do_svg = len(conf["avisos"])
+            cad.acrescentar(conf, corel_catalogo.avisos_de_adesivos(ponte, texto))
+            if len(conf["avisos"]) > antes_do_svg and not dados.get("aceitar_vermelho"):
+                return {"ok": False, "confirmar": "vermelho", "conferencia": conf, "linhas": linhas,
+                        "diagnostico": prep["diagnostico"],
+                        "mensagem": "Falta adesivo no SVG (%s). Exportar mesmo assim?" % conf["avisos"][0]["texto"]}
             # a verdade sobre materiais é o SVG (é o que o servidor lê); os avisos são os da conferência
             do_svg = cf.conferir(cf.itens_do_svg(texto), medir=False)
             semaforo = cf.pior(conf["semaforo"], do_svg["semaforo"])

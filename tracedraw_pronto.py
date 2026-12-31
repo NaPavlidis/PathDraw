@@ -20,7 +20,7 @@ import servico_catalogo as sc
 import tracedraw_acabamento as tda
 import tracedraw_catalogo as tcat
 import tracedraw_trocar_base as ttb
-from catalogo import caminhos, conferencia as cf, ficha, pronto
+from catalogo import adesivos as cad, caminhos, conferencia as cf, ficha, pronto
 from catalogo.pronto import ErroPronto
 from nesting.contorno import Cancelado, checar_cancelamento
 
@@ -180,7 +180,8 @@ def executar(cliente: Any, plano: Optional[Dict[str, Any]], destino: Dict[str, s
             if ruins + v["erros"]:
                 raise ErroPronto("; ".join(ruins + v["erros"]))
             arv = tda.ler(cliente)
-            conf = cf.conferir(tda.itens_conferencia(arv))
+            conf = cad.acrescentar(cf.conferir(tda.itens_conferencia(arv)),
+                                   tda.avisos_de_adesivos(cliente, arv, texto, fora=tcat.NOME_CAMADA_FORA))
             do_svg = cf.conferir(cf.itens_do_svg(texto), medir=False)
             corpo = cf.corpo(tda.itens_conferencia(arv))
             semaforo, avisos = cf.pior(conf["semaforo"], do_svg["semaforo"]), [a["texto"] for a in conf["avisos"]]

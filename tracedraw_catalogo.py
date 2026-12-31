@@ -21,7 +21,7 @@ from typing import Any, Callable, Dict, List, Optional, Sequence, Tuple
 import registro_tempo as rt
 import servico_catalogo as sc
 import tracedraw_acabamento as tda
-from catalogo import base as bases, caminhos, conferencia as cf, ficha, materiais as mt
+from catalogo import adesivos as cad, base as bases, caminhos, conferencia as cf, ficha, materiais as mt
 from nesting import acabamento as ac
 
 NOME_PREVIA = sc.corel_catalogo.NOME_PREVIA
@@ -188,7 +188,9 @@ def conferir(motor: Any, base: Any = None) -> Dict[str, Any]:
     def acao(cliente: Any) -> Dict[str, Any]:
         with rt.etapa("catálogo: ler a página"):
             arv = _sem_previas(_ler(cliente))
-        return dict(cf.conferir(_itens(arv), base_nome=base[0] if base else ""), ok=True, mensagem="")
+        conf = cad.acrescentar(cf.conferir(_itens(arv), base_nome=base[0] if base else ""),
+                               tda.avisos_de_adesivos(cliente, arv, fora=NOME_CAMADA_FORA))
+        return dict(conf, ok=True, mensagem="")
     return _com_td(acao, motor)
 
 
@@ -599,7 +601,7 @@ def _exportar_pedido(cliente: Any, dados: Dict[str, Any], pedido: Dict[str, str]
     with rt.etapa("catálogo: conferir"):
         arv = _ler(cliente)
         itens = _itens(arv)
-        conf = cf.conferir(itens)
+        conf = cad.acrescentar(cf.conferir(itens), tda.avisos_de_adesivos(cliente, arv, fora=NOME_CAMADA_FORA))
         altura, largura = medidas_da_ficha(dados, itens)
     if prep["gradientes"]:
         conf["avisos"].append({"nivel": cf.AMARELO, "tipo": "gradiente", "ids": [],
@@ -626,6 +628,12 @@ def _exportar_pedido(cliente: Any, dados: Dict[str, Any], pedido: Dict[str, str]
         ruins = ficha.problemas_do_formato(texto)
         if ruins:
             return {"ok": False, "mensagem": "Nada foi gravado: %s." % "; ".join(ruins)}
+        antes_do_svg = len(conf["avisos"])
+        cad.acrescentar(conf, tda.avisos_de_adesivos(cliente, arv, texto, fora=NOME_CAMADA_FORA))
+        if len(conf["avisos"]) > antes_do_svg and not dados.get("aceitar_vermelho"):
+            return {"ok": False, "confirmar": "vermelho", "conferencia": conf, "linhas": linhas,
+                    "diagnostico": prep["diagnostico"],
+                    "mensagem": "Falta adesivo no SVG (%s). Exportar mesmo assim?" % conf["avisos"][0]["texto"]}
         do_svg = cf.conferir(cf.itens_do_svg(texto), medir=False)
         semaforo = cf.pior(conf["semaforo"], do_svg["semaforo"])
         avisos = [a["texto"] for a in conf["avisos"]]

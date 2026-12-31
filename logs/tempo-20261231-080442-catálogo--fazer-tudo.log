@@ -1,0 +1,20 @@
+PathDraw - log de tempo (higienizado)
+08:04:42.311 +     3 ms  EXECUÇÃO catálogo (fazer_tudo) (nível detalhado; batimento a cada 5 s; LENTO > 2 s)
+08:04:42.312 +     4 ms  INÍCIO   catálogo: fazer_tudo
+08:04:42.438 +   130 ms  INÍCIO   catálogo: fazer_tudo > conectar ao <CONFIG>
+08:04:42.990 +   682 ms  FIM      catálogo: fazer_tudo > conectar ao <CONFIG>: 552 ms
+08:04:42.990 +   682 ms  INÍCIO   catálogo: fazer_tudo > catálogo: ler o documento
+08:04:42.996 +   688 ms  COM      MCP document_info: 6 ms
+08:04:43.029 +   721 ms  COM      MCP ler a página: 32 ms
+08:04:43.029 +   721 ms  FIM      catálogo: fazer_tudo > catálogo: ler o documento: 39 ms
+08:04:43.030 +   721 ms  INÍCIO   catálogo: fazer_tudo > base em perspectiva: verificar
+08:04:43.054 +   745 ms  COM      MCP ler a página: 24 ms
+08:04:43.074 +   766 ms  COM      MCP document_info: 20 ms
+08:04:43.074 +   766 ms  INFO     base em perspectiva: encontrada
+08:04:43.074 +   766 ms  FIM      catálogo: fazer_tudo > base em perspectiva: verificar: 44 ms
+08:04:43.074 +   766 ms  FIM      catálogo: fazer_tudo: 762 ms
+08:04:43.074 +   766 ms  RESUMO   execução concluída em 766 ms; 4 chamada(s) COM cronometrada(s)
+08:04:43.074 +   766 ms  RESUMO   1. catálogo: fazer_tudo: 762 ms
+08:04:43.074 +   766 ms  RESUMO   2. catálogo: fazer_tudo > conectar ao <CONFIG>: 552 ms
+08:04:43.074 +   766 ms  RESUMO   3. catálogo: fazer_tudo > base em perspectiva: verificar: 44 ms
+08:04:43.074 +   766 ms  RESUMO   4. catálogo: fazer_tudo > catálogo: ler o documento: 39 ms

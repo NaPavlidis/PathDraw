@@ -1,0 +1,83 @@
+PathDraw - registro de erro
+Data: 2026-12-31 08:04:08
+Origem: janela (svg)
+Versão: 806cd38 (2026-12-30)
+Sistema: Windows 11 (10.0.26300), Python 3.14.7
+Resumo: svg: ERRO/aviso/exceção
+
+Ação: svg
+<CONFIG>: <CONFIG> 0.64.1
+
+Relatório:
+Pronto para SVG numa PÁGINA NOVA ('PathDraw SVG', já ativa; os originais ficaram intactos na 'LAYOUT'): 26 peça(s) pintada(s), 0 não tratada(s). SVG exportado em <CAMINHO>/KAR25007_-_B-20261231-080408.svg. Para descartar o resultado, apague a página nova (os originais não foram tocados); o Ctrl+Z desfaz uma etapa por vez (conversão, base, cópia).
+Cópia: 10 objeto(s) copiado(s) para a página nova 'PathDraw SVG'; os originais continuam intactos na página 'LAYOUT'.
+peça 1 > 1: PowerClip, contorno MAGENTA CMYK 0,100,0,0 (#ec268f) (aparência do conteúdo intacta)
+peça 1 > 2: PowerClip, contorno MAGENTA CMYK 0,100,0,0 (#ec268f) (aparência do conteúdo intacta; 1 cor(es) do conteúdo convertida(s) para CMYK)
+peça 2 > 1: PowerClip, contorno MAGENTA CMYK 0,100,0,0 (#ec268f) (aparência do conteúdo intacta)
+peça 2 > 2: PowerClip, contorno MAGENTA CMYK 0,100,0,0 (#ec268f) (aparência do conteúdo intacta; 1 cor(es) do conteúdo convertida(s) para CMYK)
+peça 3: preenchimento lido: Fill.Type=uniform, sem gradiente
+peça 3: já tem contorno e preenchimento, cores mantidas
+peça 3: contorno: cor de material #fefefe gravada em RGB exato
+peça 4: preenchimento lido: Fill.Type=uniform, sem gradiente
+peça 4: já tem contorno e preenchimento, cores mantidas
+peça 4: contorno: cor de material #fefefe gravada em RGB exato
+peça 5: preenchimento lido: Fill.Type=fountain, gradiente (por SVG exportado), 14 parada(s) [#a86e21 #c2942f #c2942f #d4ba57 #f1f79d #f3ffbf #f1f79d #d4ba57 #c2942f #b78327 #c18a26 #daaa39 #e5bc48 #aa7021], média #d0b051
+peça 5: gradiente virou cor chapada #d0b051 (média), contorno #d2ae6d (acrílico/material)
+peça 5: preenchimento: convertido para CMYK
+peça 6: PowerClip, contorno MAGENTA CMYK 0,100,0,0 (#ec268f) (aparência do conteúdo intacta; 2 cor(es) do conteúdo convertida(s) para CMYK)
+peça 7: preenchimento lido: Fill.Type=uniform, sem gradiente
+peça 7: já tem contorno e preenchimento, cores mantidas
+peça 7: contorno: cor de material #fefefe gravada em RGB exato
+peça 8: PowerClip, contorno MAGENTA CMYK 0,100,0,0 (#ec268f) (aparência do conteúdo intacta)
+peça 9: preenchimento lido: Fill.Type=uniform, sem gradiente
+peça 9: sem contorno: contorno BRANCO #fefefe
+peça 9: preenchimento: cor de material #fefefe gravada em RGB exato
+peça 10 > 1: preenchimento lido: Fill.Type=uniform, sem gradiente
+peça 10 > 1: sem contorno: contorno BRANCO #fefefe
+peça 10 > 1: cores já em CMYK (as de material ficam em RGB exato)
+peça 10 > 2: preenchimento lido: Fill.Type=uniform, sem gradiente
+peça 10 > 2: sem contorno: contorno BRANCO #fefefe
+peça 10 > 2: cores já em CMYK (as de material ficam em RGB exato)
+peça 10 > 3: preenchimento lido: Fill.Type=uniform, sem gradiente
+peça 10 > 3: sem contorno: contorno BRANCO #fefefe
+peça 10 > 3: cores já em CMYK (as de material ficam em RGB exato)
+peça 10 > 4: preenchimento lido: Fill.Type=uniform, sem gradiente
+peça 10 > 4: sem contorno: contorno BRANCO #fefefe
+peça 10 > 4: cores já em CMYK (as de material ficam em RGB exato)
+peça 10 > 5: preenchimento lido: Fill.Type=uniform, sem gradiente
+peça 10 > 5: já tem contorno e preenchimento, cores mantidas
+peça 10 > 5: contorno: cor de material #fefefe gravada em RGB exato
+peça 10 > 6: preenchimento lido: Fill.Type=uniform, sem gradiente
+peça 10 > 6: já tem contorno e preenchimento, cores mantidas
+peça 10 > 6: contorno: cor de material #fefefe gravada em RGB exato
+peça 10 > 7: preenchimento lido: Fill.Type=uniform, sem gradiente
+peça 10 > 7: já tem contorno e preenchimento, cores mantidas
+peça 10 > 7: cores já em CMYK (as de material ficam em RGB exato)
+peça 10 > 8: preenchimento lido: Fill.Type=uniform, sem gradiente
+peça 10 > 8: já tem contorno e preenchimento, cores mantidas
+peça 10 > 8: cores já em CMYK (as de material ficam em RGB exato)
+peça 10 > 9: preenchimento lido: Fill.Type=uniform, sem gradiente
+peça 10 > 9: já tem contorno e preenchimento, cores mantidas
+peça 10 > 9: cores já em CMYK (as de material ficam em RGB exato)
+peça 10 > 10: preenchimento lido: Fill.Type=uniform, sem gradiente
+peça 10 > 10: já tem contorno e preenchimento, cores mantidas
+peça 10 > 10: cores já em CMYK (as de material ficam em RGB exato)
+peça 10 > 11: preenchimento lido: Fill.Type=uniform, sem gradiente
+peça 10 > 11: já tem contorno e preenchimento, cores mantidas
+peça 10 > 11: cores já em CMYK (as de material ficam em RGB exato)
+peça 10 > 12: preenchimento lido: Fill.Type=uniform, sem gradiente
+peça 10 > 12: já tem contorno e preenchimento, cores mantidas
+peça 10 > 12: cores já em CMYK (as de material ficam em RGB exato)
+peça 10 > 13: preenchimento lido: Fill.Type=uniform, sem gradiente
+peça 10 > 13: já tem contorno e preenchimento, cores mantidas
+peça 10 > 13: preenchimento: convertido para CMYK
+peça 10 > 14: preenchimento lido: Fill.Type=uniform, sem gradiente
+peça 10 > 14: já tem contorno e preenchimento, cores mantidas
+peça 10 > 14: preenchimento: convertido para CMYK
+peça 10 > 15: preenchimento lido: Fill.Type=uniform, sem gradiente
+peça 10 > 15: já tem contorno e preenchimento, cores mantidas
+peça 10 > 15: cores já em CMYK (as de material ficam em RGB exato)
+SVG exportado em <CAMINHO>/KAR25007_-_B-20261231-080408.svg
+SVG exportado: cores de material exatas: #d2ae6d (Acrilico_Dourado), #fefefe (MDF_3mm)
+SVG exportado: magenta do adesivo saiu como #ec008c
+

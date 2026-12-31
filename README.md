@@ -492,6 +492,20 @@ prévia da base não aparece: o clique já é a confirmação. A barra mostra a 
 - Uma etapa falhou ou você cancelou: ele diz o que houve e o desenho volta ao original.
 - No fim, um resumo: o que foi feito, onde gravou, cores da base, medidas da ficha e o que conferir.
 
+**Fazer tudo no servidor** (Linux, sem janela, um arquivo por vez; é o que o serviço do catálogo chama):
+
+```sh
+python3 fazer_tudo_servidor.py --tracedraw <binário> --cdr <original.cdr> --catalogo <raiz> --saida <pasta> \
+    [--sem-base] [--previa <arquivo.png>]
+```
+
+Faz o mesmo que o botão numa cópia: o original e o catálogo não são escritos. O que ficou pronto vai para `--saida`
+(`SVG/<código>.svg`, `SVG/<código>_Images/`, `<nome>-pronto.cdr`). Nenhuma pergunta é respondida sozinha; a última linha
+da saída é um JSON com o resultado (`pronto`, `precisa_de_voce` ou `erro`).
+
+PowerClip sem tamanho (uma medida abaixo de 0,5 mm) é ignorado no adesivo, com aviso: não vai para o SVG e o desenho
+original não muda.
+
 Ou vá por partes, de cima para baixo:
 
 1. **Troféu**: **Ler documento** traz o código e a modalidade pelo caminho do `.cdr` (dá para corrigir).

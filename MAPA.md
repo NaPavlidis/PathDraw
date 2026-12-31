@@ -217,6 +217,20 @@
   (`pedirTudo`/`mostrarTudo`) a barra `#bloco-progresso` muda para junto do botão e volta a Resultado na tarefa seguinte.
   Testes: `teste_fazer_tudo.py <CÓDIGO> [extras]` (todos: `rodar_fazer_tudo.py`), `teste_tela_catalogo.py`; imagens:
   `capturar_fazer_tudo.py` → `tela-fazer-tudo/`.
+- 'FAZER TUDO' SEM JANELA (`fazer_tudo_servidor.py`, só Linux): roda o MESMO `tft.fazer` numa cópia em
+  `<temp>/CATALOGO/<modalidade>/<código>/`, com `tracedraw --mcp` (stdio) e `recent_files` falso; publica em `--saida` só
+  o que ficou 'pronto' (o SVG por último). Original conferido por hash. Trava `<tmp>/pathdraw-tracedraw.lock` (ocupado =
+  erro na hora), >= 1500 MB livres para começar, mata acima de 900 MB de RSS ou de `--tempo-limite` (600 s); SIGTERM
+  limpa tudo. DPI 300 como na tela (`--dpi`); arquivo grande pode dar `memoria` (CAM25004 `--sem-base`: passa de 1400 MB
+  em 300 dpi, 700 MB em 150). Outras opções: `--min-livre-mb`, `--max-rss-mb`, `--trava`.
+  CONTRATO versão 1, última linha do stdout (saída do processo: 0 pronto, 2 precisa_de_voce, 1 erro):
+  `versao`, `resultado` ('pronto'|'precisa_de_voce'|'erro'), `codigo`, `modalidade`, `motivo` ('' no pronto;
+  precisa_de_voce: 'sem_base', 'vermelho', 'codigo', 'adesivo'; erro: 'memoria', 'tempo', 'abrir', 'ocupado',
+  'interrompido', 'outro'), `mensagem`, `conferencia` ('verde'|'amarelo'|'vermelho'|null), `avisos` [texto], `etapa`
+  ('pronto', onde parou ou ''), `arquivos` [relativos a `--saida`, só no pronto], `medidas` {altura_mm, largura_mm},
+  `materiais` [{cor, nome, quantas}], `segundos`, `pico_mb` (RSS do TraceDraw), `versao_pathdraw`. Campo novo não muda
+  a versão; mudar ou tirar um campo ou motivo muda. Testes: `teste_fazer_tudo_servidor.py [falso|real]`,
+  `levantar_servidor.py <CÓDIGO|+N>...`.
 - Botão 'Tirar base em perspectiva' (nome antigo 'Trocar base', que segue nos ids, ações, etapas do log e módulos; aba
   SVG, etapa Preparar; só TraceDraw): regra pura em `catalogo/trocar_base.py`. ACHAR a base antiga: só posição,
   1ª página (larga >= 65%, topo nos 25% de baixo e atrás das demais; PowerClip/bitmap/texto ficam e não medem o pé;

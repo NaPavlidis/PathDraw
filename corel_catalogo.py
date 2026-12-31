@@ -470,7 +470,7 @@ def preparar(ponte: Any, bitmap: Any = None, base: Any = None, limpeza: bool = F
         transp, sem_leitura = transparentes(ponte)
     saida["diagnostico"] = [x[2] for x in lidas]
     if sem_leitura:
-        log.append("Aviso: em %d peça(s) %s" % (sem_leitura, ac.TEXTO_SEM_TRANSPARENCIA))
+        saida["diagnostico"].append("Aviso: em %d peça(s) %s" % (sem_leitura, ac.TEXTO_SEM_TRANSPARENCIA))
     tem_gradiente = any(_a_achatar(f, i, info) for f, i, _, info in lidas)
     if not (limpeza or falta_base or tem_gradiente or _a_contornar(lidas, transp)
             or (bitmap and powerclips_pendentes(ponte))):

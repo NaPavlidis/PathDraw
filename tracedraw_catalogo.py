@@ -298,11 +298,10 @@ def _ops_gradientes(arv: tda.Arvore, paradas: Dict[int, Any], log: List[str]) ->
 def _ops_transparentes(arv: tda.Arvore, feitos: Sequence[int], log: List[str]) -> List[Dict[str, Any]]:
     """Peças transparentes sem material (ou com o branco de MDF 3 mm) ganham o contorno de acrílico transparente.
     Ficam de fora texto, imagem, PowerClip, linha solta, objeto invisível, camada travada e `feitos`."""
-    transparentes, ilegiveis = arv.transparentes()
+    transparentes = arv.transparentes()[0]
     itens = {it.ident: it for it in _itens(arv)}
-    ops, ja, sem_leitura = [], set(feitos), 0
+    ops, ja = [], set(feitos)
     for n, o in enumerate(arv.folhas_da_pagina(), start=1):
-        sem_leitura += int(o["id"]) in ilegiveis
         it = itens.get(o["id"])
         if (it is None or int(o["id"]) not in transparentes or o["id"] in ja or o.get("quadro") or it.texto
                 or it.linha or (not it.cor and not it.preenchido) or arv.camada(o["id"]).get("travada")):
@@ -316,8 +315,6 @@ def _ops_transparentes(arv: tda.Arvore, feitos: Sequence[int], log: List[str]) -
             log.append("%s: %s" % (rotulo, ac.TEXTO_TRANSPARENTE))
         elif ac.aviso_transparente(atual):
             log.append("%s: %s" % (rotulo, ac.aviso_transparente(atual)))
-    if sem_leitura:
-        log.append("Aviso: em %d peça(s) %s" % (sem_leitura, ac.TEXTO_SEM_TRANSPARENCIA))
     return ops
 
 
@@ -387,6 +384,9 @@ def _preparar(cliente: Any, saida: Dict[str, Any], bitmap: Any, base: Any, limpe
         rt.nota("%d objeto(s) lido(s)" % len(arv.objetos))
     saida["diagnostico"] = ["peça %s (Type %s): preenchimento %s" % (o.get("nome") or o["id"], o.get("tipo"), o.get("ft"))
                             for o in arv.folhas_da_pagina() if o.get("tipo") != tda.TIPO_BITMAP]
+    sem_leitura = len(arv.transparentes()[1])
+    if sem_leitura:
+        saida["diagnostico"].append("Aviso: em %d peça(s) %s" % (sem_leitura, ac.TEXTO_SEM_TRANSPARENCIA))
     if limpeza:
         with rt.etapa("preparação: limpeza"):
             _limpeza(cliente, arv, log)

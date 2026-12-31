@@ -169,6 +169,14 @@
   seção `data-secao="catalogo"`. Tabela de cores vendorizada em `vendor/pathtomesh/` (hash em `VERSAO`).
   Roteiro do usuário: `TESTE-ENVIAR-CATALOGO.md`. Testes: `teste_catalogo_{puro,corel,janela}.py` (o puro lê
   `/root/Catalogo`).
+- ADESIVO QUE NÃO PODE SUMIR (`catalogo/adesivos.py`, puro; KAR25004): conferência VERMELHA dizendo qual adesivo
+  (tamanho e lugar) quando ele (a) está na página de origem e não na cópia 'PathDraw SVG' (botão SVG com 'Só a
+  seleção' copia só o selecionado), (b) está atrás de uma chapa de base ou (c) não tem `<image>` no SVG. Entra em
+  Conferir, Exportar, botão SVG (aviso), Trocar base/Fazer tudo, nos dois motores (`tda.avisos_de_adesivos`,
+  `corel_catalogo.avisos_de_adesivos`). Criar a base recusa adesivo em camada travada por baixo; Trocar base recusa
+  apagar adesivo agrupado com a base. `servico_catalogo._publicar` (único caminho para o catálogo) nunca grava imagem
+  embutida e apaga de `<código>_Images/` só os `<código>_ImgIDn` que o SVG novo não usa. Testes:
+  `teste_adesivo_sumido.py`; caso real (cópia): `kar25004/{reproduzir,fazer_tudo,ler_cdr}.py`.
 - TELA de Enviar ao catálogo (`#cartao-catalogo` em app.html; só disposição, os ids e as ações são os de sempre): etapas
   'Fazer tudo' no topo e `.etapa-cat` Troféu, Preparar e Enviar (botões secundários) e três `<details class="avancado"
   data-grupo-cat>`: `gr-cat-ajustes`, `gr-cat-corrigir`, `gr-cat-predefinicoes` (Editar as bases fica dentro deste).

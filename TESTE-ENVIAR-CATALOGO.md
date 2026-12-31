@@ -149,6 +149,14 @@ Use um layout seu **sem** peça de base nas cores da tabela e com a base desenha
 Confirmar no Windows: os retângulos nascem no lugar certo e atrás de tudo (se houver várias camadas); a ordem
 do PowerClip é mantida (também dentro de grupo); a camada oculta fica mesmo fora do SVG.
 
+## Adesivo que não pode sumir (confirmar no Corel e no TraceDraw)
+
+1. Num layout com 3 adesivos (um deles a plaquinha sobre a base), em SVG use **Só a seleção** e deixe a plaquinha
+   fora. Esperado: aviso "Falta o adesivo de ... está na página ... e não na 'PathDraw SVG'".
+2. Na página 'PathDraw SVG', **Conferir**: vermelho com o mesmo aviso; **Exportar** pergunta antes de gravar.
+3. Copie a plaquinha para lá e mande para trás da base: "está atrás da base".
+4. No Corel, com **Exportar** em tudo certo, a pasta `<código>_Images` tem só as imagens do SVG novo.
+
 ## Ainda a confirmar no seu Corel
 - Se a exportação sai com as mesmas opções dos seus SVGs atuais (passos 6 a 8).
 - Se a conferência lê as cores certas (peça com cor correta não pode aparecer como "quase certa").

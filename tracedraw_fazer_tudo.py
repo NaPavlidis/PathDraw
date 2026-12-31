@@ -236,6 +236,6 @@ def _fazer(cliente: Any, dados: Dict[str, Any], pasta_programa: str, versao: str
         avisos.append("o Cancelar chegou quando os arquivos já estavam sendo gravados, então terminei")
     resumo = _resumo(r, trocar, real, _cores(r["arvore"], previa and previa["cores"]), avisos)
     return {"ok": True, "destino": destino, "semaforo": r["semaforo"], "avisos": r["avisos"], "conferencia": r["conferencia"],
-            "linhas": r["linhas"], "documento": tcat.documento_aberto(cliente), "titulo": tcat._info(cliente).get("title") or "",
+            "linhas": r["linhas"], "detalhes": r["detalhes"], "documento": tcat.documento_aberto(cliente), "titulo": tcat._info(cliente).get("title") or "",
             "tem_base": trocar or real, "resumo": resumo, "cartao": dict(r["medidas"], codigo=codigo, modalidade=modalidade),
             "mensagem": "Pronto: %s enviado ao catálogo (%s)." % (codigo, r["semaforo"])}

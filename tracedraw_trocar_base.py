@@ -240,6 +240,11 @@ def previa(cliente: td.ClienteMcp, nome: str = "", valores: Any = None, usar_3d:
             if not saem_ids:
                 raise tb.ErroTroca(MSG_SEM_BASE)
         saem, ficam = tb.separar(itens, saem_ids)
+        # o que sai é apagado: um adesivo agrupado com a base (ou selecionado junto) nunca vai embora com ela
+        presos = [o for o in arv.folhas(saem_ids) if tda.tem_bitmap(arv, o)]
+        if presos:
+            raise tb.ErroTroca("há um adesivo junto com a base que ia ser apagada (%s): desagrupe ou tire-o da "
+                               "seleção e tente de novo" % "; ".join(tb.descrever(o) for o in presos[:3]))
         if _tem_base(arv, ficam):
             raise tb.ErroTroca(MSG_JA_TEM)
         visiveis = [i for i in arv.topo if arv.visivel(i)]

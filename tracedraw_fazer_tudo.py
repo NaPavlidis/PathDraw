@@ -7,6 +7,7 @@ Sem prévia: o clique é a confirmação. Cada pedido recomeça do zero (nada fi
 vêm ANTES de qualquer mudança no desenho; a da conferência vermelha vem depois, com o desenho já de volta ao original:
     'codigo'       código ou modalidade não identificados      -> volta com codigo e modalidade
     'sem_base'     não há base separada                        -> volta com sem_base = True
+    'varios_trofeus' sem base e há troféus lado a lado ('trofeus': n, caixa, tem_base) -> idem
     'sobrescrever' | 'existe' | 'vermelho'                     -> as mesmas de tracedraw_base_exportar
 Já tem base de verdade: segue sem trocar. Num '-pronto.cdr' o que vale é a página 'PathDraw SVG' (com as correções do
 usuário), que é refeita e não fica em dobro no CDR novo. Falhou ou cancelou: o desenho, a página e a seleção voltam."""
@@ -34,6 +35,8 @@ MSG_SEM_BASE = ("Não achei uma base separada na primeira página: ela pode faze
                 "mão: escolha Cancelar, selecione só a base no TraceDraw e clique em 'Tirar base em perspectiva'.\n\n"
                 "Exportar sem trocar a base: aplica materiais e adesivo e envia o desenho como está, sem pôr uma base de "
                 "verdade.")
+MSG_VARIOS = ("Há %d troféus lado a lado neste desenho:\n%s\n\nO PathDraw ainda não escolhe um deles: deixe só o "
+              "troféu que vai exportar, ou exporte o desenho inteiro sem trocar a base.")
 # o que aparece na barra a partir daqui já não se cancela (está gravando)
 TEXTOS_GRAVANDO = ("Gravando o SVG", "Salvando o CDR", "Pronto")
 
@@ -180,9 +183,16 @@ def _fazer(cliente: Any, dados: Dict[str, Any], pasta_programa: str, versao: str
         checar_cancelamento(cancelar)
 
         nome_etapa = "procurar a base"
-        estado = ttb.verificar(cliente)["estado"]
+        achado = ttb.verificar(cliente)
+        estado = achado["estado"]
         trocar, real = estado == ttb.ENCONTRADA, estado == ttb.REAL
         if not (trocar or real or dados.get("sem_base")):
+            varios = achado.get("trofeus")
+            if varios:
+                return {"ok": False, "confirmar": "varios_trofeus", "trofeus": varios,
+                        "mensagem": MSG_VARIOS % (len(varios), "\n".join(
+                            "%d (da esquerda): %.0f x %.0f mm, %s" % (t["n"], t["caixa"]["w"], t["caixa"]["h"],
+                            "base reconhecida" if t["tem_base"] else "sem base reconhecida") for t in varios))}
             return {"ok": False, "confirmar": "sem_base", "mensagem": MSG_SEM_BASE}
 
         nome_etapa = "ver onde gravar"

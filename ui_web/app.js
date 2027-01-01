@@ -1460,7 +1460,8 @@
     }
     if (d.confirmar === 'codigo') { perguntarTrofeu(d, seguir); return; }
     if (d.confirmar === 'existe') { perguntarExiste(d, function (v) { seguir(v && { existente: v }); }, 'Fazer tudo'); return; }
-    var caso = { sem_base: ['sem_base', 'Exportar sem trocar a base'], vermelho: ['aceitar_vermelho', 'Fazer mesmo assim'] }[d.confirmar] ||
+    var caso = { sem_base: ['sem_base', 'Exportar sem trocar a base'],
+      varios_trofeus: ['sem_base', 'Exportar tudo sem trocar a base'], vermelho: ['aceitar_vermelho', 'Fazer mesmo assim'] }[d.confirmar] ||
       ['sobrescrever', 'Sobrescrever'];
     perguntarEscolha('Fazer tudo', d.mensagem, [
       { rotulo: 'Cancelar', valor: false }, { rotulo: caso[1], valor: true, principal: true }

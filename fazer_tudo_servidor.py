@@ -42,6 +42,8 @@ CODIGOS_SAIDA = {"pronto": 0, "precisa_de_voce": 2, "erro": 1}
 MENSAGENS = {
     "sem_base": "Não achei uma base separada neste desenho. Abra no PathDraw e indique a base, ou mande exportar sem "
                 "trocar a base.",
+    "varios_trofeus": "Há %d troféus lado a lado neste desenho e ainda não escolho qual exportar. Deixe um por "
+                      "arquivo, ou mande exportar o desenho inteiro sem trocar a base.",
     "vermelho": "A conferência ficou vermelha: há peça que não vai aparecer no 3D. Abra o arquivo, corrija o que está "
                 "nos avisos e rode de novo.",
     "codigo": "Não sei de que troféu é este arquivo. Ele precisa estar em CATÁLOGO/modalidade/código/ com o .cdr "
@@ -225,6 +227,8 @@ def _traduzir(r: Dict[str, Any]) -> _Falha:
     texto = str(r.get("mensagem") or "")
     achado = re.search(r"Parei na etapa '([^']+)'", texto)
     etapa = achado.group(1) if achado else ""
+    if pergunta == "varios_trofeus":
+        return _Falha(pergunta, MENSAGENS[pergunta] % len(r["trofeus"]), resultado="precisa_de_voce")
     if pergunta in ("sem_base", "codigo", "vermelho"):
         return _Falha(pergunta, etapa="conferir o SVG" if pergunta == "vermelho" else "", resultado="precisa_de_voce")
     if "bitmap" in texto and "materiais e adesivo" in texto:
@@ -287,6 +291,8 @@ def _fazer(a: argparse.Namespace, resposta: Dict[str, Any], temp: str, abertos: 
             resposta["conferencia"] = r["conferencia"].get("semaforo")
             resposta["avisos"] = [x["texto"] for x in r["conferencia"].get("avisos") or []]
         if not r.get("ok"):
+            if r.get("trofeus"):
+                resposta["trofeus"] = r["trofeus"]
             raise _traduzir(r)
         cartao = r["cartao"]
         svg, cdr = r["destino"], r["documento"] or arq.destinos(copia)["cdr"]

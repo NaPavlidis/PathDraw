@@ -216,13 +216,16 @@
 - 'FAZER TUDO' (`btn-cat-tudo`, o ÚNICO `botao-principal` do cartão; só TraceDraw: no Corel, `MotorCorel.INDISPONIVEL`):
   `tracedraw_fazer_tudo.fazer`, ação `fazer_tudo`. Só encadeia: `tp.documento` (o TraceDraw não dá o caminho do .cdr
   aberto) → `ttb.verificar` → `tbe.montar_previa` (sem mostrar) → `tp.executar`. Sem estado entre pedidos: as perguntas
-  (`confirmar`: 'codigo' | 'sem_base' | 'sobrescrever' | 'existe') vêm ANTES de mudar o desenho e 'vermelho' com ele já de
+  (`confirmar`: 'codigo' | 'sem_base' | 'varios_trofeus' | 'sobrescrever' | 'existe') vêm ANTES de mudar o desenho e 'vermelho' com ele já de
   volta; o pedido volta com a resposta. Sem troca (base de verdade ou `sem_base`): `tp.executar(plano=None, sem_troca=...)`
   na página que `_pagina_a_usar` ativa; a 'PathDraw SVG' de um '-pronto' é refeita e a velha sai (`JS_TIRAR_PAGINA`), sem
   decidir de novo o fundo. MEDIDAS da ficha: as da página pronta (antes dos materiais o corpo ainda não é reconhecido: dava
   0 x 0), salvo as digitadas. O que foi digitado no cartão só vale para o mesmo desenho (`_titulo_catalogo`). CANCELAR:
   `cancelar=` em `tp.executar`/`preparar_svg`, entre etapas, até começar a gravar (`TEXTOS_GRAVANDO`). Na tela
   (`pedirTudo`/`mostrarTudo`) a barra `#bloco-progresso` muda para junto do botão e volta a Resultado na tarefa seguinte.
+  BASE (`catalogo/trocar_base.py`): regra comum, senão `_pilha_concentrica`; `trofeus` separa por vazio horizontal e ainda
+  NÃO escolhe qual exportar (para 'só o troféu N', usar os `ids`). Testes: `teste_base_pilha_trofeus.py`; geometria dos
+  originais sem rodar o botão: `geo_base.py`, `geo_comparar.py`.
   Testes: `teste_fazer_tudo.py <CÓDIGO> [extras]` (todos: `rodar_fazer_tudo.py`), `teste_tela_catalogo.py`; imagens:
   `capturar_fazer_tudo.py` → `tela-fazer-tudo/`.
 - 'FAZER TUDO' SEM JANELA (`fazer_tudo_servidor.py`, só Linux): roda o MESMO `tft.fazer` numa cópia em
@@ -233,7 +236,8 @@
   em 300 dpi, 700 MB em 150). Outras opções: `--min-livre-mb`, `--max-rss-mb`, `--trava`.
   CONTRATO versão 1, última linha do stdout (saída do processo: 0 pronto, 2 precisa_de_voce, 1 erro):
   `versao`, `resultado` ('pronto'|'precisa_de_voce'|'erro'), `codigo`, `modalidade`, `motivo` ('' no pronto;
-  precisa_de_voce: 'sem_base', 'vermelho', 'codigo', 'adesivo'; erro: 'memoria', 'tempo', 'abrir', 'ocupado',
+  precisa_de_voce: 'sem_base', 'varios_trofeus' (com `trofeus` [{n, caixa {x,y,w,h} mm, tem_base}], n da esquerda),
+  'vermelho', 'codigo', 'adesivo'; erro: 'memoria', 'tempo', 'abrir', 'ocupado',
   'interrompido', 'outro'), `mensagem`, `conferencia` ('verde'|'amarelo'|'vermelho'|null), `avisos` [texto], `etapa`
   ('pronto', onde parou ou ''), `arquivos` [relativos a `--saida`, só no pronto], `medidas` {altura_mm, largura_mm},
   `materiais` [{cor, nome, quantas}], `segundos`, `pico_mb` (RSS do TraceDraw), `versao_pathdraw`. Campo novo não muda

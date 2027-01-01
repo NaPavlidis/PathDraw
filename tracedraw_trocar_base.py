@@ -185,17 +185,24 @@ def verificar(cliente: td.ClienteMcp) -> Dict[str, Any]:
         with rt.com("MCP ler a página"):
             r = cliente.script_json(JS_VERIFICAR)
         arv = tda.Arvore(r["primeira"])
+        varios: List[Dict[str, Any]] = []
         try:
             itens = _itens(arv)
             if _tem_base(arv, itens) or (r.get("aberta") and tda.tem_base(tda.Arvore(r["aberta"]))):
                 estado = REAL
             else:
-                achado = tb.detectar(itens, _com_efeito(cliente) if tb.cobrem_tudo(itens) else ())
+                efeito = _com_efeito(cliente) if tb.cobrem_tudo(itens) else ()
+                achado = tb.detectar(itens, efeito)
                 estado = ENCONTRADA if achado["base"] else NENHUMA
+                if not achado["base"]:
+                    varios = tb.trofeus(itens, efeito, arv.objetos)
         except tb.ErroTroca:                # tudo num grupo transformado: não dá para ler as posições
             estado = NENHUMA
-        rt.nota("base em perspectiva: %s" % estado)
-    return {"estado": estado, "pagina_ativa": int(r.get("ativa") or 1)}
+        rt.nota("base em perspectiva: %s%s" % (estado, " (%d troféus)" % len(varios) if varios else ""))
+    saida = {"estado": estado, "pagina_ativa": int(r.get("ativa") or 1)}
+    if varios:
+        saida["trofeus"] = [{"n": n, "caixa": t["caixa"], "tem_base": bool(t["base"])} for n, t in enumerate(varios, 1)]
+    return saida
 
 
 def restaurar(cliente: td.ClienteMcp, voltar: Dict[str, Any]) -> Dict[str, Any]:

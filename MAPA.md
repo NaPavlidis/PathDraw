@@ -223,9 +223,12 @@
   0 x 0), salvo as digitadas. O que foi digitado no cartão só vale para o mesmo desenho (`_titulo_catalogo`). CANCELAR:
   `cancelar=` em `tp.executar`/`preparar_svg`, entre etapas, até começar a gravar (`TEXTOS_GRAVANDO`). Na tela
   (`pedirTudo`/`mostrarTudo`) a barra `#bloco-progresso` muda para junto do botão e volta a Resultado na tarefa seguinte.
-  BASE (`catalogo/trocar_base.py`): regra comum, senão `_pilha_concentrica`; `trofeus` separa por vazio horizontal e ainda
-  NÃO escolhe qual exportar (para 'só o troféu N', usar os `ids`). Testes: `teste_base_pilha_trofeus.py`; geometria dos
-  originais sem rodar o botão: `geo_base.py`, `geo_comparar.py`.
+  BASE (`catalogo/trocar_base.py`): regra comum (completada por `_pilha_concentrica`, que vai até `TOPO_PILHA` e leva as
+  chapas de dentro), senão `_par_de_chapas` (base de uma cor: dois retângulos em degrau). Não achou: só no 'Fazer tudo',
+  `tracedraw_trocar_base.achar_abrindo_grupos` abre os grupos e procura de novo (desfaz se não achar ou se o fluxo parar).
+  `trofeus` separa por vazio horizontal (20 mm; 1 mm se cada um tem base) e ainda NÃO escolhe qual exportar (para 'só o
+  troféu N', usar os `ids`). Testes: `teste_base_pilha_trofeus.py`, `teste_base_comum.py`; no catálogo, sem rodar o botão:
+  `geo_base.py [--tudo-aberto]` + `veredito_base.py` (compara antes/depois), `diag_base.py`.
   Testes: `teste_fazer_tudo.py <CÓDIGO> [extras]` (todos: `rodar_fazer_tudo.py`), `teste_tela_catalogo.py`; imagens:
   `capturar_fazer_tudo.py` → `tela-fazer-tudo/`.
 - 'FAZER TUDO' SEM JANELA (`fazer_tudo_servidor.py`, só Linux): roda o MESMO `tft.fazer` numa cópia em

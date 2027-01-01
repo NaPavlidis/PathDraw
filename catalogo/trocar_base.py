@@ -158,6 +158,16 @@ def _grupos(itens: Sequence[Objeto]) -> List[List[Objeto]]:
     return [[o for o in itens if int(o["id"]) in g] for g in grupos]
 
 
+def _de_dentro(grupo: Objeto, objetos: Dict[int, Objeto]) -> List[Objeto]:
+    """As peças de um grupo, na posição do grupo. O programa dá as caixas de dentro sem a transformação: só vale
+    quando o tamanho confere (grupo apenas deslocado); senão [] (não adivinha)."""
+    filhos = [objetos[int(i)] for i in grupo["filhos"] if int(i) in objetos]
+    d, g = bases.caixa_envolvente([caixa(o) for o in filhos]), caixa(grupo)
+    if d is None or max(abs((d[2] - d[0]) - (g[2] - g[0])), abs((d[1] - d[3]) - (g[1] - g[3]))) > TOLERANCIA_GRUPO_MM:
+        return []
+    return [dict(o, x=o["x"] + g[0] - d[0], y=o["y"] + g[3] - d[3]) for o in filhos]
+
+
 def trofeus(itens: Sequence[Objeto], com_efeito: Collection[int] = (),
             objetos: Optional[Dict[int, Objeto]] = None) -> List[Dict[str, Any]]:
     """Os troféus lado a lado no mesmo desenho: [{'ids', 'caixa': {x, y, w, h}, 'base'}], da esquerda para a direita
@@ -179,8 +189,8 @@ def trofeus(itens: Sequence[Objeto], com_efeito: Collection[int] = (),
     saida = []
     for g, c in achados:
         pilha = list(g)
-        while objetos and pilha[0].get("tipo") == "Group" and pilha[0].get("filhos"):
-            pilha[:1] = [objetos[int(i)] for i in pilha[0]["filhos"] if int(i) in objetos]
+        while objetos and pilha and pilha[0].get("tipo") == "Group" and pilha[0].get("filhos"):
+            pilha[:1] = _de_dentro(pilha[0], objetos)
         saida.append({"ids": [int(o["id"]) for o in g], "base": _pilha_concentrica(pilha, (), c),
                       "caixa": {"x": round(c[0], 1), "y": round(c[3], 1), "w": round(c[2] - c[0], 1),
                                 "h": round(c[1] - c[3], 1)}})

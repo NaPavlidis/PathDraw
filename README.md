@@ -487,7 +487,9 @@ perspectiva e põe a de verdade, aplica materiais e adesivo, confere, grava o SV
 prévia da base não aparece: o clique já é a confirmação. A barra mostra a etapa e tem **Cancelar**, até começar a gravar.
 
 - Já tem base de verdade: segue sem trocar.
-- Só para e pergunta se: não achou uma base separada; não sabe o código ou a modalidade; o SVG ou o CDR já existe; a
+- Não tem base: **cria** a Automática 3+6 mm no pé do troféu, sem apagar nada. Medalha sai sem base. Se o desenho
+  pode já trazer uma base numa imagem, a conferência fica amarela: confira se não ficou com duas.
+- Só para e pergunta se: há troféus lado a lado; não sabe o código ou a modalidade; o SVG ou o CDR já existe; a
   conferência deu vermelha.
 - Uma etapa falhou ou você cancelou: ele diz o que houve e o desenho volta ao original.
 - No fim, um resumo: o que foi feito, onde gravou, cores da base, medidas da ficha e o que conferir.

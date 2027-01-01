@@ -34,6 +34,8 @@ TOPO_PILHA = 0.40            # na pilha concêntrica e no par de chapas a base p
 CENTRO_NA_PILHA = 0.02       # da largura da chapa de fora (na soma dos lados): 1% de desvio do centro
 LARGURA_DO_PAR = 0.40        # do desenho: duas chapas de mesmos lados em degrau
 VAO_CURTO_MM = 1.0          # troféus quase encostados (só vale com base em cada um)
+ARESTA_LARGURA_MM = 0.5
+ARESTA_ALTURA_MM = 10.0
 SOMBRA_FOLGA = 0.05          # a sombra em curva passa das outras peças ao menos isto, em cada lado
 VAO_ENTRE_TROFEUS_MM = 20.0  # espaço vazio na horizontal que separa dois troféus
 ALTURA_DE_TROFEU = 0.5       # do grupo mais alto: menos que isso é peça solta
@@ -304,6 +306,16 @@ def detectar(itens: Sequence[Objeto], com_efeito: Collection[int] = ()) -> Dict[
             break
         base.append(int(o["id"]))
         chapas_.append(caixa(o))
+    # arestas da base (traços verticais sem largura, inteiros dentro das chapas), mesmo desenhadas mais à frente; os
+    # pontinhos de um logo ou texto não têm comprimento para isso
+    area = bases.caixa_envolvente(chapas_)
+    for o in resto:
+        c = caixa(o)
+        if (int(o["id"]) not in base and o.get("tipo") == "Curve" and not o.get("quadro")
+                and c[2] - c[0] <= ARESTA_LARGURA_MM and c[1] - c[3] >= ARESTA_ALTURA_MM
+                and area[0] <= c[0] and c[2] <= area[2]
+                and area[3] - TOLERANCIA_LADO_MM <= c[3] and c[1] <= area[1]):
+            base.append(int(o["id"]))
     saida["base"], saida["sombra"] = base, sombra
     saida["mantidos"] = [int(o["id"]) for o in resto if int(o["id"]) not in base and larga_e_baixa(o)]
     return saida

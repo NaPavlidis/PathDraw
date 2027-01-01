@@ -216,7 +216,7 @@
 - 'FAZER TUDO' (`btn-cat-tudo`, o ÚNICO `botao-principal` do cartão; só TraceDraw: no Corel, `MotorCorel.INDISPONIVEL`):
   `tracedraw_fazer_tudo.fazer`, ação `fazer_tudo`. Só encadeia: `tp.documento` (o TraceDraw não dá o caminho do .cdr
   aberto) → `ttb.verificar` → `tbe.montar_previa` (sem mostrar) → `tp.executar`. Sem estado entre pedidos: as perguntas
-  (`confirmar`: 'codigo' | 'sem_base' | 'varios_trofeus' | 'sobrescrever' | 'existe') vêm ANTES de mudar o desenho e 'vermelho' com ele já de
+  (`confirmar`: 'codigo' | 'varios_trofeus' | 'sobrescrever' | 'existe') vêm ANTES de mudar o desenho e 'vermelho' com ele já de
   volta; o pedido volta com a resposta. Sem troca (base de verdade ou `sem_base`): `tp.executar(plano=None, sem_troca=...)`
   na página que `_pagina_a_usar` ativa; a 'PathDraw SVG' de um '-pronto' é refeita e a velha sai (`JS_TIRAR_PAGINA`), sem
   decidir de novo o fundo. MEDIDAS da ficha: as da página pronta (antes dos materiais o corpo ainda não é reconhecido: dava
@@ -229,6 +229,12 @@
   `trofeus` separa por vazio horizontal (20 mm; 1 mm se cada um tem base) e ainda NÃO escolhe qual exportar (para 'só o
   troféu N', usar os `ids`). Testes: `teste_base_pilha_trofeus.py`, `teste_base_comum.py`; no catálogo, sem rodar o botão:
   `geo_base.py [--tudo-aberto]` + `veredito_base.py` (compara antes/depois), `diag_base.py`.
+  TRÊS CAMINHOS da base no 'Fazer tudo': TROCAR (achou a base desenhada: apaga e põe a de verdade), CRIAR (não achou:
+  `ttb.previa_criar` → mesmo `ttb.aplicar`, Automática 3+6 mm no pé do corpo (`tb.corpo_para_criar`, `_pe_criado`,
+  `chapas_criadas`), SEM apagar nada; `base_criada`) e `sem_base`/`--sem-base` (a pedido: exporta sem base nenhuma).
+  MEDALHA (modalidade) vai sem criar, com aviso; `varios_trofeus` continua parando; sinal de base já desenhada em imagem
+  (`pode_ja_ter_base`, grupos abertos, sombra) cria mas deixa a conferência amarela. Teste: `teste_criar_base.py`; lote
+  no catálogo: `lote_criar.py`, `diag_vermelho.py` (com x sem criar).
   Testes: `teste_fazer_tudo.py <CÓDIGO> [extras]` (todos: `rodar_fazer_tudo.py`), `teste_tela_catalogo.py`; imagens:
   `capturar_fazer_tudo.py` → `tela-fazer-tudo/`.
 - 'FAZER TUDO' SEM JANELA (`fazer_tudo_servidor.py`, só Linux): roda o MESMO `tft.fazer` numa cópia em
@@ -239,11 +245,11 @@
   em 300 dpi, 700 MB em 150). Outras opções: `--min-livre-mb`, `--max-rss-mb`, `--trava`.
   CONTRATO versão 1, última linha do stdout (saída do processo: 0 pronto, 2 precisa_de_voce, 1 erro):
   `versao`, `resultado` ('pronto'|'precisa_de_voce'|'erro'), `codigo`, `modalidade`, `motivo` ('' no pronto;
-  precisa_de_voce: 'sem_base', 'varios_trofeus' (com `trofeus` [{n, caixa {x,y,w,h} mm, tem_base}], n da esquerda),
+  precisa_de_voce: 'sem_base' (o botão já não pede: cria), 'varios_trofeus' (com `trofeus` [{n, caixa {x,y,w,h} mm, tem_base}], n da esquerda),
   'vermelho', 'codigo', 'adesivo'; erro: 'memoria', 'tempo', 'abrir', 'ocupado',
   'interrompido', 'outro'), `mensagem`, `conferencia` ('verde'|'amarelo'|'vermelho'|null), `avisos` [texto], `etapa`
   ('pronto', onde parou ou ''), `arquivos` [relativos a `--saida`, só no pronto], `medidas` {altura_mm, largura_mm},
-  `materiais` [{cor, nome, quantas}], `segundos`, `pico_mb` (RSS do TraceDraw), `versao_pathdraw`. Campo novo não muda
+  `materiais` [{cor, nome, quantas}], `base_criada` (bool), `segundos`, `pico_mb` (RSS do TraceDraw), `versao_pathdraw`. Campo novo não muda
   a versão; mudar ou tirar um campo ou motivo muda. Testes: `teste_fazer_tudo_servidor.py [falso|real]`,
   `levantar_servidor.py <CÓDIGO|+N>...`.
 - Botão 'Tirar base em perspectiva' (nome antigo 'Trocar base', que segue nos ids, ações, etapas do log e módulos; aba

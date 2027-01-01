@@ -32,8 +32,9 @@ def _cruza(a: Caixa, b: Caixa) -> float:
 def adesivos(pagina: Pagina) -> List[Objeto]:
     """Os adesivos da página. Fora da área das peças com contorno (foto de referência ao lado) não conta."""
     pecas = [_caixa(o) for o in pagina["objetos"] if o.get("contorno") and not o.get("adesivo")]
+    corpo = any(o.get("contorno") and not o.get("adesivo") and not o.get("base") for o in pagina["objetos"])
     area = (min(c[0] for c in pecas), min(c[1] for c in pecas), max(c[2] for c in pecas),
-            max(c[3] for c in pecas)) if pecas else None
+            max(c[3] for c in pecas)) if corpo else None        # só as chapas da base não dizem onde fica o troféu
     if area:          # folga: a plaquinha pode ficar pendurada abaixo do corpo, numa base sem contorno
         fx, fy = (area[2] - area[0]) * FOLGA_DA_AREA, (area[3] - area[1]) * FOLGA_DA_AREA
         area = (area[0] - fx, area[1] - fy, area[2] + fx, area[3] + fy)

@@ -30,6 +30,11 @@ TOPO_MAXIMO = 0.25           # da altura do desenho, a partir de baixo
 LARGURA_COM_PILHA = 0.50     # basta isto quando há a pilha concêntrica (_pilha_concentrica)
 DENTRO_MINIMO = 0.80         # a chapa de dentro, em relação à largura da de fora
 ALTURA_NA_PILHA = 1.5        # da mais alta das chapas de fora
+TOPO_PILHA = 0.40            # na pilha concêntrica e no par de chapas a base pode subir até aqui (troféu baixo)
+CENTRO_NA_PILHA = 0.02       # da largura da chapa de fora (na soma dos lados): 1% de desvio do centro
+LARGURA_DO_PAR = 0.40        # do desenho: duas chapas de mesmos lados em degrau
+VAO_CURTO_MM = 1.0          # troféus quase encostados (só vale com base em cada um)
+SOMBRA_FOLGA = 0.05          # a sombra em curva passa das outras peças ao menos isto, em cada lado
 VAO_ENTRE_TROFEUS_MM = 20.0  # espaço vazio na horizontal que separa dois troféus
 ALTURA_DE_TROFEU = 0.5       # do grupo mais alto: menos que isso é peça solta
 COBRE_TUDO = 0.97            # da largura e da altura: a sombra
@@ -95,13 +100,21 @@ def nivel(topo: Sequence[int], objetos: Dict[int, Objeto]) -> List[Objeto]:
 
 
 def cobrem_tudo(itens: Sequence[Objeto]) -> List[int]:
-    """Retângulos do tamanho do desenho inteiro (candidatos a sombra: falta saber se têm efeito)."""
+    """Candidatos a sombra da base antiga (falta saber se têm efeito): retângulo do tamanho do desenho inteiro, ou
+    curva que passa com folga, nos quatro lados, de tudo o mais (o corpo e o contorno dele nunca passam)."""
     tudo = bases.caixa_envolvente([caixa(o) for o in itens])
     if tudo is None or len(itens) < 2:
         return []
-    return [int(o["id"]) for o in itens if o.get("tipo") == "Rectangle" and not o.get("quadro")
-            and float(o["w"]) >= COBRE_TUDO * (tudo[2] - tudo[0])
-            and float(o["h"]) >= COBRE_TUDO * (tudo[1] - tudo[3])]
+
+    def sobra_em_volta(o: Objeto) -> bool:
+        c, r = caixa(o), bases.caixa_envolvente([caixa(p) for p in itens if p is not o])
+        fx, fy = SOMBRA_FOLGA * (r[2] - r[0]), SOMBRA_FOLGA * (r[1] - r[3])
+        return c[0] <= r[0] - fx and c[2] >= r[2] + fx and c[1] >= r[1] + fy and c[3] <= r[3] - fy
+
+    return [int(o["id"]) for o in itens if not o.get("quadro") and (
+        (o.get("tipo") == "Rectangle" and float(o["w"]) >= COBRE_TUDO * (tudo[2] - tudo[0])
+         and float(o["h"]) >= COBRE_TUDO * (tudo[1] - tudo[3]))
+        or (o.get("tipo") == "Curve" and sobra_em_volta(o)))]
 
 
 def _continua_a_pilha(c: Caixa, chapas_: Sequence[Caixa], altura: float) -> bool:
@@ -112,24 +125,36 @@ def _continua_a_pilha(c: Caixa, chapas_: Sequence[Caixa], altura: float) -> bool
         and q[3] <= c[3] <= q[1] < c[1] for q in chapas_)
 
 
+def _no_pe(itens: Sequence[Objeto], sombras: Collection[int], tudo: Caixa) -> List[Objeto]:
+    """A pilha sem as sombras e sem o que está inteiro acima da zona da base (não encosta nela: a ordem não importa)."""
+    limite = tudo[3] + TOPO_PILHA * (tudo[1] - tudo[3])
+    return [o for o in itens if int(o["id"]) not in sombras and caixa(o)[3] <= limite]
+
+
 def _pilha_concentrica(itens: Sequence[Objeto], sombras: Collection[int], tudo: Caixa) -> List[int]:
-    """Evidência forte, para quando a regra comum não acha nada (base mais estreita ou feita de PowerClips com
-    textura): as primeiras peças da pilha são chapas baixas, com o mesmo centro, encostadas, no pé do desenho, e há uma
-    chapa de dentro (mais estreita) que sobe acima da de fora. Devolve [] na dúvida."""
+    """Evidência forte, para quando a regra comum não acha nada (base mais estreita, mais alta ou feita de PowerClips
+    com textura): as primeiras peças do pé são chapas baixas, com o mesmo centro, encostadas, e há uma chapa de dentro
+    (mais estreita) que sobe acima da de fora. Traços sem largura dentro da chapa (arestas) vão junto. [] na dúvida."""
     largura, altura = tudo[2] - tudo[0], tudo[1] - tudo[3]
     ids: List[int] = []
     pilha: List[Caixa] = []
-    for o in itens:
-        if int(o["id"]) in sombras:
-            continue
+    for o in _no_pe(itens, sombras, tudo):
         c = caixa(o)
-        if (o.get("tipo") in ("Text", "Bitmap") or c[1] > tudo[3] + TOPO_MAXIMO * altura
-                or c[2] - c[0] < LARGURA_COM_PILHA * largura):
+        if o.get("tipo") in ("Text", "Bitmap") or c[1] > tudo[3] + TOPO_PILHA * altura:
             break
-        if pilha:
+        if not pilha:
+            if c[2] - c[0] < LARGURA_COM_PILHA * largura:
+                break
+        else:
             p = pilha[0]
-            if (abs(c[0] + c[2] - p[0] - p[2]) > 2 * TOLERANCIA_LADO_MM or c[2] - c[0] > p[2] - p[0] + TOLERANCIA_LADO_MM
-                    or not any(c[3] <= q[1] and q[3] <= c[1] for q in pilha)):
+            dentro = p[0] - TOLERANCIA_LADO_MM <= c[0] and c[2] <= p[2] + TOLERANCIA_LADO_MM
+            if c[2] - c[0] <= TOLERANCIA_LADO_MM and dentro:
+                ids.append(int(o["id"]))
+                continue
+            # a plaquinha é bem mais estreita que a chapa de fora; a perspectiva desloca um pouco o centro
+            if (abs(c[0] + c[2] - p[0] - p[2]) > max(2 * TOLERANCIA_LADO_MM, CENTRO_NA_PILHA * (p[2] - p[0]))
+                    or c[2] - c[0] > p[2] - p[0] + TOLERANCIA_LADO_MM or c[2] - c[0] < DENTRO_MINIMO * (p[2] - p[0])
+                    or not any(c[3] <= q[1] + TOLERANCIA_LADO_MM and q[3] <= c[1] + TOLERANCIA_LADO_MM for q in pilha)):
                 break
         ids.append(int(o["id"]))
         pilha.append(c)
@@ -144,13 +169,43 @@ def _pilha_concentrica(itens: Sequence[Objeto], sombras: Collection[int], tudo: 
     return ids if sobe and all(c[1] - c[3] <= ALTURA_NA_PILHA * alta for c in pilha) else []
 
 
-def _grupos(itens: Sequence[Objeto]) -> List[List[Objeto]]:
+def _par_de_chapas(itens: Sequence[Objeto], sombras: Collection[int], tudo: Caixa) -> List[int]:
+    """Base de uma cor só: os dois primeiros objetos do pé são retângulos de mesmos lados, um degrau acima do outro (a
+    imitação de 3D). Não vale se o desenho tem vão na horizontal (troféus lado a lado) nem se há outra forma larga
+    dentro deles (chapa que ficaria de resto)."""
+    largura, altura = tudo[2] - tudo[0], tudo[1] - tudo[3]
+    resto = [o for o in itens if int(o["id"]) not in sombras]
+    pe = _no_pe(itens, sombras, tudo)
+    if len(pe) < 2 or any(o.get("tipo") != "Rectangle" or o.get("quadro") for o in pe[:2]):
+        return []
+    a, b = caixa(pe[0]), caixa(pe[1])
+    if (abs(a[0] - b[0]) > TOLERANCIA_LADO_MM or abs(a[2] - b[2]) > TOLERANCIA_LADO_MM
+            or not a[3] + TOLERANCIA_LADO_MM < b[3] <= a[1] < b[1] <= tudo[3] + TOPO_PILHA * altura
+            or a[3] > tudo[3] + TOLERANCIA_LADO_MM or a[2] - a[0] < LARGURA_DO_PAR * largura
+            or max(a[1] - a[3], b[1] - b[3]) > ALTURA_NA_PILHA * min(a[1] - a[3], b[1] - b[3])
+            or len(_grupos(resto, VAO_CURTO_MM)) > 1):
+        return []
+    for o in resto:                       # uma chapa gêmea ao lado: são dois troféus quase encostados
+        c = caixa(o)
+        if (o.get("tipo") == "Rectangle" and (c[2] <= a[0] or c[0] >= a[2]) and abs(c[3] - a[3]) <= 2.0
+                and abs((c[2] - c[0]) - (a[2] - a[0])) <= 2.0):
+            return []
+    for o in pe[2:]:
+        c = caixa(o)
+        if (o.get("tipo") in ("Rectangle", "Curve", "Ellipse") and c[2] - c[0] >= LARGURA_COM_PILHA * (a[2] - a[0])
+                and a[0] - TOLERANCIA_LADO_MM <= c[0] and c[2] <= a[2] + TOLERANCIA_LADO_MM
+                and c[1] <= b[1] + TOLERANCIA_LADO_MM):
+            return []
+    return [int(o["id"]) for o in pe[:2]]
+
+
+def _grupos(itens: Sequence[Objeto], vao: float = VAO_ENTRE_TROFEUS_MM) -> List[List[Objeto]]:
     """As peças separadas por espaço vazio na horizontal, da esquerda para a direita, cada grupo na ordem da pilha."""
     grupos: List[List[int]] = []
     direita = 0.0
     for o in sorted(itens, key=lambda o: caixa(o)[0]):
         c = caixa(o)
-        if not grupos or c[0] > direita + VAO_ENTRE_TROFEUS_MM:
+        if not grupos or c[0] > direita + vao:
             grupos.append([])
             direita = c[2]
         grupos[-1].append(int(o["id"]))
@@ -173,10 +228,20 @@ def trofeus(itens: Sequence[Objeto], com_efeito: Collection[int] = (),
     """Os troféus lado a lado no mesmo desenho: [{'ids', 'caixa': {x, y, w, h}, 'base'}], da esquerda para a direita
     (o troféu N é o de índice N-1). [] se há um só. Peça solta (amostra de cor, texto) não conta como troféu.
     A base de cada um só vale com a pilha concêntrica (dentro de um grupo: `objetos` dá as peças dele): a regra de
-    largura sozinha marcaria o rodapé da coluna de uma taça."""
+    largura sozinha marcaria o rodapé da coluna de uma taça. Troféus quase encostados só contam se CADA UM tem a sua
+    base."""
+    saida = _lado_a_lado(itens, com_efeito, objetos, VAO_ENTRE_TROFEUS_MM)
+    if saida:
+        return saida
+    saida = _lado_a_lado(itens, com_efeito, objetos, VAO_CURTO_MM)
+    return saida if all(t["base"] for t in saida) else []
+
+
+def _lado_a_lado(itens: Sequence[Objeto], com_efeito: Collection[int], objetos: Optional[Dict[int, Objeto]],
+                 vao: float) -> List[Dict[str, Any]]:
     sombras = {i for i in cobrem_tudo(itens) if i in com_efeito}
     achados = []
-    for g in _grupos([o for o in itens if int(o["id"]) not in sombras]):
+    for g in _grupos([o for o in itens if int(o["id"]) not in sombras], vao):
         pecas = [o for o in g if e_peca(o)]
         if len(pecas) >= 2 or any(len(o.get("filhos") or []) >= 2 for o in pecas):
             achados.append((g, bases.caixa_envolvente([caixa(o) for o in g])))
@@ -190,7 +255,10 @@ def trofeus(itens: Sequence[Objeto], com_efeito: Collection[int] = (),
     for g, c in achados:
         pilha = list(g)
         while objetos and pilha and pilha[0].get("tipo") == "Group" and pilha[0].get("filhos"):
-            pilha[:1] = _de_dentro(pilha[0], objetos)
+            dentro = _de_dentro(pilha[0], objetos)
+            if not dentro:          # não dá para ler por dentro: o grupo vale como uma peça
+                break
+            pilha[:1] = dentro
         saida.append({"ids": [int(o["id"]) for o in g], "base": _pilha_concentrica(pilha, (), c),
                       "caixa": {"x": round(c[0], 1), "y": round(c[3], 1), "w": round(c[2] - c[0], 1),
                                 "h": round(c[1] - c[3], 1)}})
@@ -220,12 +288,18 @@ def detectar(itens: Sequence[Objeto], com_efeito: Collection[int] = ()) -> Dict[
             base.append(int(o["id"]))
         else:
             break
-    base = base or _pilha_concentrica(itens, sombras, tudo)
+    pilha = _pilha_concentrica(itens, sombras, tudo)
+    if pilha and set(base) <= set(pilha):       # a regra de largura pode pegar só as chapas de fora: a pilha completa
+        base = pilha
+    base = base or _par_de_chapas(itens, sombras, tudo)
     if not base:
         return saida
     # as chapas de cima da pilha: logo acima das já achadas, na ordem e na posição, com os mesmos lados
     chapas_ = [caixa(o) for o in itens if int(o["id"]) in base]
-    for o in itens[len(base) + len(sombra):]:
+    ultima = max(n for n, o in enumerate(itens) if int(o["id"]) in base)
+    for o in itens[ultima + 1:]:
+        if int(o["id"]) in sombras:
+            continue
         if not e_peca(o) or not _continua_a_pilha(caixa(o), chapas_, altura):
             break
         base.append(int(o["id"]))

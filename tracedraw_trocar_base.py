@@ -205,6 +205,44 @@ def verificar(cliente: td.ClienteMcp) -> Dict[str, Any]:
     return saida
 
 
+def _achou(achado: Dict[str, Any]) -> bool:
+    """Há o que fazer: base (ou troféus lado a lado, cada um com a sua)."""
+    varios = achado.get("trofeus")
+    return achado["estado"] != NENHUMA or bool(varios) and all(t["tem_base"] for t in varios)
+
+
+def desfazer_passos(cliente: td.ClienteMcp, passos: int) -> None:
+    for _ in range(passos):
+        cliente.ferramenta("undo")
+
+
+def achar_abrindo_grupos(cliente: td.ClienteMcp, achado: Dict[str, Any]) -> Tuple[Dict[str, Any], int]:
+    """Quando `verificar` não acha: desenho em grupos movidos/esticados (as caixas de dentro vêm sem a transformação) ou
+    base agrupada com o corpo. Abre os grupos da 1ª página, um nível por vez, e procura de novo. Achou: (achado novo,
+    passos de Ctrl+Z que ficaram). Não achou ou não deu para abrir: desfaz tudo e devolve (o achado de antes, 0)."""
+    if _achou(achado):
+        return achado, 0
+    passos = 0
+    with rt.etapa("base em perspectiva: abrir grupos"):
+        try:
+            cliente.script_json("ActiveDocument.Pages.Item(1).Activate(); print('{}');")
+            for _ in range(6):
+                arv = tda.ler(cliente)
+                grupos = [int(i) for i in arv.topo if arv.visivel(i) and arv.obj(i).get("tipo") == tda.TIPO_GRUPO]
+                if not grupos:
+                    break
+                cliente.script_json(tda.JS_DESAGRUPAR % {"ids": grupos})
+                passos += 1
+            if passos:
+                novo = verificar(cliente)
+                if _achou(novo):
+                    return novo, passos
+        except Exception as e:                  # na dúvida fica como estava
+            rt.nota("EXCEÇÃO: %s: %s" % (type(e).__name__, e))
+        desfazer_passos(cliente, passos)
+    return achado, 0
+
+
 def restaurar(cliente: td.ClienteMcp, voltar: Dict[str, Any]) -> Dict[str, Any]:
     """A página ativa e a seleção de antes da prévia (`plano['voltar']`). Não muda o desenho."""
     with rt.com("MCP selecionar"):

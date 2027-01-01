@@ -143,10 +143,16 @@ def fazer(dados: Dict[str, Any], pasta_programa: str, versao: str, motor: Any, b
 def _fazer(cliente: Any, dados: Dict[str, Any], pasta_programa: str, versao: str, base: Any, preferencias: str,
            cancelar: Any, titulo_cartao: str) -> Dict[str, Any]:
     voltar: Any = None
+    abertos = 0                     # passos de Ctrl+Z dos grupos abertos para achar a base
     nome_etapa = "ler o documento"
 
     def desistir(r: Dict[str, Any]) -> Dict[str, Any]:
         """A página e a seleção de antes. Só se perde a seleção: não vale trocar a mensagem por outro erro."""
+        if abertos:
+            try:
+                ttb.desfazer_passos(cliente, abertos)
+            except Exception as e:
+                rt.nota("EXCEÇÃO: %s: %s" % (type(e).__name__, e))
         if voltar:
             try:
                 ttb.restaurar(cliente, voltar)
@@ -184,28 +190,32 @@ def _fazer(cliente: Any, dados: Dict[str, Any], pasta_programa: str, versao: str
 
         nome_etapa = "procurar a base"
         achado = ttb.verificar(cliente)
+        if not dados.get("sem_base"):
+            achado, abertos = ttb.achar_abrindo_grupos(cliente, achado)
         estado = achado["estado"]
         trocar, real = estado == ttb.ENCONTRADA, estado == ttb.REAL
         if not (trocar or real or dados.get("sem_base")):
             varios = achado.get("trofeus")
             if varios:
-                return {"ok": False, "confirmar": "varios_trofeus", "trofeus": varios,
-                        "mensagem": MSG_VARIOS % (len(varios), "\n".join(
-                            "%d (da esquerda): %.0f x %.0f mm, %s" % (t["n"], t["caixa"]["w"], t["caixa"]["h"],
-                            "base reconhecida" if t["tem_base"] else "sem base reconhecida") for t in varios))}
-            return {"ok": False, "confirmar": "sem_base", "mensagem": MSG_SEM_BASE}
+                return desistir({"ok": False, "confirmar": "varios_trofeus", "trofeus": varios,
+                                 "mensagem": MSG_VARIOS % (len(varios), "\n".join(
+                                     "%d (da esquerda): %.0f x %.0f mm, %s" % (
+                                         t["n"], t["caixa"]["w"], t["caixa"]["h"],
+                                         "base reconhecida" if t["tem_base"] else "sem base reconhecida")
+                                     for t in varios))})
+            return desistir({"ok": False, "confirmar": "sem_base", "mensagem": MSG_SEM_BASE})
 
         nome_etapa = "ver onde gravar"
         troca = dict(dados.get("troca") or {}, pronto=True, dpi=dados.get("dpi"), modo_cor=dados.get("modo_cor"))
         if os.path.exists(destino) and not dados.get("sobrescrever"):
-            return tcat.pergunta_sobrescrever(destino)
+            return desistir(tcat.pergunta_sobrescrever(destino))
         gravar = tbe.destinos_prontos(troca, original, titulo, destino)
         if os.path.exists(gravar["cdr"]):
             if dados.get("existente") == "outro_nome":
                 gravar = dict(arq.outro_nome(gravar), svg=destino)
             elif dados.get("existente") != "substituir":
-                return {"ok": False, "confirmar": "existe",
-                        "mensagem": "Já existe:\n%s\n\nO que fazer com o CDR novo?" % gravar["cdr"]}
+                return desistir({"ok": False, "confirmar": "existe",
+                                 "mensagem": "Já existe:\n%s\n\nO que fazer com o CDR novo?" % gravar["cdr"]})
         opcoes = sc.opcoes_bitmap(dict(troca, adesivo_bitmap=True))
 
         nome_etapa = "preparar a troca da base" if trocar else "ler a página"

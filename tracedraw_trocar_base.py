@@ -372,6 +372,93 @@ def previa(cliente: td.ClienteMcp, nome: str = "", valores: Any = None, usar_3d:
             "texto": "Confira no desenho o que está selecionado: é isso que será apagado.\n\n" + "\n".join(linhas)}
 
 
+def _pe_criado(cliente: td.ClienteMcp, arv: tda.Arvore,
+               partes: Sequence[Sequence[Dict[str, Any]]]) -> Tuple[float, float, float]:
+    """(esquerda, direita, y) do pé de um desenho sem base: o contorno de baixo de cada parte do corpo que chega ao
+    chão, juntos; peça sem contorno legível (bitmap, grupo transformado) vale pela caixa."""
+    todas = [o for p in partes for o in p]
+    tudo = tb.bases.caixa_envolvente([tb.caixa(o) for o in todas])
+    chao = tudo[3] + max(tb.FAIXA_PE_MM, tb.MESMO_CHAO * (tudo[1] - tudo[3]))
+    no_chao: List[List[Dict[str, Any]]] = []
+    for parte in partes:
+        baixo = min(tb.caixa(o)[3] for o in parte)
+        if baixo > chao:
+            continue
+        no_pe: List[Dict[str, Any]] = []
+        for o in (o for o in parte if tb.caixa(o)[3] <= baixo + tb.FAIXA_PE_MM):
+            dentro = arv.folhas([o["id"]]) if o.get("tipo") == tda.TIPO_GRUPO and not o.get("quadro") else []
+            c = tb.bases.caixa_envolvente([tb.caixa(f) for f in dentro])
+            certo = c is not None and max(abs(a - b) for a, b in zip(c, tb.caixa(o))) <= tb.TOLERANCIA_GRUPO_MM
+            no_pe += dentro if certo else [o]
+        no_chao.append(no_pe)
+    lidos = _caminhos(cliente, [int(o["id"]) for p in no_chao for o in p
+                                if o.get("tipo") not in (tda.TIPO_BITMAP, tda.TIPO_GRUPO)])
+    pes = []
+    for no_pe in no_chao:
+        aneis: List[Any] = []
+        for o in no_pe:
+            e, t, d, b = tb.caixa(o)
+            aneis += lidos.get(int(o["id"])) or [[(e, b), (d, b), (d, t), (e, t)]]
+        pes.append(tb.medir_pe(aneis))
+    pes = [p for p in pes if p]
+    if not pes:
+        raise tb.ErroTroca("não consegui medir o pé do troféu")
+    return min(p[0] for p in pes), max(p[1] for p in pes), min(p[2] for p in pes)
+
+
+def previa_criar(cliente: td.ClienteMcp, forma: str = tb.AUTO,
+                 cores: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """O plano de CRIAR a base na primeira página de um desenho que não tem (nada sai do desenho; quem aplica é o
+    `aplicar`). {'plano', 'cores', 'duvida' (pode já haver uma base na imagem), 'passos' (Ctrl+Z dos grupos abertos,
+    para quem desistir)}. Falhou: os grupos voltam."""
+    passos = 0
+    with rt.etapa("criar base: ler a página"):
+        cliente.script_json("ActiveDocument.Pages.Item(1).Activate(); print('{}');")
+    try:
+        while True:
+            arv = tda.ler(cliente)
+            try:
+                itens = _itens(arv)
+                break
+            except tb.ErroTroca:            # tudo num grupo transformado: abre um nível e lê de novo
+                grupos = [int(i) for i in arv.topo if arv.visivel(i) and arv.obj(i).get("tipo") == tda.TIPO_GRUPO]
+                if not grupos or passos >= 6:
+                    raise
+                cliente.script_json(tda.JS_DESAGRUPAR % {"ids": grupos})
+                passos += 1
+        if not itens:
+            raise tb.ErroTroca("a primeira página está vazia")
+        with rt.etapa("criar base: medir o pé"):
+            efeito = _com_efeito(cliente)
+            sombras = {i for i in tb.cobrem_tudo(itens) if i in efeito} | set(tb.sobras_com_efeito(itens, efeito))
+            partes = tb.corpo_para_criar(itens, sombras)
+            caixa_corpo = tb.bases.caixa_envolvente([tb.caixa(o) for p in partes for o in p])
+            usada = tb.REDONDA if forma == tb.REDONDA else tb.RETA
+            pe = _pe_criado(cliente, arv, partes)
+            chapas = tb.chapas_criadas(caixa_corpo, pe, usada)
+            try:
+                altura = tb.altura_sem_base(itens, sombras, ())
+            except tb.ErroTroca:            # só imagem
+                altura = caixa_corpo[1] - caixa_corpo[3]
+        with rt.etapa("criar base: cores da base"):
+            ids = [int(o["id"]) for o in itens if int(o["id"]) not in sombras]
+            pintura = tcb.escolher(cliente, arv, ids, len(chapas), cores)
+            chapas = [dict(c, fundo=p["cor"]["v"]) for c, p in zip(chapas, pintura["chapas"])]
+    except Exception:
+        desfazer_passos(cliente, passos)
+        raise
+    nome = tb.NOME_AUTOMATICA
+    plano = {"nome": nome, "documento": arv.dados.get("documento"), "pagina": arv.pagina.get("id"), "topo": arv.topo,
+             "saem": [], "ficam": [_so_caixa(o) for o in itens], "movem": [], "dx": 0.0, "dy": 0.0,
+             "grupos": [_so_caixa(arv.obj(i)) for i in arv.topo], "chapas": chapas, "altura": altura,
+             "linhas_cores": pintura["linhas"],
+             "voltar": {"documento": arv.dados.get("documento"), "pagina": 1, "selecao": []}}
+    duvida = bool(passos or sombras) or tb.pode_ja_ter_base(itens, arv.folhas(ids))
+    return {"plano": plano, "passos": passos, "duvida": duvida,
+            "cores": [{"chapa": p["chapa"], "nome": p["nome"], "hex": p["cor"]["hex"], "manual": p["manual"]}
+                      for p in pintura["chapas"]]}
+
+
 def _params(plano: Dict[str, Any]) -> Dict[str, Any]:
     chapas = []
     for c in plano["chapas"]:
@@ -402,5 +489,6 @@ def aplicar(cliente: td.ClienteMcp, plano: Dict[str, Any]) -> Dict[str, Any]:
             raise tb.ErroTroca("a troca falhou (%s): o desenho ficou como estava" % r["erro"])
     with rt.etapa("trocar base: reler para a conferência"):
         arv = tda.ler(cliente)
-    return {"arvore": arv, "linhas": ["Base antiga apagada: %d objeto(s)" % len(plano["saem"])]
+    return {"arvore": arv, "linhas": ["Base antiga apagada: %d objeto(s)" % len(plano["saem"]) if plano["saem"]
+                                      else "Base criada: o desenho não tinha base"]
             + tda.linhas_base(plano["nome"], plano["chapas"]) + plano["linhas_cores"]}

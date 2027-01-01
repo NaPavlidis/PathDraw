@@ -299,6 +299,7 @@ def _fazer(a: argparse.Namespace, resposta: Dict[str, Any], temp: str, abertos: 
         if _hash(a.cdr) != original:
             raise _Falha("outro", "O arquivo original mudou enquanto eu trabalhava: não publiquei nada. Rode de novo.")
         resposta.update(conferencia=r["semaforo"], avisos=_avisos(r, a.sem_base), materiais=materiais_do_svg(svg),
+                        base_criada=bool(r.get("base_criada")),
                         medidas={k: cartao.get(k) for k in ("altura_mm", "largura_mm")})
         if a.previa:
             try:
@@ -321,7 +322,7 @@ def rodar(a: argparse.Namespace) -> Dict[str, Any]:
     resposta: Dict[str, Any] = {
         "versao": VERSAO_CONTRATO, "resultado": "erro", "codigo": "", "modalidade": "", "motivo": "outro",
         "mensagem": "", "conferencia": None, "avisos": [], "etapa": "", "arquivos": [], "medidas": {},
-        "materiais": [], "segundos": 0.0, "pico_mb": 0, "versao_pathdraw": versao_pathdraw()}
+        "materiais": [], "base_criada": False, "segundos": 0.0, "pico_mb": 0, "versao_pathdraw": versao_pathdraw()}
     abertos: List[Tracedraw] = []
     temp, temp_antes, trava = "", tempfile.tempdir, None
 
@@ -364,7 +365,7 @@ def argumentos(argv: Optional[List[str]] = None) -> argparse.Namespace:
     p = argparse.ArgumentParser(description="'Fazer tudo' sem janela, um arquivo por vez.")
     for nome in ("--tracedraw", "--cdr", "--catalogo", "--saida"):
         p.add_argument(nome, required=True)
-    p.add_argument("--sem-base", action="store_true", help="exportar sem trocar a base, se não houver base separada")
+    p.add_argument("--sem-base", action="store_true", help="sem base separada, exportar sem base nenhuma (o padrão é criar)")
     p.add_argument("--previa", help="PNG pequeno do desenho pronto")
     p.add_argument("--dpi", type=int, default=DPI_PADRAO)
     p.add_argument("--tempo-limite", type=float, default=TEMPO_LIMITE, help="segundos")

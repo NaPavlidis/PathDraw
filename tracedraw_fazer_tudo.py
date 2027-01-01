@@ -6,10 +6,10 @@
 Sem prévia: o clique é a confirmação. Cada pedido recomeça do zero (nada fica guardado entre as perguntas) e as perguntas
 vêm ANTES de qualquer mudança no desenho; a da conferência vermelha vem depois, com o desenho já de volta ao original:
     'codigo'       código ou modalidade não identificados      -> volta com codigo e modalidade
-    'sem_base'     não há base separada                        -> volta com sem_base = True
-    'varios_trofeus' sem base e há troféus lado a lado ('trofeus': n, caixa, tem_base) -> idem
+    'varios_trofeus' sem base e há troféus lado a lado ('trofeus': n, caixa, tem_base) -> volta com sem_base = True
     'sobrescrever' | 'existe' | 'vermelho'                     -> as mesmas de tracedraw_base_exportar
-Já tem base de verdade: segue sem trocar. Num '-pronto.cdr' o que vale é a página 'PathDraw SVG' (com as correções do
+Não achou base: CRIA a Automática 3+6 mm no pé (`ttb.previa_criar`; nada sai do desenho), menos em MEDALHA, que vai sem.
+`sem_base` = exportar sem base nenhuma. Já tem base de verdade: segue sem trocar. Num '-pronto.cdr' o que vale é a página 'PathDraw SVG' (com as correções do
 usuário), que é refeita e não fica em dobro no CDR novo. Falhou ou cancelou: o desenho, a página e a seleção voltam."""
 from __future__ import annotations
 
@@ -31,10 +31,8 @@ tb = ttb.tb
 MSG_CANCELADO = "Cancelado: o desenho está como antes e nada foi gravado."
 MSG_MUDOU = "O desenho aberto mudou: clique em 'Fazer tudo' de novo."
 MSG_CODIGO = "Não sei de que troféu é este desenho. Confira o código e a modalidade (os nomes das pastas no catálogo)."
-MSG_SEM_BASE = ("Não achei uma base separada na primeira página: ela pode fazer parte do desenho.\n\nPara indicar a base à "
-                "mão: escolha Cancelar, selecione só a base no TraceDraw e clique em 'Tirar base em perspectiva'.\n\n"
-                "Exportar sem trocar a base: aplica materiais e adesivo e envia o desenho como está, sem pôr uma base de "
-                "verdade.")
+MSG_CRIADA = "base criada: o desenho não tinha base"
+MSG_DUVIDA = "o desenho pode já ter uma base na imagem: confira se não ficou com duas"
 MSG_VARIOS = ("Há %d troféus lado a lado neste desenho:\n%s\n\nO PathDraw ainda não escolhe um deles: deixe só o "
               "troféu que vai exportar, ou exporte o desenho inteiro sem trocar a base.")
 # o que aparece na barra a partir daqui já não se cancela (está gravando)
@@ -109,8 +107,10 @@ def _cores(arvore: Any, previa: Any) -> str:
                                 (o.get("fc") or {}).get("hex") or "sem preenchimento") for o in _base_de_verdade(arvore))
 
 
-def _resumo(r: Dict[str, Any], trocou: bool, real: bool, cores: str, avisos: List[str]) -> List[str]:
-    base = ("base em perspectiva trocada pela de verdade" if trocou else
+def _resumo(r: Dict[str, Any], trocou: bool, real: bool, cores: str, avisos: List[str],
+            criou: bool = False) -> List[str]:
+    base = ("base criada (o desenho não tinha)" if criou else
+            "base em perspectiva trocada pela de verdade" if trocou else
             "a base de verdade que já existia ficou" if real else "base NÃO trocada")
     conferir = list(avisos)
     altura, largura = r["medidas"]["altura_mm"], r["medidas"]["largura_mm"]
@@ -194,8 +194,10 @@ def _fazer(cliente: Any, dados: Dict[str, Any], pasta_programa: str, versao: str
             achado, abertos = ttb.achar_abrindo_grupos(cliente, achado)
         estado = achado["estado"]
         trocar, real = estado == ttb.ENCONTRADA, estado == ttb.REAL
+        criar = medalha = False
         if not (trocar or real or dados.get("sem_base")):
             varios = achado.get("trofeus")
+            medalha = modalidade.strip().upper().startswith("MEDALHA")     # medalha não tem base
             if varios:
                 return desistir({"ok": False, "confirmar": "varios_trofeus", "trofeus": varios,
                                  "mensagem": MSG_VARIOS % (len(varios), "\n".join(
@@ -203,7 +205,7 @@ def _fazer(cliente: Any, dados: Dict[str, Any], pasta_programa: str, versao: str
                                          t["n"], t["caixa"]["w"], t["caixa"]["h"],
                                          "base reconhecida" if t["tem_base"] else "sem base reconhecida")
                                      for t in varios))})
-            return desistir({"ok": False, "confirmar": "sem_base", "mensagem": MSG_SEM_BASE})
+            criar = not medalha
 
         nome_etapa = "ver onde gravar"
         troca = dict(dados.get("troca") or {}, pronto=True, dpi=dados.get("dpi"), modo_cor=dados.get("modo_cor"))
@@ -218,7 +220,7 @@ def _fazer(cliente: Any, dados: Dict[str, Any], pasta_programa: str, versao: str
                                  "mensagem": "Já existe:\n%s\n\nO que fazer com o CDR novo?" % gravar["cdr"]})
         opcoes = sc.opcoes_bitmap(dict(troca, adesivo_bitmap=True))
 
-        nome_etapa = "preparar a troca da base" if trocar else "ler a página"
+        nome_etapa = "preparar a troca da base" if trocar else "criar a base" if criar else "ler a página"
         paginas = cliente.script_json(JS_PAGINAS)
         voltar = {k: paginas[k] for k in ("documento", "pagina", "selecao")}
         previa = plano = sem_troca = None
@@ -228,10 +230,21 @@ def _fazer(cliente: Any, dados: Dict[str, Any], pasta_programa: str, versao: str
                 avisos.append("usei a primeira página, a da base em perspectiva; estava aberta a página %d" % paginas["pagina"])
             previa = tbe.montar_previa(cliente, troca, base, preferencias, destino)
             plano = previa["plano"]
+        elif criar:
+            if paginas["pagina"] != 1:
+                avisos.append("criei a base na primeira página; estava aberta a página %d" % paginas["pagina"])
+            previa = ttb.previa_criar(cliente, str(troca.get("forma") or "auto"), troca.get("cores"))
+            abertos += previa["passos"]
+            plano = previa["plano"]
+            avisos.append(MSG_CRIADA)
+            if previa["duvida"]:
+                plano["conferir"] = [MSG_DUVIDA]
         else:
             with rt.etapa("fazer tudo: sem troca"):
                 _, sem_troca = _pagina_a_usar(cliente, paginas, real)
             avisos += sem_troca["avisos"]
+            if medalha:
+                avisos.append("medalha não tem base: exportei sem criar")
         checar_cancelamento(cancelar)
 
         nome_etapa = ""                 # daqui em diante quem diz a etapa e desfaz é o tp.executar
@@ -254,8 +267,8 @@ def _fazer(cliente: Any, dados: Dict[str, Any], pasta_programa: str, versao: str
         return desistir({"ok": False, "mensagem": texto, "linhas": getattr(e, "linhas", [])})
     if cancelar is not None and cancelar():
         avisos.append("o Cancelar chegou quando os arquivos já estavam sendo gravados, então terminei")
-    resumo = _resumo(r, trocar, real, _cores(r["arvore"], previa and previa["cores"]), avisos)
+    resumo = _resumo(r, trocar, real, _cores(r["arvore"], previa and previa["cores"]), avisos, criar)
     return {"ok": True, "destino": destino, "semaforo": r["semaforo"], "avisos": r["avisos"], "conferencia": r["conferencia"],
             "linhas": r["linhas"], "detalhes": r["detalhes"], "documento": tcat.documento_aberto(cliente), "titulo": tcat._info(cliente).get("title") or "",
-            "tem_base": trocar or real, "resumo": resumo, "cartao": dict(r["medidas"], codigo=codigo, modalidade=modalidade),
+            "tem_base": trocar or real or criar, "base_criada": criar, "resumo": resumo, "cartao": dict(r["medidas"], codigo=codigo, modalidade=modalidade),
             "mensagem": "Pronto: %s enviado ao catálogo (%s)." % (codigo, r["semaforo"])}

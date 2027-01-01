@@ -538,6 +538,77 @@ def acompanhar(placa: Sequence[Objeto], antiga: Caixa, pe_y: float, novas: Seque
     return x - (c[0] + c[2]) / 2.0, y - (c[1] + c[3]) / 2.0
 
 
+# ---------------------------------------------------------------- criar a base num desenho que não tem ('Fazer tudo')
+MARGEM_CRIADA = 0.08         # a base criada passa isto da largura do corpo (a mesma 'margem' da predefinição padrão)
+TOQUE_MM = 5.0               # peças a até isto formam um troféu só
+MESMO_CHAO = 0.08            # da altura: partes que acabam até isto acima da mais baixa também apoiam na base
+FOLGA_EFEITO = 0.10          # peça com efeito que passa disto para fora do resto não entra na medida
+IMAGEM_GRANDE = 0.70       # da largura e da altura do desenho: PowerClip/bitmap que pode trazer a base desenhada
+
+
+def _aparece(o: Objeto) -> bool:
+    """Curva sem preenchimento e sem contorno (sobra invisível no layout) não conta para a medida."""
+    return bool(o.get("quadro") or o.get("tipo") in ("Bitmap", "Group") or o.get("ft", "?") != "none"
+                or float(o.get("ow") or 0.0) > 0)
+
+
+def sobras_com_efeito(itens: Sequence[Objeto], com_efeito: Collection[int]) -> List[int]:
+    """Peças com efeito que passam longe de todo o resto (sombra da base, sobra que nem aparece): a caixa delas engana
+    a medida. Só vale se o resto é a maior parte do desenho."""
+    firmes = [o for o in itens if int(o["id"]) not in com_efeito and _aparece(o)]
+    tudo = bases.caixa_envolvente([caixa(o) for o in firmes])
+    if tudo is None or 2 * len(firmes) < len(itens):
+        return []
+    fx, fy = FOLGA_EFEITO * (tudo[2] - tudo[0]), FOLGA_EFEITO * (tudo[1] - tudo[3])
+    return [int(o["id"]) for o, c in ((o, caixa(o)) for o in itens) if int(o["id"]) in com_efeito
+            and (c[0] < tudo[0] - fx or c[2] > tudo[2] + fx or c[1] > tudo[1] + fy or c[3] < tudo[3] - fy)]
+
+
+def corpo_para_criar(itens: Sequence[Objeto], sombras: Collection[int] = ()) -> List[List[Objeto]]:
+    """O corpo REAL de um desenho sem base, em partes: as peças que se tocam formam uma parte (um troféu montado) e só
+    ficam as partes altas (fora plaquinha solta e amostra). Texto, sombra e peça invisível não contam. PowerClip e
+    bitmap contam: a base nunca passa por cima de um adesivo do corpo."""
+    uteis = [o for o in itens if int(o["id"]) not in sombras and o.get("tipo") != "Text" and _aparece(o)]
+    tudo = bases.caixa_envolvente([caixa(o) for o in uteis])
+    if tudo is None:
+        raise ErroTroca("não achei as peças do troféu para pôr a base (só há texto)")
+    partes: List[Tuple[Caixa, List[Objeto]]] = []
+    for o in uteis:
+        c, dentro = caixa(o), [o]
+        while True:                                          # cresce: a caixa nova pode alcançar outra parte
+            juntar = next((p for p in partes if c[0] <= p[0][2] + TOQUE_MM and p[0][0] <= c[2] + TOQUE_MM
+                           and c[3] <= p[0][1] + TOQUE_MM and p[0][3] <= c[1] + TOQUE_MM), None)
+            if juntar is None:
+                break
+            partes.remove(juntar)
+            c, dentro = bases.caixa_envolvente([c, juntar[0]]), dentro + juntar[1]
+        partes.append((c, dentro))
+    maior = max(c[1] - c[3] for c, _ in partes)
+    return [p for c, p in partes if c[1] - c[3] >= ALTURA_DE_TROFEU * maior]
+
+
+def chapas_criadas(corpo: Caixa, pe: Tuple[float, float, float], forma: str = RETA) -> List[Dict[str, Any]]:
+    """A Automática 3+6 mm no pé: centrada no pé, da largura do corpo com margem e nunca mais estreita que o pé com
+    folga. `pe` = (esquerda, direita, y) do `medir_pe`."""
+    largura = (corpo[2] - corpo[0]) * (1 + MARGEM_CRIADA)
+    fator = FATOR_REDONDA if forma == REDONDA else FATOR_RETA
+    return chapas_automaticas((pe[0] + pe[1]) / 2.0, pe[2], pe[1] - pe[0], largura / fator, forma)
+
+
+def pode_ja_ter_base(itens: Sequence[Objeto], folhas: Sequence[Objeto]) -> bool:
+    """Sinal de que o desenho já traz uma base que não se separa: foto/PowerClip cobrindo quase tudo (`folhas` = também
+    as de dentro dos grupos) ou uma peça larga e baixa que a regra não reconheceu."""
+    tudo = bases.caixa_envolvente([caixa(o) for o in itens])
+    if tudo is None:
+        return False
+    largura, altura = tudo[2] - tudo[0], tudo[1] - tudo[3]
+    if any((o.get("quadro") or o.get("tipo") == "Bitmap") and float(o["w"]) >= IMAGEM_GRANDE * largura
+           and float(o["h"]) >= IMAGEM_GRANDE * altura for o in folhas):
+        return True
+    return any(o.get("tipo") != "Text" and float(o["w"]) >= LARGURA_MINIMA * largura
+               and caixa(o)[1] <= tudo[3] + TOPO_MAXIMO * altura for o in itens)
+
+
 def separar(itens: Sequence[Objeto], ids: Collection[int]) -> Tuple[List[Objeto], List[Objeto]]:
     """(os que saem, os que ficam), na ordem."""
     return [o for o in itens if int(o["id"]) in ids], [o for o in itens if int(o["id"]) not in ids]

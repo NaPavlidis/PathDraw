@@ -182,6 +182,10 @@ def executar(cliente: Any, plano: Optional[Dict[str, Any]], destino: Dict[str, s
             arv = tda.ler(cliente)
             conf = cad.acrescentar(cf.conferir(tda.itens_conferencia(arv)),
                                    tda.avisos_de_adesivos(cliente, arv, texto, fora=tcat.NOME_CAMADA_FORA))
+            if plano and plano.get("conferir"):     # no começo: também vai para a ficha e para o semáforo
+                conf["avisos"][:0] = [{"nivel": cf.AMARELO, "codigo": "base_duvida", "texto": t}
+                                      for t in plano["conferir"]]
+                conf["semaforo"] = cf.pior(conf["semaforo"], cf.AMARELO)
             do_svg = cf.conferir(cf.itens_do_svg(texto), medir=False)
             corpo = cf.corpo(tda.itens_conferencia(arv))
             semaforo, avisos = cf.pior(conf["semaforo"], do_svg["semaforo"]), [a["texto"] for a in conf["avisos"]]
@@ -212,7 +216,8 @@ def executar(cliente: Any, plano: Optional[Dict[str, Any]], destino: Dict[str, s
             sc._publicar(temp, nome, v["texto"], destino["svg"])
 
         if plano:
-            troca = etapa("tirar a base em perspectiva", lambda: ttb.aplicar(cliente, plano))
+            troca = etapa("tirar a base em perspectiva" if plano["saem"] else "criar a base",
+                          lambda: ttb.aplicar(cliente, plano))
             linhas += troca["linhas"]
         r = etapa("materiais e adesivo", tratar)
         with rt.etapa("pronto: conferir o SVG"):
